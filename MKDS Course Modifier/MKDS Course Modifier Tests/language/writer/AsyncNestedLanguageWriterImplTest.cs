@@ -11,9 +11,7 @@ namespace fin.language.writer {
   public class AsyncNestedLanguageWriterImplTest {
     [TestMethod]
     public async Task TestAll() {
-      var writer = new AsyncNestedStringBuilderImpl();
-
-      writer.Indent = "  ";
+      var writer = new AsyncNestedStringBuilderImpl("  ");
 
       writer.Write("foo")
             .WriteLine(Task.FromResult("bar"))

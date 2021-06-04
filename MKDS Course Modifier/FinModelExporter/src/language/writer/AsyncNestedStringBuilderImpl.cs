@@ -2,7 +2,6 @@
 using System.Text;
 
 using fin.data;
-using fin.util.strings;
 
 using System.Threading.Tasks;
 
@@ -10,6 +9,10 @@ namespace fin.language.writer {
   public class AsyncNestedStringBuilderImpl : BAsyncNestedStringBuilder {
     private readonly AsyncCollector<(string, int)> impl_ = new();
     private int indentLevel_ = 0;
+
+    public AsyncNestedStringBuilderImpl(string indent = "") {
+      this.Indent = indent;
+    }
 
 
     public override BAsyncNestedStringBuilder Write(string content) {
@@ -36,7 +39,7 @@ namespace fin.language.writer {
     }
 
 
-    public override string Indent { get; set; } = "";
+    public override string Indent { get; }
 
 
     public override BAsyncNestedStringBuilder Nest(
