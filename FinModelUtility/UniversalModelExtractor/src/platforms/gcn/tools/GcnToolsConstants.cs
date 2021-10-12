@@ -20,5 +20,13 @@ namespace uni.platforms.gcn.tools {
 
     public static IFile BMD2FBX_EXE =
         GcnToolsConstants.BMD2FBX_DIRECTORY.TryToGetFile("bmd2fbx.exe");
+
+
+    public static IDirectory MOD2FBX_DIRECTORY =
+        DirectoryConstants.TOOLS_DIRECTORY.TryToGetSubdir("mod2fbx");
+
+    public static IFile MOD2FBX_EXE =
+        GcnToolsConstants.MOD2FBX_DIRECTORY.TryToGetFile("mod2fbx.exe");
+
   }
 }

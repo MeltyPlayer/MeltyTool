@@ -5,10 +5,11 @@ using fin.log;
 using fin.util.asserts;
 
 using uni.util.cmd;
+using uni.util.io;
 
 namespace uni.platforms.gcn.tools {
   public class Yaz0Dec {
-    public bool Run(IFile szsFile, IDirectory baseRomDirectory) {
+    public bool Run(IFileHierarchyFile szsFile) {
       Asserts.True(
           szsFile.Exists,
           $"Cannot decrypt SZS because it does not exist: {szsFile}");
@@ -23,12 +24,10 @@ namespace uni.platforms.gcn.tools {
         var logger = Logging.Create<Yaz0Dec>();
         using var yaz0DecScope = logger.BeginScope("yaz0dec");
 
-        var localSzsFilePath =
-            szsFile.FullName.Substring(baseRomDirectory.FullName.Length);
-        logger.LogInformation($"Decrypting SZS {localSzsFilePath}...");
+        logger.LogInformation($"Decrypting SZS {szsFile.LocalPath}...");
 
         Files.RunInDirectory(
-            szsFile.GetParent()!,
+            szsFile.Impl.GetParent()!,
             () => {
               ProcessUtil.ExecuteBlockingSilently(
                   GcnToolsConstants.YAZ0DEC_EXE,

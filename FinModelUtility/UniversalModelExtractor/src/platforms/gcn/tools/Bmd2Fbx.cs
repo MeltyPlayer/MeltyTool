@@ -5,15 +5,16 @@ using fin.io;
 using fin.log;
 using fin.util.asserts;
 
+using uni.games;
 using uni.util.cmd;
+using uni.util.io;
 
 namespace uni.platforms.gcn.tools {
   public class Bmd2Fbx {
     public void Run(
-        IFile bmdFile,
+        IFileHierarchyFile bmdFile,
         IFile[]? bcxFiles,
-        IFile[]? btiFiles,
-        IDirectory baseRomDirectory) {
+        IFile[]? btiFiles) {
       Asserts.True(
           bmdFile.Exists,
           $"Cannot extract BMD because it does not exist: {bmdFile}");
@@ -44,33 +45,20 @@ namespace uni.platforms.gcn.tools {
       }
 
       // TODO: Make sure model doesn't already exist
-      var romName =
-          baseRomDirectory.Name.Substring(0,
-                                          baseRomDirectory.Name.Length -
-                                          "_dir".Length -
-                                          ".gcm".Length);
-      var localFilePath =
-          bmdFile.FullName.Substring(baseRomDirectory.FullName.Length);
-      var localDirectoryPath =
-          localFilePath.Substring(0,
-                                  localFilePath.Length - bmdFile.Name.Length);
+      var outDirectory =
+          GameFileHierarchyUtil.GetOutputDirectoryForFile(bmdFile);
 
       ;
 
-      var outDirectory =
-          DirectoryConstants.OUT_DIRECTORY.TryToGetSubdir(romName, true);
-
-      var args = new List<string>();
-
-      args.Add("manual");
-      args.Add("--static");
-      args.Add("--verbose");
-
-      args.Add("--out");
-      args.Add($"\"{outDirectory.FullName}\"");
-
-      args.Add("--bmd");
-      args.Add($"\"{bmdFile.FullName}\"");
+      var args = new List<string> {
+          "manual",
+          "--static",
+          "--verbose",
+          "--out",
+          $"\"{outDirectory.FullName}\"",
+          "--bmd",
+          $"\"{bmdFile.FullName}\""
+      };
 
       if (bcxFiles.Length > 0) {
         args.Add("--bcx");

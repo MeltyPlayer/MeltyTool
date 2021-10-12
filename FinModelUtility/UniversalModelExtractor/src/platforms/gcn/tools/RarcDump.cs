@@ -5,16 +5,17 @@ using fin.log;
 using fin.util.asserts;
 
 using uni.util.cmd;
+using uni.util.io;
 
 namespace uni.platforms.gcn.tools {
   public class RarcDump {
-    public bool Run(IFile rarcFile, IDirectory baseRomDirectory) {
+    public bool Run(IFileHierarchyFile rarcFile) {
       Asserts.True(
-          rarcFile.Exists,
+          rarcFile.Impl.Exists,
           $"Cannot dump RARC because it does not exist: {rarcFile}");
       Asserts.Equal(
           ".rarc",
-          rarcFile.Extension,
+          rarcFile.Impl.Extension,
           $"Cannot dump file because it is not a RARC: {rarcFile}");
 
       var directoryPath = rarcFile.FullName + "_dir";
@@ -23,12 +24,10 @@ namespace uni.platforms.gcn.tools {
         var logger = Logging.Create<RarcDump>();
         using var rarcDumpScope = logger.BeginScope("rarcdump");
 
-        var localRarcFilePath =
-            rarcFile.FullName.Substring(baseRomDirectory.FullName.Length);
-        logger.LogInformation($"Dumping RARC {localRarcFilePath}...");
+        logger.LogInformation($"Dumping RARC {rarcFile.LocalPath}...");
 
         Files.RunInDirectory(
-            rarcFile.GetParent()!,
+            rarcFile.Impl.GetParent()!,
             () => {
               ProcessUtil.ExecuteBlockingSilently(
                   GcnToolsConstants.RARCDUMP_EXE,
