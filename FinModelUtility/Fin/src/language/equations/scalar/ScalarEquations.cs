@@ -6,6 +6,7 @@ using fin.util.asserts;
 using fin.util.data;
 
 namespace fin.language.equations.scalar {
+  // TODO: Optimize this.
   public class ScalarEquations<TIdentifier> : IScalarEquations<TIdentifier> {
     private readonly Dictionary<TIdentifier, IScalarInput<TIdentifier>>
         inputs_ = new();
