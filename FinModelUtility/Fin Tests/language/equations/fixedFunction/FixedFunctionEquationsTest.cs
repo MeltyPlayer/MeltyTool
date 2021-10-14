@@ -64,38 +64,38 @@ namespace fin.language.equations.fixedFunction {
     public void TestColorMath() {
       var equations = new FixedFunctionEquations<string>();
 
-      var colRgb =
-          equations.CreateColorInput("colRgb",
+      var colRgb1 =
+          equations.CreateColorInput("colRgb1",
                                      equations.CreateColorConstant(1, 2, 3));
-      var colRgba =
-          equations.CreateColorInput("colRgba",
-                                     equations.CreateColorConstant(1, 2, 3, 4));
-      var colI =
-          equations.CreateColorInput("colI",
+      var colRgb2 =
+          equations.CreateColorInput("colRgb2",
+                                     equations.CreateColorConstant(2, 3, 4));
+      var colI1 =
+          equations.CreateColorInput("colI1",
                                      equations.CreateColorConstant(1));
-      var colIa =
-          equations.CreateColorInput("colIa",
-                                     equations.CreateColorConstant(1, 2));
+      var colI2 =
+          equations.CreateColorInput("colI2",
+                                     equations.CreateColorConstant(2));
 
       var colOutput =
           equations.CreateColorOutput("colOutput",
-                                      (colRgb.Add(colRgba)).Divide(
-                                          colI.Subtract(colIa)));
+                                      (colRgb1.Add(colRgb2)).Divide(
+                                          colI1.Subtract(colI2)));
 
       this.AssertEquals_(equations,
                          "Scalar inputs:",
                          "",
                          "Color inputs:",
-                         "colRgb: rgb<1,2,3>",
-                         "colRgba: rgba<1,2,3,4>",
-                         "colI: i<1>",
-                         "colIa: ia<1,2>",
+                         "colRgb1: rgb<1,2,3>",
+                         "colRgb2: rgb<2,3,4>",
+                         "colI1: i<1>",
+                         "colI2: i<2>",
                          "",
                          "",
                          "Scalar outputs:",
                          "",
                          "Color outputs:",
-                         "colOutput: (<colRgb> + <colRgba>)/(<colI> + ia<-1,-1>*<colIa>)"
+                         "colOutput: (<colRgb1> + <colRgb2>)/(<colI1> + i<-1>*<colI2>)"
       );
     }
 
@@ -104,24 +104,24 @@ namespace fin.language.equations.fixedFunction {
     public void TestColorSwizzleOut() {
       var equations = new FixedFunctionEquations<string>();
 
-      var colRgb =
-          equations.CreateColorInput("colRgb",
+      var colRgb1 =
+          equations.CreateColorInput("colRgb1",
                                      equations.CreateColorConstant(1, 2, 3));
-      var colRgba =
-          equations.CreateColorInput("colRgba",
-                                     equations.CreateColorConstant(1, 2, 3, 4));
-      var colI =
-          equations.CreateColorInput("colI",
+      var colRgb2 =
+          equations.CreateColorInput("colRgb2",
+                                     equations.CreateColorConstant(2, 3, 4));
+      var colI1 =
+          equations.CreateColorInput("colI1",
                                      equations.CreateColorConstant(1));
-      var colIa =
-          equations.CreateColorInput("colIa",
-                                     equations.CreateColorConstant(1, 2));
+      var colI2 =
+          equations.CreateColorInput("colI2",
+                                     equations.CreateColorConstant(2));
 
-      var scR = equations.CreateScalarOutput("scR", colI.R);
-      var scA = equations.CreateScalarOutput("scA", colRgb.A);
+      var scR1 = equations.CreateScalarOutput("scR1", colI1.R);
+      var scR2 = equations.CreateScalarOutput("scR2", colRgb1.R);
 
-      var colOutputExp = (colRgb.Add(colRgba)).Divide(
-          colI.Subtract(colIa));
+      var colOutputExp = (colRgb1.Add(colRgb2)).Divide(
+          colI1.Subtract(colI2));
       var colOutput =
           equations.CreateColorOutput("colOutput",
                                       colOutputExp);
@@ -133,20 +133,20 @@ namespace fin.language.equations.fixedFunction {
                          "Scalar inputs:",
                          "",
                          "Color inputs:",
-                         "colRgb: rgb<1,2,3>",
-                         "colRgba: rgba<1,2,3,4>",
-                         "colI: i<1>",
-                         "colIa: ia<1,2>",
+                         "colRgb1: rgb<1,2,3>",
+                         "colRgb2: rgb<2,3,4>",
+                         "colI1: i<1>",
+                         "colI2: i<2>",
                          "",
                          "",
                          "Scalar outputs:",
-                         "scR: <colI>.R",
-                         "scA: <colRgb>.A",
-                         "scBExp: (<colRgb>.B + <colRgba>.B)/(<colI>.B + -1*<colIa>.B)",
+                         "scR1: <colI1>.R",
+                         "scR2: <colRgb1>.R",
+                         "scBExp: (<colRgb1>.B + <colRgb2>.B)/(<colI1>.B + -1*<colI2>.B)",
                          "scBVar: <colOutput>.B",
                          "",
                          "Color outputs:",
-                         "colOutput: (<colRgb> + <colRgba>)/(<colI> + ia<-1,-1>*<colIa>)"
+                         "colOutput: (<colRgb1> + <colRgb2>)/(<colI1> + i<-1>*<colI2>)"
       );
     }
 
@@ -155,28 +155,27 @@ namespace fin.language.equations.fixedFunction {
     public void TestColorSwizzleIn() {
       var equations = new FixedFunctionEquations<string>();
 
-      var colRgba =
-          equations.CreateColorInput("colRgba",
-                                     equations.CreateColorConstant(1, 2, 3, 4));
-      var colArgb =
-          equations.CreateColorOutput("colArgb",
+      var colRgb =
+          equations.CreateColorInput("colRgb",
+                                     equations.CreateColorConstant(1, 2, 3));
+      var colGbr =
+          equations.CreateColorOutput("colGbr",
                                       equations.CreateColor(
-                                          colRgba.A,
-                                          colRgba.R,
-                                          colRgba.G,
-                                          colRgba.B));
+                                          colRgb.G,
+                                          colRgb.B,
+                                          colRgb.R));
 
       this.AssertEquals_(equations,
                          "Scalar inputs:",
                          "",
                          "Color inputs:",
-                         "colRgba: rgba<1,2,3,4>",
+                         "colRgb: rgb<1,2,3>",
                          "",
                          "",
                          "Scalar outputs:",
                          "",
                          "Color outputs:",
-                         "colArgb: rgba<<colRgba>.A,<colRgba>.R,<colRgba>.G,<colRgba>.B>"
+                         "colGbr: rgb<<colRgb>.G,<colRgb>.B,<colRgb>.R>"
       );
     }
 
