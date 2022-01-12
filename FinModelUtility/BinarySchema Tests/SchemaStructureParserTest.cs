@@ -1,15 +1,6 @@
-using System;
-using System.IO;
-using System.Linq;
-
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 
 using NUnit.Framework;
-
-using schema;
-
-#pragma warning disable CS8604
 
 namespace schema {
   public class SchemaStructureParserTest {
@@ -18,7 +9,7 @@ namespace schema {
 
     [Test]
     public void TestByte() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -49,7 +40,7 @@ namespace foo.bar {
 
     [Test]
     public void TestSByte() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -83,7 +74,7 @@ namespace foo.bar {
 
     [Test]
     public void TestInt16() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -117,7 +108,7 @@ namespace foo.bar {
 
     [Test]
     public void TestEnum() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -158,7 +149,7 @@ namespace foo.bar {
 
     [Test]
     public void TestEnumWithoutFormat() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 namespace foo.bar {
   public enum ValueType {
     A,
@@ -179,7 +170,7 @@ namespace foo.bar {
 
     [Test]
     public void TestConstArray() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 namespace foo.bar {
   [Schema]
   public class ArrayWrapper {
@@ -206,7 +197,7 @@ namespace foo.bar {
 
     [Test]
     public void TestField() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -237,7 +228,7 @@ namespace foo.bar {
 
     [Test]
     public void TestProperty() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -268,7 +259,7 @@ namespace foo.bar {
 
     [Test]
     public void TestReadonlyPrimitiveField() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -299,7 +290,7 @@ namespace foo.bar {
 
     [Test]
     public void TestReadonlyPrimitiveProperty() {
-      var structure = this.Parse_(@"
+      var structure = SchemaTestUtil.Parse(@"
 using schema;
 
 namespace foo.bar {
@@ -327,38 +318,5 @@ namespace foo.bar {
       Assert.AreEqual(false, field.HasConstLength);
       Assert.AreEqual(null, field.LengthField);
     }
-
-    private ISchemaStructure Parse_(string src) {
-      var syntaxTree = CSharpSyntaxTree.ParseText(src);
-
-      var references =
-          ((string) AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-          .Split(Path.PathSeparator)
-          .Select(path => MetadataReference.CreateFromFile(path));
-
-      var compilation =
-          CSharpCompilation.Create("test")
-                           .AddReferences(references)
-                           .AddSyntaxTrees(syntaxTree);
-      var semanticModel = compilation.GetSemanticModel(syntaxTree);
-
-      var classIndex = src.IndexOf("class");
-      var classNameIndex = src.IndexOf(' ', classIndex) + 1;
-      var classNameLength = src.IndexOf(' ', classNameIndex) - classNameIndex;
-      var typeName = src.Substring(classNameIndex, classNameLength);
-
-      var typeNode = syntaxTree.GetRoot()
-                               .DescendantTokens()
-                               .Single(t => t.Text == typeName)
-                               .Parent;
-
-      var symbol = semanticModel.GetDeclaredSymbol(typeNode);
-      var namedTypeSymbol = symbol as INamedTypeSymbol;
-
-      return new SchemaStructureParser().ParseStructure(namedTypeSymbol);
-    }
   }
-
-  [Schema]
-  public class NestedClass {}
 }
