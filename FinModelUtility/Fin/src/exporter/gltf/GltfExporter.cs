@@ -19,7 +19,12 @@ using SharpGLTF.Schema2;
 using AlphaMode = SharpGLTF.Materials.AlphaMode;
 
 namespace fin.exporter.gltf {
-  public class GltfExporter : IExporter {
+  public interface IGltfExporter : IExporter {
+    bool UvIndices { get; set; }
+    bool Embedded { get; set; }
+  }
+
+  public class GltfExporter : IGltfExporter {
     private readonly ILogger logger_ = Logging.Create<GltfExporter>();
 
     public bool UvIndices { get; set; }
