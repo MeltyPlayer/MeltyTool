@@ -313,6 +313,11 @@ namespace foo {
       public Other other;
       [ArrayLengthSource(IntType.INT32)]
       public Other[] others;
+
+      [Format(SchemaNumberType.UN16)]
+      public float normalized;
+      [Format(SchemaNumberType.UN16)]
+      public readonly float constNormalized = 0;
     }
 
     public enum ShortEnum : short {
@@ -366,6 +371,8 @@ namespace foo.bar {
       foreach (var e in this.others) {
         e.Read(er);
       }
+      this.normalized = er.ReadUn16();
+      er.AssertUn16(this.constNormalized);
     }
   }
 }

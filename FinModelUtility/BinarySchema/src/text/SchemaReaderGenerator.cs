@@ -2,11 +2,9 @@
 
 using Microsoft.CodeAnalysis;
 
+
 namespace schema.text {
   public class SchemaReaderGenerator {
-    private readonly Type schemaAttributeType_ = typeof(SchemaAttribute);
-    private readonly SchemaStructureParser parser_ = new();
-
     public string Generate(ISchemaStructure structure) {
       var typeSymbol = structure.TypeSymbol;
 
@@ -90,14 +88,21 @@ namespace schema.text {
         ISchemaMember member) {
       var primitiveType = member.MemberType as IPrimitiveMemberType;
 
-      var readType = SchemaReaderGenerator.GetPrimitiveLabel_(
+      var readType = SchemaGeneratorUtil.GetPrimitiveLabel(
           primitiveType.UseAltFormat
-              ? SchemaReaderGenerator.ConvertNumberToPrimitive_(
+              ? SchemaGeneratorUtil.ConvertNumberToPrimitive(
                   primitiveType.AltFormat)
               : primitiveType.PrimitiveType);
+
+      var needToCast = primitiveType.UseAltFormat &&
+                       primitiveType.PrimitiveType !=
+                       SchemaGeneratorUtil.GetUnderlyingPrimitiveType(
+                           SchemaGeneratorUtil.ConvertNumberToPrimitive(
+                               primitiveType.AltFormat));
+
       if (!primitiveType.IsConst) {
         var castText = "";
-        if (primitiveType.UseAltFormat) {
+        if (needToCast) {
           var castType =
               primitiveType.PrimitiveType == SchemaPrimitiveType.ENUM
                   ? SymbolTypeUtil.GetQualifiedName(
@@ -109,9 +114,9 @@ namespace schema.text {
             $"this.{member.Name} = {castText}er.Read{readType}();");
       } else {
         var castText = "";
-        if (primitiveType.UseAltFormat) {
+        if (needToCast) {
           var castType =
-              SchemaReaderGenerator.GetTypeName(primitiveType.AltFormat);
+              SchemaGeneratorUtil.GetTypeName(primitiveType.AltFormat);
           castText = $"({castType}) ";
         }
         cbsb.WriteLine($"er.Assert{readType}({castText}this.{member.Name});");
@@ -155,7 +160,7 @@ namespace schema.text {
             isImmediate ? "c" : $"this.{arrayType.LengthMember!.Name}";
 
         if (isImmediate) {
-          var readType = SchemaReaderGenerator.GetIntLabel_(
+          var readType = SchemaGeneratorUtil.GetIntLabel(
               arrayType.ImmediateLengthType);
           cbsb.EnterBlock()
               .WriteLine($"var {lengthName} = er.Read{readType}();");
@@ -194,7 +199,8 @@ namespace schema.text {
 
           if (hasReferenceElements) {
             cbsb.EnterBlock($"for (var i = 0; i < {lengthName}; ++i)")
-                .WriteLine($"this.{member.Name}[i] = new {qualifiedElementName}();")
+                .WriteLine(
+                    $"this.{member.Name}[i] = new {qualifiedElementName}();")
                 .ExitBlock();
           }
         }
@@ -217,7 +223,7 @@ namespace schema.text {
         // Primitives that don't need to be cast are the easiest to read.
         if (!primitiveElementType.UseAltFormat) {
           var label =
-              SchemaReaderGenerator.GetPrimitiveLabel_(
+              SchemaGeneratorUtil.GetPrimitiveLabel(
                   primitiveElementType.PrimitiveType);
           if (!primitiveElementType.IsConst) {
             cbsb.WriteLine($"er.Read{label}s(this.{member.Name});");
@@ -228,8 +234,8 @@ namespace schema.text {
         }
 
         // Primitives that *do* need to be cast have to be read individually.
-        var readType = SchemaReaderGenerator.GetPrimitiveLabel_(
-            SchemaReaderGenerator.ConvertNumberToPrimitive_(
+        var readType = SchemaGeneratorUtil.GetPrimitiveLabel(
+            SchemaGeneratorUtil.ConvertNumberToPrimitive(
                 primitiveElementType.AltFormat));
         if (!primitiveElementType.IsConst) {
           var arrayLengthName = arrayType.SequenceType == SequenceType.ARRAY
@@ -247,7 +253,7 @@ namespace schema.text {
               .ExitBlock();
         } else {
           var castType =
-              SchemaReaderGenerator.GetTypeName(primitiveElementType.AltFormat);
+              SchemaGeneratorUtil.GetTypeName(primitiveElementType.AltFormat);
           cbsb.EnterBlock($"foreach (var e in this.{member.Name})")
               .WriteLine($"er.Assert{readType}(({castType}) e);")
               .ExitBlock();
@@ -281,71 +287,5 @@ namespace schema.text {
 // Anything that makes it down here probably isn't meant to be read.
       throw new NotImplementedException();
     }
-
-    private static string GetPrimitiveLabel_(SchemaPrimitiveType type)
-      => type switch {
-          SchemaPrimitiveType.CHAR => "Char",
-          SchemaPrimitiveType.SBYTE => "SByte",
-          SchemaPrimitiveType.BYTE => "Byte",
-          SchemaPrimitiveType.INT16 => "Int16",
-          SchemaPrimitiveType.UINT16 => "UInt16",
-          SchemaPrimitiveType.INT32 => "Int32",
-          SchemaPrimitiveType.UINT32 => "UInt32",
-          SchemaPrimitiveType.INT64 => "Int64",
-          SchemaPrimitiveType.UINT64 => "UInt64",
-          SchemaPrimitiveType.SINGLE => "Single",
-          SchemaPrimitiveType.DOUBLE => "Double",
-          SchemaPrimitiveType.UN8 => "Un8",
-          SchemaPrimitiveType.SN16 => "Sn16",
-          SchemaPrimitiveType.UN16 => "Un16",
-          _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-      };
-
-    private static string GetIntLabel_(IntType type)
-      => type switch {
-          IntType.SBYTE => "SByte",
-          IntType.BYTE => "Byte",
-          IntType.INT16 => "Int16",
-          IntType.UINT16 => "UInt16",
-          IntType.INT32 => "Int32",
-          IntType.UINT32 => "UInt32",
-          IntType.INT64 => "Int64",
-          IntType.UINT64 => "UInt64",
-          _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-      };
-
-    public static string GetTypeName(SchemaNumberType type)
-      => type switch {
-          SchemaNumberType.SBYTE => "sbyte",
-          SchemaNumberType.BYTE => "byte",
-          SchemaNumberType.INT16 => "short",
-          SchemaNumberType.UINT16 => "ushort",
-          SchemaNumberType.INT32 => "int",
-          SchemaNumberType.UINT32 => "uint",
-          SchemaNumberType.INT64 => "long",
-          SchemaNumberType.UINT64 => "ulong",
-          SchemaNumberType.SINGLE => "float",
-          SchemaNumberType.DOUBLE => "double",
-          _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-      };
-
-    private static SchemaPrimitiveType ConvertNumberToPrimitive_(
-        SchemaNumberType type)
-      => type switch {
-          SchemaNumberType.SBYTE => SchemaPrimitiveType.SBYTE,
-          SchemaNumberType.BYTE => SchemaPrimitiveType.BYTE,
-          SchemaNumberType.INT16 => SchemaPrimitiveType.INT16,
-          SchemaNumberType.UINT16 => SchemaPrimitiveType.UINT16,
-          SchemaNumberType.INT32 => SchemaPrimitiveType.INT32,
-          SchemaNumberType.UINT32 => SchemaPrimitiveType.UINT32,
-          SchemaNumberType.INT64 => SchemaPrimitiveType.INT64,
-          SchemaNumberType.UINT64 => SchemaPrimitiveType.UINT64,
-          SchemaNumberType.SINGLE => SchemaPrimitiveType.SINGLE,
-          SchemaNumberType.DOUBLE => SchemaPrimitiveType.DOUBLE,
-          SchemaNumberType.UN8 => SchemaPrimitiveType.UN8,
-          SchemaNumberType.SN16 => SchemaPrimitiveType.SN16,
-          SchemaNumberType.UN16 => SchemaPrimitiveType.UN16,
-          _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-      };
   }
 }
