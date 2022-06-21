@@ -153,8 +153,7 @@ namespace uni.games.pikmin_2 {
       var matches = 0;
       var existingModelFiles =
           outputDirectory.GetExistingFiles()
-                         .Where(file => file.Extension == ".fbx" ||
-                                        file.Extension == ".glb")
+                         .Where(file => file.Extension is ".fbx" or ".glb")
                          .ToArray();
 
       foreach (var bmdFile in bmdFiles) {
