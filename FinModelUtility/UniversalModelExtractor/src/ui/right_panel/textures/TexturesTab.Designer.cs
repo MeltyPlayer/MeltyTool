@@ -24,8 +24,8 @@
     /// </summary>
     private void InitializeComponent() {
       System.Windows.Forms.SplitContainer splitContainer;
-      this.listView_ = new System.Windows.Forms.ListView();
       this.texturePanel_ = new uni.ui.right_panel.textures.TexturePanel();
+      this.textureSelectorBox_ = new uni.ui.right_panel.textures.TextureSelectorBox();
       splitContainer = new System.Windows.Forms.SplitContainer();
       ((System.ComponentModel.ISupportInitialize)(splitContainer)).BeginInit();
       splitContainer.Panel1.SuspendLayout();
@@ -42,7 +42,7 @@
       // 
       // splitContainer.Panel1
       // 
-      splitContainer.Panel1.Controls.Add(this.listView_);
+      splitContainer.Panel1.Controls.Add(this.textureSelectorBox_);
       // 
       // splitContainer.Panel2
       // 
@@ -51,17 +51,6 @@
       splitContainer.SplitterDistance = 203;
       splitContainer.TabIndex = 0;
       // 
-      // listView_
-      // 
-      this.listView_.Dock = System.Windows.Forms.DockStyle.Fill;
-      this.listView_.Location = new System.Drawing.Point(0, 0);
-      this.listView_.MultiSelect = false;
-      this.listView_.Name = "listView_";
-      this.listView_.Size = new System.Drawing.Size(218, 203);
-      this.listView_.TabIndex = 1;
-      this.listView_.UseCompatibleStateImageBehavior = false;
-      this.listView_.View = System.Windows.Forms.View.List;
-      // 
       // texturePanel_
       // 
       this.texturePanel_.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -69,6 +58,15 @@
       this.texturePanel_.Name = "texturePanel_";
       this.texturePanel_.Size = new System.Drawing.Size(218, 159);
       this.texturePanel_.TabIndex = 0;
+      // 
+      // textureSelectorBox_
+      // 
+      this.textureSelectorBox_.Dock = System.Windows.Forms.DockStyle.Fill;
+      this.textureSelectorBox_.Location = new System.Drawing.Point(0, 0);
+      this.textureSelectorBox_.Name = "textureSelectorBox_";
+      this.textureSelectorBox_.SelectedTexture = null;
+      this.textureSelectorBox_.Size = new System.Drawing.Size(218, 203);
+      this.textureSelectorBox_.TabIndex = 0;
       // 
       // TexturesTab
       // 
@@ -86,8 +84,7 @@
     }
 
     #endregion
-
-    private ListView listView_;
     private TexturePanel texturePanel_;
+    private TextureSelectorBox textureSelectorBox_;
   }
 }
