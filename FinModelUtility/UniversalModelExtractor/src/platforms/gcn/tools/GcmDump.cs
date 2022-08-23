@@ -19,9 +19,7 @@ namespace uni.platforms.gcn.tools {
 
       var didChange = false;
 
-      var finalDirectoryPath =
-          romFile.FullName.Substring(0,
-                                     romFile.FullName.Length - ".gcm".Length);
+      var finalDirectoryPath = romFile.FullNameWithoutExtension;
       var finalDirectory = new FinDirectory(finalDirectoryPath);
       if (!finalDirectory.Exists) {
         didChange = true;
