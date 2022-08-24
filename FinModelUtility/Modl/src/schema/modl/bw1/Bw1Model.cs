@@ -7,13 +7,13 @@ using fin.util.strings;
 using gx;
 
 using modl.schema.modl.bw1.node;
-using modl.schema.modl.bw1.node.display_list;
+using modl.schema.modl.common;
 
 using schema;
 
 
 namespace modl.schema.modl.bw1 {
-  public class Bw1Model : IDeserializable {
+  public class Bw1Model : IBwModel {
     public List<NodeBw1> Nodes { get; } = new();
     public ListDictionary<ushort, ushort> CnctParentToChildren { get; } = new();
 
@@ -87,7 +87,7 @@ namespace modl.schema.modl.bw1 {
 
     public BwTransform Transform { get; } = new();
 
-    public AutoMagicUInt32SizedSection<Bw1BoundingBox> BoundingBox { get; } =
+    public AutoMagicUInt32SizedSection<BwBoundingBox> BoundingBox { get; } =
       new("BBOX".Reverse());
 
     public float Scale { get; set; }
