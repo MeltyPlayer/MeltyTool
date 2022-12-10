@@ -23,35 +23,30 @@
     /// the contents of this method with the code editor.
     /// </summary>
     private void InitializeComponent() {
-      this.listView_ = new System.Windows.Forms.ListView();
+      this.skeletonTreeView_ = new uni.ui.right_panel.skeleton.SkeletonTreeView();
       this.SuspendLayout();
       // 
-      // listView_
+      // skeletonTreeView_
       // 
-      this.listView_.Dock = System.Windows.Forms.DockStyle.Fill;
-      this.listView_.Location = new System.Drawing.Point(0, 0);
-      this.listView_.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-      this.listView_.MultiSelect = false;
-      this.listView_.Name = "listView_";
-      this.listView_.Size = new System.Drawing.Size(280, 451);
-      this.listView_.TabIndex = 1;
-      this.listView_.UseCompatibleStateImageBehavior = false;
-      this.listView_.View = System.Windows.Forms.View.List;
+      this.skeletonTreeView_.Dock = System.Windows.Forms.DockStyle.Fill;
+      this.skeletonTreeView_.Location = new System.Drawing.Point(0, 0);
+      this.skeletonTreeView_.Margin = new System.Windows.Forms.Padding(4);
+      this.skeletonTreeView_.Name = "skeletonTreeView_";
+      this.skeletonTreeView_.Size = new System.Drawing.Size(245, 338);
+      this.skeletonTreeView_.TabIndex = 0;
       // 
       // SkeletonTab
       // 
-      this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 20F);
+      this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
       this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-      this.Controls.Add(this.listView_);
-      this.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+      this.Controls.Add(this.skeletonTreeView_);
       this.Name = "SkeletonTab";
-      this.Size = new System.Drawing.Size(280, 451);
+      this.Size = new System.Drawing.Size(245, 338);
       this.ResumeLayout(false);
-
     }
 
-        #endregion
+    #endregion
 
-        private ListView listView_;
-    }
+    private skeleton.SkeletonTreeView skeletonTreeView_;
+  }
 }
