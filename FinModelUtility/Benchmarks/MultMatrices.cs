@@ -1,6 +1,5 @@
 ﻿using BenchmarkDotNet.Attributes;
 using fin.math;
-using MathNet.Numerics.LinearAlgebra.Single;
 using System.Numerics;
 
 using SystemMatrix = System.Numerics.Matrix4x4;
