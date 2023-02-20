@@ -46,15 +46,11 @@ namespace fin.schema.data {
     public TData Data => this.impl_.Data;
 
     public void Read(IEndianBinaryReader er) {
-      var baseOffset = er.Position;
-
       this.Magic = this.readMagicHandler_(er);
       this.impl_ =
           new PassThruUInt32SizedSection<TData>(
               this.createTypeHandler_(this.Magic),
               this.tweakSize_);
-
-      er.Position = baseOffset;
       this.impl_.Read(er);
     }
 
@@ -62,5 +58,7 @@ namespace fin.schema.data {
       this.writeMagicHandler_(ew, this.Magic);
       this.impl_.Write(ew);
     }
+
+    public override string ToString() => $"[{this.Magic}]: {this.Data}";
   }
 }
