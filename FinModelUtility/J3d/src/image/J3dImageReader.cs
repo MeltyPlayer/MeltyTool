@@ -18,6 +18,7 @@ namespace j3d.image {
                                      int height,
                                      TextureFormat format) {
       return format switch {
+          // TODO: For some reason, this has to include alpha to look correct, but is this actually right??
           TextureFormat.I4 => TiledImageReader.New(
               width,
               height,
@@ -25,6 +26,7 @@ namespace j3d.image {
               8,
               new L2a4PixelReader(),
               Endianness.BigEndian),
+          // TODO: For some reason, this has to include alpha to look correct, but is this actually right??
           TextureFormat.I8 => TiledImageReader.New(
               width,
               height,
