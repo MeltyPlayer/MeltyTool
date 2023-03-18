@@ -1,4 +1,4 @@
-﻿namespace uni.ui.right_panel {
+﻿namespace uni.ui.right_panel.skeleton {
   partial class SkeletonTab {
     /// <summary> 
     /// Required designer variable.
