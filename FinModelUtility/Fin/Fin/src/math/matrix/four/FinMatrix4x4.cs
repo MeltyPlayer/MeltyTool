@@ -4,15 +4,19 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 
 using fin.math.floats;
-using fin.math.matrix.four;
 using fin.model;
 using fin.util.asserts;
 using fin.util.hash;
 
-namespace fin.math {
+namespace fin.math.matrix.four {
   using SystemMatrix = Matrix4x4;
 
+
   public sealed class FinMatrix4x4 : IFinMatrix4x4 {
+    public const int ROW_COUNT = 4;
+    public const int COLUMN_COUNT = 4;
+    public const int CELL_COUNT = ROW_COUNT * COLUMN_COUNT;
+
     internal SystemMatrix impl_;
     public SystemMatrix Impl => this.impl_;
 
@@ -24,15 +28,15 @@ namespace fin.math {
     }
 
     public FinMatrix4x4(IReadOnlyList<float> data) {
-      Asserts.Equal(4 * 4, data.Count);
-      for (var i = 0; i < 4 * 4; ++i) {
+      Asserts.Equal(CELL_COUNT, data.Count);
+      for (var i = 0; i < CELL_COUNT; ++i) {
         this[i] = data[i];
       }
     }
 
     public FinMatrix4x4(IReadOnlyList<double> data) {
-      Asserts.Equal(4 * 4, data.Count);
-      for (var i = 0; i < 4 * 4; ++i) {
+      Asserts.Equal(CELL_COUNT, data.Count);
+      for (var i = 0; i < CELL_COUNT; ++i) {
         this[i] = (float) data[i];
       }
     }
@@ -50,8 +54,8 @@ namespace fin.math {
       if (other is FinMatrix4x4 otherImpl) {
         this.CopyFrom(otherImpl.Impl);
       } else {
-        for (var r = 0; r < 4; ++r) {
-          for (var c = 0; c < 4; ++c) {
+        for (var r = 0; r < ROW_COUNT; ++r) {
+          for (var c = 0; c < COLUMN_COUNT; ++c) {
             this[r, c] = other[r, c];
           }
         }
@@ -112,8 +116,8 @@ namespace fin.math {
         return;
       }
 
-      for (var r = 0; r < 4; ++r) {
-        for (var c = 0; c < 4; ++c) {
+      for (var r = 0; r < ROW_COUNT; ++r) {
+        for (var c = 0; c < COLUMN_COUNT; ++c) {
           buffer[r, c] = this[r, c] + other[r, c];
         }
       }
@@ -141,8 +145,8 @@ namespace fin.math {
         return;
       }
 
-      for (var r = 0; r < 4; ++r) {
-        for (var c = 0; c < 4; ++c) {
+      for (var r = 0; r < ROW_COUNT; ++r) {
+        for (var c = 0; c < COLUMN_COUNT; ++c) {
           var value = 0f;
 
           for (var i = 0; i < 4; ++i) {
@@ -174,8 +178,8 @@ namespace fin.math {
         return;
       }
 
-      for (var r = 0; r < 4; ++r) {
-        for (var c = 0; c < 4; ++c) {
+      for (var r = 0; r < ROW_COUNT; ++r) {
+        for (var c = 0; c < COLUMN_COUNT; ++c) {
           var value = 0f;
 
           for (var i = 0; i < 4; ++i) {
@@ -205,8 +209,8 @@ namespace fin.math {
         return;
       }
 
-      for (var r = 0; r < 4; ++r) {
-        for (var c = 0; c < 4; ++c) {
+      for (var r = 0; r < ROW_COUNT; ++r) {
+        for (var c = 0; c < COLUMN_COUNT; ++c) {
           buffer[r, c] = this[r, c] * other;
         }
       }
@@ -230,7 +234,7 @@ namespace fin.math {
       }
 
       SystemMatrix.Invert(impl_, out var invertedSystemMatrix);
-      MatrixConversionUtil.CopySystemIntoFin(invertedSystemMatrix, buffer);
+      Matrix4x4ConversionUtil.CopySystemIntoFin(invertedSystemMatrix, buffer);
     }
 
 
@@ -247,8 +251,8 @@ namespace fin.math {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void TransposeIntoBuffer(IFinMatrix4x4 buffer) {
       Asserts.Different(this, buffer);
-      for (var r = 0; r < 4; ++r) {
-        for (var c = 0; c < 4; ++c) {
+      for (var r = 0; r < ROW_COUNT; ++r) {
+        for (var c = 0; c < COLUMN_COUNT; ++c) {
           buffer[r, c] = this[c, r];
         }
       }
@@ -300,8 +304,8 @@ namespace fin.math {
         return false;
       }
 
-      for (var r = 0; r < 4; ++r) {
-        for (var c = 0; c < 4; ++c) {
+      for (var r = 0; r < ROW_COUNT; ++r) {
+        for (var c = 0; c < COLUMN_COUNT; ++c) {
           if (!this[r, c].IsRoughly(other[r, c])) {
             return false;
           }
@@ -316,7 +320,7 @@ namespace fin.math {
       var error = FloatsExtensions.ROUGHLY_EQUAL_ERROR;
 
       var hash = new FluentHash();
-      for (var i = 0; i < 16; ++i) {
+      for (var i = 0; i < CELL_COUNT; ++i) {
         var value = this[i];
         value = MathF.Round(value / error) * error;
         hash = hash.With(value.GetHashCode());
