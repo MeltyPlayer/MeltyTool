@@ -20,11 +20,11 @@ using uni.ui.common;
 
 namespace uni.ui;
 
-public partial class UniversalModelExtractorForm : Form {
+public partial class UniversalAssetToolForm : Form {
   private IFileTreeNode<IFileBundle>? gameDirectory_;
   private TimedCallback fpsCallback_;
 
-  public UniversalModelExtractorForm() {
+  public UniversalAssetToolForm() {
     this.InitializeComponent();
 
     this.modelTabs_.OnAnimationSelected += animation =>
@@ -58,7 +58,7 @@ public partial class UniversalModelExtractorForm : Form {
         => this.modelToolStrip_.CancellationToken?.Cancel();
   }
 
-  private void UniversalModelExtractorForm_Load(object sender, EventArgs e) {
+  private void UniversalAssetToolForm_Load(object sender, EventArgs e) {
     this.fileBundleTreeView_.Populate(
         new RootModelFileGatherer().GatherAllModelFiles());
 
@@ -74,7 +74,7 @@ public partial class UniversalModelExtractorForm : Form {
           var fps = (frameTime == TimeSpan.Zero)
               ? 0
               : 1 / frameTime.TotalSeconds;
-          this.Text = $"Universal Model Extractor ({fps:0.0} fps)";
+          this.Text = $"Universal Asset Tool ({fps:0.0} fps)";
         });
       } catch {
         // ignored, throws after window is closed

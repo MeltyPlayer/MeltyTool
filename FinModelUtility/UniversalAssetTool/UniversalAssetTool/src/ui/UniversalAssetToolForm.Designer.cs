@@ -5,7 +5,7 @@ using uni.ui.right_panel;
 
 
 namespace uni.ui {
-  partial class UniversalModelExtractorForm {
+  partial class UniversalAssetToolForm {
     /// <summary>
     ///  Required designer variable.
     /// </summary>
@@ -298,7 +298,7 @@ namespace uni.ui {
       this.cancellableProgressBar_.TabIndex = 0;
       this.cancellableProgressBar_.Value = 0;
       // 
-      // UniversalModelExtractorForm
+      // UniversalAssetToolForm
       // 
       this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 20F);
       this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -307,9 +307,9 @@ namespace uni.ui {
       this.Controls.Add(menuStrip);
       this.MainMenuStrip = menuStrip;
       this.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-      this.Name = "UniversalModelExtractorForm";
-      this.Text = "Universal Model Extractor";
-      this.Load += new System.EventHandler(this.UniversalModelExtractorForm_Load);
+      this.Name = "UniversalAssetToolForm";
+      this.Text = "Universal Asset Tool";
+      this.Load += new System.EventHandler(this.UniversalAssetToolForm_Load);
       splitContainer1.Panel1.ResumeLayout(false);
       splitContainer1.Panel2.ResumeLayout(false);
       ((System.ComponentModel.ISupportInitialize)(splitContainer1)).EndInit();

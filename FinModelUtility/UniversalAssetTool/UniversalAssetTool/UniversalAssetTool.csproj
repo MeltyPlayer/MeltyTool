@@ -18,8 +18,8 @@
     <RuntimeIdentifier>win-x86</RuntimeIdentifier>
     <PublishSingleFile Condition="'$(Configuration)' == 'Release'">true</PublishSingleFile>
     <!--<PublishTrimmed>true</PublishTrimmed>-->
-    <Product>universal_model_extractor</Product>
-    <AssemblyName>universal_model_extractor</AssemblyName>
+    <Product>universal_asset_tool</Product>
+    <AssemblyName>universal_asset_tool</AssemblyName>
     <StartupObject>uni.cli.Cli</StartupObject>
     <UserSecretsId>7016d56f-b424-467d-8b3a-40e5d0483f29</UserSecretsId>
   </PropertyGroup>
@@ -59,23 +59,23 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Ast\Ast\Ast.csproj" />
-    <ProjectReference Include="..\Cmb\Cmb\Cmb.csproj" />
-    <ProjectReference Include="..\Dat\Dat.csproj" />
-    <ProjectReference Include="..\F3dzex2\F3dzex2.csproj" />
-    <ProjectReference Include="..\Fin\Fin\Fin.csproj" />
-    <ProjectReference Include="..\Fin\Fin.Ui\Fin.Ui.csproj" />
-    <ProjectReference Include="..\Glo\Glo\Glo.csproj" />
-    <ProjectReference Include="..\HaloWarsTools\HaloWarsTools.csproj" />
-    <ProjectReference Include="..\J3d\J3d\J3d.csproj" />
-    <ProjectReference Include="..\Level5\Level5\Level5.csproj" />
-    <ProjectReference Include="..\Mod\Mod\Mod.csproj" />
-    <ProjectReference Include="..\Modl\Modl\Modl.csproj" />
-    <ProjectReference Include="..\SceneGate\Ekona\src\Ekona\Ekona.csproj" />
-    <ProjectReference Include="..\SuperMario64\SuperMario64\SuperMario64.csproj" />
-    <ProjectReference Include="..\Utility of Time CSharp\Utility of Time CSharp.csproj" />
-    <ProjectReference Include="..\Visceral\Visceral\Visceral.csproj" />
-    <ProjectReference Include="..\Xmod\Xmod.csproj" />
+    <ProjectReference Include="..\..\Ast\Ast\Ast.csproj" />
+    <ProjectReference Include="..\..\Cmb\Cmb\Cmb.csproj" />
+    <ProjectReference Include="..\..\Dat\Dat.csproj" />
+    <ProjectReference Include="..\..\F3dzex2\F3dzex2.csproj" />
+    <ProjectReference Include="..\..\Fin\Fin\Fin.csproj" />
+    <ProjectReference Include="..\..\Fin\Fin.Ui\Fin.Ui.csproj" />
+    <ProjectReference Include="..\..\Glo\Glo\Glo.csproj" />
+    <ProjectReference Include="..\..\HaloWarsTools\HaloWarsTools.csproj" />
+    <ProjectReference Include="..\..\J3d\J3d\J3d.csproj" />
+    <ProjectReference Include="..\..\Level5\Level5\Level5.csproj" />
+    <ProjectReference Include="..\..\Mod\Mod\Mod.csproj" />
+    <ProjectReference Include="..\..\Modl\Modl\Modl.csproj" />
+    <ProjectReference Include="..\..\SceneGate\Ekona\src\Ekona\Ekona.csproj" />
+    <ProjectReference Include="..\..\SuperMario64\SuperMario64\SuperMario64.csproj" />
+    <ProjectReference Include="..\..\Utility of Time CSharp\Utility of Time CSharp.csproj" />
+    <ProjectReference Include="..\..\Visceral\Visceral\Visceral.csproj" />
+    <ProjectReference Include="..\..\Xmod\Xmod.csproj" />
   </ItemGroup>
 
   <ItemGroup>
