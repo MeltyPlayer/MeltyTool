@@ -5,7 +5,7 @@ using fin.io;
 using fin.model;
 using fin.model.io;
 
-using mod.cli;
+using mod.api;
 
 namespace mod.api {
   public class ModModelImporterPlugin : IModelImporterPlugin {

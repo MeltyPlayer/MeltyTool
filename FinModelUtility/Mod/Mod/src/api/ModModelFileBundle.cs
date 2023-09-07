@@ -4,7 +4,7 @@ using fin.io;
 using fin.model.io;
 using fin.util.enumerables;
 
-namespace mod.cli {
+namespace mod.api {
   public class ModModelFileBundle : IModelFileBundle {
     public required string GameName { get; init; }
 

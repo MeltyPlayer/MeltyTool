@@ -18,7 +18,7 @@ using mod.schema.animation;
 
 using schema.binary;
 
-namespace mod.cli {
+namespace mod.api {
   public class ModModelImporter : IModelImporter<ModModelFileBundle> {
     /// <summary>
     ///   GX's active matrices. These are deferred to when a vertex matrix is
