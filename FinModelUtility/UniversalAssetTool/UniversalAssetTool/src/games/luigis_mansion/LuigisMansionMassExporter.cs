@@ -1,12 +1,7 @@
-﻿using fin.log;
-
-using uni.platforms.gcn;
+﻿using uni.platforms.gcn;
 
 namespace uni.games.luigis_mansion {
   public class LuigisMansionMassExporter : IMassExporter {
-    private readonly ILogger logger_ =
-        Logging.Create<LuigisMansionMassExporter>();
-
     public void ExportAll() {
       if (!new GcnFileHierarchyExtractor().TryToExtractFromGame(
               "luigis_mansion",
