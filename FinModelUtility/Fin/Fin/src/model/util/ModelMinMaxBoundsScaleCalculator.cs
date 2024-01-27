@@ -4,9 +4,12 @@ using System.Numerics;
 
 using fin.math;
 
+
 namespace fin.model.util {
   public class ModelMinMaxBoundsScaleCalculator
       : BMinMaxBoundsScaleCalculator<IModel> {
+    private readonly BoneTransformManager boneTransformManager_ = new();
+
     public override Bounds CalculateBounds(IModel model) {
       var minX = float.MaxValue;
       var minY = float.MaxValue;
@@ -15,18 +18,56 @@ namespace fin.model.util {
       var maxY = float.MinValue;
       var maxZ = float.MinValue;
 
-      var boneTransformManager = new BoneTransformManager();
-      boneTransformManager.CalculateMatrices(
+      this.FactorModelIntoBounds_(model,
+                                  ref minX,
+                                  ref minY,
+                                  ref minZ,
+                                  ref maxX,
+                                  ref maxY,
+                                  ref maxZ);
+
+      return new Bounds(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    public Bounds CalculateBounds(IEnumerable<IModel> models) {
+      var minX = float.MaxValue;
+      var minY = float.MaxValue;
+      var minZ = float.MaxValue;
+      var maxX = float.MinValue;
+      var maxY = float.MinValue;
+      var maxZ = float.MinValue;
+
+      foreach (var model in models) {
+        this.FactorModelIntoBounds_(model,
+                                    ref minX,
+                                    ref minY,
+                                    ref minZ,
+                                    ref maxX,
+                                    ref maxY,
+                                    ref maxZ);
+      }
+
+      return new Bounds(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    private void FactorModelIntoBounds_(IModel model,
+                                        ref float minX,
+                                        ref float minY,
+                                        ref float minZ,
+                                        ref float maxX,
+                                        ref float maxY,
+                                        ref float maxZ) {
+      boneTransformManager_.CalculateMatrices(
           model.Skeleton.Root,
           model.Skin.BoneWeights,
           null);
-      boneTransformManager.InitModelVertices(model);
+      boneTransformManager_.InitModelVertices(model);
 
       var anyVertices = false;
       foreach (var vertex in model.Skin.Vertices) {
         anyVertices = true;
 
-        boneTransformManager.ProjectVertexPosition(
+        boneTransformManager_.ProjectVertexPosition(
             vertex,
             out var position);
 
@@ -52,7 +93,7 @@ namespace fin.model.util {
           var bone = boneQueue.Dequeue();
 
           var xyz = new Vector3();
-          boneTransformManager.ProjectPosition(bone, ref xyz);
+          boneTransformManager_.ProjectPosition(bone, ref xyz);
 
           minX = MathF.Min(minX, xyz.X);
           maxX = MathF.Max(maxX, xyz.X);
@@ -68,8 +109,6 @@ namespace fin.model.util {
           }
         }
       }
-
-      return new Bounds(minX, minY, minZ, maxX, maxY, maxZ);
     }
   }
 }
