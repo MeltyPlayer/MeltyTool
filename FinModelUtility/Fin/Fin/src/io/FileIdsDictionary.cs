@@ -1,11 +1,13 @@
-﻿using fin.data.dictionaries;
-using fin.io;
+﻿using System.Collections.Generic;
+using System.Linq;
+
+using fin.data.dictionaries;
 
 using schema.binary;
 using schema.binary.attributes;
 using schema.readOnly;
 
-namespace uni.util.io {
+namespace fin.io {
   [GenerateReadOnly]
   public partial interface IFileIdsDictionary {
     IEnumerable<IReadOnlyTreeFile> this[uint id] { get; }
@@ -13,7 +15,7 @@ namespace uni.util.io {
     public void AddFile(uint id, IReadOnlyTreeFile file);
 
     [Const]
-    void Save(IGenericFile file);
+    void Save(IGenericFile fileIdsFile);
   }
 
   public partial class FileIdsDictionary : IFileIdsDictionary {
@@ -21,9 +23,9 @@ namespace uni.util.io {
     private readonly SetDictionary<uint, string> impl_ = new();
 
     public FileIdsDictionary(IReadOnlyTreeDirectory baseDirectory,
-                             IReadOnlyGenericFile fileIds) {
+                             IReadOnlyGenericFile fileIdsFile) {
       this.baseDirectory_ = baseDirectory;
-      foreach (var fileIdsPair in fileIds.ReadNew<FileIds>().Pairs) {
+      foreach (var fileIdsPair in fileIdsFile.ReadNew<FileIds>().Pairs) {
         foreach (var filePath in fileIdsPair.FilePaths) {
           this.impl_.Add(fileIdsPair.Id, filePath.FilePath);
         }
@@ -41,17 +43,19 @@ namespace uni.util.io {
     public void AddFile(uint id, IReadOnlyTreeFile file)
       => this.impl_.Add(id, file.AssertGetPathRelativeTo(this.baseDirectory_));
 
-    public void Save(IGenericFile file) => file.Write(new FileIds {
-        Pairs = this.impl_
-                    .Select(pair => new FileIdsPair {
-                        Id = pair.Key,
-                        FilePaths = pair.Value
-                                        .Select(v => new NullableString
-                                                    { FilePath = v })
-                                        .ToArray()
-                    })
-                    .ToArray()
-    });
+    public void Save(IGenericFile fileIdsFile)
+      => fileIdsFile.Write(
+          new FileIds {
+              Pairs = this.impl_
+                          .Select(pair => new FileIdsPair {
+                              Id = pair.Key,
+                              FilePaths = pair.Value
+                                              .Select(v => new NullableString
+                                                      { FilePath = v })
+                                              .ToArray()
+                          })
+                          .ToArray()
+          });
 
     [BinarySchema]
     private partial class FileIds : IBinaryConvertible {

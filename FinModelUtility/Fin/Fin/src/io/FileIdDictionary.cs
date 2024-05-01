@@ -1,16 +1,17 @@
-﻿using fin.io;
+﻿using System.Collections.Generic;
+using System.Linq;
 
 using schema.binary;
 using schema.binary.attributes;
 using schema.readOnly;
 
-namespace uni.util.io {
+namespace fin.io {
   [GenerateReadOnly]
   public partial interface IFileIdDictionary {
     IReadOnlyTreeFile this[uint id] { get; set; }
 
     [Const]
-    void Save(IGenericFile file);
+    void Save(IGenericFile fileIdsFile);
   }
 
   public partial class FileIdDictionary : IFileIdDictionary {
@@ -18,11 +19,11 @@ namespace uni.util.io {
     private readonly Dictionary<uint, string> impl_;
 
     public FileIdDictionary(IReadOnlyTreeDirectory baseDirectory,
-                            IReadOnlyGenericFile fileIds) {
+                            IReadOnlyGenericFile fileIdsFile) {
       this.baseDirectory_ = baseDirectory;
-      this.impl_ = fileIds.ReadNew<FileIds>()
-                          .Pairs.ToDictionary(pair => pair.Id,
-                                              pair => pair.FilePath);
+      this.impl_ = fileIdsFile.ReadNew<FileIds>()
+                              .Pairs.ToDictionary(pair => pair.Id,
+                                                  pair => pair.FilePath);
     }
 
     public FileIdDictionary(IReadOnlyTreeDirectory baseDirectory) {
@@ -36,12 +37,14 @@ namespace uni.util.io {
           = value.AssertGetPathRelativeTo(this.baseDirectory_);
     }
 
-    public void Save(IGenericFile file) => file.Write(new FileIds {
-        Pairs = this.impl_
-                    .Select(pair => new FileIdPair
-                                { Id = pair.Key, FilePath = pair.Value })
-                    .ToArray()
-    });
+    public void Save(IGenericFile fileIdsFile)
+      => fileIdsFile.Write(
+          new FileIds {
+              Pairs = this.impl_
+                          .Select(pair => new FileIdPair
+                                      { Id = pair.Key, FilePath = pair.Value })
+                          .ToArray()
+          });
 
     [BinarySchema]
     private partial class FileIds : IBinaryConvertible {
