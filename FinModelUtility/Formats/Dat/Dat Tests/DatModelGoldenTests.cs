@@ -5,6 +5,8 @@ using fin.testing.model;
 
 using dat.api;
 
+using fin.testing;
+
 namespace dat {
   public class DatModelGoldenTests
       : BModelGoldenTests<DatModelFileBundle, DatModelImporter> {
@@ -22,9 +24,9 @@ namespace dat {
       };
 
     private static IFileHierarchyDirectory[] GetGoldenDirectories_()
-      => ModelGoldenAssert
+      => GoldenAssert
          .GetGoldenDirectories(
-             ModelGoldenAssert
+             GoldenAssert
                  .GetRootGoldensDirectory(Assembly.GetExecutingAssembly()))
          .SelectMany(dir => dir.GetExistingSubdirs())
          .ToArray();
