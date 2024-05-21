@@ -4,7 +4,7 @@
              xmlns:gb="clr-namespace:GroupBox.Avalonia.Controls;assembly=GroupBox.Avalonia"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:materials="clr-namespace:uni.ui.avalonia.materials"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="800"
              x:Class="uni.ui.avalonia.materials.MaterialPanel"
              x:DataType="materials:MaterialPanelViewModel">
   <Design.DataContext>
@@ -15,7 +15,8 @@
                Header="{Binding MaterialLabel}"
                Theme="{StaticResource GroupBoxClassic}">
     <StackPanel>
-      <materials:MaterialShaderTabs DataContext="{Binding MaterialShaderTabs}" />
+      <materials:MaterialTexturesPanel DataContext="{Binding MaterialTexturesPanel}" />
+      <materials:MaterialShadersPanel DataContext="{Binding MaterialShadersPanel}" />
     </StackPanel>
   </gb:GroupBox>
 </UserControl>
