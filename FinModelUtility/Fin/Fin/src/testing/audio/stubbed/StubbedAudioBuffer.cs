@@ -1,14 +1,21 @@
 ﻿using System;
+using System.Collections.Generic;
 
 using fin.audio;
+using fin.io;
 using fin.util.asserts;
 
 namespace fin.testing.audio.stubbed {
   public partial class StubbedAudioManager {
     public IAudioBuffer<short> CreateAudioBuffer()
-      => new StubbedAudioBuffer();
+      => new StubbedAudioBuffer(new HashSet<IReadOnlyGenericFile>());
 
-    private class StubbedAudioBuffer : IAudioBuffer<short> {
+    public ILoadedAudioBuffer<short> CreateLoadedAudioBuffer(
+        IReadOnlySet<IReadOnlyGenericFile> files)
+      => new StubbedAudioBuffer(files);
+
+    private class StubbedAudioBuffer(IReadOnlySet<IReadOnlyGenericFile> files)
+        : ILoadedAudioBuffer<short> {
       private short[][] channels_;
 
       public AudioChannelsType AudioChannelsType { get; private set; }
@@ -55,6 +62,8 @@ namespace fin.testing.audio.stubbed {
             AudioChannelType.STEREO_LEFT  => 0,
             AudioChannelType.STEREO_RIGHT => 1
         }][sampleOffset];
+
+      public IReadOnlySet<IReadOnlyGenericFile> Files => files;
     }
   }
 }
