@@ -21,13 +21,11 @@ uniform Light lights[8];
 uniform vec3 cameraPosition;
 uniform float shininess;
 uniform sampler2D texture0;
-uniform vec3 color_GxMaterialColor56;
-uniform vec3 color_GxAmbientColor56;
-uniform float scalar_GxMaterialAlpha56;
-uniform float scalar_GxAmbientAlpha56;
+uniform sampler2D texture1;
 
 in vec3 vertexPosition;
 in vec3 vertexNormal;
+in vec4 vertexColor0;
 in vec2 uv0;
 
 out vec4 fragColor;
@@ -119,9 +117,13 @@ void main() {
     individualLightSpecularColors[i] = specularLightColor;
   }
   
-  vec3 colorComponent = clamp(texture(texture0, uv0).rgb*color_GxMaterialColor56*clamp((individualLightDiffuseColors[0].rgb + individualLightDiffuseColors[1].rgb + individualLightDiffuseColors[2].rgb + color_GxAmbientColor56), 0, 1), 0, 1);
+  vec3 colorComponent = vertexColor0.rgb*clamp((individualLightDiffuseColors[0].rgb + individualLightDiffuseColors[1].rgb + individualLightDiffuseColors[2].rgb + vertexColor0.rgb), 0, 1)*(vec3(1) + vec3(-1)*texture(texture0, uv0).rgb*vec3(2)*texture(texture1, uv0).rgb)*vec3(4);
 
-  float alphaComponent = texture(texture0, uv0).a*scalar_GxMaterialAlpha56*(individualLightDiffuseColors[0].a + individualLightDiffuseColors[1].a + individualLightDiffuseColors[2].a + scalar_GxAmbientAlpha56);
+  float alphaComponent = texture(texture0, uv0).a*vertexColor0.a*(individualLightDiffuseColors[0].a + individualLightDiffuseColors[1].a + individualLightDiffuseColors[2].a + vertexColor0.a)*texture(texture1, uv0).a*0.5;
 
   fragColor = vec4(colorComponent, alphaComponent);
+
+  if (!(fragColor.a <= 0.13725491 || fragColor.a >= 0.39215687)) {
+    discard;
+  }
 }
