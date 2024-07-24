@@ -4,36 +4,24 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-using fin.util.enums;
-
 using static fin.io.sharpfilelister.Interop;
 
 namespace fin.io.sharpDirLister;
 
-public class DirectoryInformation : ISubdirPaths {
+public class DirectoryInformation {
   public string AbsoluteSubdirPath { get; set; }
-
-  public IReadOnlyCollection<string> AbsoluteFilePaths
-    => AbsoluteFilePathsImpl;
-
-  public IReadOnlyCollection<ISubdirPaths> Subdirs => SubdirsImpl;
-
-  public LinkedList<string> AbsoluteFilePathsImpl { get; } = [];
-  public LinkedList<DirectoryInformation> SubdirsImpl { get; } = [];
+  public LinkedList<string> AbsoluteFilePaths { get; } = [];
+  public LinkedList<DirectoryInformation> Subdirs { get; } = [];
 }
 
-public interface IFileLister {
-  DirectoryInformation FindNextFilePInvoke(string path);
-}
-
-public class SharpFileLister : IFileLister {
+public class SharpFileLister {
   public const IntPtr INVALID_HANDLE_VALUE = -1;
 
   //Code based heavily on https://stackoverflow.com/q/47471744
   public unsafe DirectoryInformation FindNextFilePInvoke(string path) {
     var directoryInfo = new DirectoryInformation { AbsoluteSubdirPath = path };
-    var fileList = directoryInfo.AbsoluteFilePathsImpl;
-    var directoryList = directoryInfo.SubdirsImpl;
+    var fileList = directoryInfo.AbsoluteFilePaths;
+    var directoryList = directoryInfo.Subdirs;
 
     IntPtr fileSearchHandle = INVALID_HANDLE_VALUE;
     try {
