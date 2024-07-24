@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using fin.data.queues;
+using fin.util.enums;
 
 using static fin.io.sharpfilelister.Interop;
 
@@ -42,7 +43,8 @@ public class SharpFileLister : IFileLister {
 
       IntPtr fileSearchHandle = INVALID_HANDLE_VALUE;
       try {
-        fileSearchHandle = this.FindFirstFileWInDirectory_(path, out var findData);
+        fileSearchHandle
+            = this.FindFirstFileWInDirectory_(path, out var findData);
         if (fileSearchHandle != INVALID_HANDLE_VALUE) {
           do {
             var fileName = (ReadOnlySpan<char>) findData.cFileName;
@@ -51,14 +53,15 @@ public class SharpFileLister : IFileLister {
             }
 
             var fullPath = @$"{path}\{fileName}";
-            if (!findData.dwFileAttributes.HasFlag(FileAttributes.Directory)) {
+            if (!findData.dwFileAttributes.CheckFlag(
+                    FileAttributes.Directory)) {
               fileList.AddLast(fullPath);
-            } else if (!findData.dwFileAttributes.HasFlag(
+            } else if (!findData.dwFileAttributes.CheckFlag(
                            FileAttributes.ReparsePoint)) {
               var childDirInfo = new DirectoryInformation
                   { AbsoluteSubdirPath = fullPath };
               directoryList.AddLast(childDirInfo);
-              queue.Enqueue((childDirInfo));
+              queue.Enqueue(childDirInfo);
             }
           } while (FindNextFile(fileSearchHandle, out findData));
         }
