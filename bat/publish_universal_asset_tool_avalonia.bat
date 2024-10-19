@@ -5,13 +5,13 @@ echo This will rebuild Universal Asset Tool via Visual Studio. Are you sure you 
 
 pause
 
-set universalAssetToolBasePath=%~dp0%universal_asset_tool\
+set universalAssetToolBasePath=%~dp0%..\cli\tools\universal_asset_tool\
 
 echo Deleting old universal asset tool...
 del /q "!universalAssetToolBasePath!*"
 
 echo Building new universal asset tool...
-cd ../../
+cd ../
 cd "FinModelUtility\UniversalAssetTool\UniversalAssetTool.Ui.Avalonia.Desktop\"
 
 dotnet publish -c Release

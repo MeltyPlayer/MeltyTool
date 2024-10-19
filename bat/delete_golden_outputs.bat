@@ -3,7 +3,7 @@ echo This will delete all goldens output files. Are you sure you wish to proceed
 
 pause
 
-cd ../../FinModelUtility
+cd ../FinModelUtility
 
 set hierarchyListCmd="dir /b /s /ad | sort"
 
