@@ -36,7 +36,7 @@ public class OggAudioImporter : IAudioImporter<OggAudioFileBundle> {
 
       for (var i = 0; i < sampleCount; ++i) {
         for (var c = 0; c < channelCount; ++c) {
-          var floatSample = floatPcm[2 * i + c];
+          var floatSample = floatPcm[channelCount * i + c];
 
           var floatMin = -1f;
           var floatMax = 1f;
