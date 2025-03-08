@@ -9,19 +9,10 @@ namespace fin.data.indexable;
 
 [GenerateReadOnly]
 public partial interface IIndexableDictionary<in TIndexable, TValue>
-    : IEnumerable<TValue>
+    : IIndexedDictionary<TValue>
     where TIndexable : IIndexable {
-  // Have to specify only contains key because "out" method parameters
-  // aren't allowed to be covariant:
-  // https://github.com/dotnet/csharplang/discussions/5623
-  [Const]
-  new bool ContainsKey(int index);
-
   [Const]
   new bool ContainsKey(TIndexable key);
-
-  void Clear();
-  new TValue this[int index] { get; set; }
   new TValue this[TIndexable key] { get; set; }
 }
 
