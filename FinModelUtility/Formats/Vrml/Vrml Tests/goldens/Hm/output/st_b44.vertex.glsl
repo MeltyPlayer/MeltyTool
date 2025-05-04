@@ -35,7 +35,3 @@ void main() {
   vertexNormal = normalize(vertexModelMatrix * vec4(in_Normal, 0)).xyz;
   uv0 = in_Uv0;
 }
-ertexModelMatrix * vec4(in_Normal, 0)).xyz;
-  uv0 = in_Uv0;
-  vertexColor0 = in_Color0;
-}
