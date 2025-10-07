@@ -36,10 +36,8 @@ public sealed class SceneModelRenderer : IRenderable, IDisposable {
             UseLighting = new UseLightingDetector().ShouldUseLightingFor(model)
         };
 
-    this.SkeletonRenderer =
-        new SkeletonRenderer(model, this.sceneModel_.BoneTransformManager) {
-            Scale = this.sceneModel_.ViewerScale
-        };
+    this.SkeletonRenderer
+        = new SkeletonRenderer(model, this.sceneModel_.BoneTransformManager);
 
     SelectedBoneService.OnBoneSelected += selectedBone => {
       var isBoneInModel = false;
