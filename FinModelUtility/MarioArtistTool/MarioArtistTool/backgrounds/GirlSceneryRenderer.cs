@@ -2,22 +2,18 @@
 using System.Drawing;
 using System.Numerics;
 
-using fin.language.equations.fixedFunction;
 using fin.math.matrix.four;
-using fin.model;
-using fin.model.impl;
-using fin.model.util;
 using fin.ui.rendering;
 using fin.ui.rendering.gl;
 using fin.ui.rendering.gl.model;
 using fin.util.time;
 
-using marioartisttool.util;
-
 namespace MarioArtistTool.backgrounds;
 
 public sealed class GirlSceneryRenderer : IRenderable, IDisposable {
-  private readonly IModelRenderer flowerRenderer_;
+  private readonly IModelRenderer flowerRenderer_
+      = SceneryRendererUtils.CreateModelRendererForImage(
+          "backgrounds/girl/flower.png");
 
   private readonly Matrix4x4 topLeftMatrix_
       = GetMergedMatrix_(
@@ -42,38 +38,6 @@ public sealed class GirlSceneryRenderer : IRenderable, IDisposable {
   private readonly Matrix4x4 bottomRightMatrix_
       = GetMergedMatrix_(
           GetCenterAndSize_(new Vector2(365, 236), new Vector2(519, 387)));
-
-  public GirlSceneryRenderer() {
-    var backgroundFlowerModel = ModelImpl.CreateForViewer(4);
-
-    var backgroundFlowerImage
-        = AssetLoaderUtil.LoadImage("backgrounds/girl/flower.png");
-    var backgroundFlowerTexture
-        = backgroundFlowerModel.MaterialManager.CreateTexture(
-            backgroundFlowerImage);
-
-    var backgroundFlowerModelMaterial
-        = backgroundFlowerModel.MaterialManager.AddFixedFunctionMaterial();
-    var equations = backgroundFlowerModelMaterial.Equations;
-    equations.SetOutputColorAlpha(
-        backgroundFlowerModelMaterial.GenerateDiffuseMixed(
-            (equations.CreateOrGetColorInput(FixedFunctionSource.BLEND_COLOR),
-             equations.CreateOrGetScalarInput(FixedFunctionSource.BLEND_ALPHA)),
-            backgroundFlowerTexture,
-            0xc8 / 255f,
-            (false, false)));
-    backgroundFlowerModelMaterial.CullingMode = CullingMode.SHOW_BOTH;
-
-    var backgroundFlowerModelSkin = backgroundFlowerModel.Skin;
-    backgroundFlowerModelSkin
-        .AddMesh()
-        .AddSimpleFloor(backgroundFlowerModelSkin,
-                        new Vector3(-1, 1, 0),
-                        new Vector3(1, -1, 0),
-                        backgroundFlowerModelMaterial);
-
-    this.flowerRenderer_ = new ModelRenderer(backgroundFlowerModel);
-  }
 
   public void Dispose() => this.flowerRenderer_.Dispose();
 
@@ -102,7 +66,10 @@ public sealed class GirlSceneryRenderer : IRenderable, IDisposable {
       };
 
       GlUtil.SetBlendColor(
-          Color.FromArgb((byte) (255 * alpha), color.R, color.G, color.B));
+          Color.FromArgb((byte) (SceneryRendererUtils.MAX_ALPHA * alpha),
+                         color.R,
+                         color.G,
+                         color.B));
 
       GlTransform.PushMatrix();
       GlTransform.MultMatrix(matrix);
