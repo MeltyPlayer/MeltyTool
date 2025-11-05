@@ -10,16 +10,16 @@ using fin.util.time;
 
 namespace MarioArtistTool.backgrounds;
 
-public sealed class OtherSceneryRenderer : IRenderable, IDisposable {
+public sealed class OtherSceneryRenderer : IRenderable {
   private readonly IModelRenderer fossilRenderer0_
       = SceneryRendererUtils.CreateModelRendererForImage(
-          "backgrounds/other/fossil_0.png");
+          "backgrounds/other/fossil_0.png", false);
   private readonly IModelRenderer fossilRenderer1_
       = SceneryRendererUtils.CreateModelRendererForImage(
-          "backgrounds/other/fossil_1.png");
+          "backgrounds/other/fossil_1.png", false);
   private readonly IModelRenderer fossilRenderer2_
       = SceneryRendererUtils.CreateModelRendererForImage(
-          "backgrounds/other/fossil_2.png");
+          "backgrounds/other/fossil_2.png", false);
 
   private readonly Matrix4x4 topLeftMatrix_
       = GetMergedMatrix_(
