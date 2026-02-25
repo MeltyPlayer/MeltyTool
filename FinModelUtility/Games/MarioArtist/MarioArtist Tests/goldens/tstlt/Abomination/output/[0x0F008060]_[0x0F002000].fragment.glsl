@@ -238,7 +238,7 @@ void main() {
   vec4 mergedLightSpecularColor = vec4(0);
   getMergedLightColors(vertexPosition, fragNormal, shininess, mergedLightDiffuseColor, mergedLightSpecularColor);
 
-  vec3 colorComponent = (vec3(0.4431373,0.1921569,0.0627451)*vec3(-1.0)*vec3(0.8235294) + texture_3point(texture0, uv0).rgb)*mergedLightDiffuseColor.rgb;
+  vec3 colorComponent = texture_3point(texture0, uv0).rgb*mergedLightDiffuseColor.rgb;
 
   float alphaComponent = texture_3point(texture0, uv0).a;
 
