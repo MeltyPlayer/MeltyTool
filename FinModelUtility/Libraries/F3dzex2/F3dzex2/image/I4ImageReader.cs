@@ -19,6 +19,10 @@ public sealed class I4ImageReader(int width, int height, bool deinterleave)
     var dstIdx = 0;
     var srcIdx = 0;
 
+    if (width <= 2 && height <= 2) {
+      deinterleave = false;
+    }
+
     var bytes = br.ReadBytes(width * height / 2);
 
     var image = new I8Image(PixelFormat.I4, width, height);
