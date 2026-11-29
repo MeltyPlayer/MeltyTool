@@ -108,6 +108,12 @@ typedef struct {
             case 0x49: {
                 SizedString name;
                 
+                uint basePositionCount <bgcolor=COLOR_COUNT>;
+                uint baseNormalCount <bgcolor=COLOR_COUNT>;
+                uint baseDiffuseColorCount <bgcolor=COLOR_COUNT>;
+                uint baseSpecularColorCount <bgcolor=COLOR_COUNT>;
+                uint baseTexCoordCount <bgcolor=COLOR_COUNT>;
+                
                 break;
             }
             // Light
