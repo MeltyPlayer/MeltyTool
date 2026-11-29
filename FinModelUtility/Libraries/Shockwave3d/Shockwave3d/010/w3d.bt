@@ -1,0 +1,151 @@
+//------------------------------------------------
+//--- 010 Editor v16.0.1 Binary Template
+//
+//      File: 
+//   Authors: 
+//   Version: 
+//   Purpose: 
+//  Category: 
+// File Mask: 
+//  ID Bytes: 
+//   History: 
+//------------------------------------------------
+
+LittleEndian();
+
+local uint COLOR_UNKNOWN = 0x000000;
+
+local uint COLOR_TYPE = 0xffffff;
+
+local uint COLOR_COUNT = 0xff0000;
+local uint COLOR_STRING = 0x00ff00;
+local uint COLOR_ORIENTATION = 0x0000ff;
+
+local uint COLOR_TEXTURE = 0xffff00;
+local uint COLOR_MESH = 0xff00ff;
+local uint COLOR_MATERIAL = 0x00ffff;
+
+uint magic;
+
+uint version;
+uint unk0;
+uint fileSize;
+
+struct SizedString {
+    ushort length <bgcolor=COLOR_COUNT>;
+    char text[length] <bgcolor=COLOR_STRING>;
+};
+
+struct Mat4x4 {
+    float values[4 * 4] <bgcolor=COLOR_ORIENTATION>;
+};
+
+struct Rgba {
+    local uint baseOffset = FTell();
+    
+    float r;
+    float g;
+    float b;
+    float a;
+    
+    FSeek(baseOffset);
+    local uint color = (((uint) (b * 255)) << 16) | (((uint) (g * 255)) << 8) | (((uint) (r * 255)) << 0);
+    byte bytes[4 * 4] <bgcolor=color>;
+};
+
+typedef struct {
+    uint rawBlockType <bgcolor=COLOR_TYPE>;
+    uint blockSize <bgcolor=COLOR_COUNT>;
+    
+    local byte blockType = rawBlockType & 0xFF;
+    
+    local uint baseOffset = FTell();
+    byte bytes[blockSize] <bgcolor=COLOR_UNKNOWN>;    
+
+    FSeek(baseOffset);
+    
+    struct BlockData {
+        switch (blockType) {
+            // Material
+            case 0x10: {                
+                SizedString name;
+                
+                float unk0;
+                
+                Rgba ambientColor;
+                Rgba unk1;
+                Rgba unk2;
+                Rgba unk3;
+                
+                break;
+            }
+            // Texture Declaration
+            case 0x20: {             
+                SizedString unk0;
+                                
+                break;
+            }
+            // Texture Declaration
+            case 0x21: {             
+                SizedString name;                                
+                break;
+            }            
+            // Shader
+            case 0x36: {                
+                SizedString unk0;                
+                ushort unk1[4];
+                SizedString unk2;
+                SizedString unk3;
+                                
+                break;
+            }
+            // Model A
+            case 0x47: {
+                SizedString name;
+                break;
+            }
+            // Mesh
+            case 0x49: {
+                SizedString name;
+                
+                break;
+            }
+            // Light
+            case 0x71: {
+                SizedString unk0;
+                SizedString unk1;
+                SizedString unk2;
+                
+                Mat4x4 transform;
+
+                SizedString unk3;
+                
+                break;
+            }
+            // Node
+            case 0x72: {
+                SizedString name;
+                SizedString parent;
+                SizedString params;
+                
+                Mat4x4 transform;
+
+                SizedString resource;
+                SizedString model;
+                
+                uint shaderCount;
+                SizedString shaders[shaderCount];
+
+                break;
+            }      
+        }
+    } data;
+    
+    FSeek(baseOffset + blockSize);
+} Block;
+
+while (!FEof()) {
+    Block block;
+    
+    FSeek((FTell() + 3) & ~3);
+}
