@@ -27,7 +27,7 @@ public interface IBlockData : IBinaryConvertible {
 }
 
 [BinarySchema]
-public closed partial class W3dBlock : IBinaryConvertible {
+public sealed partial class W3dBlock : IBinaryConvertible {
   private SwitchMagicUInt32SizedSection<byte, IBlockData> impl_
       = new(new ConfigImpl());
 

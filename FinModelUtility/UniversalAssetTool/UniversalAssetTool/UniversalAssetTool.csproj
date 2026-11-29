@@ -149,6 +149,7 @@
     <ProjectReference Include="..\..\Libraries\Level5\Level5\Level5.csproj" />
     <ProjectReference Include="..\..\Libraries\Natsume\Natsume\Natsume.csproj" />
     <ProjectReference Include="..\..\Libraries\Nitro\Nitro\Nitro.csproj" />
+    <ProjectReference Include="..\..\Libraries\Shockwave3d\Shockwave3d\Shockwave3d.csproj" />
     <ProjectReference Include="..\..\Libraries\Sysdolphin\Sysdolphin\Sysdolphin.csproj" />
     <ProjectReference Include="..\..\Libraries\VisceralGames\VisceralGames\VisceralGames.csproj" />
 

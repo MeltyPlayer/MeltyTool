@@ -5,7 +5,7 @@ using fin.io.bundles;
 using fin.util.progress;
 
 
-namespace uni.games.odyssey_of_hyrule;
+namespace uni.games.dan_dare;
 
 public sealed class DanDareFileBundleGatherer : BPrereqsFileBundleGatherer {
   public override string Name => "dan_dare";

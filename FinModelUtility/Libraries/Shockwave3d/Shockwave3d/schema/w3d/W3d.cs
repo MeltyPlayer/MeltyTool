@@ -16,11 +16,11 @@ public sealed partial class W3d : IBinaryDeserializable {
   public uint Size { get; set; }
 
   [Skip]
-  public IReadOnlyList<IBlockData> Blocks { get; set; }
+  public IReadOnlyList<W3dBlock> Blocks { get; set; }
 
   [ReadLogic]
   private void ReadBlocks_(IBinaryReader br) {
-    var blocks = new List<IBlockData>();
+    var blocks = new List<W3dBlock>();
 
     while (br.Position + 8 < br.Length) {
       blocks.Add(br.ReadNew<W3dBlock>());
