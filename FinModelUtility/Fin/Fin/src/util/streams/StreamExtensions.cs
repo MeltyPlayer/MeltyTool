@@ -39,4 +39,11 @@ public static class StreamExtensions {
     stream.ReadExactly(bytes);
     return bytes;
   }
+
+  public static byte[] ReadAllBytesWithoutKnowingLength(this Stream stream) {
+    var memoryStream = new MemoryStream();
+    stream.CopyTo(memoryStream);
+    return memoryStream.ToArray();
+  }
+
 }
