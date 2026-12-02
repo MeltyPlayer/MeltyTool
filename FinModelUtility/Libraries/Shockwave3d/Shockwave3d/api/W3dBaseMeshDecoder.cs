@@ -1,45 +1,70 @@
-﻿using System.Numerics;
+﻿using System;
+using System.Collections.Generic;
+using System.Numerics;
 
 
 namespace shockwave3d.api;
 
+public sealed class W3dMesh {
+  public required IReadOnlyList<Vector3> Positions { get; init; }
+  public required IReadOnlyList<Vector3> Normals { get; init; }
+  public required IReadOnlyList<Vector4> DiffuseColors { get; init; }
+  public required IReadOnlyList<Vector4> SpecularColors { get; init; }
+  public required IReadOnlyList<Vector2> Uvs { get; init; }
+
+  public required IReadOnlyList<W3dFace> Faces { get; init; }
+}
+
+public sealed class W3dFace {
+  public required uint ShadingId { get; init; }
+  public required IReadOnlyList<W3dVertex> Vertices { get; init; }
+}
+
+public sealed class W3dVertex {
+  public required uint PositionIndex { get; init; }
+  public required int NormalIndex { get; init; }
+  public required int DiffuseColorIndex { get; init; }
+  public required int SpecularColorIndex { get; init; }
+  public required int UvIndex { get; init; }
+}
+
 public static class W3dBaseMeshDecoder {
   // Standard IFX / W3D Arithmetic Context IDs for Base Mesh Continuation
-  private const uint ContextBasePositionDiffSigns = 0x01;
-  private const uint ContextBasePositionDiffX = 0x02;
-  private const uint ContextBasePositionDiffY = 0x03;
-  private const uint ContextBasePositionDiffZ = 0x04;
+  private const uint CONTEXT_BASE_POSITION_DIFF_SIGNS_ = 0x01;
+  private const uint CONTEXT_BASE_POSITION_DIFF_X_ = 0x02;
+  private const uint CONTEXT_BASE_POSITION_DIFF_Y_ = 0x03;
+  private const uint CONTEXT_BASE_POSITION_DIFF_Z_ = 0x04;
 
-  private const uint ContextBaseNormalDiffSigns = 0x05;
-  private const uint ContextBaseNormalDiffX = 0x06;
-  private const uint ContextBaseNormalDiffY = 0x07;
-  private const uint ContextBaseNormalDiffZ = 0x08;
+  private const uint CONTEXT_BASE_NORMAL_DIFF_SIGNS_ = 0x05;
+  private const uint CONTEXT_BASE_NORMAL_DIFF_X_ = 0x06;
+  private const uint CONTEXT_BASE_NORMAL_DIFF_Y_ = 0x07;
+  private const uint CONTEXT_BASE_NORMAL_DIFF_Z_ = 0x08;
 
-  private const uint ContextBaseDiffuseColorDiffSigns  = 0x09;
-  private const uint ContextBaseDiffuseColorDiffR      = 0x0A;
-  private const uint ContextBaseDiffuseColorDiffG      = 0x0A; // R, G, B, A share the channel context in IFX
-  private const uint ContextBaseDiffuseColorDiffB      = 0x0A;
-  private const uint ContextBaseDiffuseColorDiffA      = 0x0A;
+  private const uint CONTEXT_BASE_DIFFUSE_COLOR_DIFF_SIGNS_  = 0x09;
+  private const uint CONTEXT_BASE_DIFFUSE_COLOR_DIFF_R_      = 0x0A;
+  private const uint CONTEXT_BASE_DIFFUSE_COLOR_DIFF_G_      = 0x0A; // R, G, B, A share the channel context in IFX
+  private const uint CONTEXT_BASE_DIFFUSE_COLOR_DIFF_B_      = 0x0A;
+  private const uint CONTEXT_BASE_DIFFUSE_COLOR_DIFF_A_      = 0x0A;
 
-  private const uint ContextBaseSpecularColorDiffSigns = 0x0B;
-  private const uint ContextBaseSpecularColorDiffR     = 0x0C;
-  private const uint ContextBaseSpecularColorDiffG     = 0x0C;
-  private const uint ContextBaseSpecularColorDiffB     = 0x0C;
-  private const uint ContextBaseSpecularColorDiffA     = 0x0C;
+  private const uint CONTEXT_BASE_SPECULAR_COLOR_DIFF_SIGNS_ = 0x0B;
+  private const uint CONTEXT_BASE_SPECULAR_COLOR_DIFF_R_     = 0x0C;
+  private const uint CONTEXT_BASE_SPECULAR_COLOR_DIFF_G_     = 0x0C;
+  private const uint CONTEXT_BASE_SPECULAR_COLOR_DIFF_B_     = 0x0C;
+  private const uint CONTEXT_BASE_SPECULAR_COLOR_DIFF_A_     = 0x0C;
 
-  private const uint ContextBaseDiffuseColorIndex      = 0x15;
-  private const uint ContextBaseSpecularColorIndex     = 0x16;
+  private const uint CONTEXT_BASE_DIFFUSE_COLOR_INDEX_      = 0x15;
+  private const uint CONTEXT_BASE_SPECULAR_COLOR_INDEX_     = 0x16;
 
-  private const uint ContextBaseTexCoordDiffSigns = 0x0D;
-  private const uint ContextBaseTexCoordDiffU = 0x0E;
-  private const uint ContextBaseTexCoordDiffV = 0x0F;
+  private const uint CONTEXT_BASE_TEX_COORD_DIFF_SIGNS_ = 0x0D;
+  private const uint CONTEXT_BASE_TEX_COORD_DIFF_U_ = 0x0E;
+  private const uint CONTEXT_BASE_TEX_COORD_DIFF_V_ = 0x0F;
 
-  private const uint ContextBaseShadingId = 0x12;
-  private const uint ContextBasePosIndex = 0x13;
-  private const uint ContextBaseNormalIndex = 0x14;
-  private const uint ContextBaseTexCoordIndex = 0x17;
+  private const uint CONTEXT_BASE_SHADING_ID_ = 0x12;
+  private const uint CONTEXT_BASE_POS_INDEX_ = 0x13;
+  private const uint CONTEXT_BASE_NORMAL_INDEX_ = 0x14;
+  private const uint CONTEXT_BASE_TEX_COORD_INDEX_ = 0x17;
 
-  public static void DecodeBaseMesh(
+  public static W3dMesh DecodeBaseMesh(
       ReadOnlySpan<byte> bitStreamBytes,
       int basePositionCount,
       int baseNormalCount,
@@ -61,12 +86,12 @@ public static class W3dBaseMeshDecoder {
 
     for (int i = 0; i < basePositionCount; i++) {
       // Each axis has its own sign bit (packed into a 3-bit sign mask) and magnitude
-      uint signMask = reader.ReadCompressedU32(ContextBasePositionDiffSigns);
-      int dx = (int) reader.ReadCompressedU32(ContextBasePositionDiffX) *
+      uint signMask = reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_SIGNS_);
+      int dx = (int) reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_X_) *
                ((signMask & 1) != 0 ? -1 : 1);
-      int dy = (int) reader.ReadCompressedU32(ContextBasePositionDiffY) *
+      int dy = (int) reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_Y_) *
                ((signMask & 2) != 0 ? -1 : 1);
-      int dz = (int) reader.ReadCompressedU32(ContextBasePositionDiffZ) *
+      int dz = (int) reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_Z_) *
                ((signMask & 4) != 0 ? -1 : 1);
 
       Vector3 pos = prevPos + new Vector3(dx, dy, dz) * posInvQuant;
@@ -79,12 +104,12 @@ public static class W3dBaseMeshDecoder {
     Vector3 prevNormal = Vector3.Zero;
 
     for (int i = 0; i < baseNormalCount; i++) {
-      uint signMask = reader.ReadCompressedU32(ContextBaseNormalDiffSigns);
-      int nx = (int) reader.ReadCompressedU32(ContextBaseNormalDiffX) *
+      uint signMask = reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_SIGNS_);
+      int nx = (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_X_) *
                ((signMask & 1) != 0 ? -1 : 1);
-      int ny = (int) reader.ReadCompressedU32(ContextBaseNormalDiffY) *
+      int ny = (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_Y_) *
                ((signMask & 2) != 0 ? -1 : 1);
-      int nz = (int) reader.ReadCompressedU32(ContextBaseNormalDiffZ) *
+      int nz = (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_Z_) *
                ((signMask & 4) != 0 ? -1 : 1);
 
       Vector3 norm
@@ -100,11 +125,11 @@ public static class W3dBaseMeshDecoder {
 
     for (int i = 0; i < baseDiffuseColorCount; i++)
     {
-      uint signMask = reader.ReadCompressedU32(ContextBaseDiffuseColorDiffSigns); // 4-bit mask (R=1, G=2, B=4, A=8)
-      int dr = (int)reader.ReadCompressedU32(ContextBaseDiffuseColorDiffR) * ((signMask & 1) != 0 ? -1 : 1);
-      int dg = (int)reader.ReadCompressedU32(ContextBaseDiffuseColorDiffG) * ((signMask & 2) != 0 ? -1 : 1);
-      int db = (int)reader.ReadCompressedU32(ContextBaseDiffuseColorDiffB) * ((signMask & 4) != 0 ? -1 : 1);
-      int da = (int)reader.ReadCompressedU32(ContextBaseDiffuseColorDiffA) * ((signMask & 8) != 0 ? -1 : 1);
+      uint signMask = reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_SIGNS_); // 4-bit mask (R=1, G=2, B=4, A=8)
+      int dr = (int)reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_R_) * ((signMask & 1) != 0 ? -1 : 1);
+      int dg = (int)reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_G_) * ((signMask & 2) != 0 ? -1 : 1);
+      int db = (int)reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_B_) * ((signMask & 4) != 0 ? -1 : 1);
+      int da = (int)reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_A_) * ((signMask & 8) != 0 ? -1 : 1);
 
       Vector4 color = prevDiffuse + new Vector4(dr, dg, db, da) * diffuseColorInvQuant;
       diffuseColors[i] = color;
@@ -117,11 +142,11 @@ public static class W3dBaseMeshDecoder {
 
     for (int i = 0; i < baseSpecularColorCount; i++)
     {
-      uint signMask = reader.ReadCompressedU32(ContextBaseSpecularColorDiffSigns); // 4-bit mask (R=1, G=2, B=4, A=8)
-      int sr = (int)reader.ReadCompressedU32(ContextBaseSpecularColorDiffR) * ((signMask & 1) != 0 ? -1 : 1);
-      int sg = (int)reader.ReadCompressedU32(ContextBaseSpecularColorDiffG) * ((signMask & 2) != 0 ? -1 : 1);
-      int sb = (int)reader.ReadCompressedU32(ContextBaseSpecularColorDiffB) * ((signMask & 4) != 0 ? -1 : 1);
-      int sa = (int)reader.ReadCompressedU32(ContextBaseSpecularColorDiffA) * ((signMask & 8) != 0 ? -1 : 1);
+      uint signMask = reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_SIGNS_); // 4-bit mask (R=1, G=2, B=4, A=8)
+      int sr = (int)reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_R_) * ((signMask & 1) != 0 ? -1 : 1);
+      int sg = (int)reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_G_) * ((signMask & 2) != 0 ? -1 : 1);
+      int sb = (int)reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_B_) * ((signMask & 4) != 0 ? -1 : 1);
+      int sa = (int)reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_A_) * ((signMask & 8) != 0 ? -1 : 1);
 
       Vector4 color = prevSpecular + new Vector4(sr, sg, sb, sa) * specularColorInvQuant;
       specularColors[i] = color;
@@ -133,10 +158,10 @@ public static class W3dBaseMeshDecoder {
     Vector2 prevUv = Vector2.Zero;
 
     for (int i = 0; i < baseTexCoordCount; i++) {
-      uint signMask = reader.ReadCompressedU32(ContextBaseTexCoordDiffSigns);
-      int du = (int) reader.ReadCompressedU32(ContextBaseTexCoordDiffU) *
+      uint signMask = reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_SIGNS_);
+      int du = (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_U_) *
                ((signMask & 1) != 0 ? -1 : 1);
-      int dv = (int) reader.ReadCompressedU32(ContextBaseTexCoordDiffV) *
+      int dv = (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_V_) *
                ((signMask & 2) != 0 ? -1 : 1);
 
       Vector2 uv = prevUv + new Vector2(du, dv) * texCoordInvQuant;
@@ -144,27 +169,53 @@ public static class W3dBaseMeshDecoder {
       prevUv = uv;
     }
 
-    // 4. Decode Base Faces (2 triangles for your quad)
+    var faces = new List<W3dFace>();
+
+    // 4. Decode Base Faces
     for (int f = 0; f < faceCount; f++) {
-      uint shadingId = reader.ReadCompressedU32(ContextBaseShadingId);
+      uint shadingId = reader.ReadCompressedU32(CONTEXT_BASE_SHADING_ID_);
       bool hasDiffuse  = (shadingAttributes & 0x01) != 0 && baseDiffuseColorCount > 0;
       bool hasSpecular = (shadingAttributes & 0x02) != 0 && baseSpecularColorCount > 0;
 
+      var vertices = new W3dVertex[3];
+
       for (int corner = 0; corner < 3; corner++) {
-        uint posIdx = reader.ReadCompressedU32(ContextBasePosIndex);
-        uint normIdx = baseNormalCount > 0
-            ? reader.ReadCompressedU32(ContextBaseNormalIndex)
-            : 0;
-        uint diffIdx = hasDiffuse
-            ? reader.ReadCompressedU32(ContextBaseDiffuseColorIndex)
-            : 0;
-        uint specIdx = hasSpecular
-            ? reader.ReadCompressedU32(ContextBaseSpecularColorIndex)
-            : 0;
-        uint uvIdx = baseTexCoordCount > 0
-            ? reader.ReadCompressedU32(ContextBaseTexCoordIndex)
-            : 0;
+        uint posIdx = reader.ReadCompressedU32(CONTEXT_BASE_POS_INDEX_);
+        var normIdx = baseNormalCount > 0
+            ? (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_INDEX_)
+            : -1;
+        var diffIdx = hasDiffuse
+            ? (int) reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_INDEX_)
+            : -1;
+        var specIdx = hasSpecular
+            ? (int) reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_INDEX_)
+            : -1;
+        var uvIdx = baseTexCoordCount > 0
+            ? (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_INDEX_)
+            : -1;
+
+        vertices[corner] = new W3dVertex {
+            PositionIndex = posIdx,
+            NormalIndex = normIdx,
+            DiffuseColorIndex = diffIdx,
+            SpecularColorIndex = specIdx,
+            UvIndex = uvIdx,
+        };
       }
+
+      faces.Add(new W3dFace {
+          ShadingId = shadingId,
+          Vertices = vertices,
+      });
     }
+
+    return new W3dMesh {
+        Positions = positions,
+        Normals = normals,
+        DiffuseColors = diffuseColors,
+        SpecularColors = specularColors,
+        Uvs = uvs,
+        Faces = faces
+    };
   }
 }
