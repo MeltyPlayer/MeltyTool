@@ -18,7 +18,7 @@ public sealed class LegoStudiosBacklotFileBundleGatherer : BPrereqsFileBundleGat
       IFileBundleOrganizer organizer,
       IMutablePercentageProgress mutablePercentageProgress,
       IFileHierarchy fileHierarchy) {
-    foreach (var w3dFile in fileHierarchy.Root.GetFilesWithFileType(".w3d")) {
+    foreach (var w3dFile in fileHierarchy.Root.GetFilesWithFileType(".w3d", true)) {
       organizer.Add(new W3dModelFileBundle(w3dFile.Impl));
     }
   }
