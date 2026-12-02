@@ -1,4 +1,6 @@
-﻿using schema.binary;
+﻿using System.Collections.Generic;
+
+using schema.binary;
 using schema.binary.attributes;
 
 namespace shockwave3d.schema.w3d;

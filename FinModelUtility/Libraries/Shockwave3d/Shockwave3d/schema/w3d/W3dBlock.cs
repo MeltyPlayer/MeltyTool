@@ -35,10 +35,10 @@ public sealed partial class W3dBlock : IBinaryConvertible {
   public IBlockData Data => this.impl_.Data;
 
   private class ConfigImpl : ISwitchMagicConfig<byte, IBlockData> {
-    public byte ReadMagic(IBinaryReader br) => (byte) (br.ReadUInt32() >> 24);
+    public byte ReadMagic(IBinaryReader br) => (byte) (br.ReadUInt32() & 0xFF);
 
     public void WriteMagic(IBinaryWriter bw, byte magic)
-      => bw.WriteUInt32((uint) ((magic << 24) | 0xFFFFFF));
+      => bw.WriteUInt32((uint) (0xFFFFFF00 | magic));
 
     public byte GetMagic(IBlockData data) => (byte) data.Type;
 
