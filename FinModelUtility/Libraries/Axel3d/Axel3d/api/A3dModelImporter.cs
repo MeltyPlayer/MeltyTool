@@ -128,7 +128,7 @@ public sealed partial class A3dModelImporter
 
             if (!scaleRotation.IsIdentity) {
               finBone = finBone.AddChild(Vector3.Zero);
-              finBone.Transform.SetRotation(-scaleRotation);
+              finBone.Transform.SetRotation(Quaternion.Inverse(scaleRotation));
               finBone.Name = $"{name}_-scaleRotation";
             }
 
