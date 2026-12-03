@@ -26,10 +26,11 @@ public sealed class HeaderStyles : Styles {
                       (Selectors.OfType<TextBlock>, x => x),
                       (Selectors.OfType<SelectableTextBlock>, x => x),
                       (Selectors.OfType<TabControl>,
-                       x => x.ChildOfType<TabItem>()
+                       x => x.DescendantOfType<TabItem>()
                              .Template()
                              .OfType<Border>()
                              .ChildOfType<Panel>()
+                             .ChildOfType<DockPanel>()
                              .ChildOfType<ContentPresenter>()
                              .Name("PART_ContentPresenter")),
                       (Selectors.OfType<GroupBox>,
