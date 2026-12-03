@@ -21,5 +21,6 @@ public sealed class BlockDataDictionary(W3d w3d) : IBlockDataDictionary {
     where TBlockData : INamedBlockData
     => w3d.Blocks.Select(b => b.Data)
           .OfType<TBlockData>()
+          .Where(b => b.Name == name)
           .TryGetSingle(out data);
 }
