@@ -155,30 +155,50 @@ public static class QuaternionUtil {
     return slerped;
   }
 
-  public static Quaternion SlerpTowards(in this Quaternion p,
-                                        in Quaternion q,
-                                        float t,
-                                        bool shortWay) {
-    float dot = Quaternion.Dot(p, q).Clamp(-1, 1);
-    if (shortWay) {
-      if (dot < 0.0f) {
-        return SlerpTowards(-p, q, t, true);
+  extension(in Quaternion q) {
+    public Quaternion SlerpTowards(in Quaternion other,
+                                   float t,
+                                   bool shortWay) {
+      float dot = Quaternion.Dot(q, other).Clamp(-1, 1);
+      if (shortWay) {
+        if (dot < 0.0f) {
+          return SlerpTowards(-q, other, t, true);
+        }
       }
+
+      float angle = MathF.Acos(dot);
+      if (angle.IsRoughly0()) {
+        return other;
+      }
+
+      var first = q * MathF.Sin((1f - t) * angle);
+      var second = other * MathF.Sin((t) * angle);
+      float division = 1f / MathF.Sin(angle);
+
+      return Quaternion.Normalize((first + second) * division);
     }
 
-    float angle = MathF.Acos(dot);
-    if (angle.IsRoughly0()) {
-      return q;
+    public bool IsInvalid()
+      => float.IsNaN(q.X) ||
+         float.IsNaN(q.Y) ||
+         float.IsNaN(q.Z) ||
+         float.IsNaN(q.W);
+
+    public Vector4 AsAxisAngleRadians() {
+      var n = Quaternion.Normalize(q);
+      if (n.W < 0f)
+        n = new Quaternion(-n.X, -n.Y, -n.Z, -n.W);
+
+      float sinHalfAngle = MathF.Sqrt(n.X * n.X + n.Y * n.Y + n.Z * n.Z);
+      var angleRadians = 2f * MathF.Atan2(sinHalfAngle, n.W);
+
+      var axis = sinHalfAngle.IsRoughly0()
+          ? Vector3.UnitX
+          : new Vector3(n.X / sinHalfAngle,
+                        n.Y / sinHalfAngle,
+                        n.Z / sinHalfAngle);
+
+      return new Vector4(axis, angleRadians);
     }
-
-    var first = p * MathF.Sin((1f - t) * angle);
-    var second = q * MathF.Sin((t) * angle);
-    float division = 1f / MathF.Sin(angle);
-
-    return Quaternion.Normalize((first + second) * division);
   }
-
-  public static bool IsInvalid(in this Quaternion q)
-    => float.IsNaN(q.X) || float.IsNaN(q.Y) || float.IsNaN(q.Z) ||
-       float.IsNaN(q.W);
 }

@@ -1,5 +1,8 @@
 ﻿using System.Numerics;
 
+using fin.math;
+using fin.math.rotations;
+
 namespace axel3d.schema;
 
 public enum A3dFieldType {
@@ -132,8 +135,10 @@ public sealed class A3dTransformNode : BA3dNode {
   }
 
   public Quaternion Rotation {
-    get => this.rotation_.Value.AsQuaternion();
-    set => this.rotation_.Value = value.AsVector4();
+    get => Quaternion.CreateFromAxisAngle(
+        this.rotation_.Value.Xyz(),
+        this.rotation_.Value.W);
+    set => this.rotation_.Value = value.AsAxisAngleRadians();
   }
 
   public Vector3 Scale {
@@ -142,8 +147,10 @@ public sealed class A3dTransformNode : BA3dNode {
   }
 
   public Quaternion ScaleRotation {
-    get => this.scaleRotation_.Value.AsQuaternion();
-    set => this.scaleRotation_.Value = value.AsVector4();
+    get => Quaternion.CreateFromAxisAngle(
+        this.scaleRotation_.Value.Xyz(),
+        this.scaleRotation_.Value.W);
+    set => this.scaleRotation_.Value = value.AsAxisAngleRadians();
   }
 
   public Vector3 Center {
@@ -282,8 +289,8 @@ public sealed class A3dMeshNode : BA3dNode {
                                           A3dFieldType.INT_ARRAY,
                                           Array.Empty<int>());
     this.material_ = this.RegisterField<BA3dNode?>("material",
-      A3dFieldType.NODE,
-      null);
+                                                   A3dFieldType.NODE,
+                                                   null);
     this.materialIndex_ = this.RegisterField("materialIndex",
                                              A3dFieldType.INT_ARRAY,
                                              Array.Empty<int>());
@@ -394,8 +401,10 @@ public sealed class A3dCameraNode : BA3dNode {
   }
 
   public Quaternion Orientation {
-    get => this.orientation_.Value.AsQuaternion();
-    set => this.orientation_.Value = value.AsVector4();
+    get => Quaternion.CreateFromAxisAngle(
+        this.orientation_.Value.Xyz(),
+        this.orientation_.Value.W);
+    set => this.orientation_.Value = value.AsAxisAngleRadians();
   }
 
   public string Description {
