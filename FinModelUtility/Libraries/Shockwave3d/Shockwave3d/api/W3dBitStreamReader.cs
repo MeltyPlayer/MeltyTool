@@ -1,6 +1,4 @@
-﻿using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
+﻿using System.Buffers.Binary;
 
 namespace shockwave3d.api;
 
@@ -16,25 +14,25 @@ public sealed class W3dBitStreamReader {
   private uint high_ = 0xFFFF;
   private uint low_ = 0x0000;
   private uint code_ = 0x0000;
-  private uint underflowBits_ = 0;
   private bool initialized_ = false;
 
-  private readonly Dictionary<uint, ContextHistogram> contexts_ = new();
+  private readonly Dictionary<uint, ContextHistogram> escapedContexts_ = new();
+  private readonly Dictionary<uint, BoundedIndexHistogram> indexContexts_ = new();
 
   public W3dBitStreamReader(ReadOnlySpan<byte> payload) {
-    // Pad to a 4-byte boundary so 32-bit word reads never overrun the end
     int paddedLen = (payload.Length + 3) & ~3;
     this.data_ = new byte[paddedLen + 8];
     payload.CopyTo(this.data_);
   }
 
   /// <summary>
-  /// Reads an unsigned integer using a static unencoded bit-width (Context = 0).
+  /// Reads an unsigned integer using the static 50/50 binary context (Context = 0).
+  /// Used for sign bitmasks, 1-bit flags, and 32-bit escape literals.
   /// </summary>
   public uint ReadU32(int bitCount) {
     uint value = 0;
     for (int i = 0; i < bitCount; i++) {
-      uint bit = this.DecodeSymbol_(contextId: 0);
+      uint bit = this.DecodeStaticBit_();
       value |= (bit << i);
     }
 
@@ -42,63 +40,79 @@ public sealed class W3dBitStreamReader {
   }
 
   /// <summary>
-  /// Reads an unsigned integer encoded with an adaptive arithmetic context (Context > 0).
+  /// Reads an unbounded unsigned integer using an adaptive escape-coded context (Context > 0).
   /// </summary>
   public uint ReadCompressedU32(uint contextId) {
     if (contextId == 0)
-      throw new ArgumentException(
-          "Use ReadU32(bitCount) for static context 0.");
+      throw new ArgumentException("Use ReadU32(bitCount) for static context 0.");
 
-    uint symbol = this.DecodeSymbol_(contextId);
+    var hist = this.GetOrCreateEscapedContext_(contextId);
+    uint symbol = this.DecodeFromHistogram_(hist);
 
-    // In IFX/U3D, symbol 0 is an escape code indicating an unencoded 32-bit literal follows
-    if (symbol == 0)
-      return this.ReadU32(32);
+    // Symbol 0 is the escape code: read raw 32-bit literal and register (value + 1)
+    if (symbol == 0) {
+      uint literal = this.ReadU32(32);
+      hist.IncrementSymbol(literal + 1);
+      return literal;
+    }
 
+    hist.IncrementSymbol(symbol);
     return symbol - 1;
   }
 
   /// <summary>
-  /// Reads a signed integer using sign-magnitude encoding (1-bit sign + magnitude).
+  /// Reads an index in [0, symbolCount - 1] using a bounded adaptive context (no escape symbol).
   /// </summary>
-  public int ReadCompressedI32(uint signContextId, uint magContextId) {
-    uint sign = this.DecodeSymbol_(signContextId);
-    uint magnitude = this.ReadCompressedU32(magContextId);
-    return sign != 0 ? -(int) magnitude : (int) magnitude;
+  public uint ReadDynamicIndex(uint contextId, int symbolCount) {
+    if (symbolCount <= 1)
+      return 0;
+
+    var hist = this.GetOrCreateIndexContext_(contextId, symbolCount);
+    uint symbol = this.DecodeFromHistogram_(hist);
+    hist.IncrementSymbol(symbol);
+    return symbol;
   }
 
-  private uint DecodeSymbol_(uint contextId) {
-    if (!this.initialized_) {
-      for (int i = 0; i < 16; i++)
-        this.code_ = (this.code_ << 1) | this.ReadRawBit_();
-      this.initialized_ = true;
-    }
+  private void EnsureInitialized_() {
+    if (this.initialized_)
+      return;
+
+    for (int i = 0; i < 16; i++)
+      this.code_ = (this.code_ << 1) | this.ReadRawBit_();
+
+    this.initialized_ = true;
+  }
+
+  private uint DecodeStaticBit_() {
+    this.EnsureInitialized_();
 
     uint range = (this.high_ - this.low_) + 1;
-    uint symbol;
+    uint mid = this.low_ + (range >> 1) - 1;
+    uint bit;
 
-    if (contextId == 0) {
-      // Static 50/50 binary context (raw bit through the arithmetic state machine)
-      uint mid = this.low_ + (range >> 1) - 1;
-      if (this.code_ <= mid) {
-        symbol = 0;
-        this.high_ = mid;
-      } else {
-        symbol = 1;
-        this.low_ = mid + 1;
-      }
+    if (this.code_ <= mid) {
+      bit = 0;
+      this.high_ = mid;
     } else {
-      var hist = this.GetOrCreateContext_(contextId);
-      uint totalFreq = hist.TotalFrequency;
-      uint scaledCode = ((this.code_ - this.low_ + 1) * totalFreq - 1) / range;
-
-      symbol = hist.FindSymbol(scaledCode, out uint symLow, out uint symHigh);
-
-      this.high_ = this.low_ + (range * symHigh) / totalFreq - 1;
-      this.low_ = this.low_ + (range * symLow) / totalFreq;
-
-      hist.IncrementSymbol(symbol);
+      bit = 1;
+      this.low_ = mid + 1;
     }
+
+    this.Renormalize_();
+    return bit;
+  }
+
+  private uint DecodeFromHistogram_(IHistogram hist) {
+    this.EnsureInitialized_();
+
+    uint range = (this.high_ - this.low_) + 1;
+    uint totalFreq = hist.TotalFrequency;
+    uint scaledCode = ((this.code_ - this.low_ + 1) * totalFreq - 1) / range;
+
+    uint symbol = hist.FindSymbol(scaledCode, out uint symLow, out uint symHigh);
+
+    this.high_ = this.low_ + (range * symHigh) / totalFreq - 1;
+    this.low_ = this.low_ + (range * symLow) / totalFreq;
 
     this.Renormalize_();
     return symbol;
@@ -107,14 +121,12 @@ public sealed class W3dBitStreamReader {
   private void Renormalize_() {
     while (true) {
       if (this.high_ < HALF_) {
-        // MSB of both _low and _high is 0; shift out
+        // MSB is 0
       } else if (this.low_ >= HALF_) {
-        // MSB of both _low and _high is 1; subtract Half and shift out
         this.code_ -= HALF_;
         this.low_ -= HALF_;
         this.high_ -= HALF_;
       } else if (this.low_ >= QUARTER_ && this.high_ < THREE_QUARTERS_) {
-        // Underflow straddling 0x8000; shift middle bits out
         this.code_ -= QUARTER_;
         this.low_ -= QUARTER_;
         this.high_ -= QUARTER_;
@@ -129,30 +141,41 @@ public sealed class W3dBitStreamReader {
   }
 
   private uint ReadRawBit_() {
-    // U3D / W3D reads 32-bit little-endian words LSB-first
+    // IFXBitStreamX reads 32-bit little-endian words MSB-first (bit 31 -> bit 0)
     int wordIndex = this.bitOffset_ >> 5;
-    int bitInWord = this.bitOffset_ & 31;
+    int bitInWord = 31 - (this.bitOffset_ & 31);
     this.bitOffset_++;
 
-    uint word
-        = BinaryPrimitives.ReadUInt32LittleEndian(this.data_.AsSpan(wordIndex * 4, 4));
+    uint word = BinaryPrimitives.ReadUInt32LittleEndian(this.data_.AsSpan(wordIndex * 4, 4));
     return (word >> bitInWord) & 1u;
   }
 
-  private ContextHistogram GetOrCreateContext_(uint contextId) {
-    if (!this.contexts_.TryGetValue(contextId, out var hist)) {
+  private ContextHistogram GetOrCreateEscapedContext_(uint contextId) {
+    if (!this.escapedContexts_.TryGetValue(contextId, out var hist)) {
       hist = new ContextHistogram(MAX_FREQ_);
-      this.contexts_[contextId] = hist;
+      this.escapedContexts_[contextId] = hist;
     }
-
     return hist;
   }
 
-  private sealed class ContextHistogram {
-    private readonly uint maxFreq_;
+  private BoundedIndexHistogram GetOrCreateIndexContext_(uint contextId, int symbolCount) {
+    if (!this.indexContexts_.TryGetValue(contextId, out var hist)) {
+      hist = new BoundedIndexHistogram(MAX_FREQ_, symbolCount);
+      this.indexContexts_[contextId] = hist;
+    } else {
+      hist.EnsureSymbolCount(symbolCount);
+    }
+    return hist;
+  }
 
-    private readonly List<uint>
-        freq_ = new() { 1 }; // Symbol 0 = Escape symbol (initial count 1)
+  private interface IHistogram {
+    uint TotalFrequency { get; }
+    uint FindSymbol(uint target, out uint symLow, out uint symHigh);
+  }
+
+  private sealed class ContextHistogram : IHistogram {
+    private readonly uint maxFreq_;
+    private readonly List<uint> freq_ = new() { 1 }; // Symbol 0 = Escape
 
     public uint TotalFrequency { get; private set; } = 1;
 
@@ -165,14 +188,11 @@ public sealed class W3dBitStreamReader {
         if (target < cumulative + f) {
           symLow = cumulative;
           symHigh = cumulative + f;
-          return (uint) i;
+          return (uint)i;
         }
-
         cumulative += f;
       }
-
-      throw new InvalidOperationException(
-          "Invalid arithmetic target frequency.");
+      throw new InvalidOperationException("Invalid arithmetic target frequency.");
     }
 
     public void IncrementSymbol(uint symbol) {
@@ -181,10 +201,59 @@ public sealed class W3dBitStreamReader {
         this.TotalFrequency++;
       }
 
-      this.freq_[(int) symbol]++;
+      this.freq_[(int)symbol]++;
+      this.TotalFrequency++;
+      this.NormalizeIfNeeded_();
+    }
+
+    private void NormalizeIfNeeded_() {
+      if (this.TotalFrequency < this.maxFreq_)
+        return;
+
+      this.TotalFrequency = 0;
+      for (int i = 0; i < this.freq_.Count; i++) {
+        this.freq_[i] = (this.freq_[i] + 1) >> 1;
+        this.TotalFrequency += this.freq_[i];
+      }
+    }
+  }
+
+  private sealed class BoundedIndexHistogram : IHistogram {
+    private readonly uint maxFreq_;
+    private readonly List<uint> freq_ = new();
+
+    public uint TotalFrequency { get; private set; }
+
+    public BoundedIndexHistogram(uint maxFreq, int initialSymbolCount) {
+      this.maxFreq_ = maxFreq;
+      this.EnsureSymbolCount(initialSymbolCount);
+    }
+
+    public void EnsureSymbolCount(int count) {
+      while (this.freq_.Count < count) {
+        this.freq_.Add(1);
+        this.TotalFrequency++;
+      }
+    }
+
+    public uint FindSymbol(uint target, out uint symLow, out uint symHigh) {
+      uint cumulative = 0;
+      for (int i = 0; i < this.freq_.Count; i++) {
+        uint f = this.freq_[i];
+        if (target < cumulative + f) {
+          symLow = cumulative;
+          symHigh = cumulative + f;
+          return (uint)i;
+        }
+        cumulative += f;
+      }
+      throw new InvalidOperationException("Invalid index target frequency.");
+    }
+
+    public void IncrementSymbol(uint symbol) {
+      this.freq_[(int)symbol]++;
       this.TotalFrequency++;
 
-      // Halve all frequencies when TotalFrequency exceeds MaxFreq (16383)
       if (this.TotalFrequency >= this.maxFreq_) {
         this.TotalFrequency = 0;
         for (int i = 0; i < this.freq_.Count; i++) {

@@ -16,6 +16,7 @@ using fin.model.util;
 using fin.util.sets;
 using fin.util.streams;
 using schema.binary;
+using shockwave3d.api;
 
 namespace shockwave3d.schema.w3d;
 
@@ -79,14 +80,51 @@ public sealed class W3dModelImporter
                                            .ToListDictionary(n => n.Parent);
     var nodeQueue = new FinTuple2Queue<NodeBlockData, IBone>(
       nodesByParent["World"].Select(n => (n, finModel.Skeleton.Root)));
-    while (nodeQueue.TryDequeue(out var node, out var parentBone)) {
-      var bone = parentBone.AddChild(node.Transform);
-      bone.Name = node.Name;
+    while (nodeQueue.TryDequeue(out var nodeBlockData, out var parentFinBone)) {
+      var finBone = parentFinBone.AddChild(nodeBlockData.Transform);
+      finBone.Name = nodeBlockData.Name;
 
-      // TODO: Add mesh
+      if (blockDataDictionary.TryToGetByNameAndType<MeshDeclarationBlockData>(
+            nodeBlockData.MeshName,
+            out var meshDeclarationBlockData) &&
+          blockDataDictionary.TryToGetByNameAndType<MeshBlockData>(
+            nodeBlockData.MeshName,
+            out var meshBlockData)) {
+        var w3dMesh = W3dBaseMeshDecoder.DecodeMesh(meshDeclarationBlockData,
+                                                    meshBlockData);
 
-      if (nodesByParent.TryGetList(node.Name, out var children)) {
-        nodeQueue.Enqueue(children.Select(c => (c, bone)));
+        var finSkin = finModel.Skin;
+
+        var finMesh = finSkin.AddMesh();
+        finMesh.Name = meshBlockData.Name;
+
+        var boneWeights
+          = finSkin.GetOrCreateBoneWeights(
+            VertexSpace.RELATIVE_TO_BONE,
+            finBone);
+
+        foreach (var w3dFace in w3dMesh.Faces) {
+          var finVertices = w3dFace.Vertices.Select(v => {
+            var finVertex
+              = finSkin.AddVertex(w3dMesh.Positions[(int) v.PositionIndex]);
+
+            if (v.NormalIndex != -1) {
+              finVertex.SetLocalNormal(w3dMesh.Normals[v.NormalIndex]);
+            }
+
+            if (v.DiffuseColorIndex != -1) {
+              finVertex.SetColor(w3dMesh.DiffuseColors[v.DiffuseColorIndex]);
+            }
+
+            // TODO: Support specular color by having 2 colors per vertex
+
+            return finVertex;
+          }).ToArray();
+        }
+      }
+
+      if (nodesByParent.TryGetList(nodeBlockData.Name, out var children)) {
+        nodeQueue.Enqueue(children.Select(c => (c, bone: finBone)));
       }
     }
 
