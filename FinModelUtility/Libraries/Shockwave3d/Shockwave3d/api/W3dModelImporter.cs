@@ -1,7 +1,8 @@
 ﻿using System.IO;
 using System.IO.Compression;
 using System.Linq;
-
+using fin.data.dictionaries;
+using fin.data.queues;
 using fin.image;
 using fin.image.io;
 using fin.image.io.pixel;
@@ -11,33 +12,35 @@ using fin.model;
 using fin.model.impl;
 using fin.model.io;
 using fin.model.io.importers;
+using fin.model.util;
 using fin.util.sets;
 using fin.util.streams;
-
 using schema.binary;
 
 namespace shockwave3d.schema.w3d;
 
 public sealed record W3dModelFileBundle(IReadOnlyTreeFile MainFile)
-    : IModelFileBundle<W3dModelFileBundle, W3dModelImporter>;
+  : IModelFileBundle<W3dModelFileBundle, W3dModelImporter>;
 
 public sealed class W3dModelImporter
-    : IModelImporter<W3dModelImporter, W3dModelFileBundle> {
+  : IModelImporter<W3dModelImporter, W3dModelFileBundle> {
   public IModel Import(W3dModelFileBundle fileBundle) {
     var finModel = new ModelImpl {
-        FileBundle = fileBundle,
-        Files = fileBundle.MainFile.AsFileSet(),
+      FileBundle = fileBundle,
+      Files = fileBundle.MainFile.AsFileSet(),
     };
 
     var w3d = fileBundle.MainFile.ReadNew<W3d>(Endianness.LittleEndian);
 
-    foreach (var textureDataBlockData in w3d.Blocks.Select(b => b.Data)
-                                            .OfType<TextureDataBlockData>()) {
+    var blockDataDictionary = new BlockDataDictionary(w3d);
+
+    foreach (var textureDataBlockData in blockDataDictionary
+               .GetAllOfType<TextureDataBlockData>()) {
       ITexture? texture = null;
       switch (textureDataBlockData.ImageType) {
         case 1: {
           var img = FinImage.FromStream(
-              new MemoryStream(textureDataBlockData.Bytes));
+            new MemoryStream(textureDataBlockData.Bytes));
           texture = finModel.MaterialManager.CreateTexture(img);
           break;
         }
@@ -50,8 +53,8 @@ public sealed class W3dModelImporter
           var compressedBytes = br.ReadBytes(compressedSize);
 
           var decompressedBytes = new ZLibStream(
-              new MemoryStream(compressedBytes),
-              CompressionMode.Decompress).ReadAllBytesWithoutKnowingLength();
+            new MemoryStream(compressedBytes),
+            CompressionMode.Decompress).ReadAllBytesWithoutKnowingLength();
 
           using var imageBr = new SchemaBinaryReader(decompressedBytes,
             Endianness.LittleEndian);
@@ -59,8 +62,8 @@ public sealed class W3dModelImporter
                     .New(width,
                          height,
                          new UpsideDownPixelIndexer(
-                             new BasicPixelIndexer(width),
-                             height),
+                           new BasicPixelIndexer(width),
+                           height),
                          new L8PixelReader())
                     .ReadImage(imageBr);
           texture = finModel.MaterialManager.CreateTexture(img);
@@ -69,7 +72,22 @@ public sealed class W3dModelImporter
         default: break;
       }
 
-      texture?.Name = textureDataBlockData.Name.Value;
+      texture?.Name = textureDataBlockData.Name;
+    }
+
+    var nodesByParent = blockDataDictionary.GetAllOfType<NodeBlockData>()
+                                           .ToListDictionary(n => n.Parent);
+    var nodeQueue = new FinTuple2Queue<NodeBlockData, IBone>(
+      nodesByParent["World"].Select(n => (n, finModel.Skeleton.Root)));
+    while (nodeQueue.TryDequeue(out var node, out var parentBone)) {
+      var bone = parentBone.AddChild(node.Transform);
+      bone.Name = node.Name;
+
+      // TODO: Add mesh
+
+      if (nodesByParent.TryGetList(node.Name, out var children)) {
+        nodeQueue.Enqueue(children.Select(c => (c, bone)));
+      }
     }
 
     return finModel;
