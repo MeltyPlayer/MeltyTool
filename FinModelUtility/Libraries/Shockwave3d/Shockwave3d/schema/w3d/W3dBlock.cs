@@ -12,7 +12,7 @@ public enum BlockType : byte {
   TEXTURE_DECLARATION = 0x20,
   TEXTURE_DATA = 0x21,
   SHADER = 0x36,
-  MODEL_A = 0x45,
+  MESH_DECLARATION = 0x45,
   MODEL_B = 0x47,
   MESH = 0x49,
   UNKNOWN_50 = 0x50,
@@ -24,6 +24,10 @@ public enum BlockType : byte {
 
 public interface IBlockData : IBinaryConvertible {
   BlockType Type { get; }
+}
+
+public interface INamedBlockData : IBlockData {
+  string Name { get; }
 }
 
 [BinarySchema]
@@ -47,7 +51,7 @@ public sealed partial class W3dBlock : IBinaryConvertible {
         BlockType.TEXTURE_DECLARATION => new TextureDeclarationBlockData(),
         BlockType.TEXTURE_DATA => new TextureDataBlockData(),
         BlockType.SHADER => new ShaderBlockData(),
-        BlockType.MODEL_A => new ModelABlockData(),
+        BlockType.MESH_DECLARATION => new MeshDeclarationBlockData(),
         BlockType.MODEL_B => new ModelBBlockData(),
         BlockType.MESH => new MeshBlockData(),
         BlockType.LINE_NODE => new LineNodeBlockData(),

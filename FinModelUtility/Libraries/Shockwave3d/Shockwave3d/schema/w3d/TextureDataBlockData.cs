@@ -4,11 +4,12 @@ using schema.binary.attributes;
 namespace shockwave3d.schema.w3d;
 
 [BinarySchema]
-public sealed partial class TextureDataBlockData : IBlockData {
+public sealed partial class TextureDataBlockData : INamedBlockData {
   [Skip]
   public BlockType Type => BlockType.TEXTURE_DATA;
 
-  public W3dString Name { get; set; }
+  [StringLengthSource(SchemaIntegerType.UINT16)]
+  public string Name { get; set; }
 
   public byte ImageType { get; set; }
 
