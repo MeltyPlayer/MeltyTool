@@ -59,7 +59,10 @@ public partial interface IMultiColorVertex : IVertex {
   [Const]
   new IColor? GetColor(int colorIndex);
 
+  void SetColor(int colorIndex, Color? color);
   void SetColor(int colorIndex, IColor? color);
+  void SetColor(int colorIndex, Vector4? color);
+  void SetColor(int colorIndex, IReadOnlyVector4? color);
 
   void SetColorBytes(int colorIndex,
                      byte r,

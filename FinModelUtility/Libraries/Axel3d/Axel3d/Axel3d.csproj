@@ -7,5 +7,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Fin\Fin\Fin.csproj" />
+    <ProjectReference Include="..\..\..\Formats\Vrml\Vrml\Vrml.csproj" />
   </ItemGroup>
 </Project>

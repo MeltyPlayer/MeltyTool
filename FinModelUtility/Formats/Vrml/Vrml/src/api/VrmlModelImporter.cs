@@ -1,6 +1,8 @@
 ﻿using System.Drawing;
 using System.Numerics;
 
+using CommunityToolkit.HighPerformance;
+
 using fin.animation.keyframes;
 using fin.color;
 using fin.common;
@@ -464,7 +466,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                             finBone)
                         : null;
 
-                    var finVertices = new LinkedList<INormalVertex>();
+                    var finVertices = new List<INormalVertex>();
                     foreach (var vrmlVertex in faceVertices) {
                       var (coordIndex, texCoordIndex, colorIndex) = vrmlVertex;
 
@@ -492,29 +494,12 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                         finVertex.SetBoneWeights(boneWeights);
                       }
 
-                      finVertices.AddLast(finVertex);
+                      finVertices.Add(finVertex);
                     }
 
-                    var finVerticesArray = finVertices.ToArray();
-                    if (finVerticesArray.Length >= 3) {
-                      IPrimitive finPrimitive;
-                      if (finVertices.Count == 3) {
-                        AddFaceNormal_(finVerticesArray, vertexOrdering);
-                        finPrimitive = finMesh.AddTriangles(finVerticesArray);
-                      } else if (finVertices.Count == 4) {
-                        AddFaceNormal_(finVerticesArray, vertexOrdering);
-                        finPrimitive = finMesh.AddQuads(finVerticesArray);
-                      } else {
-                        var triangulatedVertices
-                            = TriangulateVertices_(finVertices.ToArray());
-                        AddFaceNormal_(triangulatedVertices, vertexOrdering);
-
-                        finPrimitive = finMesh.AddTriangles(triangulatedVertices);
-                      }
-
-                      finPrimitive.SetVertexOrder(vertexOrdering)
-                                  .SetMaterial(finMaterial);
-                    }
+                    finMesh
+                        .AddNgon(finSkin, finVertices, vertexOrdering)
+                        ?.SetMaterial(finMaterial);
                   }
 
                   break;
@@ -613,38 +598,6 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
     }
 
     return finModel;
-  }
-
-  private static INormalVertex[] TriangulateVertices_(
-      INormalVertex[] finVertices) {
-    var mergedVertices = new LinkedList<ContourVertex>();
-    {
-      INormalVertex? previousVertex = null;
-      foreach (var finVertex in finVertices) {
-        if (previousVertex != null &&
-            finVertex.LocalPosition.IsRoughly(previousVertex.LocalPosition)) {
-          continue;
-        }
-
-        var p = finVertex.LocalPosition;
-        mergedVertices.AddLast(new ContourVertex(new Vec3(p.X, p.Y, p.Z),
-                                                 finVertex));
-        previousVertex = finVertex;
-      }
-    }
-
-    var tess = new Tess();
-    tess.AddContour(mergedVertices.ToArray());
-    tess.Tessellate();
-
-    foreach (var finVertex in finVertices) {
-      finVertex.SetLocalNormal(tess.Normal.X, tess.Normal.Y, tess.Normal.Z);
-    }
-
-    var allVertices = tess.Vertices
-                          .Select(v => v.Data.AssertAsA<INormalVertex>())
-                          .ToArray();
-    return tess.Elements.Select(e => allVertices[e]).ToArray();
   }
 
   private static IEnumerable<IndexedFaceGroup[]> GetIndexFaceSetCoordGroups_(

@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace fin.color;
 
@@ -7,5 +8,7 @@ public static class FinColorExtensions {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int ToBgraInt()
       => FinColor.MergeBgra(color.Rb, color.Gb, color.Bb, color.Ab);
+
+    public Vector4 AsVector4() => new(color.Rf, color.Gf, color.Bf, color.Af);
   }
 }
