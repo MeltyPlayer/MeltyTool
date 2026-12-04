@@ -23,6 +23,8 @@ using fin.util.sets;
 using schema.binary;
 using schema.binary.attributes;
 
+using vrml.api;
+
 namespace axel3d.api;
 
 public sealed record A3dModelFileBundle(IReadOnlyTreeFile MainFile)
@@ -159,9 +161,12 @@ public sealed partial class A3dModelImporter
             var a3dNormals = a3dMeshNode.Normals.Cast<float, Vector3>();
             var a3dUvs = a3dMeshNode.Uvs.Cast<float, Vector2>();
 
-            var triangleVertices = new List<IReadOnlyVertex>();
+            var faces = new List<List<INormalVertex>>();
 
             if (a3dMeshNode.PositionIndices.Length == 0) {
+              var faceVertices = new List<INormalVertex>();
+              faces.Add(faceVertices);
+
               for (var i = 0; i < a3dPositions.Length; ++i) {
                 var finVertex = finModel.Skin.AddVertex(a3dPositions[i]);
 
@@ -175,12 +180,17 @@ public sealed partial class A3dModelImporter
 
                 finVertex.SetBoneWeights(boneWeights);
 
-                triangleVertices.Add(finVertex);
+                faceVertices.Add(finVertex);
               }
             } else {
+              var faceVertices = new List<INormalVertex>();
+              faces.Add(faceVertices);
+
               for (var i = 0; i < a3dMeshNode.PositionIndices.Length; ++i) {
                 var a3dPositionIndex = a3dMeshNode.PositionIndices[i];
                 if (a3dPositionIndex == -1) {
+                  faceVertices = new List<INormalVertex>();
+                  faces.Add(faceVertices);
                   continue;
                 }
 
@@ -197,17 +207,23 @@ public sealed partial class A3dModelImporter
 
                 finVertex.SetBoneWeights(boneWeights);
 
-                triangleVertices.Add(finVertex);
+                faceVertices.Add(finVertex);
               }
             }
 
-            var triangles = mesh.AddTriangles(triangleVertices);
-            triangles.SetMaterial(
-                lazyFinMaterials[(a3dMeshNode.Material, a3dMeshNode.Material?.Texture ?? a3dMeshNode.Texture)]);
-            triangles.SetVertexOrder(
-                a3dMeshNode.Ccw
-                    ? VertexOrder.COUNTER_CLOCKWISE
-                    : VertexOrder.CLOCKWISE);
+            var finMaterial = lazyFinMaterials[
+                (a3dMeshNode.Material,
+                 a3dMeshNode.Material?.Texture ??
+                 a3dMeshNode.Texture)];
+            foreach (var faceVertices in faces) {
+              mesh.AddNgon(
+                      finModel.Skin,
+                      faceVertices,
+                      a3dMeshNode.Ccw
+                          ? VertexOrder.COUNTER_CLOCKWISE
+                          : VertexOrder.CLOCKWISE)
+                  ?.SetMaterial(finMaterial);
+            }
 
             break;
           }

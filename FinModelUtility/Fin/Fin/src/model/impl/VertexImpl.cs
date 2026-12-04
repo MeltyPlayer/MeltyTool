@@ -627,6 +627,11 @@ public sealed class NormalTangentMultiColorMultiUvVertexImpl
                              color.W)
                          : null);
 
+  public void SetColor(int colorIndex, Color? color)
+    => this.SetColor(colorIndex, color != null
+                       ? FinColor.FromSystemColor(color.Value)
+                         : null);
+
   public void SetColor(int colorIndex, IColor? color) {
     if (color != null) {
       this.colors_ ??= new SparseVertexAttributeArray<IColor>();
@@ -638,6 +643,24 @@ public sealed class NormalTangentMultiColorMultiUvVertexImpl
       }
     }
   }
+
+  public void SetColor(int colorIndex, Vector4? color)
+    => this.SetColor(colorIndex, color != null
+                         ? FinColor.FromRgbaFloats(
+                             color.Value.X,
+                             color.Value.Y,
+                             color.Value.Z,
+                             color.Value.W)
+                         : null);
+
+  public void SetColor(int colorIndex, IReadOnlyVector4? color)
+    => this.SetColor(colorIndex, color != null
+                         ? FinColor.FromRgbaFloats(
+                             color.X,
+                             color.Y,
+                             color.Z,
+                             color.W)
+                         : null);
 
   public void SetColorBytes(byte r, byte g, byte b, byte a)
     => this.SetColor(FinColor.FromRgbaBytes(r, g, b, a));
