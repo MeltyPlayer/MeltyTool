@@ -59,35 +59,45 @@ public static class W3dBaseMeshDecoder {
   private const uint CONTEXT_BASE_SPECULAR_COLOR_INDEX_ = 0x16;
   private const uint CONTEXT_BASE_TEX_COORD_INDEX_ = 0x17;
 
-  // Progressive CLOD Resolution Update Context IDs
-  private const uint CONTEXT_CLOD_SPLIT_POS_INDEX_ = 0x20;
-  private const uint CONTEXT_CLOD_POS_DIFF_X_ = 0x21;
-  private const uint CONTEXT_CLOD_POS_DIFF_Y_ = 0x22;
-  private const uint CONTEXT_CLOD_POS_DIFF_Z_ = 0x23;
+  // Progressive CLOD contexts (IFXACContext.h)
+  private const uint CONTEXT_CLOD_POS_SIGNS_ = 20;
+  private const uint CONTEXT_CLOD_POS_DIFF_X_ = 21;
+  private const uint CONTEXT_CLOD_POS_DIFF_Y_ = 22;
+  private const uint CONTEXT_CLOD_POS_DIFF_Z_ = 23;
 
-  private const uint CONTEXT_CLOD_NUM_NEW_DIFFUSE_ = 0x24;
-  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_ = 0x25;
-  private const uint CONTEXT_CLOD_NUM_NEW_SPECULAR_ = 0x26;
-  private const uint CONTEXT_CLOD_SPECULAR_DIFF_ = 0x27;
+  private const uint CONTEXT_CLOD_NUM_NEW_DIFFUSE_ = 99;
+  private const uint CONTEXT_CLOD_DIFFUSE_SIGNS_ = 100;
+  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_R_ = 60;
+  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_G_ = 61;
+  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_B_ = 62;
+  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_A_ = 63;
 
-  private const uint CONTEXT_CLOD_NUM_NEW_TEX_COORDS_ = 0x28;
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_U_ = 0x29;
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_V_ = 0x2A;
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_S_ = 0x2B;
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_T_ = 0x2C;
+  private const uint CONTEXT_CLOD_NUM_NEW_SPECULAR_ = 101;
+  private const uint CONTEXT_CLOD_SPECULAR_SIGNS_ = 102;
 
-  private const uint CONTEXT_CLOD_NUM_NEW_FACES_ = 0x2D;
-  private const uint CONTEXT_CLOD_SHADING_ID_ = 0x2E;
-  private const uint CONTEXT_CLOD_THIRD_POS_INDEX_ = 0x2F;
+  private const uint CONTEXT_CLOD_NUM_NEW_TEX_COORDS_ = 123;
+  private const uint CONTEXT_CLOD_TEX_COORD_SIGNS_ = 103;
+  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_U_ = 33;
+  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_V_ = 34;
+  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_S_ = 35;
+  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_T_ = 36;
+
+  private const uint CONTEXT_CLOD_NUM_NEW_FACES_ = 1;
+  private const uint CONTEXT_CLOD_SHADING_ID_ = 65;
+  private const uint CONTEXT_CLOD_ORIENTATION_ = 2;
+  private const uint CONTEXT_CLOD_THIRD_POS_TYPE_ = 3;
+  private const uint CONTEXT_CLOD_THIRD_POS_LOCAL_ = 4;
+  private const uint CONTEXT_CLOD_MOVE_ = 15;
   private const uint CONTEXT_CLOD_DIFFUSE_INDEX_ = 0x30;
   private const uint CONTEXT_CLOD_SPECULAR_INDEX_ = 0x31;
   private const uint CONTEXT_CLOD_TEX_COORD_INDEX_ = 0x32;
 
-  private const uint CONTEXT_CLOD_NUM_NEW_NORMALS_ = 0x33;
-  private const uint CONTEXT_CLOD_NORMAL_DIFF_X_ = 0x34;
-  private const uint CONTEXT_CLOD_NORMAL_DIFF_Y_ = 0x35;
-  private const uint CONTEXT_CLOD_NORMAL_DIFF_Z_ = 0x36;
-  private const uint CONTEXT_CLOD_NORMAL_INDEX_ = 0x37;
+  private const uint CONTEXT_CLOD_NUM_NEW_NORMALS_ = 40;
+  private const uint CONTEXT_CLOD_NORMAL_SIGNS_ = 41;
+  private const uint CONTEXT_CLOD_NORMAL_DIFF_X_ = 42;
+  private const uint CONTEXT_CLOD_NORMAL_DIFF_Y_ = 43;
+  private const uint CONTEXT_CLOD_NORMAL_DIFF_Z_ = 44;
+  private const uint CONTEXT_CLOD_NORMAL_INDEX_ = 45;
 
   public static W3dMesh DecodeMesh(
     MeshDeclarationBlockData declaration,
@@ -202,32 +212,25 @@ public static class W3dBaseMeshDecoder {
 
     // 3. Progressive CLOD Resolution Updates (startResolution .. endResolution - 1)
     for (int r = startResolution; r < endResolution; r++) {
-      uint splitPosIdx
-        = reader.ReadDynamicIndex(CONTEXT_CLOD_SPLIT_POS_INDEX_, r);
-      Vector3 splitPos = r > 0 ? positions[(int) splitPosIdx] : Vector3.Zero;
-
-      uint posSigns = reader.ReadU32(3);
-      int dx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_X_) *
-               ((posSigns & 1) != 0 ? -1 : 1);
-      int dy = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_Y_) *
-               ((posSigns & 2) != 0 ? -1 : 1);
-      int dz = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_Z_) *
-               ((posSigns & 4) != 0 ? -1 : 1);
-      positions.Add(splitPos + new Vector3(dx, dy, dz) * posInvQuant);
+      uint splitPosIdx = reader.ReadStaticIndex(r);
+      Vector3 splitPos = positions[(int) splitPosIdx];
 
       // New Diffuse Colors
       if (maxDiffuseColorCount > 0) {
         uint newDiffCount
-          = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_DIFFUSE_);
+          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_DIFFUSE_);
+        if (newDiffCount > maxDiffuseColorCount - diffuseColors.Count)
+          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newDiffCount} diffuse colors at resolution {r}, exceeding the remaining capacity of {maxDiffuseColorCount - diffuseColors.Count}.");
+
         for (uint i = 0; i < newDiffCount; i++) {
-          uint signs = reader.ReadU32(4);
-          int dr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_) *
+          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_DIFFUSE_SIGNS_);
+          int dr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
                    ((signs & 1) != 0 ? -1 : 1);
-          int dg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_) *
+          int dg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
                    ((signs & 2) != 0 ? -1 : 1);
-          int db = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_) *
+          int db = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
                    ((signs & 4) != 0 ? -1 : 1);
-          int da = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_) *
+          int da = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
                    ((signs & 8) != 0 ? -1 : 1);
           diffuseColors.Add(new Vector4(dr, dg, db, da) * colorInvQuant);
         }
@@ -236,17 +239,20 @@ public static class W3dBaseMeshDecoder {
       // New Specular Colors
       if (maxSpecularColorCount > 0) {
         uint newSpecCount
-          = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_SPECULAR_);
-        for (uint i = 0; i < newSpecCount; i++) {
-          uint signs = reader.ReadU32(4);
+          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_SPECULAR_);
+        if (newSpecCount > maxSpecularColorCount - specularColors.Count)
+          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newSpecCount} specular colors at resolution {r}, exceeding the remaining capacity of {maxSpecularColorCount - specularColors.Count}.");
 
-          int sr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_) *
+        for (uint i = 0; i < newSpecCount; i++) {
+          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_SPECULAR_SIGNS_);
+
+          int sr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
                    ((signs & 1) != 0 ? -1 : 1);
-          int sg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_) *
+          int sg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
                    ((signs & 2) != 0 ? -1 : 1);
-          int sb = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_) *
+          int sb = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
                    ((signs & 4) != 0 ? -1 : 1);
-          int sa = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_) *
+          int sa = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
                    ((signs & 8) != 0 ? -1 : 1);
           specularColors.Add(new Vector4(sr, sg, sb, sa) * colorInvQuant);
         }
@@ -255,9 +261,12 @@ public static class W3dBaseMeshDecoder {
       // New TexCoords (4D: U, V, S, T)
       if (maxTexCoordCount > 0) {
         uint newUvCount
-          = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_TEX_COORDS_);
+          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_TEX_COORDS_);
+        if (newUvCount > maxTexCoordCount - uvs.Count)
+          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds too many texture coordinates at resolution {r}.");
+
         for (uint i = 0; i < newUvCount; i++) {
-          uint signs = reader.ReadU32(4);
+          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_TEX_COORD_SIGNS_);
           int du = (int) reader.ReadCompressedU32(
                      CONTEXT_CLOD_TEX_COORD_DIFF_U_) *
                    ((signs & 1) != 0 ? -1 : 1);
@@ -276,17 +285,29 @@ public static class W3dBaseMeshDecoder {
 
       // New Faces created by the vertex split
       uint newFaceCount = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_FACES_);
+      uint maxFaceCount = (uint) declaration.MeshData.Sum(shader => shader.FaceCount);
+      if (newFaceCount > maxFaceCount - faces.Count)
+        throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newFaceCount} faces at resolution {r}, exceeding the remaining capacity of {maxFaceCount - faces.Count}.");
+
       int firstNewFaceIdx = faces.Count;
       for (uint f = 0; f < newFaceCount; f++) {
-        uint shadingId
-          = reader.ReadDynamicIndex(CONTEXT_CLOD_SHADING_ID_, submeshes.Length);
+        uint shadingId = reader.ReadCompressedU32(CONTEXT_CLOD_SHADING_ID_);
+        if (shadingId >= submeshes.Length)
+          throw new InvalidDataException($"Mesh '{meshBlock.Name}' has an invalid shading ID at resolution {r}.");
+
         var submesh = submeshes[(int) shadingId];
-        uint orientation = reader.ReadU32(1);
-        uint thirdPosIdx
-          = reader.ReadDynamicIndex(CONTEXT_CLOD_THIRD_POS_INDEX_, r);
-        uint[] cornerPositions = orientation == 0
-          ? [splitPosIdx, (uint) r, thirdPosIdx]
-          : [(uint) r, splitPosIdx, thirdPosIdx];
+        uint orientation = reader.ReadCompressedU8(CONTEXT_CLOD_ORIENTATION_);
+        uint thirdPosType = reader.ReadCompressedU8(CONTEXT_CLOD_THIRD_POS_TYPE_);
+        uint thirdPosIdx = thirdPosType switch {
+          1 => reader.ReadCompressedU32(CONTEXT_CLOD_THIRD_POS_LOCAL_),
+          2 => reader.ReadStaticIndex(r),
+          _ => throw new InvalidDataException($"Mesh '{meshBlock.Name}' has an invalid third-position type at resolution {r}.")
+        };
+        uint[] cornerPositions = orientation switch {
+          1 => [splitPosIdx, (uint) r, thirdPosIdx],
+          2 => [(uint) r, splitPosIdx, thirdPosIdx],
+          _ => throw new InvalidDataException($"Mesh '{meshBlock.Name}' has an invalid face orientation at resolution {r}.")
+        };
         bool hasDiffuse = (submesh.ShadingAttributes & 0x01) != 0 &&
                           diffuseColors.Count > 0;
         bool hasSpecular = (submesh.ShadingAttributes & 0x02) != 0 &&
@@ -359,12 +380,24 @@ public static class W3dBaseMeshDecoder {
         }
       }
 
+      uint posSigns = reader.ReadCompressedU8(CONTEXT_CLOD_POS_SIGNS_);
+      int dx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_X_) *
+               ((posSigns & 1) != 0 ? -1 : 1);
+      int dy = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_Y_) *
+               ((posSigns & 2) != 0 ? -1 : 1);
+      int dz = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_Z_) *
+               ((posSigns & 4) != 0 ? -1 : 1);
+      positions.Add(splitPos + new Vector3(dx, dy, dz) * posInvQuant);
+
       // New Normals & Normal Index Assignments
       if (maxNormalCount > 0) {
         uint newNormalCount
           = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_NORMALS_);
+        if (newNormalCount > maxNormalCount - normals.Count)
+          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds too many normals at resolution {r}.");
+
         for (uint i = 0; i < newNormalCount; i++) {
-          uint signs = reader.ReadU32(3);
+          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_NORMAL_SIGNS_);
           int nx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_X_) *
                    ((signs & 1) != 0 ? -1 : 1);
           int ny = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Y_) *
