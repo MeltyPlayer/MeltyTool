@@ -218,72 +218,65 @@ public static class W3dBaseMeshDecoder {
       Vector3 splitPos = positions[(int) splitPosIdx];
 
       // New Diffuse Colors
-      if (maxDiffuseColorCount > 0) {
-        uint newDiffCount
-          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_DIFFUSE_);
-        if (newDiffCount > maxDiffuseColorCount - diffuseColors.Count)
-          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newDiffCount} diffuse colors at resolution {r}, exceeding the remaining capacity of {maxDiffuseColorCount - diffuseColors.Count}.");
+      uint newDiffCount
+        = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_DIFFUSE_);
+      if (newDiffCount > maxDiffuseColorCount - diffuseColors.Count)
+        throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newDiffCount} diffuse colors at resolution {r}, exceeding the remaining capacity of {maxDiffuseColorCount - diffuseColors.Count}.");
 
-        for (uint i = 0; i < newDiffCount; i++) {
-          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_DIFFUSE_SIGNS_);
-          int dr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
-                   ((signs & 1) != 0 ? -1 : 1);
-          int dg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
-                   ((signs & 2) != 0 ? -1 : 1);
-          int db = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
-                   ((signs & 4) != 0 ? -1 : 1);
-          int da = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
-                   ((signs & 8) != 0 ? -1 : 1);
-          diffuseColors.Add(new Vector4(dr, dg, db, da) * colorInvQuant);
-        }
+      for (uint i = 0; i < newDiffCount; i++) {
+        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_DIFFUSE_SIGNS_);
+        int dr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
+                 ((signs & 1) != 0 ? -1 : 1);
+        int dg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
+                 ((signs & 2) != 0 ? -1 : 1);
+        int db = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
+                 ((signs & 4) != 0 ? -1 : 1);
+        int da = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
+                 ((signs & 8) != 0 ? -1 : 1);
+        diffuseColors.Add(new Vector4(dr, dg, db, da) * colorInvQuant);
       }
 
       // New Specular Colors
-      if (maxSpecularColorCount > 0) {
-        uint newSpecCount
-          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_SPECULAR_);
-        if (newSpecCount > maxSpecularColorCount - specularColors.Count)
-          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newSpecCount} specular colors at resolution {r}, exceeding the remaining capacity of {maxSpecularColorCount - specularColors.Count}.");
+      uint newSpecCount
+        = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_SPECULAR_);
+      if (newSpecCount > maxSpecularColorCount - specularColors.Count)
+        throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newSpecCount} specular colors at resolution {r}, exceeding the remaining capacity of {maxSpecularColorCount - specularColors.Count}.");
 
-        for (uint i = 0; i < newSpecCount; i++) {
-          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_SPECULAR_SIGNS_);
-
-          int sr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
-                   ((signs & 1) != 0 ? -1 : 1);
-          int sg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
-                   ((signs & 2) != 0 ? -1 : 1);
-          int sb = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
-                   ((signs & 4) != 0 ? -1 : 1);
-          int sa = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
-                   ((signs & 8) != 0 ? -1 : 1);
-          specularColors.Add(
-            new Vector4(sr, sg, sb, sa) * specularColorInvQuant);
-        }
+      for (uint i = 0; i < newSpecCount; i++) {
+        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_SPECULAR_SIGNS_);
+        int sr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
+                 ((signs & 1) != 0 ? -1 : 1);
+        int sg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
+                 ((signs & 2) != 0 ? -1 : 1);
+        int sb = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
+                 ((signs & 4) != 0 ? -1 : 1);
+        int sa = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
+                 ((signs & 8) != 0 ? -1 : 1);
+        specularColors.Add(
+          new Vector4(sr, sg, sb, sa) * specularColorInvQuant);
       }
 
       // New TexCoords (4D: U, V, S, T)
-      if (maxTexCoordCount > 0) {
-        uint newUvCount
-          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_TEX_COORDS_);
-        if (newUvCount > maxTexCoordCount - uvs.Count)
-          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds too many texture coordinates at resolution {r}.");
+      uint newUvCount
+        = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_TEX_COORDS_);
+      if (newUvCount > maxTexCoordCount - uvs.Count)
+        throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newUvCount} texture coordinates at resolution {r}, exceeding the remaining capacity of {maxTexCoordCount - uvs.Count}.");
 
-        for (uint i = 0; i < newUvCount; i++) {
-          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_TEX_COORD_SIGNS_);
-          int du = (int) reader.ReadCompressedU32(
-                     CONTEXT_CLOD_TEX_COORD_DIFF_U_) *
-                   ((signs & 1) != 0 ? -1 : 1);
-          int dv = (int) reader.ReadCompressedU32(
-                     CONTEXT_CLOD_TEX_COORD_DIFF_V_) *
-                   ((signs & 2) != 0 ? -1 : 1);
-          int ds = (int) reader.ReadCompressedU32(
-                     CONTEXT_CLOD_TEX_COORD_DIFF_S_) *
-                   ((signs & 4) != 0 ? -1 : 1);
-          int dt = (int) reader.ReadCompressedU32(
-                     CONTEXT_CLOD_TEX_COORD_DIFF_T_) *
-                   ((signs & 8) != 0 ? -1 : 1);
-          uvs.Add(new Vector4(du, dv, ds, dt) * texCoordInvQuant);
-        }
+      for (uint i = 0; i < newUvCount; i++) {
+        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_TEX_COORD_SIGNS_);
+        int du = (int) reader.ReadCompressedU32(
+                   CONTEXT_CLOD_TEX_COORD_DIFF_U_) *
+                 ((signs & 1) != 0 ? -1 : 1);
+        int dv = (int) reader.ReadCompressedU32(
+                   CONTEXT_CLOD_TEX_COORD_DIFF_V_) *
+                 ((signs & 2) != 0 ? -1 : 1);
+        int ds = (int) reader.ReadCompressedU32(
+                   CONTEXT_CLOD_TEX_COORD_DIFF_S_) *
+                 ((signs & 4) != 0 ? -1 : 1);
+        int dt = (int) reader.ReadCompressedU32(
+                   CONTEXT_CLOD_TEX_COORD_DIFF_T_) *
+                 ((signs & 8) != 0 ? -1 : 1);
+        uvs.Add(new Vector4(du, dv, ds, dt) * texCoordInvQuant);
       }
 
       // New Faces created by the vertex split
@@ -393,24 +386,24 @@ public static class W3dBaseMeshDecoder {
       positions.Add(splitPos + new Vector3(dx, dy, dz) * posInvQuant);
 
       // New Normals & Normal Index Assignments
+      uint newNormalCount
+        = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_NORMALS_);
+      if (newNormalCount > maxNormalCount - normals.Count)
+        throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds {newNormalCount} normals at resolution {r}, exceeding the remaining capacity of {maxNormalCount - normals.Count}.");
+
+      for (uint i = 0; i < newNormalCount; i++) {
+        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_NORMAL_SIGNS_);
+        int nx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_X_) *
+                 ((signs & 1) != 0 ? -1 : 1);
+        int ny = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Y_) *
+                 ((signs & 2) != 0 ? -1 : 1);
+        int nz = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Z_) *
+                 ((signs & 4) != 0 ? -1 : 1);
+        normals.Add(
+          Vector3.Normalize(new Vector3(nx, ny, nz) * normalInvQuant));
+      }
+
       if (maxNormalCount > 0) {
-        uint newNormalCount
-          = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_NORMALS_);
-        if (newNormalCount > maxNormalCount - normals.Count)
-          throw new InvalidDataException($"Mesh '{meshBlock.Name}' adds too many normals at resolution {r}.");
-
-        for (uint i = 0; i < newNormalCount; i++) {
-          uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_NORMAL_SIGNS_);
-          int nx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_X_) *
-                   ((signs & 1) != 0 ? -1 : 1);
-          int ny = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Y_) *
-                   ((signs & 2) != 0 ? -1 : 1);
-          int nz = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Z_) *
-                   ((signs & 4) != 0 ? -1 : 1);
-          normals.Add(
-            Vector3.Normalize(new Vector3(nx, ny, nz) * normalInvQuant));
-        }
-
         for (int f = firstNewFaceIdx; f < faces.Count; f++) {
           for (int c = 0; c < 3; c++)
             faces[f].Vertices[c].NormalIndex

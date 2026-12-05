@@ -31,9 +31,7 @@ public sealed partial class MeshDeclarationBlockData : INamedBlockData {
   [RSequenceLengthSource(nameof(shaderCount_))]
   public W3dString[] MaterialNames { get; set; }
 
-  // Align the numeric tail after its variable-length names.
-  [ReadLogic]
-  private void AlignNumericFields_(IBinaryReader br) => br.Align(4);
+  public ushort Unk0 { get; set; }
 
   public Vector3 BoundingSphereCenter { get; set; }
   public float BoundingSphereRadius { get; set; }
