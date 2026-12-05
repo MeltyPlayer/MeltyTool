@@ -27,8 +27,7 @@ public sealed class W3dBitStreamReader {
   }
 
   /// <summary>
-  /// Reads an unsigned integer using the static 50/50 binary context (Context = 0).
-  /// Used for sign bitmasks, 1-bit flags, and 32-bit escape literals.
+  /// Reads a value through the static 50/50 binary context (Context = 0).
   /// </summary>
   public uint ReadU32(int bitCount) {
     uint value = 0;
@@ -50,9 +49,12 @@ public sealed class W3dBitStreamReader {
     var hist = this.GetOrCreateEscapedContext_(contextId);
     uint symbol = this.DecodeFromHistogram_(hist);
 
-    // Symbol 0 is the escape code: read raw 32-bit literal and register (value + 1).
+    // Symbol 0 is the escape code: read a little-endian 32-bit literal.
     if (symbol == 0) {
-      uint literal = this.ReadU32(32);
+      uint literal = this.ReadStaticByte_();
+      literal |= (uint) this.ReadStaticByte_() << 8;
+      literal |= (uint) this.ReadStaticByte_() << 16;
+      literal |= (uint) this.ReadStaticByte_() << 24;
       hist.IncrementSymbol(literal + 1);
       return literal;
     }
@@ -61,8 +63,41 @@ public sealed class W3dBitStreamReader {
     return symbol - 1;
   }
 
+  public uint ReadCompressedU8(uint contextId) {
+    if (contextId == 0)
+      throw new ArgumentException("Context 0 is reserved for static bit reads.");
+
+    var hist = this.GetOrCreateEscapedContext_(contextId);
+    uint symbol = this.DecodeFromHistogram_(hist);
+    if (symbol == 0) {
+      uint literal = this.ReadStaticByte_();
+      hist.IncrementSymbol(literal + 1);
+      return literal;
+    }
+
+    hist.IncrementSymbol(symbol);
+    return symbol - 1;
+  }
+
+  public ushort ReadCompressedU16(uint contextId) {
+    if (contextId == 0)
+      throw new ArgumentException("Context 0 is reserved for static bit reads.");
+
+    var hist = this.GetOrCreateEscapedContext_(contextId);
+    uint symbol = this.DecodeFromHistogram_(hist);
+    if (symbol == 0) {
+      ushort literal = this.ReadStaticByte_();
+      literal |= (ushort) (this.ReadStaticByte_() << 8);
+      hist.IncrementSymbol((uint) literal + 1);
+      return literal;
+    }
+
+    hist.IncrementSymbol(symbol);
+    return checked((ushort) (symbol - 1));
+  }
+
   /// <summary>
-  /// Reads an index in [0, symbolCount - 1] using a bounded adaptive context (no escape symbol).
+  /// Reads an index in [0, symbolCount - 1] using a bounded adaptive context.
   /// </summary>
   public uint ReadDynamicIndex(uint contextId, int symbolCount) {
     if (symbolCount <= 1)
@@ -74,6 +109,30 @@ public sealed class W3dBitStreamReader {
     return symbol;
   }
 
+  /// <summary>
+  /// Reads an index in [0, symbolCount - 1] using a static uniform context.
+  /// </summary>
+  public uint ReadStaticIndex(int symbolCount) {
+    if (symbolCount <= 0)
+      throw new ArgumentOutOfRangeException(nameof(symbolCount));
+    if (symbolCount == 1)
+      return 0;
+
+    this.EnsureInitialized_();
+    uint totalFreq = (uint) symbolCount;
+    uint range = (this.high_ - this.low_) + 1;
+    uint symbol = ((this.code_ - this.low_ + 1) * totalFreq - 1) / range;
+    if (symbol >= totalFreq)
+      throw new InvalidDataException("Decoded index is outside its static context.");
+
+    uint symLow = symbol;
+    uint symHigh = symbol + 1;
+    this.high_ = this.low_ + (range * symHigh) / totalFreq - 1;
+    this.low_ = this.low_ + (range * symLow) / totalFreq;
+    this.Renormalize_();
+    return symbol;
+  }
+
   private void EnsureInitialized_() {
     if (this.initialized_)
       return;
@@ -82,6 +141,14 @@ public sealed class W3dBitStreamReader {
       this.code_ = (this.code_ << 1) | this.ReadRawBit_();
 
     this.initialized_ = true;
+  }
+
+  private byte ReadStaticByte_() {
+    uint symbol = this.ReadStaticIndex(256);
+    byte value = 0;
+    for (int bit = 0; bit < 8; bit++)
+      value |= (byte) (((symbol >> bit) & 1u) << (7 - bit));
+    return value;
   }
 
   private uint DecodeStaticBit_() {
