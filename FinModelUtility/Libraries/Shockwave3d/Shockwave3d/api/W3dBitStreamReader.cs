@@ -6,7 +6,8 @@ public sealed class W3dBitStreamReader {
   private const uint HALF_ = 0x8000;
   private const uint QUARTER_ = 0x4000;
   private const uint THREE_QUARTERS_ = 0xC000;
-  private const uint MAX_FREQ_ = 0x3FFF; // 16383 max cumulative frequency
+  private const uint MAX_FREQ_ = 0x1FFF;
+  private const uint MAX_SYMBOL_ = 0xFFFF;
 
   private readonly byte[] data_;
   private int bitOffset_;
@@ -49,7 +50,7 @@ public sealed class W3dBitStreamReader {
     var hist = this.GetOrCreateEscapedContext_(contextId);
     uint symbol = this.DecodeFromHistogram_(hist);
 
-    // Symbol 0 is the escape code: read raw 32-bit literal and register (value + 1)
+    // Symbol 0 is the escape code: read raw 32-bit literal and register (value + 1).
     if (symbol == 0) {
       uint literal = this.ReadU32(32);
       hist.IncrementSymbol(literal + 1);
@@ -141,9 +142,12 @@ public sealed class W3dBitStreamReader {
   }
 
   private uint ReadRawBit_() {
-    // IFXBitStreamX reads 32-bit little-endian words MSB-first (bit 31 -> bit 0)
+    // IFXBitStreamX stores bits LSB-first within each little-endian 32-bit word.
     int wordIndex = this.bitOffset_ >> 5;
-    int bitInWord = 31 - (this.bitOffset_ & 31);
+    if ((uint) wordIndex >= (uint) (this.data_.Length / sizeof(uint)))
+      throw new InvalidDataException("The W3D bitstream ended unexpectedly.");
+
+    int bitInWord = this.bitOffset_ & 31;
     this.bitOffset_++;
 
     uint word = BinaryPrimitives.ReadUInt32LittleEndian(this.data_.AsSpan(wordIndex * 4, 4));
@@ -188,7 +192,7 @@ public sealed class W3dBitStreamReader {
         if (target < cumulative + f) {
           symLow = cumulative;
           symHigh = cumulative + f;
-          return (uint)i;
+          return (uint) i;
         }
         cumulative += f;
       }
@@ -196,14 +200,15 @@ public sealed class W3dBitStreamReader {
     }
 
     public void IncrementSymbol(uint symbol) {
-      while (this.freq_.Count <= symbol) {
-        this.freq_.Add(1);
-        this.TotalFrequency++;
-      }
+      if (symbol > MAX_SYMBOL_)
+        return;
 
-      this.freq_[(int)symbol]++;
-      this.TotalFrequency++;
       this.NormalizeIfNeeded_();
+      while (this.freq_.Count <= symbol)
+        this.freq_.Add(0);
+
+      this.freq_[(int) symbol]++;
+      this.TotalFrequency++;
     }
 
     private void NormalizeIfNeeded_() {
@@ -212,9 +217,12 @@ public sealed class W3dBitStreamReader {
 
       this.TotalFrequency = 0;
       for (int i = 0; i < this.freq_.Count; i++) {
-        this.freq_[i] = (this.freq_[i] + 1) >> 1;
+        this.freq_[i] >>= 1;
         this.TotalFrequency += this.freq_[i];
       }
+
+      this.freq_[0]++;
+      this.TotalFrequency++;
     }
   }
 
