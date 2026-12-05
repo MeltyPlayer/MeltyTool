@@ -138,16 +138,29 @@ public sealed class W3dBitStreamReader {
       return;
 
     for (int i = 0; i < 16; i++)
-      this.code_ = (this.code_ << 1) | this.ReadRawBit_();
+      this.code_ = (this.code_ << 1) | this.ReadRawBitAt_(this.bitOffset_ + i);
 
     this.initialized_ = true;
   }
 
   private byte ReadStaticByte_() {
+    if (this.high_ == 0xFFFF && this.low_ == 0)
+      return this.ReadRawByte_();
+
     uint symbol = this.ReadStaticIndex(256);
     byte value = 0;
     for (int bit = 0; bit < 8; bit++)
       value |= (byte) (((symbol >> bit) & 1u) << (7 - bit));
+    return value;
+  }
+
+  private byte ReadRawByte_() {
+    byte value = 0;
+    for (int bit = 0; bit < 8; bit++)
+      value |= (byte) (this.ReadRawBit_() << bit);
+
+    this.code_ = 0;
+    this.initialized_ = false;
     return value;
   }
 
@@ -204,20 +217,25 @@ public sealed class W3dBitStreamReader {
 
       this.low_ <<= 1;
       this.high_ = (this.high_ << 1) | 1;
-      this.code_ = (this.code_ << 1) | this.ReadRawBit_();
+      this.bitOffset_++;
+      this.code_ = (this.code_ << 1) |
+                   this.ReadRawBitAt_(this.bitOffset_ + 15);
     }
   }
 
   private uint ReadRawBit_() {
+    return this.ReadRawBitAt_(this.bitOffset_++);
+  }
+
+  private uint ReadRawBitAt_(int bitOffset) {
     // IFXBitStreamX stores bits LSB-first within each little-endian 32-bit word.
-    int wordIndex = this.bitOffset_ >> 5;
+    int wordIndex = bitOffset >> 5;
     if ((uint) wordIndex >= (uint) (this.data_.Length / sizeof(uint)))
       throw new InvalidDataException("The W3D bitstream ended unexpectedly.");
 
-    int bitInWord = this.bitOffset_ & 31;
-    this.bitOffset_++;
-
-    uint word = BinaryPrimitives.ReadUInt32LittleEndian(this.data_.AsSpan(wordIndex * 4, 4));
+    int bitInWord = bitOffset & 31;
+    uint word = BinaryPrimitives.ReadUInt32LittleEndian(
+      this.data_.AsSpan(wordIndex * 4, 4));
     return (word >> bitInWord) & 1u;
   }
 
