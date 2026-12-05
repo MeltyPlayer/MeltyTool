@@ -31,14 +31,18 @@ public sealed partial class MeshDeclarationBlockData : INamedBlockData {
   [RSequenceLengthSource(nameof(shaderCount_))]
   public W3dString[] MaterialNames { get; set; }
 
+  // Align the numeric tail after its variable-length names.
+  [ReadLogic]
+  private void AlignNumericFields_(IBinaryReader br) => br.Align(4);
+
   public Vector3 BoundingSphereCenter { get; set; }
   public float BoundingSphereRadius { get; set; }
-  public float Unk0 { get; set; }
 
   public float PositionInverseQuantizationFactor { get; set; }
   public float NormalInverseQuantizationFactor { get; set; }
   public float TexCoordInverseQuantizationFactor { get; set; }
   public float ColorInverseQuantizationFactor { get; set; }
+  public float SpecularColorInverseQuantizationFactor { get; set; }
 
   public uint PositionCount { get; set; }
 }
