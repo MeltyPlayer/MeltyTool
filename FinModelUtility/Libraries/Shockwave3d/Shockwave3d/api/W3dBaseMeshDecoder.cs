@@ -134,6 +134,8 @@ public static class W3dBaseMeshDecoder {
     float normalInvQuant = declaration.NormalInverseQuantizationFactor;
     float texCoordInvQuant = declaration.TexCoordInverseQuantizationFactor;
     float colorInvQuant = declaration.ColorInverseQuantizationFactor;
+    float specularColorInvQuant
+      = declaration.SpecularColorInverseQuantizationFactor;
 
     var reader = new W3dBitStreamReader(meshBlock.MeshBytes);
 
@@ -254,7 +256,8 @@ public static class W3dBaseMeshDecoder {
                    ((signs & 4) != 0 ? -1 : 1);
           int sa = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
                    ((signs & 8) != 0 ? -1 : 1);
-          specularColors.Add(new Vector4(sr, sg, sb, sa) * colorInvQuant);
+          specularColors.Add(
+            new Vector4(sr, sg, sb, sa) * specularColorInvQuant);
         }
       }
 
