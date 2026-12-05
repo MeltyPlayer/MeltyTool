@@ -31,7 +31,8 @@ public sealed partial class MeshDeclarationBlockData : INamedBlockData {
   [RSequenceLengthSource(nameof(shaderCount_))]
   public W3dString[] MaterialNames { get; set; }
 
-  public ushort Unk0 { get; set; }
+  public uint MeshAttributes { get; set; }
+  public uint BoneCount { get; set; }
 
   public Vector3 BoundingSphereCenter { get; set; }
   public float BoundingSphereRadius { get; set; }
@@ -39,10 +40,8 @@ public sealed partial class MeshDeclarationBlockData : INamedBlockData {
   public float PositionInverseQuantizationFactor { get; set; }
   public float NormalInverseQuantizationFactor { get; set; }
   public float TexCoordInverseQuantizationFactor { get; set; }
-  public float ColorInverseQuantizationFactor { get; set; }
+  public float DiffuseColorInverseQuantizationFactor { get; set; }
   public float SpecularColorInverseQuantizationFactor { get; set; }
-
-  public uint PositionCount { get; set; }
 }
 
 [BinarySchema]
