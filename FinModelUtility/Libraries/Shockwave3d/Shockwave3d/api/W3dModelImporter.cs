@@ -1,6 +1,8 @@
-﻿using System.IO;
+﻿using System.Drawing;
+using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Numerics;
 using fin.data.dictionaries;
 using fin.data.queues;
 using fin.image;
@@ -35,6 +37,7 @@ public sealed class W3dModelImporter
 
     var blockDataDictionary = new BlockDataDictionary(w3d);
 
+    var texturesByName = new Dictionary<string, ITexture>();
     foreach (var textureDataBlockData in blockDataDictionary
                .GetAllOfType<TextureDataBlockData>()) {
       ITexture? texture = null;
@@ -73,40 +76,70 @@ public sealed class W3dModelImporter
         default: break;
       }
 
-      texture?.Name = textureDataBlockData.Name;
+      if (texture != null) {
+        texture.Name = textureDataBlockData.Name;
+        texturesByName.TryAdd(textureDataBlockData.Name, texture);
+      }
     }
 
     var nodesByParent = blockDataDictionary.GetAllOfType<NodeBlockData>()
                                            .ToListDictionary(n => n.Parent);
+    if (!nodesByParent.TryGetList("World", out var rootNodes)) {
+      return finModel;
+    }
+
     var nodeQueue = new FinTuple2Queue<NodeBlockData, IBone>(
-      nodesByParent["World"].Select(n => (n, finModel.Skeleton.Root)));
+      rootNodes.Select(n => (n, finModel.Skeleton.Root)));
     while (nodeQueue.TryDequeue(out var nodeBlockData, out var parentFinBone)) {
       var finBone = parentFinBone.AddChild(nodeBlockData.Transform);
       finBone.Name = nodeBlockData.Name;
 
-      if (blockDataDictionary.TryToGetByNameAndType<MeshDeclarationBlockData>(
+      if (!string.IsNullOrEmpty(nodeBlockData.MeshName) &&
+          blockDataDictionary.TryToGetByNameAndType<MeshDeclarationBlockData>(
             nodeBlockData.MeshName,
-            out var meshDeclarationBlockData) &&
-          blockDataDictionary.TryToGetByNameAndType<MeshBlockData>(
+            out var meshDeclarationBlockData)) {
+        var meshBlocks = blockDataDictionary
+                         .GetAllOfType<MeshBlockData>()
+                         .Where(m => m.Name == nodeBlockData.MeshName)
+                         .ToArray();
+        if (meshBlocks.Length > 0) {
+          blockDataDictionary.TryToGetByNameAndType<ModelBBlockData>(
             nodeBlockData.MeshName,
-            out var meshBlockData)) {
-        var w3dMesh = W3dBaseMeshDecoder.DecodeMesh(meshDeclarationBlockData,
-                                                    meshBlockData);
+            out var continuationBlock);
 
-        var finSkin = finModel.Skin;
+          var w3dMesh = W3dBaseMeshDecoder.DecodeMesh(
+            meshDeclarationBlockData,
+            continuationBlock,
+            meshBlocks,
+            nodeBlockData.UnkName);
 
-        var finMesh = finSkin.AddMesh();
-        finMesh.Name = meshBlockData.Name;
+          var finSkin = finModel.Skin;
 
-        var boneWeights
-          = finSkin.GetOrCreateBoneWeights(
+          var finMesh = finSkin.AddMesh();
+          finMesh.Name = w3dMesh.Name;
+
+          var boneWeights = finSkin.GetOrCreateBoneWeights(
             VertexSpace.RELATIVE_TO_BONE,
             finBone);
 
-        foreach (var w3dFace in w3dMesh.Faces) {
-          var finVertices = w3dFace.Vertices.Select(v => {
-            var finVertex
-              = finSkin.AddVertex(w3dMesh.Positions[(int) v.PositionIndex]);
+          var submeshMaterials = BuildSubmeshMaterials_(
+            finModel.MaterialManager,
+            blockDataDictionary,
+            texturesByName,
+            w3dMesh.Submeshes);
+
+          var verticesByKey
+            = new Dictionary<(uint Pos, int Norm, int Uv0), IReadOnlyVertex>();
+          IReadOnlyVertex GetOrAddFinVertex(W3dVertex v) {
+            int uv0 = v.UvIndices.Length > 0 ? v.UvIndices[0] : -1;
+            var key = (v.PositionIndex, v.NormalIndex, uv0);
+            if (verticesByKey.TryGetValue(key, out var existing)) {
+              return existing;
+            }
+
+            var finVertex = finSkin.AddVertex(
+              w3dMesh.Positions[(int) v.PositionIndex]);
+            finVertex.SetBoneWeights(boneWeights);
 
             if (v.NormalIndex != -1) {
               finVertex.SetLocalNormal(w3dMesh.Normals[v.NormalIndex]);
@@ -116,10 +149,34 @@ public sealed class W3dModelImporter
               finVertex.SetColor(w3dMesh.DiffuseColors[v.DiffuseColorIndex]);
             }
 
-            // TODO: Support specular color by having 2 colors per vertex
+            for (int t = 0; t < v.UvIndices.Length; t++) {
+              int uvIdx = v.UvIndices[t];
+              if (uvIdx != -1) {
+                var uv = w3dMesh.Uvs[uvIdx];
+                // Convert Shockwave 3D bottom-up V to Fin/glTF top-down V.
+                finVertex.SetUv(t, uv.X, 1.0f - uv.Y);
+              }
+            }
 
+            verticesByKey[key] = finVertex;
             return finVertex;
-          }).ToArray();
+          }
+
+          foreach (var group in w3dMesh.Faces.GroupBy(f => f.ShadingId)) {
+            var triangles = new List<(IReadOnlyVertex, IReadOnlyVertex, IReadOnlyVertex)>();
+            foreach (var w3dFace in group) {
+              var fv0 = GetOrAddFinVertex(w3dFace.Vertices[0]);
+              var fv1 = GetOrAddFinVertex(w3dFace.Vertices[1]);
+              var fv2 = GetOrAddFinVertex(w3dFace.Vertices[2]);
+              triangles.Add((fv0, fv1, fv2));
+            }
+
+            var primitive = finMesh.AddTriangles(triangles);
+            if (group.Key < submeshMaterials.Length &&
+                submeshMaterials[group.Key] != null) {
+              primitive.SetMaterial(submeshMaterials[group.Key]);
+            }
+          }
         }
       }
 
@@ -129,5 +186,51 @@ public sealed class W3dModelImporter
     }
 
     return finModel;
+  }
+
+  private static IMaterial?[] BuildSubmeshMaterials_(
+      IMaterialManager materialManager,
+      BlockDataDictionary blockDataDictionary,
+      Dictionary<string, ITexture> texturesByName,
+      IReadOnlyList<W3dSubmeshDesc> submeshes) {
+    var materials = new IMaterial?[submeshes.Count];
+    for (int s = 0; s < submeshes.Count; s++) {
+      string shaderName = submeshes[s].ShaderName;
+      if (string.IsNullOrEmpty(shaderName)) {
+        continue;
+      }
+
+      blockDataDictionary.TryToGetByNameAndType<ShaderBlockData>(
+        shaderName,
+        out var shaderBlock);
+
+      IMaterial? material = null;
+      if (shaderBlock?.TextureName != null &&
+          texturesByName.TryGetValue(shaderBlock.TextureName, out var texture)) {
+        material = materialManager.AddTextureMaterial(texture);
+      } else {
+        string matName = shaderBlock?.MaterialName ?? shaderName;
+        if (blockDataDictionary.TryToGetByNameAndType<MaterialBlockData>(
+              matName,
+              out var matBlock)) {
+          material = materialManager.AddColorMaterial(
+            ToColor_(matBlock.DiffuseColor, matBlock.Opacity));
+        }
+      }
+
+      if (material != null) {
+        material.Name = shaderName;
+        materials[s] = material;
+      }
+    }
+    return materials;
+  }
+
+  private static Color ToColor_(Vector4 rgba, float opacity) {
+    int a = Math.Clamp((int) MathF.Round(rgba.W * opacity * 255f), 0, 255);
+    int r = Math.Clamp((int) MathF.Round(rgba.X * 255f), 0, 255);
+    int g = Math.Clamp((int) MathF.Round(rgba.Y * 255f), 0, 255);
+    int b = Math.Clamp((int) MathF.Round(rgba.Z * 255f), 0, 255);
+    return Color.FromArgb(a, r, g, b);
   }
 }

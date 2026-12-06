@@ -1,5 +1,4 @@
 ﻿using System.Numerics;
-
 using shockwave3d.schema.w3d;
 
 namespace shockwave3d.api;
@@ -36,633 +35,376 @@ public sealed class W3dVertex {
 }
 
 public static class W3dBaseMeshDecoder {
-  // Shading Attributes bitmasks (ECMA-363 9.6.1.1.2)
-  private const uint MESH_ATTR_DIFFUSE_COLORS = 0x00000001;
-  private const uint MESH_ATTR_SPECULAR_COLORS = 0x00000002;
-  private const uint MESH_ATTR_EXCLUDE_NORMALS = 0x00000004;
-
-  // Base Mesh Adaptive Context IDs (IFXACContext.h)
-  private const uint CONTEXT_BASE_POSITION_DIFF_X_ = 0x02;
-  private const uint CONTEXT_BASE_POSITION_DIFF_Y_ = 0x03;
-  private const uint CONTEXT_BASE_POSITION_DIFF_Z_ = 0x04;
-
-  private const uint CONTEXT_BASE_NORMAL_DIFF_X_ = 0x06;
-  private const uint CONTEXT_BASE_NORMAL_DIFF_Y_ = 0x07;
-  private const uint CONTEXT_BASE_NORMAL_DIFF_Z_ = 0x08;
-
-  private const uint CONTEXT_BASE_DIFFUSE_COLOR_DIFF_ = 0x0A;
-  private const uint CONTEXT_BASE_SPECULAR_COLOR_DIFF_ = 0x0C;
-
-  private const uint CONTEXT_BASE_TEX_COORD_DIFF_U_ = 0x0E;
-  private const uint CONTEXT_BASE_TEX_COORD_DIFF_V_ = 0x0F;
-  private const uint CONTEXT_BASE_TEX_COORD_DIFF_S_ = 0x10;
-  private const uint CONTEXT_BASE_TEX_COORD_DIFF_T_ = 0x11;
-
-  private const uint CONTEXT_BASE_SHADING_ID_ = 0x12;
-  private const uint CONTEXT_BASE_POS_INDEX_ = 0x13;
-  private const uint CONTEXT_BASE_NORMAL_INDEX_ = 0x14;
-  private const uint CONTEXT_BASE_DIFFUSE_COLOR_INDEX_ = 0x15;
-  private const uint CONTEXT_BASE_SPECULAR_COLOR_INDEX_ = 0x16;
-  private const uint CONTEXT_BASE_TEX_COORD_INDEX_ = 0x17;
-
-  // Progressive CLOD Context IDs (IFXACContext.h)
-  private const uint CONTEXT_CLOD_SPLIT_POS_ = 0x00;
-  private const uint CONTEXT_CLOD_NUM_NEW_FACES_ = 0x01;
-  private const uint CONTEXT_CLOD_ORIENTATION_ = 0x02;
-  private const uint CONTEXT_CLOD_THIRD_POS_TYPE_ = 0x03;
-  private const uint CONTEXT_CLOD_THIRD_POS_LOCAL_ = 0x04;
-  private const uint CONTEXT_CLOD_THIRD_POS_GLOBAL_ = 0x05;
-
-  private const uint CONTEXT_CLOD_MOVE_ = 0x0F;
-
-  private const uint CONTEXT_CLOD_POS_SIGNS_ = 0x14;  // 20
-  private const uint CONTEXT_CLOD_POS_DIFF_X_ = 0x15; // 21
-  private const uint CONTEXT_CLOD_POS_DIFF_Y_ = 0x16; // 22
-  private const uint CONTEXT_CLOD_POS_DIFF_Z_ = 0x17; // 23
-
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_U_ = 0x21; // 33
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_V_ = 0x22; // 34
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_S_ = 0x23; // 35
-  private const uint CONTEXT_CLOD_TEX_COORD_DIFF_T_ = 0x24; // 36
-
-  private const uint CONTEXT_CLOD_NUM_NEW_NORMALS_ = 0x28; // 40
-  private const uint CONTEXT_CLOD_NORMAL_SIGNS_ = 0x29;    // 41
-  private const uint CONTEXT_CLOD_NORMAL_DIFF_X_ = 0x2A;   // 42
-  private const uint CONTEXT_CLOD_NORMAL_DIFF_Y_ = 0x2B;   // 43
-  private const uint CONTEXT_CLOD_NORMAL_DIFF_Z_ = 0x2C;   // 44
-  private const uint CONTEXT_CLOD_NORMAL_INDEX_ = 0x2D;    // 45
-  private const uint CONTEXT_CLOD_NORMAL_KEEP_ = 0x2E;     // 46
-
-  private const uint CONTEXT_CLOD_DIFFUSE_INDEX_ = 0x30;   // 48
-  private const uint CONTEXT_CLOD_SPECULAR_INDEX_ = 0x31;  // 49
-  private const uint CONTEXT_CLOD_TEX_COORD_INDEX_ = 0x32; // 50
-  private const uint CONTEXT_CLOD_DIFFUSE_KEEP_ = 0x33;    // 51
-  private const uint CONTEXT_CLOD_SPECULAR_KEEP_ = 0x34;   // 52
-  private const uint CONTEXT_CLOD_TEX_COORD_KEEP_ = 0x35;  // 53
-
-  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_R_ = 0x3C; // 60
-  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_G_ = 0x3D; // 61
-  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_B_ = 0x3E; // 62
-  private const uint CONTEXT_CLOD_DIFFUSE_DIFF_A_ = 0x3F; // 63
-
-  private const uint CONTEXT_CLOD_SHADING_ID_ = 0x41; // 65
-
-  private const uint CONTEXT_CLOD_SPECULAR_DIFF_R_ = 0x46; // 70
-  private const uint CONTEXT_CLOD_SPECULAR_DIFF_G_ = 0x47; // 71
-  private const uint CONTEXT_CLOD_SPECULAR_DIFF_B_ = 0x48; // 72
-  private const uint CONTEXT_CLOD_SPECULAR_DIFF_A_ = 0x49; // 73
-
-  private const uint CONTEXT_CLOD_NUM_NEW_DIFFUSE_ = 0x63;    // 99
-  private const uint CONTEXT_CLOD_DIFFUSE_SIGNS_ = 0x64;      // 100
-  private const uint CONTEXT_CLOD_NUM_NEW_SPECULAR_ = 0x65;   // 101
-  private const uint CONTEXT_CLOD_SPECULAR_SIGNS_ = 0x66;     // 102
-  private const uint CONTEXT_CLOD_TEX_COORD_SIGNS_ = 0x67;    // 103
-  private const uint CONTEXT_CLOD_NUM_NEW_TEX_COORDS_ = 0x7B; // 123
+  public static W3dMesh DecodeMesh(
+      MeshDeclarationBlockData declaration,
+      MeshBlockData meshBlock)
+    => DecodeMesh(declaration, null, [meshBlock]);
 
   public static W3dMesh DecodeMesh(
       MeshDeclarationBlockData declaration,
-      MeshBlockData meshBlock) {
-    int shaderCount = declaration.MeshData.Length;
-    int texLayerCount = declaration.TexLayerNames.Length;
+      ModelBBlockData? continuationBlock,
+      IReadOnlyList<MeshBlockData> meshBlocks,
+      string? shadingDescriptionName = null) {
+    int numShaders = declaration.MeshData.Length;
+    bool hasResUpdates = (declaration.ChainAttributes & 2) != 0;
 
-    var submeshes = new W3dSubmeshDesc[shaderCount];
-    int maxNormalCount = 0;
-    int maxDiffuseColorCount = 0;
-    int maxSpecularColorCount = 0;
-    int maxTexCoordCount = 0;
-    int maxFaceCount = 0;
+    float posQ = declaration.PositionInverseQuantizationFactor;
+    float uvQ = declaration.TexCoordInverseQuantizationFactor;
+    float normQ = declaration.NormalInverseQuantizationFactor;
+    float phiQ = declaration.NormalPhiInverseQuantizationFactor;
 
-    for (int i = 0; i < shaderCount; i++) {
-      var shaderData = declaration.MeshData[i];
-      submeshes[i] = new W3dSubmeshDesc {
-          ShaderName = declaration.ShaderNames[i].Value,
-          MaterialName = declaration.MaterialNames[i].Value,
-          ShadingAttributes = shaderData.MeshAttributes,
-          TextureLayerCount = texLayerCount,
+    var activeShadingDesc =
+        (!string.IsNullOrEmpty(shadingDescriptionName)
+            ? declaration.ShadingDescriptions.FirstOrDefault(
+                d => d.MaterialName == shadingDescriptionName)
+            : null) ??
+        declaration.ShadingDescriptions.LastOrDefault();
+
+    var submeshes = new W3dSubmeshDesc[numShaders];
+    for (int s = 0; s < numShaders; s++) {
+      uint attrs = declaration.MeshData[s].VertexAttributes;
+      string shaderName =
+          activeShadingDesc != null && s < activeShadingDesc.ShaderNames.Length
+              ? activeShadingDesc.ShaderNames[s]
+              : string.Empty;
+      submeshes[s] = new W3dSubmeshDesc {
+          ShaderName = shaderName,
+          MaterialName = activeShadingDesc?.MaterialName ?? string.Empty,
+          ShadingAttributes = attrs,
+          TextureLayerCount = (int) ((attrs >> 4) & 0xF),
       };
-
-      maxNormalCount += (int) shaderData.NormalCount;
-      maxDiffuseColorCount += (int) shaderData.DiffuseColorCount;
-      maxSpecularColorCount += (int) shaderData.SpecularColorCount;
-      maxTexCoordCount += (int) shaderData.TexCoordCount;
-      maxFaceCount += (int) shaderData.FaceCount;
     }
 
-    int startResolution = (int) meshBlock.StartResolution;
-    int endResolution = (int) meshBlock.EndResolution;
-    int baseFaceCount = (int) meshBlock.BaseFaceCount;
-
-    // Base attribute counts from the MeshBlock header
-    int baseNormalCount = (int) meshBlock.BaseNormalCount;
-    int baseDiffuseColorCount = (int) 0;
-    int baseSpecularColorCount = (int) 0;
-    int baseTexCoordCount = (int) meshBlock.BaseTexCoordCount;
-
-    float posInvQuant = declaration.PositionInverseQuantizationFactor;
-    float normalInvQuant = declaration.NormalInverseQuantizationFactor;
-    float texCoordInvQuant = declaration.TexCoordInverseQuantizationFactor;
-    float diffuseColorInvQuant = declaration.DiffuseColorInverseQuantizationFactor;
-    float specularColorInvQuant = declaration.SpecularColorInverseQuantizationFactor;
-
-    var reader = new W3dBitStreamReader(meshBlock.MeshBytes);
-
-    var positions = new List<Vector3>(endResolution);
-    var normals = new List<Vector3>(maxNormalCount);
-    var diffuseColors = new List<Vector4>(maxDiffuseColorCount);
-    var specularColors = new List<Vector4>(maxSpecularColorCount);
-    var uvs = new List<Vector4>(maxTexCoordCount);
-    var faces = new List<W3dFace>(maxFaceCount);
-
-    // Tracks incident face indices for each vertex position index
-    var vertexFaces = new List<List<int>>(endResolution);
-    for (int i = 0; i < endResolution; i++) {
-      vertexFaces.Add(new List<int>());
+    // Decode the CLOD resolution delta map (0xFFFFFF47 / MODEL_B).
+    var resMap = new uint[numShaders][];
+    if (continuationBlock != null) {
+      var bs47 = new W3dBitStreamReader(continuationBlock.Data);
+      for (int s = 0; s < numShaders; s++) {
+        uint count = declaration.MeshData[s].ResolutionCount;
+        resMap[s] = new uint[count];
+        uint acc = 0;
+        for (uint i = 0; i < count; i++) {
+          acc += bs47.ReadCompressedU32(1);
+          resMap[s][i] = acc;
+        }
+      }
+    } else {
+      for (int s = 0; s < numShaders; s++) {
+        uint count = declaration.MeshData[s].ResolutionCount;
+        resMap[s] = new uint[count];
+        for (uint i = 0; i < count; i++) {
+          resMap[s][i] = i + 1;
+        }
+      }
     }
 
-    // =========================================================================
-    // 1. BASE MESH SECTION (0 .. startResolution - 1)
-    // =========================================================================
+    var sPositions = new List<Vector3>[numShaders];
+    var sNormals = new List<Vector3>[numShaders];
+    var sUvs = new List<Vector4>[numShaders][];
+    var sFaces = new List<uint[]>[numShaders];
+    var pendingC3Queue =
+        new List<List<(uint faceIdx, byte corner, uint newIdx)>>[numShaders];
 
-    // 1a. Base Positions
-    Vector3 prevPos = Vector3.Zero;
-    for (int i = 0; i < startResolution; i++) {
-      uint signMask = reader.ReadU32(3);
-      int dx = (int) reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_X_) *
-               ((signMask & 1) != 0 ? -1 : 1);
-      int dy = (int) reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_Y_) *
-               ((signMask & 2) != 0 ? -1 : 1);
-      int dz = (int) reader.ReadCompressedU32(CONTEXT_BASE_POSITION_DIFF_Z_) *
-               ((signMask & 4) != 0 ? -1 : 1);
-
-      Vector3 pos = prevPos + new Vector3(dx, dy, dz) * posInvQuant;
-      positions.Add(pos);
-      prevPos = pos;
+    for (int s = 0; s < numShaders; s++) {
+      sPositions[s] = [];
+      sNormals[s] = [];
+      int nTex = submeshes[s].TextureLayerCount;
+      sUvs[s] = new List<Vector4>[nTex];
+      for (int t = 0; t < nTex; t++) {
+        sUvs[s][t] = [];
+      }
+      sFaces[s] = [];
+      pendingC3Queue[s] = [];
     }
 
-    // 1b. Base Normals
-    Vector3 prevNormal = Vector3.Zero;
-    for (int i = 0; i < baseNormalCount; i++) {
-      uint signMask = reader.ReadU32(3);
-      int nx = (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_X_) *
-               ((signMask & 1) != 0 ? -1 : 1);
-      int ny = (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_Y_) *
-               ((signMask & 2) != 0 ? -1 : 1);
-      int nz = (int) reader.ReadCompressedU32(CONTEXT_BASE_NORMAL_DIFF_Z_) *
-               ((signMask & 4) != 0 ? -1 : 1);
+    var curResIdx = new uint[numShaders];
+    var applyResIdx = new uint[numShaders];
+    uint curRes = 0;
 
-      Vector3 norm = prevNormal + new Vector3(nx, ny, nz) * normalInvQuant;
-      normals.Add(norm.LengthSquared() > 1e-12f
-                      ? Vector3.Normalize(norm)
-                      : Vector3.Zero);
-      prevNormal = norm;
-    }
+    foreach (var meshBlock in meshBlocks) {
+      var bs = new W3dBitStreamReader(meshBlock.MeshBytes);
+      uint numResInChunk = meshBlock.ResolutionCount;
 
-    // 1c. Base Diffuse Colors
-    Vector4 prevDiffuse = Vector4.Zero;
-    for (int i = 0; i < baseDiffuseColorCount; i++) {
-      uint signMask = reader.ReadU32(4);
-      int dr
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_) *
-            ((signMask & 1) != 0 ? -1 : 1);
-      int dg
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_) *
-            ((signMask & 2) != 0 ? -1 : 1);
-      int db
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_) *
-            ((signMask & 4) != 0 ? -1 : 1);
-      int da
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_DIFFUSE_COLOR_DIFF_) *
-            ((signMask & 8) != 0 ? -1 : 1);
-      Vector4 col = prevDiffuse + new Vector4(dr, dg, db, da) * diffuseColorInvQuant;
-      diffuseColors.Add(col);
-      prevDiffuse = col;
-    }
+      for (uint r = 0; r < numResInChunk; r++) {
+        curRes++;
 
-    // 1d. Base Specular Colors
-    Vector4 prevSpecular = Vector4.Zero;
-    for (int i = 0; i < baseSpecularColorCount; i++) {
-      uint signMask = reader.ReadU32(4);
-      int sr
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_) *
-            ((signMask & 1) != 0 ? -1 : 1);
-      int sg
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_) *
-            ((signMask & 2) != 0 ? -1 : 1);
-      int sb
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_) *
-            ((signMask & 4) != 0 ? -1 : 1);
-      int sa
-          = (int) reader.ReadCompressedU32(CONTEXT_BASE_SPECULAR_COLOR_DIFF_) *
-            ((signMask & 8) != 0 ? -1 : 1);
-      Vector4 col = prevSpecular +
-                    new Vector4(sr, sg, sb, sa) * specularColorInvQuant;
-      specularColors.Add(col);
-      prevSpecular = col;
-    }
-
-    // 1e. Base Texture Coordinates (4D: U, V, S, T)
-    Vector4 prevUv = Vector4.Zero;
-    for (int i = 0; i < baseTexCoordCount; i++) {
-      uint signMask = reader.ReadU32(4);
-      int du = (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_U_) *
-               ((signMask & 1) != 0 ? -1 : 1);
-      int dv = (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_V_) *
-               ((signMask & 2) != 0 ? -1 : 1);
-      int ds = (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_S_) *
-               ((signMask & 4) != 0 ? -1 : 1);
-      int dt = (int) reader.ReadCompressedU32(CONTEXT_BASE_TEX_COORD_DIFF_T_) *
-               ((signMask & 8) != 0 ? -1 : 1);
-      Vector4 uv = prevUv + new Vector4(du, dv, ds, dt) * texCoordInvQuant;
-      uvs.Add(uv);
-      prevUv = uv;
-    }
-
-    // 1f. Base Faces
-    for (int f = 0; f < baseFaceCount; f++) {
-      uint shadingId
-          = reader.ReadDynamicIndex(CONTEXT_BASE_SHADING_ID_, submeshes.Length);
-      var submesh = submeshes[(int) shadingId];
-      bool hasNormals
-          = (submesh.ShadingAttributes & MESH_ATTR_EXCLUDE_NORMALS) == 0 &&
-            normals.Count > 0;
-      bool hasDiffuse
-          = (submesh.ShadingAttributes & MESH_ATTR_DIFFUSE_COLORS) != 0 &&
-            diffuseColors.Count > 0;
-      bool hasSpecular
-          = (submesh.ShadingAttributes & MESH_ATTR_SPECULAR_COLORS) != 0 &&
-            specularColors.Count > 0;
-      int activeTexLayers = uvs.Count > 0 ? submesh.TextureLayerCount : 0;
-      var vertices = new W3dVertex[3];
-      for (int corner = 0; corner < 3; corner++) {
-        uint posIdx
-            = reader.ReadDynamicIndex(CONTEXT_BASE_POS_INDEX_, positions.Count);
-        int normIdx = hasNormals
-            ? (int) reader.ReadDynamicIndex(CONTEXT_BASE_NORMAL_INDEX_,
-                                            normals.Count)
-            : -1;
-        int diffIdx = hasDiffuse
-            ? (int) reader.ReadDynamicIndex(CONTEXT_BASE_DIFFUSE_COLOR_INDEX_,
-                                            diffuseColors.Count)
-            : -1;
-        int specIdx = hasSpecular
-            ? (int) reader.ReadDynamicIndex(CONTEXT_BASE_SPECULAR_COLOR_INDEX_,
-                                            specularColors.Count)
-            : -1;
-        var uvIndices = new int[activeTexLayers];
-        for (int layer = 0; layer < activeTexLayers; layer++) {
-          uvIndices[layer]
-              = (int) reader.ReadDynamicIndex(CONTEXT_BASE_TEX_COORD_INDEX_,
-                                              uvs.Count);
+        // Match xtra_17 SetResolution(curRes - 1): only apply C3 face-corner
+        // updates whose resolution is strictly less than curRes - 1.
+        for (int s = 0; s < numShaders; s++) {
+          while (applyResIdx[s] < curResIdx[s] &&
+                 resMap[s][applyResIdx[s]] < curRes - 1) {
+            foreach (var (faceIdx, corner, newIdx) in
+                pendingC3Queue[s][(int) applyResIdx[s]]) {
+              sFaces[s][(int) faceIdx][corner] = newIdx;
+            }
+            applyResIdx[s]++;
+          }
         }
 
-        vertices[corner] = new W3dVertex {
-            PositionIndex = posIdx,
-            NormalIndex = normIdx,
-            DiffuseColorIndex = diffIdx,
-            SpecularColorIndex = specIdx,
-            UvIndices = uvIndices,
-        };
-      }
+        for (int s = 0; s < numShaders; s++) {
+          if (curResIdx[s] >= resMap[s].Length ||
+              resMap[s][curResIdx[s]] > curRes) {
+            continue;
+          }
 
-      int faceIdx = faces.Count;
-      faces.Add(new W3dFace {
-          ShadingId = shadingId,
-          Vertices = vertices,
-      });
-      for (int corner = 0; corner < 3; corner++) {
-        vertexFaces[(int) vertices[corner].PositionIndex].Add(faceIdx);
-      }
-    }
+          uint c1 = bs.ReadCompressedU32(1);
+          uint c3 = bs.ReadCompressedU32(3);
+          uint c2 = bs.ReadCompressedU32(2);
+          uint c4 = bs.ReadCompressedU32(4);
 
-    // =========================================================================
-    // 2. PROGRESSIVE CLOD RESOLUTION UPDATES (startResolution .. endResolution - 1)
-    // =========================================================================
-    for (int r = startResolution; r < endResolution; r++) {
-      // Split vertex index uses dynamic context over [0 .. r - 1]
-      uint splitPosIdx = reader.ReadDynamicIndex(CONTEXT_CLOD_SPLIT_POS_, r);
-      Vector3 splitPos = positions[(int) splitPosIdx];
-      var incidentFaces = vertexFaces[(int) splitPosIdx];
-      // Build ordered local vertex neighborhood & compute attribute predictions around splitPosIdx
-      var localNeighbors = new List<uint>();
-      var seenNeighbors = new HashSet<uint>();
-      Vector3 avgNormal = Vector3.Zero;
-      int normalSamples = 0;
-      Vector4 avgDiffuse = Vector4.Zero;
-      int diffuseSamples = 0;
-      Vector4 avgSpecular = Vector4.Zero;
-      int specularSamples = 0;
-      Vector4 avgUv = Vector4.Zero;
-      int uvSamples = 0;
-      foreach (int fIdx in incidentFaces) {
-        var face = faces[fIdx];
-        for (int c = 0; c < 3; c++) {
-          var v = face.Vertices[c];
-          if (v.PositionIndex != splitPosIdx) {
-            if (seenNeighbors.Add(v.PositionIndex)) {
-              localNeighbors.Add(v.PositionIndex);
-            }
-          } else {
-            if (v.NormalIndex >= 0) {
-              avgNormal += normals[v.NormalIndex];
-              normalSamples++;
+          var updFaces = new uint[c4];
+          uint prevUpd = 0;
+          for (uint i = 0; i < c4; i++) {
+            uint d = bs.ReadCompressedU32(
+                0x400 + (uint) sFaces[s].Count - prevUpd);
+            prevUpd += d;
+            updFaces[i] = prevUpd;
+          }
+
+          uint flags = declaration.MeshData[s].VertexAttributes;
+          int nTex = submeshes[s].TextureLayerCount;
+          uint basePosCount = (uint) sPositions[s].Count;
+
+          for (uint i = 0; i < c1; i++) {
+            int predFace = -1;
+
+            if ((flags & 1) != 0) {
+              byte pMode = bs.ReadCompressedU8(6);
+              var pPos = Vector3.Zero;
+              if (pMode != 4) {
+                uint lf = bs.ReadCompressedU32(5);
+                predFace = (int) updFaces[lf];
+                pPos = sPositions[s][(int) sFaces[s][predFace][pMode]];
+              }
+
+              byte sg = bs.ReadCompressedU8(7);
+              uint qx = bs.ReadCompressedU32(8);
+              uint qy = bs.ReadCompressedU32(8);
+              uint qz = bs.ReadCompressedU32(8);
+
+              float px = (sg & 1) != 0 ? pPos.X - qx * posQ : pPos.X + qx * posQ;
+              float py = (sg & 2) != 0 ? pPos.Y - qy * posQ : pPos.Y + qy * posQ;
+              float pz = (sg & 4) != 0 ? pPos.Z - qz * posQ : pPos.Z + qz * posQ;
+              sPositions[s].Add(new Vector3(px, py, pz));
             }
 
-            if (v.DiffuseColorIndex >= 0) {
-              avgDiffuse += diffuseColors[v.DiffuseColorIndex];
-              diffuseSamples++;
+            if ((flags & 2) != 0) {
+              byte nMode = bs.ReadCompressedU8(0xA);
+              var pNrm = Vector3.UnitZ;
+              int nPredFace = predFace;
+              if (nMode != 4) {
+                uint lf = bs.ReadCompressedU32(9);
+                nPredFace = (int) updFaces[lf];
+                pNrm = sNormals[s][(int) sFaces[s][nPredFace][nMode]];
+              }
+
+              byte sg = bs.ReadCompressedU8(0xB);
+              uint qTheta = bs.ReadCompressedU32(0xC);
+              double cosD = Math.Min(1.0, (double) (qTheta * normQ));
+              double sinD = Math.Sqrt((1.0 - cosD) * (1.0 + cosD));
+              int numPhi = (int) (sinD * Math.Acos(0.0) / normQ + 0.5);
+              uint qPhi = bs.ReadCompressedU32((uint) (0x401 + numPhi));
+
+              double u = 0;
+              double v = 0;
+              if (Math.Abs(cosD) < 1.0) {
+                double r2 = Math.Sqrt((1.0 - cosD) * (1.0 + cosD));
+                double phi = (qPhi * phiQ) / r2;
+                u = r2 * Math.Cos(phi);
+                v = r2 * Math.Sin(phi);
+              }
+
+              if ((sg & 1) != 0) u = -u;
+              if ((sg & 2) != 0) v = -v;
+              if ((sg & 4) != 0) cosD = -cosD;
+
+              float nx;
+              float ny;
+              float nz;
+              if (Math.Abs(pNrm.Z) >= 1.0f) {
+                nx = (float) u;
+                ny = (float) v;
+                nz = (float) cosD;
+              } else {
+                double pz = pNrm.Z;
+                double px = pNrm.X;
+                double py = pNrm.Y;
+                double sDen = Math.Sqrt(1.0 - pz * pz);
+                double invS = 1.0 / sDen;
+                nx = (float) (u * (pz * px * invS) + v * (-py * invS) + cosD * px);
+                ny = (float) (u * (pz * py * invS) + v * (px * invS) + cosD * py);
+                nz = (float) (u * (-sDen) + cosD * pz);
+              }
+
+              var normal = new Vector3(nx, ny, nz);
+              float len = normal.Length();
+              if (len > 0) {
+                normal /= len;
+              }
+              sNormals[s].Add(normal);
+              predFace = nPredFace;
             }
 
-            if (v.SpecularColorIndex >= 0) {
-              avgSpecular += specularColors[v.SpecularColorIndex];
-              specularSamples++;
+            for (int t = 0; t < nTex; t++) {
+              byte tMode = bs.ReadCompressedU8(0xE);
+              var pUv = new Vector4(0.5f, 0.5f, 0, 0);
+              if (tMode != 4) {
+                uint lf = bs.ReadCompressedU32(0xF);
+                predFace = (int) updFaces[lf];
+              }
+              if (tMode != 4 && predFace >= 0) {
+                pUv = sUvs[s][t][(int) sFaces[s][predFace][tMode]];
+              }
+
+              byte sg = bs.ReadCompressedU8(0x10);
+              uint qu = bs.ReadCompressedU32(0x11);
+              uint qv = bs.ReadCompressedU32(0x11);
+              float fu = (sg & 1) != 0 ? pUv.X - qu * uvQ : pUv.X + qu * uvQ;
+              float fv = (sg & 2) != 0 ? pUv.Y - qv * uvQ : pUv.Y + qv * uvQ;
+              sUvs[s][t].Add(new Vector4(fu, fv, 0, 0));
             }
 
-            for (int layer = 0; layer < v.UvIndices.Length; layer++) {
-              if (v.UvIndices[layer] >= 0) {
-                avgUv += uvs[v.UvIndices[layer]];
-                uvSamples++;
+            uint boneWeightCount = bs.ReadCompressedU32(0x12);
+            for (uint bi = 0; bi < boneWeightCount; bi++) {
+              bs.ReadCompressedU32(0x13);
+              if (bi > 0) {
+                bs.ReadCompressedU32(0x14);
               }
             }
           }
-        }
-      }
 
-      Vector3 predNormal = normalSamples > 0
-          ? Vector3.Normalize(avgNormal)
-          : Vector3.Zero;
-      Vector4 predDiffuse = diffuseSamples > 0
-          ? avgDiffuse / diffuseSamples
-          : Vector4.Zero;
-      Vector4 predSpecular = specularSamples > 0
-          ? avgSpecular / specularSamples
-          : Vector4.Zero;
-      Vector4 predUv = uvSamples > 0 ? avgUv / uvSamples : Vector4.Zero;
-      // 2a. New Diffuse Colors
-      uint newDiffCount
-          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_DIFFUSE_);
-      if (newDiffCount > maxDiffuseColorCount - diffuseColors.Count)
-        throw new InvalidDataException(
-            $"Mesh '{meshBlock.Name}' adds {newDiffCount} diffuse colors at resolution {r}, exceeding remaining capacity {maxDiffuseColorCount - diffuseColors.Count}.");
-      for (uint i = 0; i < newDiffCount; i++) {
-        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_DIFFUSE_SIGNS_);
-        int dr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_R_) *
-                 ((signs & 1) != 0 ? -1 : 1);
-        int dg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_G_) *
-                 ((signs & 2) != 0 ? -1 : 1);
-        int db = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_B_) *
-                 ((signs & 4) != 0 ? -1 : 1);
-        int da = (int) reader.ReadCompressedU32(CONTEXT_CLOD_DIFFUSE_DIFF_A_) *
-                 ((signs & 8) != 0 ? -1 : 1);
-        diffuseColors.Add(predDiffuse +
-                          new Vector4(dr, dg, db, da) * diffuseColorInvQuant);
-      }
-
-      // 2b. New Specular Colors (using dedicated Specular Diff contexts)
-      uint newSpecCount
-          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_SPECULAR_);
-      if (newSpecCount > maxSpecularColorCount - specularColors.Count)
-        throw new InvalidDataException(
-            $"Mesh '{meshBlock.Name}' adds {newSpecCount} specular colors at resolution {r}, exceeding remaining capacity {maxSpecularColorCount - specularColors.Count}.");
-      for (uint i = 0; i < newSpecCount; i++) {
-        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_SPECULAR_SIGNS_);
-        int sr = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_R_) *
-                 ((signs & 1) != 0 ? -1 : 1);
-        int sg = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_G_) *
-                 ((signs & 2) != 0 ? -1 : 1);
-        int sb = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_B_) *
-                 ((signs & 4) != 0 ? -1 : 1);
-        int sa = (int) reader.ReadCompressedU32(CONTEXT_CLOD_SPECULAR_DIFF_A_) *
-                 ((signs & 8) != 0 ? -1 : 1);
-        specularColors.Add(predSpecular +
-                           new Vector4(sr, sg, sb, sa) * specularColorInvQuant);
-      }
-
-      // 2c. New TexCoords (4D: U, V, S, T)
-      uint newUvCount
-          = reader.ReadCompressedU16(CONTEXT_CLOD_NUM_NEW_TEX_COORDS_);
-      if (newUvCount > maxTexCoordCount - uvs.Count)
-        throw new InvalidDataException(
-            $"Mesh '{meshBlock.Name}' adds {newUvCount} texture coordinates at resolution {r}, exceeding remaining capacity {maxTexCoordCount - uvs.Count}.");
-      for (uint i = 0; i < newUvCount; i++) {
-        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_TEX_COORD_SIGNS_);
-        int du
-            = (int) reader.ReadCompressedU32(CONTEXT_CLOD_TEX_COORD_DIFF_U_) *
-              ((signs & 1) != 0 ? -1 : 1);
-        int dv
-            = (int) reader.ReadCompressedU32(CONTEXT_CLOD_TEX_COORD_DIFF_V_) *
-              ((signs & 2) != 0 ? -1 : 1);
-        int ds
-            = (int) reader.ReadCompressedU32(CONTEXT_CLOD_TEX_COORD_DIFF_S_) *
-              ((signs & 4) != 0 ? -1 : 1);
-        int dt
-            = (int) reader.ReadCompressedU32(CONTEXT_CLOD_TEX_COORD_DIFF_T_) *
-              ((signs & 8) != 0 ? -1 : 1);
-        uvs.Add(predUv + new Vector4(du, dv, ds, dt) * texCoordInvQuant);
-      }
-
-      // 2d. New Faces created by the vertex split
-      uint newFaceCount = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_FACES_);
-      if (newFaceCount > maxFaceCount - faces.Count)
-        throw new InvalidDataException(
-            $"Mesh '{meshBlock.Name}' adds {newFaceCount} faces at resolution {r}, exceeding remaining capacity {maxFaceCount - faces.Count}.");
-      int firstNewFaceIdx = faces.Count;
-      for (uint f = 0; f < newFaceCount; f++) {
-        uint shadingId = reader.ReadCompressedU32(CONTEXT_CLOD_SHADING_ID_);
-        if (shadingId >= submeshes.Length)
-          throw new InvalidDataException(
-              $"Mesh '{meshBlock.Name}' has an invalid shading ID {shadingId} at resolution {r}.");
-        var submesh = submeshes[(int) shadingId];
-        uint orientation = reader.ReadCompressedU8(CONTEXT_CLOD_ORIENTATION_);
-        uint thirdPosType
-            = reader.ReadCompressedU8(CONTEXT_CLOD_THIRD_POS_TYPE_);
-        uint thirdPosIdx;
-        if (thirdPosType == 1) {
-          uint localIdx
-              = reader.ReadCompressedU32(CONTEXT_CLOD_THIRD_POS_LOCAL_);
-          if (localIdx >= localNeighbors.Count)
-            throw new InvalidDataException(
-                $"Mesh '{meshBlock.Name}' local third position index {localIdx} out of range ({localNeighbors.Count}) at resolution {r}.");
-          thirdPosIdx = localNeighbors[(int) localIdx];
-        } else if (thirdPosType == 2) {
-          thirdPosIdx
-              = reader.ReadDynamicIndex(CONTEXT_CLOD_THIRD_POS_GLOBAL_, r);
-        } else {
-          throw new InvalidDataException(
-              $"Mesh '{meshBlock.Name}' has an invalid third-position type {thirdPosType} at resolution {r}.");
-        }
-
-        uint[] cornerPositions = orientation switch {
-            1 => [splitPosIdx, (uint) r, thirdPosIdx],
-            2 => [(uint) r, splitPosIdx, thirdPosIdx],
-            _ => throw new InvalidDataException(
-                $"Mesh '{meshBlock.Name}' has an invalid face orientation {orientation} at resolution {r}.")
-        };
-        bool hasDiffuse
-            = (submesh.ShadingAttributes & MESH_ATTR_DIFFUSE_COLORS) != 0 &&
-              diffuseColors.Count > 0;
-        bool hasSpecular
-            = (submesh.ShadingAttributes & MESH_ATTR_SPECULAR_COLORS) != 0 &&
-              specularColors.Count > 0;
-        int activeTexLayers = uvs.Count > 0 ? submesh.TextureLayerCount : 0;
-        var vertices = new W3dVertex[3];
-        for (int c = 0; c < 3; c++) {
-          int diffIdx = hasDiffuse
-              ? (int) reader.ReadDynamicIndex(CONTEXT_CLOD_DIFFUSE_INDEX_,
-                                              diffuseColors.Count)
-              : -1;
-          int specIdx = hasSpecular
-              ? (int) reader.ReadDynamicIndex(CONTEXT_CLOD_SPECULAR_INDEX_,
-                                              specularColors.Count)
-              : -1;
-          var uvIndices = new int[activeTexLayers];
-          for (int layer = 0; layer < activeTexLayers; layer++) {
-            uvIndices[layer]
-                = (int) reader.ReadDynamicIndex(CONTEXT_CLOD_TEX_COORD_INDEX_,
-                                                uvs.Count);
+          var pendingC3 = new List<(uint faceIdx, byte corner, uint newIdx)>((int) c3);
+          for (uint i = 0; i < c3; i++) {
+            uint lf = bs.ReadCompressedU32(0x15);
+            byte corner = bs.ReadCompressedU8(0x16);
+            uint v17 = bs.ReadCompressedU32(0x17);
+            uint newIdx = v17 > 0 ? basePosCount + v17 - 1 : bs.ReadU32();
+            byte oldCorner = bs.ReadCompressedU8(0x18);
+            if (oldCorner == 3) {
+              bs.ReadU32();
+            }
+            if (corner < 3) {
+              pendingC3.Add((updFaces[lf], corner, newIdx));
+            }
           }
 
-          vertices[c] = new W3dVertex {
-              PositionIndex = cornerPositions[c],
-              NormalIndex = -1,
-              DiffuseColorIndex = diffIdx,
-              SpecularColorIndex = specIdx,
+          for (uint i = 0; i < c2; i++) {
+            var corners = new uint[3];
+            for (int k = 0; k < 3; k++) {
+              byte v19 = bs.ReadCompressedU8(0x19);
+              if (v19 == 0) {
+                corners[k] = bs.ReadU32();
+              } else if (v19 == 1) {
+                corners[k] = basePosCount + bs.ReadCompressedU32(0x1A);
+              } else if (v19 >= 2 && v19 <= 4) {
+                uint lf = bs.ReadCompressedU32(0x1B);
+                uint delta = bs.ReadCompressedU32(0x1C);
+                corners[k] = sFaces[s][(int) updFaces[lf]][v19 - 2] + delta;
+              }
+            }
+
+            if (hasResUpdates) {
+              bs.ReadCompressedU8(0x1D);
+              bs.ReadCompressedU8(0x1E);
+              bs.ReadCompressedU8(0x1E);
+              bs.ReadCompressedU8(0x1E);
+              for (int c = 0; c < 3; c++) {
+                byte v1F = bs.ReadCompressedU8(0x1F);
+                if (v1F <= 2) {
+                  bs.ReadCompressedU32(0x22);
+                  bs.ReadCompressedU32(0x23);
+                } else if (v1F == 4) {
+                  bs.ReadCompressedU32(0x20);
+                  bs.ReadCompressedU32(0x400 + (uint) sFaces[s].Count);
+                } else if (v1F == 5) {
+                  bs.ReadCompressedU32(0x20);
+                  bs.ReadCompressedU32(0x21);
+                } else {
+                  bs.ReadCompressedU32(0x20);
+                  bs.ReadCompressedU32(0x24);
+                }
+              }
+            }
+
+            sFaces[s].Add(corners);
+          }
+
+          pendingC3Queue[s].Add(pendingC3);
+          curResIdx[s]++;
+        }
+      }
+    }
+
+    // Flush remaining pending C3 updates at full resolution.
+    for (int s = 0; s < numShaders; s++) {
+      while (applyResIdx[s] < curResIdx[s]) {
+        foreach (var (faceIdx, corner, newIdx) in
+            pendingC3Queue[s][(int) applyResIdx[s]]) {
+          sFaces[s][(int) faceIdx][corner] = newIdx;
+        }
+        applyResIdx[s]++;
+      }
+    }
+
+    // Flatten per-shader vertex streams and faces into a unified W3dMesh.
+    var allPositions = new List<Vector3>();
+    var allNormals = new List<Vector3>();
+    var allUvs = new List<Vector4>();
+    var allFaces = new List<W3dFace>();
+
+    for (int s = 0; s < numShaders; s++) {
+      int posBase = allPositions.Count;
+      allPositions.AddRange(sPositions[s]);
+
+      int normBase = allNormals.Count;
+      allNormals.AddRange(sNormals[s]);
+
+      int nTex = submeshes[s].TextureLayerCount;
+      var uvBases = new int[nTex];
+      for (int t = 0; t < nTex; t++) {
+        uvBases[t] = allUvs.Count;
+        allUvs.AddRange(sUvs[s][t]);
+      }
+
+      bool hasNormals = sNormals[s].Count > 0;
+      foreach (var face in sFaces[s]) {
+        var vertices = new W3dVertex[3];
+        for (int k = 0; k < 3; k++) {
+          uint localIdx = face[k];
+          var uvIndices = new int[nTex];
+          for (int t = 0; t < nTex; t++) {
+            uvIndices[t] = localIdx < sUvs[s][t].Count
+                ? uvBases[t] + (int) localIdx
+                : -1;
+          }
+
+          vertices[k] = new W3dVertex {
+              PositionIndex = (uint) (posBase + localIdx),
+              NormalIndex = hasNormals && localIdx < sNormals[s].Count
+                  ? normBase + (int) localIdx
+                  : -1,
+              DiffuseColorIndex = -1,
+              SpecularColorIndex = -1,
               UvIndices = uvIndices,
           };
         }
 
-        faces.Add(new W3dFace {
-            ShadingId = shadingId,
+        allFaces.Add(new W3dFace {
+            ShadingId = (uint) s,
             Vertices = vertices,
         });
-      }
-
-      // 2e. Update existing faces attached to splitPosIdx (Stay vs. Move to vertex r)
-      var movedFaces = new List<int>();
-      var splitCornerCandidates
-          = new List<(W3dVertex Vertex, bool HasNormals)>();
-      for (int i = 0; i < incidentFaces.Count; i++) {
-        int fIdx = incidentFaces[i];
-        var face = faces[fIdx];
-        var submesh = submeshes[(int) face.ShadingId];
-        bool hasNormals = maxNormalCount > 0 && normals.Count > 0;
-        bool hasDiffuse = maxDiffuseColorCount > 0 && diffuseColors.Count > 0;
-        bool hasSpecular = maxSpecularColorCount > 0 && specularColors.Count > 0;
-        int activeTexLayers = uvs.Count > 0 ? submesh.TextureLayerCount : 0;
-        for (int c = 0; c < 3; c++) {
-          var v = face.Vertices[c];
-          if (v.PositionIndex != splitPosIdx)
-            continue;
-          // Adaptive context used for Stay (0) vs Move (1)
-          uint move = reader.ReadCompressedU8(CONTEXT_CLOD_MOVE_);
-          if (move == 1) {
-            v.PositionIndex = (uint) r;
-            movedFaces.Add(fIdx);
-          }
-
-          splitCornerCandidates.Add((v, hasNormals));
-          if (hasDiffuse &&
-              reader.ReadCompressedU8(CONTEXT_CLOD_DIFFUSE_KEEP_) == 0) {
-            v.DiffuseColorIndex
-                = (int) reader.ReadDynamicIndex(CONTEXT_CLOD_DIFFUSE_INDEX_,
-                                                diffuseColors.Count);
-          }
-
-          if (hasSpecular &&
-              reader.ReadCompressedU8(CONTEXT_CLOD_SPECULAR_KEEP_) == 0) {
-            v.SpecularColorIndex
-                = (int) reader.ReadDynamicIndex(CONTEXT_CLOD_SPECULAR_INDEX_,
-                                                specularColors.Count);
-          }
-
-          for (int layer = 0; layer < activeTexLayers; layer++) {
-            if (reader.ReadCompressedU8(CONTEXT_CLOD_TEX_COORD_KEEP_) == 0) {
-              v.UvIndices[layer]
-                  = (int) reader.ReadDynamicIndex(
-                      CONTEXT_CLOD_TEX_COORD_INDEX_,
-                      uvs.Count);
-            }
-          }
-        }
-      }
-
-      // Update vertex-to-face adjacency lists for moved faces and newly created faces
-      if (movedFaces.Count > 0) {
-        var movedSet = new HashSet<int>(movedFaces);
-        incidentFaces.RemoveAll(fIdx => movedSet.Contains(fIdx));
-        vertexFaces[r].AddRange(movedFaces);
-      }
-
-      for (int fIdx = firstNewFaceIdx; fIdx < faces.Count; fIdx++) {
-        var newFace = faces[fIdx];
-        for (int c = 0; c < 3; c++) {
-          vertexFaces[(int) newFace.Vertices[c].PositionIndex].Add(fIdx);
-        }
-      }
-
-      // 2f. New Vertex Position (predicted from splitPos)
-      uint posSigns = reader.ReadCompressedU8(CONTEXT_CLOD_POS_SIGNS_);
-      int dx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_X_) *
-               ((posSigns & 1) != 0 ? -1 : 1);
-      int dy = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_Y_) *
-               ((posSigns & 2) != 0 ? -1 : 1);
-      int dz = (int) reader.ReadCompressedU32(CONTEXT_CLOD_POS_DIFF_Z_) *
-               ((posSigns & 4) != 0 ? -1 : 1);
-      positions.Add(splitPos + new Vector3(dx, dy, dz) * posInvQuant);
-      // 2g. New Normals & Normal Index Assignments
-      uint newNormalCount
-          = reader.ReadCompressedU32(CONTEXT_CLOD_NUM_NEW_NORMALS_);
-      if (newNormalCount > maxNormalCount - normals.Count)
-        throw new InvalidDataException(
-            $"Mesh '{meshBlock.Name}' adds {newNormalCount} normals at resolution {r}, exceeding remaining capacity {maxNormalCount - normals.Count}.");
-      for (uint i = 0; i < newNormalCount; i++) {
-        uint signs = reader.ReadCompressedU8(CONTEXT_CLOD_NORMAL_SIGNS_);
-        int nx = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_X_) *
-                 ((signs & 1) != 0 ? -1 : 1);
-        int ny = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Y_) *
-                 ((signs & 2) != 0 ? -1 : 1);
-        int nz = (int) reader.ReadCompressedU32(CONTEXT_CLOD_NORMAL_DIFF_Z_) *
-                 ((signs & 4) != 0 ? -1 : 1);
-        Vector3 norm = predNormal + new Vector3(nx, ny, nz) * normalInvQuant;
-        normals.Add(norm.LengthSquared() > 1e-12f
-                        ? Vector3.Normalize(norm)
-                        : Vector3.Zero);
-      }
-
-      if (maxNormalCount > 0) {
-        // Assign normals to all 3 corners of newly created faces
-        for (int f = firstNewFaceIdx; f < faces.Count; f++) {
-          var submesh = submeshes[(int) faces[f].ShadingId];
-          if ((submesh.ShadingAttributes & MESH_ATTR_EXCLUDE_NORMALS) != 0)
-            continue;
-          for (int c = 0; c < 3; c++) {
-            faces[f].Vertices[c].NormalIndex
-                = (int) reader.ReadDynamicIndex(CONTEXT_CLOD_NORMAL_INDEX_,
-                                                normals.Count);
-          }
-        }
-
-        // Update normals on both moved and staying corners of existing split faces
-        foreach (var (vertex, hasNormals) in splitCornerCandidates) {
-          if (!hasNormals)
-            continue;
-          if (reader.ReadCompressedU8(CONTEXT_CLOD_NORMAL_KEEP_) == 0) {
-            vertex.NormalIndex
-                = (int) reader.ReadDynamicIndex(CONTEXT_CLOD_NORMAL_INDEX_,
-                                                normals.Count);
-          }
-        }
       }
     }
 
     return new W3dMesh {
         Name = declaration.Name,
         Submeshes = submeshes,
-        Positions = positions,
-        Normals = normals,
-        DiffuseColors = diffuseColors,
-        SpecularColors = specularColors,
-        Uvs = uvs,
-        Faces = faces,
+        Positions = allPositions,
+        Normals = allNormals,
+        DiffuseColors = [],
+        SpecularColors = [],
+        Uvs = allUvs,
+        Faces = allFaces,
     };
   }
 }

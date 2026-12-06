@@ -10,13 +10,8 @@ public sealed partial class MeshBlockData : INamedBlockData {
 
   [StringLengthSource(SchemaIntegerType.UINT16)]
   public string Name { get; set; }
-  
-  public uint EndResolution { get; set; }
-  public uint StartResolution { get; set; }
 
-  public uint BaseFaceCount { get; set; }
-  public uint BaseNormalCount { get; set; }
-  public uint BaseTexCoordCount { get; set; }
+  public uint ResolutionCount { get; set; }
 
   [RSequenceUntilEndOfStream]
   public byte[] MeshBytes { get; set; }
