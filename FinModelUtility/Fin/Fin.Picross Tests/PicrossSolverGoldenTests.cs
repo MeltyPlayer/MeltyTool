@@ -40,60 +40,9 @@ public sealed class PicrossSolverGoldenTests {
   public void AssertGolden(IReadOnlySystemFile goldenPicrossFile) {
     var picrossDefinition = PicrossDefinition.FromImageFile(goldenPicrossFile);
 
-    var allMoveSets
-        = new PicrossSolver().Solve(picrossDefinition, out var finalBoardState);
+    new PicrossSolver().Solve(picrossDefinition, out var finalBoardState);
 
-    var isSolved = finalBoardState.GetCompletionState() ==
-                   PicrossCompletionState.CORRECT;
-
-    if (!isSolved) {
-      using var cellImage = new Rgb24Image(PixelFormat.RGB888,
-                                           picrossDefinition.Width,
-                                           picrossDefinition.Height);
-
-      {
-        using var fastLock = cellImage.Lock();
-        var pixels = fastLock.Pixels;
-
-        var width = picrossDefinition.Width;
-        for (var y = 0; y < picrossDefinition.Height; y++) {
-          for (var x = 0; x < width; x++) {
-            var expectedState = picrossDefinition[x, y];
-            var actualState = finalBoardState[x, y].Status;
-
-            var r = expectedState ? 255 : 0;
-            var g = actualState == PicrossCellStatus.KNOWN_FILLED ? 255 : 0;
-            var b = actualState == PicrossCellStatus.KNOWN_EMPTY ? 255 : 0;
-
-            pixels[y * width + x] = new Rgb24((byte) r, (byte) g, (byte) b);
-          }
-        }
-      }
-
-      using var clueImage = new Rgb24Image(PixelFormat.RGB888,
-                                           picrossDefinition.Width,
-                                           picrossDefinition.Height);
-
-      {
-        using var fastLock = clueImage.Lock();
-        var pixels = fastLock.Pixels;
-
-        var width = picrossDefinition.Width;
-        for (var y = 0; y < picrossDefinition.Height; y++) {
-          for (var x = 0; x < width; x++) {
-            var expectedState = picrossDefinition[x, y];
-            var cell = finalBoardState[x, y];
-
-            var r = expectedState ? 255 : 0;
-            var g = cell.ColumnClue != null ? 255 : 0;
-            var b = cell.RowClue != null ? 255 : 0;
-
-            pixels[y * width + x] = new Rgb24((byte) r, (byte) g, (byte) b);
-          }
-        }
-      }
-    }
-
-    Assert.AreEqual(true, isSolved);
+    Assert.AreEqual(PicrossCompletionState.CORRECT,
+                    finalBoardState.GetCompletionState());
   }
 }
