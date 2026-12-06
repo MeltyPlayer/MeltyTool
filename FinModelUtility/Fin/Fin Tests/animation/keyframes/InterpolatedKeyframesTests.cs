@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Numerics;
 
 using fin.animation.interpolation;
 using fin.animation.types.single;
+using fin.animation.types.vector3;
+using fin.math.interpolation;
 using fin.util.asserts;
 using fin.util.optional;
 
@@ -228,6 +231,68 @@ public sealed class InterpolatedKeyframesTests {
     impl.GetAllFrames(frames);
 
     Asserts.SpansEqual([2, 1.5f, 1, 1.5f, 2, 2.5f, 3, 2.5f], frames);
+  }
+
+  [Test]
+  public void TestAdvancingInterpolatorNonLoopingHoldsLastKeyframe() {
+    var impl = new InterpolatedKeyframes<Keyframe<float>, float>(
+        new SharedInterpolationConfig { AnimationLength = 8 },
+        FloatKeyframeInterpolator.Instance,
+        new IndividualInterpolationConfig<float>
+            { DefaultValue = Optional.Of(5f) });
+    impl.SetKeyframe(2, 1);
+    impl.SetKeyframe(4, 2);
+    impl.SetKeyframe(6, 3);
+
+    var advancing = impl.GetAdvancingInterpolator();
+    foreach (var (frame, expected) in new[] {
+                 (0f, 5f),
+                 (1f, 5f),
+                 (2f, 1f),
+                 (3f, 1.5f),
+                 (4f, 2f),
+                 (5f, 2.5f),
+                 (6f, 3f),
+                 (6.5f, 3f),
+                 (7f, 3f),
+                 (7.9f, 3f),
+             }) {
+      Assert.IsTrue(advancing.TryGetAtFrame(frame, out var actual));
+      Assert.AreEqual(expected, actual);
+    }
+
+    var scaleImpl = new CombinedVector3Keyframes<Keyframe<Vector3>>(
+        new SharedInterpolationConfig { AnimationLength = 8 },
+        Vector3KeyframeInterpolator.Instance,
+        new IndividualInterpolationConfig<Vector3>
+            { DefaultValue = Optional.Of(Vector3.One) });
+    var hidden = new Vector3(1E-12f, 1E-12f, 1f);
+    for (var i = 0; i < 8; ++i) {
+      scaleImpl.SetKeyframe(i, hidden);
+    }
+
+    var magFilter = new MagFilterInterpolatable<Vector3>(
+        Vector3Interpolator.Instance) { Impl = scaleImpl }.GetAdvancingInterpolator();
+    foreach (var frame in new[] { 0f, 5f, 6f, 6.5f, 7f, 7.5f, 7.9f }) {
+      Assert.IsTrue(magFilter.TryGetAtFrame(frame, out var actual));
+      Assert.AreEqual(hidden, actual);
+    }
+  }
+
+  [Test]
+  public void TestAdvancingInterpolatorSingleKeyframeNonLooping() {
+    var impl = new InterpolatedKeyframes<Keyframe<float>, float>(
+        new SharedInterpolationConfig { AnimationLength = 4 },
+        FloatKeyframeInterpolator.Instance,
+        new IndividualInterpolationConfig<float>
+            { DefaultValue = Optional.Of(5f) });
+    impl.SetKeyframe(0, 0);
+
+    var advancing = impl.GetAdvancingInterpolator();
+    for (var f = 0; f < 4; ++f) {
+      Assert.IsTrue(advancing.TryGetAtFrame(f, out var actual));
+      Assert.AreEqual(0f, actual);
+    }
   }
 
   private static void AssertFrame_<T>(IInterpolatable<T> impl,
