@@ -1,7 +1,5 @@
 ﻿using System.Drawing;
-using System.IO;
 using System.IO.Compression;
-using System.Linq;
 using System.Numerics;
 using fin.data.dictionaries;
 using fin.data.queues;
@@ -9,6 +7,7 @@ using fin.image;
 using fin.image.io;
 using fin.image.io.pixel;
 using fin.image.io.tile;
+using fin.image.util;
 using fin.io;
 using fin.math.transform;
 using fin.model;
@@ -16,10 +15,13 @@ using fin.model.impl;
 using fin.model.io;
 using fin.model.io.importers;
 using fin.model.util;
+using fin.util.asserts;
 using fin.util.sets;
 using fin.util.streams;
 using schema.binary;
 using shockwave3d.api;
+
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace shockwave3d.schema.w3d;
 
@@ -38,49 +40,73 @@ public sealed class W3dModelImporter
 
     var blockDataDictionary = new BlockDataDictionary(w3d);
 
+    var textureBlocksByName
+        = blockDataDictionary.GetAllOfType<TextureDataBlockData>()
+                             .ToListDictionary(b => b.Name);
+
     var texturesByName = new Dictionary<string, ITexture>();
-    foreach (var textureDataBlockData in blockDataDictionary
-               .GetAllOfType<TextureDataBlockData>()) {
-      ITexture? texture = null;
-      switch (textureDataBlockData.ImageType) {
-        case 1: {
-          var img = FinImage.FromStream(
-            new MemoryStream(textureDataBlockData.Bytes));
-          texture = finModel.MaterialManager.CreateTexture(img);
-          break;
-        }
-        case 3: {
-          using var br = new SchemaBinaryReader(textureDataBlockData.Bytes,
-                                                Endianness.LittleEndian);
-          var width = br.ReadInt32();
-          var height = br.ReadInt32();
-          var compressedSize = br.ReadUInt32();
-          var compressedBytes = br.ReadBytes(compressedSize);
+    foreach (var (name, textureBlocks) in textureBlocksByName.GetPairs()) {
+      IImage? image = null;
 
-          var decompressedBytes = new ZLibStream(
-            new MemoryStream(compressedBytes),
-            CompressionMode.Decompress).ReadAllBytesWithoutKnowingLength();
+      {
+        IImage? colorImage = null;
+        IImage<L8>? grayscaleImage = null;
 
-          using var imageBr = new SchemaBinaryReader(decompressedBytes,
-            Endianness.LittleEndian);
-          var img = PixelImageReader
-                    .New(width,
-                         height,
-                         new UpsideDownPixelIndexer(
-                           new BasicPixelIndexer(width),
-                           height),
-                         new L8PixelReader())
-                    .ReadImage(imageBr);
-          texture = finModel.MaterialManager.CreateTexture(img);
-          break;
+        foreach (var textureBlock in textureBlocks) {
+          switch (textureBlock.ImageType) {
+            case 1: {
+              colorImage
+                  = FinImage.FromStream(new MemoryStream(textureBlock.Bytes));
+              break;
+            }
+            case 3: {
+              using var br = new SchemaBinaryReader(textureBlock.Bytes,
+                                                    Endianness.LittleEndian);
+              var width = br.ReadInt32();
+              var height = br.ReadInt32();
+              var compressedSize = br.ReadUInt32();
+              var compressedBytes = br.ReadBytes(compressedSize);
+
+              var decompressedBytes = new ZLibStream(
+                  new MemoryStream(compressedBytes),
+                  CompressionMode.Decompress).ReadAllBytesWithoutKnowingLength();
+
+              using var imageBr = new SchemaBinaryReader(decompressedBytes,
+                Endianness.LittleEndian);
+              grayscaleImage = PixelImageReader
+                        .New(width,
+                             height,
+                             new UpsideDownPixelIndexer(
+                                 new BasicPixelIndexer(width),
+                                 height),
+                             new L8PixelReader())
+                        .ReadImage(imageBr);
+              break;
+            }
+            default: break;
+          }
         }
-        default: break;
+
+        if (colorImage != null && grayscaleImage != null) {
+          Asserts.Equal((colorImage.Width, colorImage.Height),
+                        (grayscaleImage.Width, grayscaleImage.Height));
+
+          image = ChannelUtils.MergeColorAndAlphaImages(
+              colorImage,
+              grayscaleImage);
+
+          colorImage.Dispose();
+          grayscaleImage.Dispose();
+        } else {
+          image = colorImage ?? grayscaleImage;
+        }
       }
 
-      if (texture != null) {
-        texture.Name = textureDataBlockData.Name;
+      if (image != null) {
+        var texture = finModel.MaterialManager.CreateTexture(image);
+        texture.Name = name;
         texture.WrapModeU = texture.WrapModeV = WrapMode.REPEAT;
-        texturesByName.TryAdd(textureDataBlockData.Name, texture);
+        texturesByName.TryAdd(name, texture);
       }
     }
 
