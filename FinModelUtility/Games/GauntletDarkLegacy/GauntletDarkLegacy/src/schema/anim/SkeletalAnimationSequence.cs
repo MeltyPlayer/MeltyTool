@@ -26,6 +26,7 @@ public enum SequenceType : ushort {
 
   IS_COMPRESSED = 1 << 13,
   FIRST_FRAME_ONLY = 1 << 14,
+  XYZ_ROTATION_ORDER = 1 << 15,
 }
 
 /// <summary>
