@@ -197,6 +197,23 @@ public sealed class TstltModelImporter
     var noseY = nosePosition[1];
     var faceDlSegmentedAddresses = br.ReadUInt32s(3);
 
+    var permMeshToJoint = Matrix4x4.Identity;
+    permMeshToJoint.M11 = 0;
+    permMeshToJoint.M12 = 1;
+    permMeshToJoint.M13 = 0;
+    permMeshToJoint.M21 = 0;
+    permMeshToJoint.M22 = 0;
+    permMeshToJoint.M23 = 1;
+    permMeshToJoint.M31 = 1;
+    permMeshToJoint.M32 = 0;
+    permMeshToJoint.M33 = 0;
+    var permJointToMesh = Matrix4x4.Transpose(permMeshToJoint);
+
+    var neckMatrix = Matrix4x4.Transpose(
+        joints[(int) JointIndex.BODY_HEAD_ADAPTER].matrix);
+    var headRawInHeadSpaceByJoint = new Dictionary<Joint, Matrix4x4>();
+    var headCleanInHeadSpaceByJoint = new Dictionary<Joint, Matrix4x4>();
+
     foreach (var joint in joints) {
       var matrix = Matrix4x4.Transpose(joint.matrix);
 
@@ -211,53 +228,27 @@ public sealed class TstltModelImporter
       joint.matrix = Matrix4x4.CreateScale(scaleX, 1, 1) * matrix;
     }
 
-    var neckJoint = joints[(int) JointIndex.BODY_HEAD_ADAPTER];
-    neckJoint.matrix.AssertDecompose(out var neckTranslation,
-                                     out _,
-                                     out var neckScale);
-    var forwardRotation =
-        QuaternionUtil.CreateZyxRadians(MathF.PI / 2, 0, MathF.PI / 2);
-    var neckTMatrix = Matrix4x4.CreateTranslation(neckTranslation);
-
     var jointsByParent =
         new BidirectionalDictionary<Joint?, List<(Joint joint, int index)>>();
     for (var i = 0; i < joints.Length; ++i) {
       var joint = joints[i];
 
       if (i < 13) {
-        joint.matrix.AssertDecompose(out var jointTranslation,
-                                     out _,
-                                     out var jointScale);
+        // Head joints in the file use (+X_side, +Y_up, +Z_fwd), while head
+        // display lists use (+X_up, +Y_fwd, +Z_side), and BODY_HEAD_ADAPTER
+        // maps (+X_up, +Y_fwd, +Z_side) directly into body world space.
+        // Reconstruct raw unflipped transform in head space (joint.matrix
+        // above had scaleX applied on row 0 = X_side, which becomes row 2 = Z_side).
+        var rawInHeadSpace = permMeshToJoint *
+                             (Matrix4x4.CreateScale(originalFlipByJoint[joint]) *
+                              joint.matrix) *
+                             permJointToMesh;
+        var cleanInHeadSpace =
+            Matrix4x4.CreateScale(originalFlipByJoint[joint]) * rawInHeadSpace;
 
-        // What is going on???
-        // HACK: Fixes position of head meshes
-        switch ((JointIndex) i) {
-          case JointIndex.NOSE: {
-            // From decomp, at 0x80110d64.
-            // TODO: These don't work for some reason.
-            var placementNoseX = (noseX - 31f) * 8.1999998f;
-            var placementNoseY = 508 - (noseY - 53.0) * 7.6999998f;
-
-            // TODO: Still not quite right for some reason.
-            jointTranslation = joint.matrix.Translation with {
-                Z = 0,
-            };
-            break;
-          }
-          case JointIndex.HAIR:
-          case JointIndex.HAT:
-          case JointIndex.HELMET: {
-            jointTranslation = Vector3.Zero;
-            break;
-          }
-        }
-
-        var scaledJointMatrix =
-            SystemMatrix4x4Util.FromTrs(jointTranslation * neckScale,
-                                        forwardRotation,
-                                        neckScale);
-
-        joint.matrix = scaledJointMatrix * neckTMatrix;
+        headRawInHeadSpaceByJoint[joint] = rawInHeadSpace;
+        headCleanInHeadSpaceByJoint[joint] = cleanInHeadSpace;
+        joint.matrix = cleanInHeadSpace * neckMatrix;
       }
 
       var jointIndex = (JointIndex) i;
@@ -309,6 +300,7 @@ public sealed class TstltModelImporter
 
     var finBonesAndJoints = new BoneTuple[joints.Length];
     var originalFlipByBone = new Dictionary<IReadOnlyBone, Vector3>();
+    var headCleanInHeadSpaceByBone = new Dictionary<IReadOnlyBone, Matrix4x4>();
     var jointQueue =
         new FinTuple3Queue<(Joint joint, int index), Matrix4x4, IBone>(
             jointsByParent[(Joint?) null]
@@ -328,6 +320,10 @@ public sealed class TstltModelImporter
       finBonesAndJoints[index] = (finBone, joint, index);
 
       originalFlipByBone[finBone] = originalFlipByJoint[joint];
+      if (headCleanInHeadSpaceByJoint.TryGetValue(joint,
+                                                  out var cleanInHeadSpace)) {
+        headCleanInHeadSpaceByBone[finBone] = cleanInHeadSpace;
+      }
 
       if (jointsByParent.ContainsKey(joint)) {
         jointQueue.Enqueue(jointsByParent[joint]
@@ -479,10 +475,19 @@ public sealed class TstltModelImporter
                            $"nose: {noseDlSegmentedAddress.ToHexString()}"));
       }
 
+      var noseJoint = joints[(int) JointIndex.NOSE];
+      var rawNoseInHead = headRawInHeadSpaceByJoint[noseJoint];
+      var cleanNoseInHead = headCleanInHeadSpaceByJoint[noseJoint];
+      dlModelBuilder.Matrix =
+          Matrix4x4.CreateTranslation(rawNoseInHead.M41, 0, rawNoseInHead.M43) *
+          cleanNoseInHead.AssertInvert();
+
       dlModelBuilder.AddDl(new DisplayListReader().ReadDisplayList(
                                n64Hardware.Memory,
                                new F3dzex2OpcodeParser(),
                                noseDlSegmentedAddress));
+
+      dlModelBuilder.Matrix = Matrix4x4.Identity;
 
       tmem.HardcodedTexture0 = null;
 
@@ -570,7 +575,8 @@ public sealed class TstltModelImporter
         finBonesAndJoints,
         skinChosenPart,
         chosenPart0TuplesByMeshSetId,
-        originalFlipByBone);
+        originalFlipByBone,
+        headCleanInHeadSpaceByBone);
     // TODO: Add transparent ChosenPart1s here
     AddAllChosenPart0sInPass(
         true,
@@ -580,7 +586,8 @@ public sealed class TstltModelImporter
         finBonesAndJoints,
         skinChosenPart,
         chosenPart0TuplesByMeshSetId,
-        originalFlipByBone);
+        originalFlipByBone,
+        headCleanInHeadSpaceByBone);
 
     foreach (var (bone, joint, jointIndex) in finBonesAndJoints) {
       var meshSetId = joint.MeshSetId;
@@ -588,13 +595,28 @@ public sealed class TstltModelImporter
               meshSetId,
               out var chosenPart1Tuples)) {
         foreach (var chosenPart1Tuple in chosenPart1Tuples) {
+          if (chosenPart1Tuple.chosenPart.IsLeft != joint.isFlipped) {
+            continue;
+          }
+
+          var targetBone = chosenPart1Tuple.isHead
+              ? bone
+              : chosenPart1Tuple.bone;
+          Matrix4x4? vertexMatrix =
+              headCleanInHeadSpaceByBone.TryGetValue(
+                  targetBone,
+                  out var cleanInHeadSpace)
+                  ? cleanInHeadSpace.AssertInvert()
+                  : null;
+
           TryToAddChosenPart1Tuple_(
               model,
               chosenPart1Tuple,
               n64Hardware,
               dlModelBuilder,
               joint,
-              chosenPart1Tuple.bone,
+              targetBone,
+              vertexMatrix,
               skinColor
           );
         }
@@ -636,7 +658,8 @@ public sealed class TstltModelImporter
       ChosenPart0 skinChosenPart,
       IReadOnlyListDictionary<uint, ChosenPart0Tuple>
           chosenPart0TuplesByMeshSetId,
-      IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone) {
+      IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone,
+      IReadOnlyDictionary<IReadOnlyBone, Matrix4x4> headCleanInHeadSpaceByBone) {
     var rdp = n64Hardware.Rdp;
 
     foreach (var boneTuple in finBonesAndJoints) {
@@ -681,7 +704,8 @@ public sealed class TstltModelImporter
           boneTuple,
           skinChosenPart,
           chosenPart0TuplesByMeshSetId,
-          originalFlipByBone);
+          originalFlipByBone,
+          headCleanInHeadSpaceByBone);
     }
   }
 
@@ -694,7 +718,8 @@ public sealed class TstltModelImporter
       ChosenPart0 skinChosenPart,
       IReadOnlyListDictionary<uint, ChosenPart0Tuple>
           chosenPart0TuplesByMeshSetId,
-      IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone) {
+      IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone,
+      IReadOnlyDictionary<IReadOnlyBone, Matrix4x4> headCleanInHeadSpaceByBone) {
     var (_, joint, jointIndex) = boneTuple;
 
     var meshSetId = joint.MeshSetId;
@@ -721,7 +746,8 @@ public sealed class TstltModelImporter
             boneTuple,
             isFirst,
             skinChosenPart,
-            originalFlipByBone);
+            originalFlipByBone,
+            headCleanInHeadSpaceByBone);
       }
     }
   }
@@ -735,7 +761,8 @@ public sealed class TstltModelImporter
       BoneTuple boneTuple,
       bool useParentBone,
       ChosenPart0 skinChosenPart,
-      IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone) {
+      IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone,
+      IReadOnlyDictionary<IReadOnlyBone, Matrix4x4> headCleanInHeadSpaceByBone) {
     // Loosely based on logic from decomp at 0x803186d8
 
     var (segment, meshDefinition, unkSection5, chosenPart0, unkSection5I,
@@ -821,8 +848,12 @@ public sealed class TstltModelImporter
         var (childBone, joint, jointIndex) = boneTuple;
         var parentBone = childBone.Parent!;
 
-        var primitiveDlVertexMatrix
-            = Matrix4x4.CreateScale(originalFlipByBone[childBone]);
+        var isHeadPart = headCleanInHeadSpaceByBone.TryGetValue(
+            childBone,
+            out var cleanChildInHead);
+        var primitiveDlVertexMatrix = isHeadPart
+            ? cleanChildInHead.AssertInvert()
+            : Matrix4x4.CreateScale(originalFlipByBone[childBone]);
         var primitiveDlBoneWeights = model.Skin.GetOrCreateBoneWeights(
             VertexSpace.RELATIVE_TO_BONE,
             childBone);
@@ -833,6 +864,15 @@ public sealed class TstltModelImporter
         if (!useParentBone) {
           vertexMatrix = primitiveDlVertexMatrix;
           vertexDlBoneWeights = primitiveDlBoneWeights;
+        } else if (isHeadPart) {
+          vertexMatrix = headCleanInHeadSpaceByBone.TryGetValue(
+                             parentBone,
+                             out var cleanParentInHead)
+              ? cleanParentInHead.AssertInvert()
+              : Matrix4x4.Identity;
+          vertexDlBoneWeights = model.Skin.GetOrCreateBoneWeights(
+              VertexSpace.RELATIVE_TO_BONE,
+              parentBone);
         } else if (!joint.isFlipped ||
                    jointIndex is not ((int) JointIndex.UPPER_ARM_1
                                       or (int) JointIndex.UPPER_LEG_1)) {
@@ -886,6 +926,7 @@ public sealed class TstltModelImporter
       DlModelBuilder dlModelBuilder,
       Joint joint,
       IReadOnlyBone bone,
+      Matrix4x4? vertexMatrix,
       Rgba32 skinColor) {
     var (segment, chosenPart1, _, isHead) = chosenPart1Tuple;
 
@@ -954,7 +995,7 @@ public sealed class TstltModelImporter
                    .Take(dlCount)
                    .Where(dlSegmentedAddress => dlSegmentedAddress != 0)
                    .Select(dlSegmentedAddress
-                               => (dlSegmentedAddress, (Matrix4x4?) null,
+                               => (dlSegmentedAddress, vertexMatrix,
                                    boneWeights)));
 
     JankTstltUtil.ResetRspAndRdp(n64Hardware);
