@@ -70,7 +70,7 @@ public static class MocapAnimationsUtil {
       null, JointIndex.LOWER_LEG_0, null, null,
       null, JointIndex.FOOT_0, null, null,
       null, JointIndex.TORSO, null, null,
-      null, JointIndex.BODY_HEAD_ADAPTER, null, null,
+      null, JointIndex.NECK, null, null,
       null, JointIndex.UPPER_ARM_1, null, JointIndex.FOREARM_1,
       null, null, null, JointIndex.HAND_1,
       null, null, null, JointIndex.UPPER_ARM_0,
