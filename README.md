@@ -62,14 +62,14 @@ _Not all of the models for each game are currently supported, and not every feat
 - HSD, aka HAL sysdolphin (.dat) (GCN)
     - Chibi-Robo! (`chibi_robo.[ciso/gcm/iso/nkit.iso]`)
     - Super Smash Bros. Melee (`super_smash_bros_melee.[ciso/gcm/iso/nkit.iso]`)
+- .map (PC)
+    - Celeste 64
 - Mario Artist (.ma3d1/.tstlt) (N64)
 
     _(Rip these first with [mfs_manager](https://github.com/LuigiBlood/mfs_manager) and include them in `roms/mario_artist/prereqs`.)_
     - Mario Artist: Polygon Studio
     - Mario Artist: Talent Studio
       
-- .map (PC)
-    - Celeste 64
 - .mod (GCN)
     - Pikmin (`pikmin_1.[ciso/gcm/iso/nkit.iso]`)
 - .modl/.out (GCN/WII)
