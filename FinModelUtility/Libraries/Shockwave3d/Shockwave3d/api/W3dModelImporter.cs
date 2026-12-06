@@ -10,6 +10,7 @@ using fin.image.io;
 using fin.image.io.pixel;
 using fin.image.io.tile;
 using fin.io;
+using fin.math.transform;
 using fin.model;
 using fin.model.impl;
 using fin.model.io;
@@ -78,6 +79,7 @@ public sealed class W3dModelImporter
 
       if (texture != null) {
         texture.Name = textureDataBlockData.Name;
+        texture.WrapModeU = texture.WrapModeV = WrapMode.REPEAT;
         texturesByName.TryAdd(textureDataBlockData.Name, texture);
       }
     }
@@ -88,8 +90,11 @@ public sealed class W3dModelImporter
       return finModel;
     }
 
+    var rootBone = finModel.Skeleton.Root;
+    rootBone.Transform.SetRotationDegrees(new Vector3(-90, 0, 0));
+
     var nodeQueue = new FinTuple2Queue<NodeBlockData, IBone>(
-      rootNodes.Select(n => (n, finModel.Skeleton.Root)));
+      rootNodes.Select(n => (n, rootBone)));
     while (nodeQueue.TryDequeue(out var nodeBlockData, out var parentFinBone)) {
       var finBone = parentFinBone.AddChild(nodeBlockData.Transform);
       finBone.Name = nodeBlockData.Name;
@@ -176,6 +181,8 @@ public sealed class W3dModelImporter
                 submeshMaterials[group.Key] != null) {
               primitive.SetMaterial(submeshMaterials[group.Key]);
             }
+
+            primitive.SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
           }
         }
       }
