@@ -333,11 +333,11 @@ public sealed class TstltModelImporter
       }
     }
 
-    /*MocapAnimationsUtil.TryToAddAnimations(
+    MocapAnimationsUtil.TryToAddAnimations(
         model,
         finBonesAndJoints,
         fileBundle.AnimationsDirectory);
-    TryToAddAnimations_(model, finBonesAndJoints, fileBundle.RomFile);*/
+    TryToAddAnimations_(model, finBonesAndJoints, fileBundle.RomFile);
 
     // Adds face
     if (INCLUDE_FACE) {
@@ -1011,308 +1011,658 @@ public sealed class TstltModelImporter
       return;
     }
 
-    var br = romFile.OpenReadAsBinary(Endianness.BigEndian);
+    using var br = romFile.OpenReadAsBinary(Endianness.BigEndian);
     br.Position = 0x1DEAC4;
 
     var finAnimationManager = finModel.AnimationManager;
 
     const uint SEGMENT_4_OFFSET = 0x1C0CD0;
 
-    var rootBone = finBonesAndJoints[(int) JointIndex.BODY_ROOT].bone;
-    var headBone = finBonesAndJoints[(int) JointIndex.NECK].bone;
-    var leftUpperArmBone = finBonesAndJoints[(int) JointIndex.UPPER_ARM_0].bone;
-    var leftForearmBone = finBonesAndJoints[(int) JointIndex.FOREARM_0].bone;
-    var leftHandBone = finBonesAndJoints[(int) JointIndex.HAND_0].bone;
-    var rightUpperArmBone
-        = finBonesAndJoints[(int) JointIndex.UPPER_ARM_1].bone;
-    var rightForearmBone = finBonesAndJoints[(int) JointIndex.FOREARM_1].bone;
-    var rightHandBone = finBonesAndJoints[(int) JointIndex.HAND_1].bone;
-    var torsoBone = finBonesAndJoints[(int) JointIndex.TORSO].bone;
-    var hipBone = finBonesAndJoints[(int) JointIndex.HIP].bone;
-    var leftThighBone = finBonesAndJoints[(int) JointIndex.UPPER_LEG_0].bone;
-    var rightThighBone = finBonesAndJoints[(int) JointIndex.UPPER_LEG_1].bone;
-    var leftKneeBone = finBonesAndJoints[(int) JointIndex.LOWER_LEG_0].bone;
-    var rightKneeBone = finBonesAndJoints[(int) JointIndex.LOWER_LEG_1].bone;
+    // Matches the game's 15-slot humanoid table at 0x80197114.
+    JointIndex[] slotJointIndices = [
+        JointIndex.BODY_HEAD_ADAPTER,
+        JointIndex.TORSO,
+        JointIndex.HIP,
+        JointIndex.UPPER_ARM_0,
+        JointIndex.FOREARM_0,
+        JointIndex.HAND_0,
+        JointIndex.UPPER_LEG_0,
+        JointIndex.LOWER_LEG_0,
+        JointIndex.FOOT_0,
+        JointIndex.UPPER_ARM_1,
+        JointIndex.FOREARM_1,
+        JointIndex.HAND_1,
+        JointIndex.UPPER_LEG_1,
+        JointIndex.LOWER_LEG_1,
+        JointIndex.FOOT_1,
+    ];
+    int[] slotRemap = [1, 0, 3, 4, 5, 9, 10, 11, 6, 7, 8, 12, 13, 14, 2];
+
+    var bones = new IReadOnlyBone[15];
+    var isFlipped = new bool[15];
+    for (var s = 0; s < 15; ++s) {
+      var (bone, joint, _) = finBonesAndJoints[(int) slotJointIndices[s]];
+      bones[s] = bone;
+      isFlipped[s] = joint.isFlipped;
+    }
+
+    var hipRestY = bones[2].Transform.WorldMatrix.Translation.Y;
+    var hipScale = hipRestY / 400f;
 
     for (var i = 0; i < 96; ++i) {
-      var finAnimation = finAnimationManager.AddAnimation();
-
       var keyframeCount = br.ReadUInt16();
-
-      finAnimation.FrameCount = br.ReadUInt16();
-      finAnimation.FrameRate = 30;
+      var frameCount = br.ReadUInt16();
 
       var segmentedAddress0 = br.ReadUInt32();
       var segmentedAddress1 = br.ReadUInt32();
       var segmentedAddress2 = br.ReadUInt32();
       var segmentedAddress3 = br.ReadUInt32();
 
-      var rootBoneTracks = finAnimation.GetOrCreateBoneTracks(rootBone);
-      var headBoneTracks = finAnimation.GetOrCreateBoneTracks(headBone);
-      var leftUpperArmBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(leftUpperArmBone);
-      var leftForearmBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(leftForearmBone);
-      var leftHandBoneTracks = finAnimation.GetOrCreateBoneTracks(leftHandBone);
-      var rightUpperArmBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(rightUpperArmBone);
-      var rightForearmBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(rightForearmBone);
-      var rightHandBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(rightHandBone);
-      var torsoBoneTracks = finAnimation.GetOrCreateBoneTracks(torsoBone);
-      var hipBoneTracks = finAnimation.GetOrCreateBoneTracks(hipBone);
-      var leftThighBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(leftThighBone);
-      var rightThighBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(rightThighBone);
-      var leftKneeBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(leftKneeBone);
-      var rightKneeBoneTracks
-          = finAnimation.GetOrCreateBoneTracks(rightKneeBone);
+      if (keyframeCount == 0 || frameCount == 0) {
+        continue;
+      }
 
-      var rootPositions = rootBoneTracks.UseCombinedTranslationKeyframes();
-      var headQuaternions = headBoneTracks.UseCombinedQuaternionKeyframes();
-      var leftUpperArmQuaternions
-          = leftUpperArmBoneTracks.UseCombinedQuaternionKeyframes();
-      var leftForearmQuaternions
-          = leftForearmBoneTracks.UseCombinedQuaternionKeyframes();
-      var leftHandQuaternions
-          = leftHandBoneTracks.UseCombinedQuaternionKeyframes();
-      var rightUpperArmQuaternions
-          = rightUpperArmBoneTracks.UseCombinedQuaternionKeyframes();
-      var rightForearmQuaternions
-          = rightForearmBoneTracks.UseCombinedQuaternionKeyframes();
-      var rightHandQuaternions
-          = rightHandBoneTracks.UseCombinedQuaternionKeyframes();
-      var torsoQuaternions = torsoBoneTracks.UseCombinedQuaternionKeyframes();
-      var hipQuaternions = hipBoneTracks.UseCombinedQuaternionKeyframes();
-      var leftThighQuaternions
-          = leftThighBoneTracks.UseCombinedQuaternionKeyframes();
-      var rightThighQuaternions
-          = rightThighBoneTracks.UseCombinedQuaternionKeyframes();
-      var leftKneeQuaternions
-          = leftKneeBoneTracks.UseCombinedQuaternionKeyframes();
-      var rightKneeQuaternions
-          = rightKneeBoneTracks.UseCombinedQuaternionKeyframes();
+      var finAnimation = finAnimationManager.AddAnimation();
+      finAnimation.Name = $"pose_{i}";
+      finAnimation.FrameCount = frameCount;
+      finAnimation.FrameRate = 30;
+
+      var boneTracks = Array.ConvertAll(
+          bones,
+          b => finAnimation.GetOrCreateBoneTracks(b));
+      var hipTranslations = boneTracks[2].UseCombinedTranslationKeyframes();
+      var rotationTracks = Array.ConvertAll(
+          boneTracks,
+          bt => bt.UseCombinedQuaternionKeyframes());
 
       IoUtils.SplitSegmentedAddress(segmentedAddress0, out _, out var offset0);
       IoUtils.SplitSegmentedAddress(segmentedAddress1, out _, out var offset1);
       IoUtils.SplitSegmentedAddress(segmentedAddress2, out _, out var offset2);
       IoUtils.SplitSegmentedAddress(segmentedAddress3, out _, out var offset3);
 
-      var keyframeTimeOffsets = br.SubreadAt(SEGMENT_4_OFFSET + offset0,
-                                             () => br.ReadUInt16s(
-                                                 keyframeCount));
+      var keyframeTimes = br.SubreadAt(SEGMENT_4_OFFSET + offset0,
+                                       () => br.ReadUInt16s(keyframeCount));
 
-      var pose1s = br.SubreadAt(SEGMENT_4_OFFSET + offset1,
-                                () => br.ReadNews<Pose1>(keyframeCount));
-      var pose2s = br.SubreadAt(SEGMENT_4_OFFSET + offset2,
-                                () => br.ReadNews<Pose2>(keyframeCount));
-      var pose3s = br.SubreadAt(SEGMENT_4_OFFSET + offset3,
-                                () => br.ReadNews<Pose3>(keyframeCount));
+      var p1Keyframes = br.SubreadAt(SEGMENT_4_OFFSET + offset1, () => {
+        var arr = new float[keyframeCount][];
+        for (var k = 0; k < keyframeCount; ++k) {
+          var kf = new float[11];
+          for (var c = 0; c < 11; ++c) {
+            kf[c] = br.ReadInt16() * 0.1f;
+          }
+          arr[k] = kf;
+        }
+        return arr;
+      });
 
-      for (var f = 0; f < keyframeCount; ++f) {
-        var pose1 = pose1s[f];
+      var p2Keyframes = br.SubreadAt(SEGMENT_4_OFFSET + offset2, () => {
+        var arr = new Vector3[keyframeCount][];
+        for (var k = 0; k < keyframeCount; ++k) {
+          var kf = new Vector3[8];
+          for (var c = 0; c < 8; ++c) {
+            kf[c] = new Vector3(br.ReadInt16(), br.ReadInt16(), br.ReadInt16());
+          }
+          arr[k] = kf;
+        }
+        return arr;
+      });
 
-        // TODO: These are just positions, but the models can be different
-        // sizes. These probably have to be scaled???
-        var pose2 = pose2s[f];
-        var pose3 = pose3s[f];
+      var p3Keyframes = br.SubreadAt(SEGMENT_4_OFFSET + offset3, () => {
+        var arr = new Vector3[keyframeCount][];
+        for (var k = 0; k < keyframeCount; ++k) {
+          var kf = new Vector3[6];
+          for (var c = 0; c < 6; ++c) {
+            kf[c] = new Vector3(br.ReadInt16(), br.ReadInt16(), br.ReadInt16());
+          }
+          arr[k] = kf;
+        }
+        return arr;
+      });
 
-        var time = keyframeTimeOffsets[f];
+      var p1 = new float[11];
+      var p2 = new Vector3[14];
+      var partMatrices = new Matrix4x4[15];
+      var poseSlots = new Matrix4x4[15];
+      var globalMatrixByBone = new Dictionary<IReadOnlyBone, Matrix4x4>();
 
-        var rootPos = pose2.Root.AsVector3();
-        var leftFootPos = pose2.LeftFoot.AsVector3() - rootPos;
+      Matrix4x4 GetAnimatedWorldMatrix(IReadOnlyBone? bone) {
+        if (bone == null) {
+          return Matrix4x4.Identity;
+        }
+        if (globalMatrixByBone.TryGetValue(bone, out var animated)) {
+          return animated;
+        }
+        return bone.Transform.LocalMatrix * GetAnimatedWorldMatrix(bone.Parent);
+      }
 
-        var (leftThighIkRotation, leftKneeIkRotation)
-            = GetPose2Ik_(leftThighBone, leftKneeBone, leftFootPos, i);
+      for (var f = 0; f < frameCount; ++f) {
+        InterpolatePoseFrame_(
+            f,
+            frameCount,
+            keyframeTimes,
+            p1Keyframes,
+            p2Keyframes,
+            p3Keyframes,
+            p1,
+            p2);
 
-        var (leftShoulderIkRotation, leftElbowIkRotation)
-            = GetPose3Ik_((leftUpperArmBone, pose1.LeftUpperArmRotation),
-                          (leftForearmBone, pose1.LeftForearmRotation),
-                          leftHandBone,
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitY,
-                              -MathF.PI / 2),
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitX,
-                              MathF.PI / 2),
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitX,
-                              MathF.PI),
-                          pose3.LeftHand.AsVector3());
+        SolvePoseFrameMatrices_(p1, p2, partMatrices);
 
-        var (rightShoulderIkRotation, rightElbowIkRotation)
-            = GetPose3Ik_((rightUpperArmBone, pose1.RightUpperArmRotation),
-                          (rightForearmBone, pose1.RightForearmRotation),
-                          rightHandBone,
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitY,
-                              MathF.PI / 2),
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitX,
-                              -MathF.PI / 2) *
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitZ,
-                              MathF.PI),
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitX,
-                              -MathF.PI / 2) *
-                          Quaternion.CreateFromAxisAngle(
-                              Vector3.UnitZ,
-                              MathF.PI),
-                          pose3.RightHand.AsVector3());
+        for (var p = 0; p < 15; ++p) {
+          var m = partMatrices[p];
+          if (p == 0) {
+            m = TranslateRow0_(RotZ_(m, 90f), -134f);
+          } else if (p == 1) {
+            m = RotX_(RotZ_(RotY_(m, p1[0]), 90f), 90f);
+          } else if (p == 14) {
+            m = TranslateRow0_(RotZ_(m, -90f), -34f);
+          } else if (p == 4 || p == 7) {
+            m = RotX_(RotZ_(m, -90f), 180f);
+          } else if (p == 10 || p == 13) {
+            m = RotY_(RotZ_(m, 180f), -90f);
+          } else {
+            m = RotX_(RotZ_(m, -90f), -90f);
+          }
 
-        // TODO: How is IK done for pose2 and pose3, where is it in the code?
+          poseSlots[slotRemap[p]] = m;
+        }
 
-        // TODO: Do these need to be added to the original positions?
-        rootPositions.SetKeyframe(
-            time,
-            pose2.Root.AsVector3());
+        globalMatrixByBone.Clear();
+        for (var s = 0; s < 15; ++s) {
+          var m = poseSlots[s];
+          if (isFlipped[s]) {
+            m = Matrix4x4.CreateScale(-1, 1, -1) * m;
+          }
+          globalMatrixByBone[bones[s]] = m;
+        }
 
-        headQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(headBone),
-                GetPose1Rotation_(false, pose1.HeadRotation)));
+        for (var s = 0; s < 15; ++s) {
+          var bone = bones[s];
+          var matrix = globalMatrixByBone[bone];
+          if (bone.Parent != null) {
+            matrix *= GetAnimatedWorldMatrix(bone.Parent).AssertInvert();
+          }
 
-        leftUpperArmQuaternions.SetKeyframe(
-            time,
-            leftShoulderIkRotation);
-        leftForearmQuaternions.SetKeyframe(
-            time,
-            leftElbowIkRotation);
-        leftHandQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(leftHandBone),
-                GetPose1Rotation_(true, pose1.LeftHandRotation)));
+          matrix.AssertDecompose(out var translation, out var rotation, out _);
 
-        rightUpperArmQuaternions.SetKeyframe(
-            time,
-            rightShoulderIkRotation);
-        rightForearmQuaternions.SetKeyframe(
-            time,
-            rightElbowIkRotation);
-        rightHandQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(rightHandBone),
-                GetPose1Rotation_(true, pose1.RightHandRotation)));
-
-        torsoQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(torsoBone),
-                GetPose1Rotation_(false, pose1.TorsoRotation)));
-        hipQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(hipBone),
-                GetPose1Rotation_(false, pose1.HipRotation)));
-        leftThighQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(leftThighBone),
-                leftThighIkRotation)); //GetPose1Rotation_(false, pose1.LeftThighRotation)));
-        rightThighQuaternions.SetKeyframe(
-            time,
-            CombineRotations_(
-                GetDefaultRotation_(rightThighBone),
-                GetPose1Rotation_(false, pose1.RightThighRotation)));
+          if (s == 2) {
+            hipTranslations.SetKeyframe(f, translation * hipScale);
+          }
+          rotationTracks[s].SetKeyframe(f, rotation);
+        }
       }
     }
   }
 
-  private static Quaternion CombineRotations_(
-      params ReadOnlySpan<Quaternion> rotations) {
-    // TODO: This isn't validated against the game code, should these just be
-    // multiplied together instead?
-    var totalRotation = Quaternion.Identity;
-    foreach (var rotation in rotations) {
-      totalRotation = rotation * totalRotation;
+  private static void InterpolatePoseFrame_(
+      int f,
+      int frameCount,
+      ushort[] keyframeTimes,
+      float[][] p1Keyframes,
+      Vector3[][] p2Keyframes,
+      Vector3[][] p3Keyframes,
+      float[] p1Out,
+      Vector3[] p2Out) {
+    var kc = keyframeTimes.Length;
+    if (kc == 1) {
+      Array.Copy(p1Keyframes[0], p1Out, 11);
+      Array.Copy(p2Keyframes[0], 0, p2Out, 0, 8);
+      Array.Copy(p3Keyframes[0], 0, p2Out, 8, 6);
+      return;
     }
 
-    return totalRotation;
+    var curr = kc - 1;
+    var next = 0;
+    var duration = keyframeTimes[0] + frameCount - keyframeTimes[curr];
+    var delta = f < keyframeTimes[0]
+        ? f + frameCount - keyframeTimes[curr]
+        : f - keyframeTimes[curr];
+
+    for (var k = 0; k < kc - 1; ++k) {
+      if (f >= keyframeTimes[k] && f < keyframeTimes[k + 1]) {
+        curr = k;
+        next = k + 1;
+        delta = f - keyframeTimes[k];
+        duration = keyframeTimes[k + 1] - keyframeTimes[k];
+        break;
+      }
+    }
+
+    var u = duration <= 0 ? 0f : Math.Clamp((float) delta / duration, 0f, 1f);
+    var halfAngle = u * MathF.PI * 0.5f;
+    var w1 = 0.5f * (1f - MathF.Cos(u * MathF.PI));
+    var d80 = Math.Max(1f, MathF.Truncate(duration * 0.8f + 0.5f));
+    var w2 = u <= 0.8f
+        ? 0.5f * (1f - MathF.Cos(Math.Clamp(delta / d80, 0f, 1f) * MathF.PI))
+        : 1f;
+    var sinHalf = MathF.Sin(halfAngle);
+    var oneMinusCosHalf = 1f - MathF.Cos(halfAngle);
+    var w3 = 0.4f * oneMinusCosHalf + 0.6f * sinHalf;
+    var w4 = 0.7f * oneMinusCosHalf + 0.3f * sinHalf;
+    var w5 = sinHalf;
+    var w6Next = oneMinusCosHalf;
+
+    var p1Curr = p1Keyframes[curr];
+    var p1Next = p1Keyframes[next];
+    for (var c = 0; c < 11; ++c) {
+      var w = (c == 0 || c == 9 || c == 10) ? w1 : u;
+      p1Out[c] = p1Curr[c] + (p1Next[c] - p1Curr[c]) * w;
+    }
+
+    var p2Curr = p2Keyframes[curr];
+    var p2Next = p2Keyframes[next];
+    var p3Curr = p3Keyframes[curr];
+    var p3Next = p3Keyframes[next];
+
+    var stepMode = 0;
+    if (p2Curr[6].Y < 50f &&
+        p2Curr[7].Y < 50f &&
+        (p2Next[6].Y >= 50f || p2Next[7].Y >= 50f)) {
+      stepMode = 1;
+    } else if (p2Curr[6].Y >= 50f &&
+               p2Curr[7].Y >= 50f &&
+               (p2Next[6].Y < 50f || p2Next[7].Y < 50f)) {
+      stepMode = 2;
+    }
+
+    for (var v = 0; v < 8; ++v) {
+      var a = p2Curr[v];
+      var b = p2Next[v];
+      if (v == 6 || v == 7) {
+        var dx = b.X - a.X;
+        var dz = b.Z - a.Z;
+        var w = dx * dx + dz * dz >= 900f ? w2 : w1;
+        p2Out[v] = Vector3.Lerp(a, b, w);
+      } else if (v == 4 || v == 5) {
+        p2Out[v] = new Vector3(
+            a.X + (b.X - a.X) * u,
+            a.Y + (b.Y - a.Y) * w1,
+            a.Z + (b.Z - a.Z) * u);
+      } else if (v == 0 || v == 3) {
+        var wy = stepMode == 1 ? w5 : stepMode == 2 ? w6Next : w4;
+        p2Out[v] = new Vector3(
+            a.X + (b.X - a.X) * w4,
+            a.Y + (b.Y - a.Y) * wy,
+            a.Z + (b.Z - a.Z) * w4);
+      } else if (v == 2) {
+        var wy = stepMode == 1 ? w5 : stepMode == 2 ? w6Next : w3;
+        p2Out[v] = new Vector3(
+            a.X + (b.X - a.X) * w3,
+            a.Y + (b.Y - a.Y) * wy,
+            a.Z + (b.Z - a.Z) * w3);
+      } else {
+        p2Out[v] = Vector3.Lerp(a, b, u);
+      }
+    }
+
+    for (var v = 0; v < 6; ++v) {
+      var w = (v == 4 || v == 5) ? w1 : u;
+      p2Out[8 + v] = Vector3.Lerp(p3Curr[v], p3Next[v], w);
+    }
   }
 
-  private static Quaternion GetDefaultRotation_(IReadOnlyBone bone)
-    => bone.Transform.LocalRotation;
+  private static void SolvePoseFrameMatrices_(
+      float[] p1,
+      Vector3[] p2,
+      Matrix4x4[] partMatrices) {
+    var headRoll = p1[0];
+    var faTwist0 = p1[1];
+    var handRot0 = p1[2];
+    var faTwist1 = p1[3];
+    var handRot1 = p1[4];
+    var armSwivel0 = p1[5];
+    var armSwivel1 = p1[6];
+    var legSwivel0 = p1[7];
+    var legSwivel1 = p1[8];
+    var torsoTwist = p1[9];
+    var hipTwist = p1[10];
 
-  private static Quaternion GetPose1Rotation_(bool isHand,
-                                              short degreesTimesTen) {
-    var deltaRadians = (degreesTimesTen / 10f) / 180 * MathF.PI;
-    return (isHand
-        ? new Vector3(0, -deltaRadians, 0)
-        : new Vector3(deltaRadians, 0, 0)).CreateZyxRadians();
+    var (torsoSin, torsoCos) = MathF.SinCos(torsoTwist * FinTrig.DEG_2_RAD);
+    var (hipSin, hipCos) = MathF.SinCos(hipTwist * FinTrig.DEG_2_RAD);
+
+    var legPole0 = ComputePole_(
+        p2[0] - p2[3],
+        new Vector3(hipCos, 0, hipSin),
+        p2[3],
+        p2[3] - p2[6],
+        p2[6],
+        legSwivel0,
+        isArm: false);
+    var legPole1 = ComputePole_(
+        p2[0] - p2[3],
+        new Vector3(hipCos, 0, hipSin),
+        p2[3],
+        p2[3] - p2[7],
+        p2[7],
+        legSwivel1,
+        isArm: false);
+
+    var armPole0 = ComputePole_(
+        p2[2] - p2[3],
+        new Vector3(torsoCos, 0, torsoSin),
+        p2[2],
+        p2[4] - p2[2],
+        p2[4],
+        armSwivel0,
+        isArm: true);
+    var armPole1 = ComputePole_(
+        p2[2] - p2[3],
+        new Vector3(torsoCos, 0, torsoSin),
+        p2[2],
+        p2[5] - p2[2],
+        p2[5],
+        armSwivel1,
+        isArm: true);
+
+    p2[8] = SolveTwoBoneIk_(p2[2], p2[4], armPole0, isLeg: false);
+    p2[9] = SolveTwoBoneIk_(p2[2], p2[5], armPole1, isLeg: false);
+    p2[10] = SolveTwoBoneIk_(p2[3], p2[6], legPole0, isLeg: true);
+    p2[11] = SolveTwoBoneIk_(p2[3], p2[7], legPole1, isLeg: true);
+
+    var negTorsoRow1 = Vector3.Zero;
+    var shoulderBase = Vector3.Zero;
+
+    void BuildPartMatrix(int partIndex) {
+      var m = Matrix4x4.Identity;
+      if (partIndex == 8 || partIndex == 11) {
+        var kneeIdx = partIndex == 8 ? 10 : 11;
+        var footIdx = partIndex == 8 ? 6 : 7;
+        var row1 = SafeNormalize_(p2[3] - p2[kneeIdx]);
+        var d2 = MathF.Max(0.001f, (p2[3] - p2[footIdx]).LengthSquared());
+        var mid = p2[3] + (p2[footIdx] - p2[3]) * ((10560f + d2) / (2f * d2));
+        var row2 = SafeNormalize_(-(mid - p2[kneeIdx]));
+        var row0 = SafeNormalize_(Vector3.Cross(row1, row2));
+        row2 = SafeNormalize_(Vector3.Cross(row0, row1));
+        m = FromBasis_(row0, row1, row2, p2[kneeIdx]);
+      } else if (partIndex == 2 || partIndex == 5) {
+        var elbowIdx = partIndex == 2 ? 8 : 9;
+        var handIdx = partIndex == 2 ? 4 : 5;
+        var row1 = SafeNormalize_(p2[2] - p2[elbowIdx]);
+        var d2 = MathF.Max(0.001f, (p2[2] - p2[handIdx]).LengthSquared());
+        var mid = p2[2] + (p2[handIdx] - p2[2]) * ((1776f + d2) / (2f * d2));
+        var row2 = SafeNormalize_(mid - p2[elbowIdx]);
+        var row0 = SafeNormalize_(Vector3.Cross(row1, row2));
+        row2 = SafeNormalize_(Vector3.Cross(row0, row1));
+        m = FromBasis_(row0, row1, row2, p2[elbowIdx]);
+      } else if (partIndex == 0) {
+        var row1 = SafeNormalize_(p2[2] - p2[3]);
+        var row2 = SafeNormalize_(Vector3.Cross(Vector3.UnitX, row1));
+        var row0 = SafeNormalize_(Vector3.Cross(row1, row2));
+        var mm = RotY_(FromBasis_(row0, row1, row2, Vector3.Zero),
+                       hipTwist - torsoTwist);
+        var mmRow1 = GetRow_(mm, 1);
+        row0 = SafeNormalize_(Vector3.Cross(mmRow1, GetRow_(mm, 2)));
+        row2 = SafeNormalize_(Vector3.Cross(row0, mmRow1));
+        m = FromBasis_(row0, mmRow1, row2, p2[2]);
+      } else if (partIndex == 1) {
+        var row1 = SafeNormalize_(p2[1] - p2[2]);
+        var row2 = SafeNormalize_(Vector3.Cross(negTorsoRow1, row1));
+        var row0 = SafeNormalize_(Vector3.Cross(row1, row2));
+        row2 = SafeNormalize_(Vector3.Cross(row0, row1));
+        m = FromBasis_(row0, row1, row2, p2[2]);
+      } else if (partIndex == 14) {
+        var row2 = new Vector3(-hipSin, 0, hipCos);
+        var row1 = SafeNormalize_(p2[0] - p2[3]);
+        var row0 = SafeNormalize_(Vector3.Cross(row1, row2));
+        row2 = SafeNormalize_(Vector3.Cross(row0, row1));
+        m = FromBasis_(row0, row1, row2, p2[3]);
+      } else if (partIndex == 9 || partIndex == 12) {
+        var thighIdx = partIndex == 9 ? 8 : 11;
+        var footIdx = partIndex == 9 ? 6 : 7;
+        var kneeIdx = partIndex == 9 ? 10 : 11;
+        m = TranslateRow1_(NormBasis_(partMatrices[thighIdx]), -190.47f);
+        var vToFoot = p2[footIdx] - p2[kneeIdx];
+        var a22 = (p2[3] - p2[kneeIdx]).LengthSquared();
+        var b22 = vToFoot.LengthSquared();
+        var d22 = (p2[3] - p2[footIdx]).LengthSquared();
+        var ang = AcosDeg_((d22 - a22 - b22) /
+                           (-2f * MathF.Sqrt(a22) * MathF.Sqrt(b22)));
+        if (ang > 0f) {
+          ang -= 180f;
+        }
+        m = RotX_(m, -ang);
+      } else if (partIndex == 10 || partIndex == 13) {
+        var shinIdx = partIndex == 10 ? 9 : 12;
+        var footIdx = partIndex == 10 ? 6 : 7;
+        m = TranslateRow1_(NormBasis_(partMatrices[shinIdx]), -162.897f);
+        m = LevelFootMatrix_(m, p2[footIdx].Y);
+      } else if (partIndex == 3 || partIndex == 6) {
+        var armIdx = partIndex == 3 ? 2 : 5;
+        var elbowIdx = partIndex == 3 ? 8 : 9;
+        var handIdx = partIndex == 3 ? 4 : 5;
+        var faTwist = partIndex == 3 ? faTwist0 : faTwist1;
+        m = TranslateRow1_(NormBasis_(partMatrices[armIdx]), -115f);
+        var vToHand = p2[handIdx] - p2[elbowIdx];
+        var a22 = (p2[2] - p2[elbowIdx]).LengthSquared();
+        var b22 = vToHand.LengthSquared();
+        var d22 = (p2[2] - p2[handIdx]).LengthSquared();
+        var ang = AcosDeg_((d22 - a22 - b22) /
+                           (-2f * MathF.Sqrt(a22) * MathF.Sqrt(b22)));
+        if (ang > 0f) {
+          ang -= 180f;
+        }
+        m = RotY_(RotX_(m, ang), faTwist * 0.3f);
+      } else if (partIndex == 4 || partIndex == 7) {
+        var faIdx = partIndex == 4 ? 3 : 6;
+        var faTwist = partIndex == 4 ? faTwist0 : faTwist1;
+        var handRot = partIndex == 4 ? handRot0 : handRot1;
+        m = RotZ_(
+            RotY_(TranslateRow1_(NormBasis_(partMatrices[faIdx]), -107f),
+                  faTwist * 0.7f),
+            handRot);
+      }
+
+      if (partIndex == 0) {
+        var torsoDir = SafeNormalize_(m.Translation - p2[3]);
+        shoulderBase = p2[3] + (m.Translation - p2[3]) + torsoDir * 15f;
+        m.M41 = shoulderBase.X;
+        m.M42 = shoulderBase.Y;
+        m.M43 = shoulderBase.Z;
+      } else if (partIndex == 1) {
+        var r1 = GetRow_(partMatrices[0], 1);
+        var r2 = GetRow_(partMatrices[0], 2);
+        var tr = shoulderBase + r1 * -5f + r2 * -12.66f;
+        m.M41 = tr.X;
+        m.M42 = tr.Y;
+        m.M43 = tr.Z;
+      } else if (partIndex == 2 || partIndex == 5) {
+        var sgn = partIndex == 5 ? -1f : 1f;
+        var r0 = GetRow_(partMatrices[0], 0);
+        var r1 = GetRow_(partMatrices[0], 1);
+        var r2 = GetRow_(partMatrices[0], 2);
+        var tr = shoulderBase + r0 * (61.236f * sgn) + r1 * -20f + r2 * -5.749f;
+        m.M41 = tr.X;
+        m.M42 = tr.Y;
+        m.M43 = tr.Z;
+      } else if (partIndex == 8 || partIndex == 11) {
+        var sgn = partIndex == 11 ? -1f : 1f;
+        var r0 = GetRow_(partMatrices[14], 0);
+        var r1 = GetRow_(partMatrices[14], 1);
+        var r2 = GetRow_(partMatrices[14], 2);
+        var tr = partMatrices[14].Translation +
+                 r0 * (30.8f * sgn) +
+                 r1 * -32.5f +
+                 r2 * 15.11f;
+        m.M41 = tr.X;
+        m.M42 = tr.Y;
+        m.M43 = tr.Z;
+      }
+
+      partMatrices[partIndex] = m;
+    }
+
+    BuildPartMatrix(14);
+    BuildPartMatrix(0);
+    negTorsoRow1 = SafeNormalize_(-GetRow_(RotZ_(partMatrices[0], 90f), 1));
+    BuildPartMatrix(1);
+    for (var p = 2; p <= 13; ++p) {
+      BuildPartMatrix(p);
+    }
   }
 
-  private static (Quaternion quaternion0, Quaternion quaternion1) GetPose2Ik_(
-      IReadOnlyBone bone0,
-      IReadOnlyBone bone1,
-      Vector3 target,
-      int i) {
-    target = new Vector3(target.X, -target.Z, target.Y);
+  private static Vector3 ComputePole_(
+      Vector3 spineVec,
+      Vector3 twistVec,
+      Vector3 origin,
+      Vector3 limbVec,
+      Vector3 endPoint,
+      float swivelDeg,
+      bool isArm) {
+    var f = SafeNormalize_(spineVec);
+    var binorm = SafeNormalize_(Vector3.Cross(twistVec, f));
+    var up = SafeNormalize_(Vector3.Cross(f, binorm));
+    var dir2 = SafeNormalize_(limbVec);
+    var bin2 = SafeNormalize_(Vector3.Cross(up, dir2));
+    up = SafeNormalize_(Vector3.Cross(bin2, dir2));
 
-    var (pitchDegrees0, yawDegrees0)
-        = FinTrig.GetPitchYawDegreesFromTowards(
-            Vector3.Zero,
-            target,
-            i);
+    var m = RotY_(FromBasis_(up, dir2, bin2, isArm ? Vector3.Zero : origin),
+                  swivelDeg);
+    var r1 = GetRow_(m, 1) * 200f;
+    var r2 = GetRow_(m, 2) * 200f;
+    Span<Vector3> candidates = [
+        origin + r1 + r2,
+        origin - r1 + r2,
+        origin - r1 - r2,
+        origin + r1 - r2,
+    ];
 
-    return (
-        QuaternionUtil.CreateZyxRadians(
-            yawDegrees0 * FinTrig.DEG_2_RAD,
-            pitchDegrees0 * FinTrig.DEG_2_RAD,
-            0 // yaw
-        ),
-        Quaternion.Identity);
+    var best = 0;
+    var bestDist = (endPoint - candidates[0]).LengthSquared();
+    for (var c = 1; c < 4; ++c) {
+      var dist = (endPoint - candidates[c]).LengthSquared();
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = c;
+      }
+    }
+
+    return candidates[isArm
+        ? (best == 3 ? 0 : best + 1)
+        : (best == 0 ? 3 : best - 1)];
   }
 
-  private static (Quaternion quaternion0, Quaternion quaternion1) GetPose3Ik_(
-      (IReadOnlyBone bone, int rollDegreesTimesTen) tuple0,
-      (IReadOnlyBone bone, int rollDegreesTimesTen) tuple1,
-      IReadOnlyBone bone2,
-      Quaternion towardsIdentity,
-      Quaternion alignRotation0,
-      Quaternion alignRotation1,
-      Vector3 target) {
-    // TODO: This is just a lot of bullshit I threw together that kind of works.
-    // Where's this actually done in the code?
+  private static Vector3 SolveTwoBoneIk_(
+      Vector3 pA,
+      Vector3 pB,
+      Vector3 pole,
+      bool isLeg) {
+    var c1 = isLeg ? 10560f : 1776f;
+    var c2 = isLeg ? 36481f : 13225f;
+    var fallback = isLeg ? 160f : 106f;
 
-    target = new Vector3(-target.Y, -target.Z, target.X);
+    var d2 = MathF.Max(0.001f, (pB - pA).LengthSquared());
+    var t = (c1 + d2) / (2f * d2);
+    var mid = pA + (pB - pA) * t;
+    var r2 = c2 - (mid - pA).LengthSquared();
+    var h = r2 <= 0f ? fallback : MathF.Sqrt(r2);
 
-    var length0 = tuple1.bone.Transform.LocalTranslation.Length();
-    var length1 = bone2.Transform.LocalTranslation.Length();
-    var rollRadians0
-        = tuple0.rollDegreesTimesTen * .1f * FinTrig.DEG_2_RAD;
-    var rollRadians1
-        = tuple1.rollDegreesTimesTen * .1f * FinTrig.DEG_2_RAD;
-
-    var (quaternion0, quaternion1) = FinTrig.GetQuaternionsTowards(
-        (length0, rollRadians0),
-        (length1, rollRadians1),
-        target);
-
-    var bone0 = tuple1.bone;
-    bone0.Parent.Transform.WorldMatrix.AssertDecompose(
-        out _,
-        out var rootRotation,
-        out var rootScale);
-
-    var undoRoot = Quaternion.Inverse(rootRotation);
-
-    return (
-        undoRoot *
-        towardsIdentity *
-        alignRotation0 *
-        quaternion0 *
-        Quaternion.Inverse(alignRotation0),
-        alignRotation1 *
-        quaternion1 *
-        Quaternion.Inverse(alignRotation1));
+    var dir = SafeNormalize_(pB - pA);
+    var perp = SafeNormalize_(pole - mid);
+    var binorm = SafeNormalize_(Vector3.Cross(dir, perp));
+    var ortho = SafeNormalize_(Vector3.Cross(dir, binorm));
+    return mid - ortho * h;
   }
+
+  private static Matrix4x4 LevelFootMatrix_(Matrix4x4 m, float footY) {
+    var tHeight = footY <= 40f
+        ? 1f
+        : footY >= 140f
+            ? 0f
+            : 1f - (footY - 40f) * 0.01f;
+    if (tHeight <= 0f) {
+      return m;
+    }
+
+    var bestDeg = 0f;
+    var bestVy = float.NegativeInfinity;
+    for (var k = 0; k <= 12; ++k) {
+      var deg = -80f + k * 10f;
+      var mt = RotX_(m, deg);
+      if (mt.M22 > bestVy) {
+        bestVy = mt.M22;
+        bestDeg = deg;
+      }
+    }
+
+    var coarseBest = bestDeg;
+    for (var k = -5; k <= 5; ++k) {
+      var deg = coarseBest + k;
+      var mt = RotX_(m, deg);
+      if (mt.M22 > bestVy) {
+        bestVy = mt.M22;
+        bestDeg = deg;
+      }
+    }
+
+    var fineBest = bestDeg;
+    for (var k = -5; k <= 5; ++k) {
+      var deg = fineBest + k * 0.3f;
+      var mt = RotX_(m, deg);
+      if (mt.M22 > bestVy) {
+        bestVy = mt.M22;
+        bestDeg = deg;
+      }
+    }
+
+    return RotX_(m, bestDeg * tHeight);
+  }
+
+  private static Matrix4x4 RotX_(Matrix4x4 m, float deg)
+    => Matrix4x4.CreateRotationX(deg * FinTrig.DEG_2_RAD) * m;
+
+  private static Matrix4x4 RotY_(Matrix4x4 m, float deg)
+    => Matrix4x4.CreateRotationY(deg * FinTrig.DEG_2_RAD) * m;
+
+  private static Matrix4x4 RotZ_(Matrix4x4 m, float deg)
+    => Matrix4x4.CreateRotationZ(deg * FinTrig.DEG_2_RAD) * m;
+
+  private static Matrix4x4 TranslateRow0_(Matrix4x4 m, float d) {
+    m.M41 += m.M11 * d;
+    m.M42 += m.M12 * d;
+    m.M43 += m.M13 * d;
+    return m;
+  }
+
+  private static Matrix4x4 TranslateRow1_(Matrix4x4 m, float d) {
+    m.M41 += m.M21 * d;
+    m.M42 += m.M22 * d;
+    m.M43 += m.M23 * d;
+    return m;
+  }
+
+  private static Vector3 SafeNormalize_(Vector3 v) {
+    var len = v.Length();
+    return len > 1e-6f ? v / len : Vector3.UnitY;
+  }
+
+  private static float AcosDeg_(float c)
+    => float.IsNaN(c)
+        ? 0f
+        : MathF.Acos(Math.Clamp(c, -1f, 1f)) / FinTrig.DEG_2_RAD;
+
+  private static Vector3 GetRow_(Matrix4x4 m, int r) => r switch {
+      0 => new Vector3(m.M11, m.M12, m.M13),
+      1 => new Vector3(m.M21, m.M22, m.M23),
+      2 => new Vector3(m.M31, m.M32, m.M33),
+      _ => new Vector3(m.M41, m.M42, m.M43),
+  };
+
+  private static Matrix4x4 NormBasis_(Matrix4x4 m) {
+    var r0 = SafeNormalize_(GetRow_(m, 0));
+    var r1 = SafeNormalize_(GetRow_(m, 1));
+    var r2 = SafeNormalize_(GetRow_(m, 2));
+    return FromBasis_(r0, r1, r2, m.Translation);
+  }
+
+  private static Matrix4x4 FromBasis_(
+      Vector3 r0,
+      Vector3 r1,
+      Vector3 r2,
+      Vector3 tr)
+    => new(r0.X, r0.Y, r0.Z, 0,
+           r1.X, r1.Y, r1.Z, 0,
+           r2.X, r2.Y, r2.Z, 0,
+           tr.X, tr.Y, tr.Z, 1);
 }
 
 // https://wiki.cloudmodding.com/oot/F3DZEX2#Vertex_Structure

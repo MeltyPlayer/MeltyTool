@@ -41,7 +41,7 @@ public static class MocapAnimationsUtil {
       -1,
   ];
 
-  private static readonly JointIndex?[] jointIndexByMocapIndex_ = [
+  /*private static readonly JointIndex?[] jointIndexByMocapIndex_ = [
       null, null, null, null,
       null, null, null, null,
       null, JointIndex.UPPER_LEG_0, null, null,
@@ -57,6 +57,25 @@ public static class MocapAnimationsUtil {
       null, null, null, JointIndex.UPPER_LEG_1,
       null, JointIndex.LOWER_LEG_0, null, null,
       null, JointIndex.LOWER_LEG_1, null, null,
+      null,
+  ];*/
+
+  private static readonly JointIndex?[] jointIndexByMocapIndex_ = [
+      null, null, null, null,
+      null, null, null, null,
+      null, JointIndex.HIP, null, null,
+      null, JointIndex.UPPER_LEG_1, null, JointIndex.LOWER_LEG_1,
+      null, null, null, JointIndex.FOOT_1,
+      null, null, null, JointIndex.UPPER_LEG_0,
+      null, JointIndex.LOWER_LEG_0, null, null,
+      null, JointIndex.FOOT_0, null, null,
+      null, JointIndex.TORSO, null, null,
+      null, JointIndex.BODY_HEAD_ADAPTER, null, null,
+      null, JointIndex.UPPER_ARM_1, null, JointIndex.FOREARM_1,
+      null, null, null, JointIndex.HAND_1,
+      null, null, null, JointIndex.UPPER_ARM_0,
+      null, JointIndex.FOREARM_0, null, null,
+      null, JointIndex.HAND_0, null, null,
       null,
   ];
 
@@ -147,18 +166,6 @@ public static class MocapAnimationsUtil {
       return;
     }
 
-    //finModel.AnimationManager.AddAnimation();
-
-    var mocapBones = new IReadOnlyBone[0x3d];
-    {
-      var mocapAnimationIndex = 0;
-      PopulateMocapBonesRecursively_(
-          60,
-          ref mocapAnimationIndex,
-          finModel.Skeleton.Root,
-          mocapBones);
-    }
-
     var mocapAnimationFiles = animationsDirectory
                               .AssertGetExistingSubdir("mocap")
                               .GetExistingFiles();
@@ -173,33 +180,33 @@ public static class MocapAnimationsUtil {
                   ("Sports", 0x187c4, true),
                   ("Variety", 0x1b3bc, true)
               ],
-              "00A7A688" => [
-                  ("1", 0x1d5e0, false),
-                  ("2", 0x1f090, true)
-              ],
+              "00A42208" => [("1", 0x2318c, false)],
+              "00A633E8" => [("1", 0x18c94, false)],
+              "00A7A688" => [("1", 0x1d5e0, false)],
               "00A96AA8" => [("1", 0x1add0, false)],
+              "00AB1158" => [("1", 0x1d01c, true)],
+              "00ACD298" => [("1", 0x1c758, false)],
+              "00AE74E8" => [("1", 0x1b86c, false)],
+              "00B02198" => [("1", 0x18bb0, false)],
+              "00B1B928" => [("1", 0x1b158, false)],
+              "00B36A78" => [("1", 0x23730, true)],
+              "00B55BB8" => [("1", 0x1b524, false)],
+              "00B6F548" => [("1", 0x1ab9c, false)],
+              "00B8A748" => [("1", 0x21364, true)],
+              "00BA6E48" => [("1", 0x21fd8, false)],
+              "00BC3228" => [("1", 0x19950, false)],
+              "00BDF1C8" => [("1", 0x1b6cc, false)],
+              "00BFAC08" => [("1", 0x19e48, true)],
               "00C140C8" => [("1", 0x1abfc, false)],
               "00C2DCC8" => [("1", 0x1a460, false)],
               "00C48208" => [("1", 0x1ef98, false)],
-              "00C63E88" => [
-                  ("1", 0x1da78, true),
-                  ("2", 0x1efb0, true)
-              ],
+              "00C63E88" => [("1", 0x1da78, true)],
               "00C7CC88" => [("1", 0x247ec, false)],
               "00C9A138" => [("1", 0x185b4, false)],
               "00CB1C38" => [("1", 0x2013c, false)],
-              "00CD0D38" => [
-                  ("1", 0x256cc, false),
-                  ("2", 0x26fac, true)
-              ],
-              "00CEF618" => [
-                  ("1", 0x1bccc, false),
-                  ("2", 0x3d058, true),
-              ],
-              "00D0D618" => [
-                  ("1", 0x2f404, false),
-                  ("2", 0x3e210, true)
-              ],
+              "00CD0D38" => [("1", 0x256cc, true)],
+              "00CEF618" => [("1", 0x1bccc, false)],
+              "00D0D618" => [("1", 0x2f404, false)],
               "00D36478" => [("1", 0x19668, false)],
               "00F371E8" => [
                   ("1", 0x37f4, true),
@@ -211,9 +218,17 @@ public static class MocapAnimationsUtil {
       using var br = mocapAnimationFile.OpenReadAsBinary(Endianness.BigEndian);
 
       var bones = new Dictionary<JointIndex, IReadOnlyBone>();
-      foreach (var (bone, _, index) in finBonesAndJoints) {
+      var isFlippedByJoint = new Dictionary<JointIndex, bool>();
+      foreach (var (bone, joint, index) in finBonesAndJoints) {
         bones[(JointIndex) index] = bone;
+        isFlippedByJoint[(JointIndex) index] = joint.isFlipped;
       }
+
+      var hipScale
+          = (bones.TryGetValue(JointIndex.HIP, out var hipBone)
+              ? hipBone.Transform.WorldMatrix.Translation.Y
+              : 458f) /
+            458f;
 
       foreach (var (name, animationOffset, extraFloat) in animationNameAndOffsets) {
         try {
@@ -230,72 +245,75 @@ public static class MocapAnimationsUtil {
 
           br.AssertUInt16((ushort) frameCount);
 
-          // This is usually 0x3d, but can be less.
+          // This is 0x3d for humanoid rigs; smaller counts are non-humanoid props.
           var jointCount = br.ReadUInt16();
+          if (jointCount != 61) {
+            continue;
+          }
 
-          var weirdScalesSegmentedAddress = br.ReadUInt32();
-          var weirdIndices0SegmentedAddress = br.ReadUInt32();
-          var unkShorts0SegmentedAddress = br.ReadUInt32();
-          var weirdIndices1SegmentedAddress = br.ReadUInt32();
-          var unkShorts1SegmentedAddress = br.ReadUInt32();
-          var weirdIndices2SegmentedAddress = br.ReadUInt32();
+          var scaleValuesSegmentedAddress = br.ReadUInt32();
+          var jointMocapScalesSegmentedAddress = br.ReadUInt32();
+          var rotationValuesSegmentedAddress = br.ReadUInt32();
+          var jointMocapRotationsSegmentedAddress = br.ReadUInt32();
+          var translationValuesSegmentedAddress = br.ReadUInt32();
+          var jointMocapTranslationsSegmentedAddress = br.ReadUInt32();
 
           IoUtils.SplitSegmentedAddress(
-              weirdScalesSegmentedAddress,
+              scaleValuesSegmentedAddress,
               out _,
-              out var weirdScalesOffset);
+              out var scaleValuesOffset);
           IoUtils.SplitSegmentedAddress(
-              unkShorts0SegmentedAddress,
+              rotationValuesSegmentedAddress,
               out _,
-              out var unkShorts0Offset);
+              out var rotationValuesOffset);
           IoUtils.SplitSegmentedAddress(
-              unkShorts1SegmentedAddress,
+              translationValuesSegmentedAddress,
               out _,
-              out var unkShorts1Offset);
+              out var translationValuesOffset);
           IoUtils.SplitSegmentedAddress(
-              weirdIndices0SegmentedAddress,
+              jointMocapScalesSegmentedAddress,
               out _,
-              out var weirdIndices0Offset);
+              out var jointMocapScalesOffset);
           IoUtils.SplitSegmentedAddress(
-              weirdIndices1SegmentedAddress,
+              jointMocapRotationsSegmentedAddress,
               out _,
-              out var weirdIndices1Offset);
+              out var jointMocapRotationsOffset);
           IoUtils.SplitSegmentedAddress(
-              weirdIndices2SegmentedAddress,
+              jointMocapTranslationsSegmentedAddress,
               out _,
-              out var weirdIndices2Offset);
+              out var jointMocapTranslationsOffset);
 
-          var weirdScaleSize = unkShorts0Offset - weirdScalesOffset;
-          var unkShorts0Size = unkShorts1Offset - unkShorts0Offset;
-          var unkShorts1Size = weirdIndices0Offset - unkShorts1Offset;
-          var weirdIndices0Size = weirdIndices1Offset - weirdIndices0Offset;
-          var weirdIndices1Size = weirdIndices2Offset - weirdIndices1Offset;
-          var weirdIndices2Size = animationOffset - weirdIndices2Offset;
+          var scaleValueSize = rotationValuesOffset - scaleValuesOffset;
+          var rotationValueSize = translationValuesOffset - rotationValuesOffset;
+          var translationValueSize = jointMocapScalesOffset - translationValuesOffset;
+          var jointMocapScaleSize = jointMocapRotationsOffset - jointMocapScalesOffset;
+          var jointMocapRotationSize = jointMocapTranslationsOffset - jointMocapRotationsOffset;
+          var jointMocapTranslationSize = animationOffset - jointMocapTranslationsOffset;
 
-          var actualScaleValueCount = weirdScaleSize / 4;
-          var actualRotationValueCount = unkShorts0Size / 2;
-          var actualUnkShort1Count = unkShorts1Size / 2;
-          var actualJointMocapScaleCount = weirdIndices0Size / 24;
-          var actualJointMocapRotationCount = weirdIndices1Size / 24;
-          var actualJointMocapData2Count = weirdIndices2Size / 24;
+          var actualScaleValueCount = scaleValueSize / 4;
+          var actualRotationValueCount = rotationValueSize / 2;
+          var actualTranslationValueCount = translationValueSize / 2;
+          var actualJointMocapScaleCount = jointMocapScaleSize / 24;
+          var actualJointMocapRotationCount = jointMocapRotationSize / 24;
+          var actualJointMocapTranslationCount = jointMocapTranslationSize / 24;
 
           Guard.IsEqualTo(actualJointMocapScaleCount, jointCount);
           Guard.IsEqualTo(actualJointMocapRotationCount, jointCount);
-          Guard.IsEqualTo(actualJointMocapData2Count, jointCount);
+          Guard.IsEqualTo(actualJointMocapTranslationCount, jointCount);
 
-          br.Position = weirdScalesOffset;
+          br.Position = scaleValuesOffset;
 
           var scaleValues = br.ReadSingles(actualScaleValueCount);
           var rotationValues = br.ReadInt16s(actualRotationValueCount);
-          var values2 = br.ReadInt16s(actualUnkShort1Count);
+          var translationValues = br.ReadInt16s(actualTranslationValueCount);
 
           var jointMocapScales
               = br.ReadNews<JointMocapData>((int) actualJointMocapScaleCount);
           var jointMocapRotations
               = br.ReadNews<JointMocapData>(
                   (int) actualJointMocapRotationCount);
-          var jointMocapData2
-              = br.ReadNews<JointMocapData>((int) actualJointMocapData2Count);
+          var jointMocapTranslations
+              = br.ReadNews<JointMocapData>((int) actualJointMocapTranslationCount);
 
           var finAnimation = finModel.AnimationManager.AddAnimation();
           finAnimation.Name
@@ -304,21 +322,13 @@ public static class MocapAnimationsUtil {
           finAnimation.FrameRate = 30;
 
           var lazyBoneTracks = new LazyDictionary<JointIndex,
-              ICombinedQuaternionKeyframes<Keyframe<Quaternion>>>(jointId
+              (ICombinedVector3Keyframes<Keyframe<Vector3>>,
+              ICombinedQuaternionKeyframes<Keyframe<Quaternion>>)>(jointId
                 => {
               var boneTracks
                   = finAnimation.GetOrCreateBoneTracks(bones[jointId]);
-              return boneTracks.UseCombinedQuaternionKeyframes();
-            });
-
-          var lazyMocapBoneTracks = new LazyDictionary<int,
-              (ICombinedVector3Keyframes<Keyframe<Vector3>>,
-              ICombinedQuaternionKeyframes<Keyframe<Quaternion>>)>(mocapIndex
-                => {
-              var mocapBoneTracks
-                  = finAnimation.GetOrCreateBoneTracks(mocapBones[mocapIndex]);
-              return (mocapBoneTracks.UseCombinedTranslationKeyframes(),
-                      mocapBoneTracks.UseCombinedQuaternionKeyframes());
+              return (boneTracks.UseCombinedTranslationKeyframes(),
+                      boneTracks.UseCombinedQuaternionKeyframes());
             });
 
           for (var f = 0; f < frameCount; ++f) {
@@ -331,14 +341,31 @@ public static class MocapAnimationsUtil {
                 60,
                 ref currentJointCount,
                 ref mocapJointAnimationIndex,
-                (uint) animationOffset,
                 f,
                 Matrix4x4.Identity,
+                Vector3.One,
+                scaleValues,
                 rotationValues,
+                translationValues,
+                jointMocapScales,
                 jointMocapRotations,
-                lazyMocapBoneTracks,
+                jointMocapTranslations,
                 globalMatrixByBone,
-                bones);
+                bones,
+                isFlippedByJoint);
+
+            Matrix4x4 GetAnimatedWorldMatrix(IReadOnlyBone? bone) {
+              if (bone == null) {
+                return Matrix4x4.Identity;
+              }
+
+              if (globalMatrixByBone.TryGetValue(bone, out var animated)) {
+                return animated;
+              }
+
+              return bone.Transform.LocalMatrix *
+                     GetAnimatedWorldMatrix(bone.Parent);
+            }
 
             foreach (var (jointId, finBone) in bones) {
               if (!globalMatrixByBone.TryGetValue(finBone, out var matrix)) {
@@ -346,50 +373,16 @@ public static class MocapAnimationsUtil {
               }
 
               if (finBone.Parent != null) {
-                if (!globalMatrixByBone.TryGetValue(finBone.Parent,
-                                                    out var parentMatrix)) {
-                  parentMatrix = finBone.Parent.Transform.WorldMatrix;
-                }
-
+                var parentMatrix = GetAnimatedWorldMatrix(finBone.Parent);
                 matrix *= parentMatrix.AssertInvert();
               }
 
-              switch (jointId) {
-                case JointIndex.HIP: {
-                  matrix
-                      = Matrix4x4.CreateFromYawPitchRoll(
-                            MathF.PI,
-                            MathF.PI,
-                            0) *
-                        matrix;
-                  break;
-                }
-                case JointIndex.UPPER_LEG_0: {
-                  matrix = Matrix4x4.CreateFromYawPitchRoll(
-                               MathF.PI,
-                               MathF.PI / 2,
-                               0) *
-                           matrix;
-                  break;
-                }
-                case JointIndex.LOWER_LEG_0: {
-                  var preMatrix
-                      = Matrix4x4.CreateFromYawPitchRoll(0, 0, -MathF.PI);
+              matrix.AssertDecompose(out var translation, out var rotation, out _);
 
-                  matrix = preMatrix *
-                           Matrix4x4.CreateFromYawPitchRoll(
-                               0,
-                               0,
-                               -MathF.PI / 2) *
-                           matrix *
-                           preMatrix.AssertInvert();
-                  break;
-                }
+              var (translationTracks, rotationTracks) = lazyBoneTracks[jointId];
+              if (jointId is JointIndex.HIP) {
+                translationTracks.SetKeyframe(f, translation * hipScale);
               }
-
-              matrix.AssertDecompose(out _, out var rotation, out _);
-
-              var rotationTracks = lazyBoneTracks[jointId];
               rotationTracks.SetKeyframe(f, rotation);
             }
           }
@@ -401,118 +394,96 @@ public static class MocapAnimationsUtil {
     }
   }
 
-  private static void PopulateMocapBonesRecursively_(
-      int mocapJointOffset,
-      ref int mocapJointAnimationIndex,
-      IBone parentBone,
-      Span<IReadOnlyBone> mocapBones) {
-    // From decomp, at 0x80119348
-    var index = 0x3d - 1 - mocapJointOffset;
-
-    var currentBone = parentBone.AddChild(0, 0, 0);
-
-    mocapBones[index] = currentBone;
-    ++mocapJointAnimationIndex;
-
-    var (nextSiblingSegmentedAddress, firstChildSegmentedAddress)
-        = nextSiblingAndFirstChild_[mocapJointOffset];
-
-    if (firstChildSegmentedAddress != 0) {
-      var firstChildOffset
-          = GetOffsetFromSegmentedAddress_(firstChildSegmentedAddress);
-      PopulateMocapBonesRecursively_(
-          firstChildOffset,
-          ref mocapJointAnimationIndex,
-          currentBone,
-          mocapBones);
-    }
-
-    if (nextSiblingSegmentedAddress != 0) {
-      var nextSiblingOffset
-          = GetOffsetFromSegmentedAddress_(nextSiblingSegmentedAddress);
-      PopulateMocapBonesRecursively_(
-          nextSiblingOffset,
-          ref mocapJointAnimationIndex,
-          parentBone,
-          mocapBones);
-    }
-  }
+  private static T GetFrameValue_<T>(
+      T[] values,
+      uint frameCount,
+      uint offset,
+      int f)
+    => f < frameCount
+        ? values[offset + f]
+        : values[offset + frameCount - 1];
 
   private static void PopulateGlobalMatricesRecursively_(
       int mocapJointOffset,
       ref ushort jointCount,
       ref int mocapJointAnimationIndex,
-      uint animationFileAddress,
       int f,
-      Matrix4x4 matrix,
+      Matrix4x4 parentMatrix,
+      Vector3 parentScale,
+      float[] scaleValues,
       short[] rotationValues,
+      short[] translationValues,
+      JointMocapData[] jointMocapScales,
       JointMocapData[] jointMocapRotations,
-      ILazyDictionary<int,
-              (ICombinedVector3Keyframes<Keyframe<Vector3>>,
-              ICombinedQuaternionKeyframes<Keyframe<Quaternion>>)>
-          lazyMocapBoneTracks,
+      JointMocapData[] jointMocapTranslations,
       IDictionary<IReadOnlyBone, Matrix4x4> globalMatrixByBone,
-      IReadOnlyDictionary<JointIndex, IReadOnlyBone> bones) {
-    var jointMocapRotation = jointMocapRotations[mocapJointAnimationIndex];
-
-    // From the decomp, 0x8010e9c8
-    JointIndex? transformJointId = mocapJointAnimationIndex switch {
-        10 or 0xb or 0x15    => JointIndex.HIP,
-        0xe                  => JointIndex.UPPER_LEG_1,
-        0x10                 => JointIndex.LOWER_LEG_1,
-        0x14                 => JointIndex.FOOT_1,
-        0x18                 => JointIndex.UPPER_LEG_0,
-        0x1a                 => JointIndex.LOWER_LEG_0,
-        0x1e                 => JointIndex.FOOT_0,
-        0x22 or 0x27 or 0x31 => JointIndex.TORSO,
-        0x26                 => JointIndex.NECK,
-        0x2a                 => JointIndex.UPPER_ARM_1,
-        0x2c                 => JointIndex.FOREARM_1,
-        0x30                 => JointIndex.HAND_1,
-        0x34                 => JointIndex.UPPER_ARM_0,
-        0x36                 => JointIndex.FOREARM_0,
-        0x3a                 => JointIndex.HAND_0,
-        _                    => null,
-    };
-
-    var translation = transformJointId != null
-        ? bones[transformJointId.Value].Transform.LocalTranslation
-        : Vector3.Zero;
-
+      IReadOnlyDictionary<JointIndex, IReadOnlyBone> bones,
+      IReadOnlyDictionary<JointIndex, bool> isFlippedByJoint) {
     // Based on decomp, at 0x80118fa4
-    var xRotationShort = f < jointMocapRotation.XFrameCount
-        ? rotationValues[jointMocapRotation.XOffset + f]
-        : rotationValues[jointMocapRotation.XOffset +
-                         jointMocapRotation.XFrameCount -
-                         1];
-    var yRotationShort = f < jointMocapRotation.YFrameCount
-        ? rotationValues[jointMocapRotation.YOffset + f]
-        : rotationValues[jointMocapRotation.YOffset +
-                         jointMocapRotation.YFrameCount -
-                         1];
-    var zRotationShort = f < jointMocapRotation.ZFrameCount
-        ? rotationValues[jointMocapRotation.ZOffset + f]
-        : rotationValues[jointMocapRotation.ZOffset +
-                         jointMocapRotation.ZFrameCount -
-                         1];
+    var jointMocapScale = jointMocapScales[mocapJointAnimationIndex];
+    var scale = new Vector3(
+        GetFrameValue_(scaleValues,
+                       jointMocapScale.XFrameCount,
+                       jointMocapScale.XOffset,
+                       f),
+        GetFrameValue_(scaleValues,
+                       jointMocapScale.YFrameCount,
+                       jointMocapScale.YOffset,
+                       f),
+        GetFrameValue_(scaleValues,
+                       jointMocapScale.ZFrameCount,
+                       jointMocapScale.ZOffset,
+                       f));
+
+    var jointMocapRotation = jointMocapRotations[mocapJointAnimationIndex];
+    var xRotationShort = GetFrameValue_(rotationValues,
+                                        jointMocapRotation.XFrameCount,
+                                        jointMocapRotation.XOffset,
+                                        f);
+    var yRotationShort = GetFrameValue_(rotationValues,
+                                        jointMocapRotation.YFrameCount,
+                                        jointMocapRotation.YOffset,
+                                        f);
+    var zRotationShort = GetFrameValue_(rotationValues,
+                                        jointMocapRotation.ZFrameCount,
+                                        jointMocapRotation.ZOffset,
+                                        f);
+
+    var jointMocapTranslation = jointMocapTranslations[mocapJointAnimationIndex];
+    var xTranslationShort = GetFrameValue_(translationValues,
+                                           jointMocapTranslation.XFrameCount,
+                                           jointMocapTranslation.XOffset,
+                                           f);
+    var yTranslationShort = GetFrameValue_(translationValues,
+                                           jointMocapTranslation.YFrameCount,
+                                           jointMocapTranslation.YOffset,
+                                           f);
+    var zTranslationShort = GetFrameValue_(translationValues,
+                                           jointMocapTranslation.ZFrameCount,
+                                           jointMocapTranslation.ZOffset,
+                                           f);
 
     var localMatrix = ConvertRadiansToRotationMatrix_(
         xRotationShort,
         yRotationShort,
-        zRotationShort);
+        zRotationShort,
+        xTranslationShort * parentScale.X,
+        yTranslationShort * parentScale.Y,
+        zTranslationShort * parentScale.Z);
 
-    localMatrix.AssertDecompose(out _, out var rotation, out _);
-
-    var (translationKeyframes, rotationKeyframes)
-        = lazyMocapBoneTracks[mocapJointAnimationIndex];
-    translationKeyframes.SetKeyframe(f, translation);
-    rotationKeyframes.SetKeyframe(f, rotation);
-
-    matrix = localMatrix * matrix;
+    var nodeMatrix = localMatrix * parentMatrix;
+    var nodeScale = parentScale * scale;
 
     var jointId = jointIndexByMocapIndex_[mocapJointAnimationIndex];
     if (jointId != null && (int) jointId <= 29) {
-      globalMatrixByBone[bones[jointId.Value]] = matrix;
+      var scaledMatrix = Matrix4x4.CreateScale(nodeScale) * nodeMatrix;
+      if (isFlippedByJoint.GetValueOrDefault(jointId.Value)) {
+        // Game pushes Diag(1, 1, -1) for flipped limbs; TstltModelImporter bakes Scale(-1, 1, 1),
+        // so the net FinModel orientation factor is Scale(-1, 1, -1) (a pure RotY(180°)).
+        scaledMatrix = Matrix4x4.CreateScale(-1, 1, -1) * scaledMatrix;
+      }
+
+      globalMatrixByBone[bones[jointId.Value]] = scaledMatrix;
     }
 
     ++mocapJointAnimationIndex;
@@ -532,14 +503,18 @@ public static class MocapAnimationsUtil {
           firstChildOffset,
           ref jointCount,
           ref mocapJointAnimationIndex,
-          animationFileAddress,
           f,
-          matrix,
+          nodeMatrix,
+          nodeScale,
+          scaleValues,
           rotationValues,
+          translationValues,
+          jointMocapScales,
           jointMocapRotations,
-          lazyMocapBoneTracks,
+          jointMocapTranslations,
           globalMatrixByBone,
-          bones);
+          bones,
+          isFlippedByJoint);
     }
 
     if (jointCount == 0) {
@@ -553,14 +528,18 @@ public static class MocapAnimationsUtil {
           nextSiblingOffset,
           ref jointCount,
           ref mocapJointAnimationIndex,
-          animationFileAddress,
           f,
-          matrix,
+          parentMatrix,
+          parentScale,
+          scaleValues,
           rotationValues,
+          translationValues,
+          jointMocapScales,
           jointMocapRotations,
-          lazyMocapBoneTracks,
+          jointMocapTranslations,
           globalMatrixByBone,
-          bones);
+          bones,
+          isFlippedByJoint);
     }
   }
 
@@ -581,14 +560,17 @@ public static class MocapAnimationsUtil {
   }
 
   private static Matrix4x4 ConvertRadiansToRotationMatrix_(
-      short xValue,
-      short yValue,
-      short zValue) {
+      short xRotationValue,
+      short yRotationValue,
+      short zRotationValue,
+      float xTranslation,
+      float yTranslation,
+      float zTranslation) {
     // From decomp: 0x80117df4
 
-    var xRadians = ConvertShortToRadians(xValue);
-    var yRadians = ConvertShortToRadians(yValue);
-    var zRadians = ConvertShortToRadians(zValue);
+    var xRadians = ConvertShortToRadians(xRotationValue);
+    var yRadians = ConvertShortToRadians(yRotationValue);
+    var zRadians = ConvertShortToRadians(zRotationValue);
 
     var (fVar3, fVar4) = MathF.SinCos(xRadians);
     var (fVar5, fVar6) = MathF.SinCos(yRadians);
@@ -604,6 +586,9 @@ public static class MocapAnimationsUtil {
         [0, 2] = fVar4 * fVar5 * fVar8 + fVar3 * fVar7,
         [2, 2] = fVar4 * fVar6,
         [1, 2] = fVar4 * fVar5 * fVar7 - fVar3 * fVar8,
+        [0, 3] = xTranslation,
+        [1, 3] = yTranslation,
+        [2, 3] = zTranslation,
         [3, 3] = 1f
     };
 
@@ -612,8 +597,12 @@ public static class MocapAnimationsUtil {
     return matrix;
   }
 
-  private static int GetOffsetFromSegmentedAddress_(uint segmentedAddress)
-    => (int) ((segmentedAddress - 0x0200FB88) / 0x48) - 1;
+  private static int GetOffsetFromSegmentedAddress_(uint segmentedAddress) {
+    var offset = segmentedAddress - 0x0200FB88;
+    Guard.IsEqualTo(offset % 0x48, 0);
+    var next = (int) (offset / 0x48) - 1;
+    return next;
+  }
 }
 
 [BinarySchema]
