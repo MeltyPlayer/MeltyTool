@@ -26,6 +26,7 @@ public enum SequenceType : ushort {
 
   IS_COMPRESSED = 1 << 13,
   FIRST_FRAME_ONLY = 1 << 14,
+  // Tested in main.dol @ 0x0049CC (RAM 0x8000F42C): selects XYZ vs ZYX Euler order.
   XYZ_ROTATION_ORDER = 1 << 15,
 }
 
