@@ -8,13 +8,14 @@ using fin.color;
 using fin.data.queues;
 using fin.io;
 using fin.math.matrix.four;
-using fin.math.rotations;
 using fin.model;
 using fin.model.util;
 using fin.scene;
 using fin.util.sets;
 
 using modl.api;
+using modl.schema.modl;
+using modl.schema.modl.common;
 using modl.schema.terrain;
 
 
@@ -34,6 +35,7 @@ public sealed class LevelObject : IBwObject {
   public LinkedList<string> Children { get; } = [];
 
   public string? NextLinkId { get; set; } = null;
+  public Vector3 LinkOffset { get; set; }
   public bool? StickToFloor { get; set; } = null;
 
   public void AddChild(string child) {
@@ -147,50 +149,60 @@ public sealed class LevelXmlParser {
       if (objectType == "cRenderParams") {
         // TODO: Handle fog color
 
+        // mTerrainLightScale is registered in cRenderParams at DOL file 0x24DC74
+        // (RAM 0x80250C74) and initialized to 0.5f at file 0x0174C8 (RAM 0x8001A4C8),
+        // pre-baked into terrain vertex colors in the .out file rather than read at runtime.
         terrainLightScale =
             float.Parse(objectTag.GetAttributeValue("mTerrainLightScale"));
 
+        // mSunAmbientColor (cRenderParams +0x80, descriptor at file 0x24D7F8 / RAM 0x802507F8)
+        // is passed directly to GXSetChanAmbColor (file 0x06EA58..0x06EA78 / RAM 0x80071A58
+        // -> 0x801CAA80 -> file 0x161698 / RAM 0x80164698), using RGB and ignoring alpha.
         var lighting = scene.CreateLighting();
         lighting.AmbientLightColor =
             objectTag.GetAttributeLightColor("mSunAmbientColor");
 
+        // Sun & anti-sun light setup in main.dol:
+        // - cRenderParams field table: file 0x24D5C0..0x24DCBC (RAM 0x802505C0..0x80250CBC)
+        // - Sun vector calculation:    file 0x0177C0..0x0178D8 (RAM 0x8001A7C0..0x8001A8D8)
+        // - Anti-sun vector calc:      file 0x0178DC..0x017A64 (RAM 0x8001A8DC..0x8001AA64)
+        // - Light color/vec upload:    file 0x017B94..0x017CE0 (RAM 0x8001AB94..0x8001ACE0)
+        // - GXInitLightPos/Color:      file 0x1BA648..0x1BA728 (RAM 0x801BD648..0x801BD728)
+        // Rotation and elevation are already in radians. The game computes the Y-up
+        // light ray direction directly:
+        //   dir = normalize(sin(rot) * cos(-elev), sin(-elev), cos(rot) * cos(-elev))
+        // When sending the directional light to GXInitLightPos (file 0x1BA6B4..0x1BA6F8),
+        // it negates dir to place the light in the sky; Fin's LINE lights already negate
+        // light.normal in the shader, so SetNormal receives dir directly.
+        var sunRotationRadians =
+            float.Parse(objectTag.GetAttributeValue("mSunRotation"));
+        var sunElevationRadians =
+            float.Parse(objectTag.GetAttributeValue("mSunElevation"));
+        var sunDirection =
+            ComputeLightRayDirection_(sunRotationRadians, sunElevationRadians);
         {
           var sunLight = lighting.CreateLight();
           sunLight.SetColor(
               objectTag.GetAttributeLightColor("mSunDirectionalColor"));
-
-          var sunYawRadians =
-              float.Parse(objectTag.GetAttributeValue("mSunRotation"));
-          var sunPitchRadians =
-              MathF.Asin(
-                  float.Parse(objectTag.GetAttributeValue("mSunElevation")));
-          FinTrig.FromPitchYawRadians(sunPitchRadians,
-                                      sunYawRadians,
-                                      out var sunXNormal,
-                                      out var sunYNormal,
-                                      out var sunZNormal);
-          sunLight.SetNormal(
-              new Vector3(-sunXNormal, -sunYNormal, -sunZNormal));
+          sunLight.SetNormal(sunDirection);
         }
 
+        // At file 0x0178DC..0x017954 (RAM 0x8001A8DC..0x8001A954), if both
+        // mAntiSunRotation and mAntiSunElevation are 0, anti-sun defaults to -sunDir.
+        var antiSunRotationRadians =
+            float.Parse(objectTag.GetAttributeValue("mAntiSunRotation"));
+        var antiSunElevationRadians =
+            float.Parse(objectTag.GetAttributeValue("mAntiSunElevation"));
+        var antiSunDirection =
+            antiSunRotationRadians == 0f && antiSunElevationRadians == 0f
+                ? -sunDirection
+                : ComputeLightRayDirection_(antiSunRotationRadians,
+                                            antiSunElevationRadians);
         {
           var antiSunLight = lighting.CreateLight();
           antiSunLight.SetColor(
               objectTag.GetAttributeLightColor("mAntiSunDirectionalColor"));
-
-          var antiSunYawRadians =
-              float.Parse(objectTag.GetAttributeValue("mAntiSunRotation"));
-          var antiSunPitchRadians =
-              MathF.Asin(
-                  float.Parse(
-                      objectTag.GetAttributeValue("mAntiSunElevation")));
-          FinTrig.FromPitchYawRadians(antiSunPitchRadians,
-                                      antiSunYawRadians,
-                                      out var antiSunXNormal,
-                                      out var antiSunYNormal,
-                                      out var antiSunZNormal);
-          antiSunLight.SetNormal(
-              new Vector3(-antiSunXNormal, -antiSunYNormal, -antiSunZNormal));
+          antiSunLight.SetNormal(antiSunDirection);
         }
       }
     }
@@ -248,6 +260,13 @@ public sealed class LevelXmlParser {
               isUsefulNode = true;
               node ??= new LevelObject {Id = objId};
               node.Matrix = new FinMatrix4x4(floats.AsSpan());
+            } else if (childNameAttribute is "LinkOffset") {
+              var parts = childTag["Item"].InnerText.Split(',');
+              node ??= new LevelObject {Id = objId};
+              node.LinkOffset = new Vector3(
+                  float.Parse(parts[0]),
+                  float.Parse(parts[1]),
+                  float.Parse(parts[2]));
             } else if (objectType is "cNodeHierarchyResource" &&
                        childNameAttribute is "mName") {
               isUsefulNode = true;
@@ -369,6 +388,7 @@ public sealed class LevelXmlParser {
     var modlReader = new ModlModelImporter();
 
     var modelMap = new ConcurrentDictionary<string, IModel>();
+    var modelBoundsMap = new ConcurrentDictionary<string, BwBoundingBox>();
     Parallel.ForEach(
         modelFiles,
         async (modelFile, _) => {
@@ -397,12 +417,17 @@ public sealed class LevelXmlParser {
               null,
               modelFile,
               animFiles,
-              gameVersion);
+              gameVersion,
+              out var bwModel);
+          if (bwModel.Nodes.Count > 0) {
+            modelBoundsMap[modelId] = bwModel.Nodes[0].BoundingBox;
+          }
         });
 
     files.Add(modelMap.Values.SelectMany(m => m.Files));
 
-    var levelObjMap = new Dictionary<string, ISceneNode>();
+    var resolvedMatrices = new Dictionary<string, IReadOnlyFinMatrix4x4>();
+    var resolvingIds = new HashSet<string>();
 
     foreach (var obj in objectMap.Values) {
       switch (obj) {
@@ -422,30 +447,27 @@ public sealed class LevelXmlParser {
           break;
         }
         case LevelObject levelObj: {
-          var rootMatrix = levelObj.Matrix;
+          var rootMatrix = ResolveLevelObjectMatrix_(
+              levelObj,
+              objectMap,
+              bwTerrain,
+              modelBoundsMap,
+              resolvedMatrices,
+              resolvingIds);
           if (rootMatrix == null) {
             continue;
           }
 
           var childIdQueue =
-              new FinTuple3Queue<string, (bool?, string?),
-                  IReadOnlyFinMatrix4x4>(
-                  levelObj.Children.Select(
-                      child => (
-                          child, (levelObj.StickToFloor, levelObj.NextLinkId),
-                          rootMatrix)));
+              new FinTuple2Queue<string, IReadOnlyFinMatrix4x4>(
+                  levelObj.Children.Select(child => (child, rootMatrix)));
           while (childIdQueue.TryDequeue(out var childId,
-                                         out var stickToFloorAndNextLinkId,
                                          out var parentMatrix)) {
             objectMap.TryGetValue(childId, out var genericChild);
             var child = genericChild as LevelObject;
             if (child == null) {
               continue;
             }
-
-            var (stickToFloor, nextLinkId) = stickToFloorAndNextLinkId;
-            stickToFloor ??= child.StickToFloor;
-            nextLinkId ??= child.NextLinkId;
 
             IReadOnlyFinMatrix4x4 childMatrix;
             if (child.Matrix == null) {
@@ -461,33 +483,7 @@ public sealed class LevelXmlParser {
                                     out var rotation,
                                     out var scale);
 
-              if (stickToFloor != false && nextLinkId != null) {
-                // Should be an invalid case...?
-              }
-
-              if (stickToFloor != false) {
-                sceneObject.SetPosition(
-                    translation.X,
-                    translation.Y +
-                    bwTerrain.Heightmap
-                             .GetHeightAtPosition(
-                                 translation.X,
-                                 translation.Z),
-                    translation.Z);
-              } else if (nextLinkId != null &&
-                         levelObjMap.TryGetValue(
-                             nextLinkId,
-                             out var positionObj)) {
-                sceneObject.SetPosition(
-                    translation.X,
-                    positionObj.Position.Y,
-                    translation.Z);
-              } else {
-                sceneObject.SetPosition(translation);
-              }
-
-              levelObjMap[levelObj.Id] = sceneObject;
-
+              sceneObject.SetPosition(translation);
               sceneObject.Rotation.SetQuaternion(rotation);
               sceneObject.SetScale(scale.X, scale.Y, scale.Z);
 
@@ -495,16 +491,207 @@ public sealed class LevelXmlParser {
             }
 
             childIdQueue.Enqueue(
-                child.Children.Select(grandchild
-                                          => (grandchild,
-                                              (stickToFloor, nextLinkId),
-                                              childMatrix)));
+                child.Children.Select(grandchild => (grandchild, childMatrix)));
           }
 
           break;
         }
       }
     }
+  }
+
+  private static Vector3 ComputeLightRayDirection_(
+      float rotationRadians,
+      float elevationRadians) {
+    // DOL file 0x0177C0..0x0178D8 (RAM 0x8001A7C0..0x8001A8D8)
+    var cosNegElev = MathF.Cos(-elevationRadians);
+    var dir = new Vector3(
+        MathF.Sin(rotationRadians) * cosNegElev,
+        MathF.Sin(-elevationRadians),
+        MathF.Cos(rotationRadians) * cosNegElev);
+    var len = dir.Length();
+    return len > 1e-6f ? dir / len : Vector3.Zero;
+  }
+
+  private static BwBoundingBox? GetRootModelBounds_(
+      LevelObject levelObj,
+      IDictionary<string, IBwObject> objectMap,
+      IDictionary<string, BwBoundingBox> modelBoundsMap) {
+    var queue = new Queue<string>(levelObj.Children);
+    var visited = new HashSet<string>();
+    while (queue.Count > 0) {
+      var id = queue.Dequeue();
+      if (!visited.Add(id) ||
+          !objectMap.TryGetValue(id, out var genericChild) ||
+          genericChild is not LevelObject child) {
+        continue;
+      }
+
+      if (child.ModelName != null &&
+          modelBoundsMap.TryGetValue(child.ModelName, out var bounds)) {
+        return bounds;
+      }
+
+      foreach (var grandchild in child.Children) {
+        queue.Enqueue(grandchild);
+      }
+    }
+
+    return null;
+  }
+
+  private static IReadOnlyFinMatrix4x4? ResolveLevelObjectMatrix_(
+      LevelObject levelObj,
+      IDictionary<string, IBwObject> objectMap,
+      IBwTerrain bwTerrain,
+      IDictionary<string, BwBoundingBox> modelBoundsMap,
+      IDictionary<string, IReadOnlyFinMatrix4x4> resolvedMatrices,
+      ISet<string> resolvingIds) {
+    if (resolvedMatrices.TryGetValue(levelObj.Id, out var cached)) {
+      return cached;
+    }
+
+    if (levelObj.Matrix == null) {
+      return null;
+    }
+
+    var mat = levelObj.Matrix.Impl;
+
+    // cDestroyableObject::Init runs mStickToFloor first (DOL file 0x0489AC..0x0489D0,
+    // RAM 0x8004B9AC..0x8004B9D0), then waits for NextLinkObject to finish both
+    // mStickToFloor and its own link before snapping via 0x8004C2D0 (file 0x048B90..0x048C78,
+    // RAM 0x8004BB90..0x8004BC78).
+    if (levelObj.StickToFloor != false) {
+      mat.M42 += bwTerrain.Heightmap.GetHeightAtPosition(mat.M41, mat.M43);
+    }
+
+    if (levelObj.NextLinkId != null &&
+        objectMap.TryGetValue(levelObj.NextLinkId, out var nextGeneric) &&
+        nextGeneric is LevelObject nextObj &&
+        resolvingIds.Add(levelObj.Id)) {
+      try {
+        if (!resolvingIds.Contains(nextObj.Id)) {
+          var nextResolved = ResolveLevelObjectMatrix_(
+              nextObj,
+              objectMap,
+              bwTerrain,
+              modelBoundsMap,
+              resolvedMatrices,
+              resolvingIds);
+          if (nextResolved != null) {
+            var thisBounds = GetRootModelBounds_(levelObj, objectMap, modelBoundsMap);
+            var nextBounds = GetRootModelBounds_(nextObj, objectMap, modelBoundsMap);
+            mat = ComputeLinkedMatrix_(mat,
+                                       nextResolved.Impl,
+                                       thisBounds,
+                                       nextBounds,
+                                       levelObj.LinkOffset);
+          }
+        }
+      } finally {
+        resolvingIds.Remove(levelObj.Id);
+      }
+    }
+
+    var resolved = new FinMatrix4x4(mat);
+    resolvedMatrices[levelObj.Id] = resolved;
+    return resolved;
+  }
+
+  private static Matrix4x4 ComputeLinkedMatrix_(
+      Matrix4x4 thisMat,
+      Matrix4x4 nextMat,
+      BwBoundingBox? thisBounds,
+      BwBoundingBox? nextBounds,
+      Vector3 linkOffset) {
+    // Link snapping in cDestroyableObject: DOL file 0x0492D0..0x049908 (RAM 0x8004C2D0..0x8004C908)
+    var nextRight = new Vector3(nextMat.M11, nextMat.M12, nextMat.M13);
+    var nextUp = new Vector3(nextMat.M21, nextMat.M22, nextMat.M23);
+    var nextFwd = new Vector3(nextMat.M31, nextMat.M32, nextMat.M33);
+    var nextPos = new Vector3(nextMat.M41, nextMat.M42, nextMat.M43);
+
+    var thisFwd = new Vector3(thisMat.M31, thisMat.M32, thisMat.M33);
+    var thisPos = new Vector3(thisMat.M41, thisMat.M42, thisMat.M43);
+
+    // 1. Snap orientation to 0, 90, 180, or 270 degrees relative to nextMat
+    // (DOL file 0x049304..0x049568 / RAM 0x8004C304..0x8004C568).
+    var rotDotFwd = Vector3.Dot(thisFwd, nextFwd);
+    var rotDotRight = Vector3.Dot(thisFwd, nextRight);
+    int snappedRotDeg;
+    if (MathF.Abs(rotDotFwd) >= MathF.Abs(rotDotRight)) {
+      snappedRotDeg = rotDotFwd >= 0f ? 0 : 180;
+    } else {
+      snappedRotDeg = rotDotRight >= 0f ? 90 : 270;
+    }
+
+    var (newRight, newFwd) = snappedRotDeg switch {
+        0   => (nextRight, nextFwd),
+        90  => (-nextFwd, nextRight),
+        180 => (-nextRight, -nextFwd),
+        270 => (nextFwd, -nextRight),
+        _   => throw new InvalidOperationException(),
+    };
+
+    // 2. Snap position flush against nextMat's model bounds along the dominant XZ link direction,
+    // plus LinkOffset in nextMat's basis (DOL file 0x049568..0x049908 / RAM 0x8004C568..0x8004C908).
+    var deltaXZ = new Vector3(nextPos.X - thisPos.X, 0f, nextPos.Z - thisPos.Z);
+    var deltaLenSq = deltaXZ.LengthSquared();
+    if (deltaLenSq > 0f) {
+      deltaXZ /= MathF.Sqrt(deltaLenSq);
+    }
+
+    var dirDotFwd = Vector3.Dot(deltaXZ, nextFwd);
+    var dirDotRight = Vector3.Dot(deltaXZ, nextRight);
+    int snappedDirDeg;
+    if (MathF.Abs(dirDotFwd) >= MathF.Abs(dirDotRight)) {
+      snappedDirDeg = dirDotFwd >= 0f ? 0 : 180;
+    } else {
+      snappedDirDeg = dirDotRight >= 0f ? 90 : 270;
+    }
+
+    var relAngleDeg = (snappedDirDeg - snappedRotDeg + 360) % 360;
+    var thisHalfBound = thisBounds == null
+        ? 0f
+        : relAngleDeg switch {
+            0   => thisBounds.Z2,
+            90  => thisBounds.X2,
+            180 => thisBounds.Z1,
+            270 => thisBounds.X1,
+            _   => 0f,
+        };
+    // Constant 0x3F7FC000 (1023/1024 = 0.99902344f) at DOL file 0x0497A4..0x0497B4.
+    var insetHalfBound = MathF.Abs(thisHalfBound * 0.99902344f);
+
+    var localPos = Vector3.Zero;
+    if (nextBounds != null) {
+      switch (snappedDirDeg) {
+        case 0:
+          localPos.Z = nextBounds.Z1 - insetHalfBound;
+          break;
+        case 180:
+          localPos.Z = nextBounds.Z2 + insetHalfBound;
+          break;
+        case 90:
+          localPos.X = nextBounds.X1 - insetHalfBound;
+          break;
+        case 270:
+          localPos.X = nextBounds.X2 + insetHalfBound;
+          break;
+      }
+    }
+
+    localPos += linkOffset;
+
+    var newPos = nextPos +
+                 nextRight * localPos.X +
+                 nextUp * localPos.Y +
+                 nextFwd * localPos.Z;
+
+    return new Matrix4x4(
+        newRight.X, newRight.Y, newRight.Z, 0f,
+        nextUp.X,   nextUp.Y,   nextUp.Z,   0f,
+        newFwd.X,   newFwd.Y,   newFwd.Z,   0f,
+        newPos.X,   newPos.Y,   newPos.Z,   1f);
   }
 }
 
@@ -531,9 +718,10 @@ public static class XmlExtensions {
 
   public static IColor GetAttributeLightColor(this XmlNode xmlNode,
                                               string name) {
+    // BW masks directional & ambient colors to RGB (0..23) and ignores alpha:
+    // file 0x017BB4 (RAM 0x8001ABB4), file 0x017C4C (RAM 0x8001AC4C),
+    // and GXSetChanAmbColor file 0x1616DC (RAM 0x801646DC).
     var rgbaColor = GetAttributeColor(xmlNode, name);
-    return FinColor.FromRgbFloats(rgbaColor.Rf * rgbaColor.Af,
-                                  rgbaColor.Gf * rgbaColor.Af,
-                                  rgbaColor.Bf * rgbaColor.Af);
+    return FinColor.FromRgbBytes(rgbaColor.Rb, rgbaColor.Gb, rgbaColor.Bb);
   }
 }

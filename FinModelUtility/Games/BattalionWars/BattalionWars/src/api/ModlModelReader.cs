@@ -39,12 +39,24 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
       ModlModelFileBundle modelFileBundle,
       IReadOnlyTreeFile modlFile,
       IList<IReadOnlyTreeFile>? animFiles,
-      GameVersion gameVersion) {
+      GameVersion gameVersion)
+    => this.Import(modelFileBundle,
+                   modlFile,
+                   animFiles,
+                   gameVersion,
+                   out _);
+
+  public IModel Import(
+      ModlModelFileBundle modelFileBundle,
+      IReadOnlyTreeFile modlFile,
+      IList<IReadOnlyTreeFile>? animFiles,
+      GameVersion gameVersion,
+      out modl.schema.modl.IModl bwModel) {
     var flipSign = ModlFlags.FLIP_HORIZONTALLY ? -1 : 1;
 
     using var br = new SchemaBinaryReader(modlFile.OpenRead(),
                                           Endianness.BigEndian);
-    var bwModel = gameVersion switch {
+    bwModel = gameVersion switch {
         GameVersion.BW1 => (IModl) br.ReadNew<Bw1Modl>(),
         GameVersion.BW2 => br.ReadNew<Bw2Modl>(),
         _               => throw new ArgumentOutOfRangeException(nameof(gameVersion), gameVersion, null)

@@ -32,6 +32,8 @@ public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
 
   public BwTransform Transform { get; } = new();
 
+  public BwBoundingBox BoundingBox { get; private set; } = new();
+
   public float Scale { get; set; }
 
   public List<IBwMaterial> Materials { get; } = [];
@@ -78,7 +80,7 @@ public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
     var additionalData = br.ReadUInt32s(additionalDataCount);
 
     SectionHeaderUtil.AssertNameAndSize(br, "BBOX", 4 * 6);
-    var bbox = br.ReadNew<BwBoundingBox>();
+    this.BoundingBox = br.ReadNew<BwBoundingBox>();
 
     string sectionName;
     uint sectionSize;
