@@ -76,6 +76,35 @@ public sealed class GdlRadiansUtilTests {
     }
   }
 
+  [Test]
+  public void TestCreateSkeletalQuaternionDispatchesByBit15OrderFlag() {
+    foreach (var angles in TestAngles_) {
+      NUnit.Framework.Assert.That(
+          GdlRadiansUtil.CreateSkeletalQuaternion(
+              angles.X,
+              angles.Y,
+              angles.Z,
+              false),
+          Is.EqualTo(
+              GdlRadiansUtil.CreateSkeletalZyxQuaternion(
+                  angles.X,
+                  angles.Y,
+                  angles.Z)));
+
+      NUnit.Framework.Assert.That(
+          GdlRadiansUtil.CreateSkeletalQuaternion(
+              angles.X,
+              angles.Y,
+              angles.Z,
+              true),
+          Is.EqualTo(
+              GdlRadiansUtil.CreateSkeletalXyzQuaternion(
+                  angles.X,
+                  angles.Y,
+                  angles.Z)));
+    }
+  }
+
   private static void AssertMatricesEqual_(in Matrix4x4 expected,
                                            in Matrix4x4 actual) {
     const float epsilon = 1e-5f;
