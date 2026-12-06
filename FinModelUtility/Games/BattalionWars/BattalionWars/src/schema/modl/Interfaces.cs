@@ -14,6 +14,7 @@ public interface IBwNode {
   bool IsHidden { get; }
 
   BwTransform Transform { get; }
+  BwBoundingBox BoundingBox { get; }
   float Scale { get; set; }
   List<IBwMaterial> Materials { get; }
   List<BwMesh> Meshes { get; }

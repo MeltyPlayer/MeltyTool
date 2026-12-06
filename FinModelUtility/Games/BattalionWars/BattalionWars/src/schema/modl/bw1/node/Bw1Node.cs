@@ -23,6 +23,8 @@ public sealed class Bw1Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
   public AutoStringMagicUInt32SizedSection<BwBoundingBox> BoundingBox { get; } =
     new("BBOX".Reverse());
 
+  BwBoundingBox IBwNode.BoundingBox => this.BoundingBox.Data;
+
   public float Scale { get; set; }
 
   public List<IBwMaterial> Materials { get; } = [];
