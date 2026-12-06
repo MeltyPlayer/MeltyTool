@@ -74,7 +74,7 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
 
     var finBones = new IBone[bwModel.Nodes.Count];
     var finBonesByModlNode = new Dictionary<IBwNode, IBone>();
-    var finBonesByIdentifier = new Dictionary<string, IBone>();
+    var finBonesByIdentifier = new Dictionary<string, List<IBone>>();
 
     var levelDir = modlFile.AssertGetParent();
     var baseLevelDir = levelDir.AssertGetParent();
@@ -140,7 +140,10 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
         finBone.Name = identifier;
         finBones[modlNodeId] = finBone;
         finBonesByModlNode[modlNode] = finBone;
-        finBonesByIdentifier[identifier] = finBone;
+        if (!finBonesByIdentifier.TryGetValue(identifier, out var matchingBones)) {
+          finBonesByIdentifier[identifier] = matchingBones = [];
+        }
+        matchingBones.Add(finBone);
 
         if (bwModel.CnctParentToChildren.TryGetList(
                 modlNodeId,
@@ -261,12 +264,12 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     return model;
   }
 
-  private static void AddAnimFileToModel_(IModel model,
-                                          IReadOnlyTreeFile animFile,
-                                          GameVersion gameVersion,
-                                          int flipSign,
-                                          IDictionary<string, IBone>
-                                              finBonesByIdentifier) {
+  private static void AddAnimFileToModel_(
+      IModel model,
+      IReadOnlyTreeFile animFile,
+      GameVersion gameVersion,
+      int flipSign,
+      IDictionary<string, List<IBone>> finBonesByIdentifier) {
     var anim = gameVersion switch {
         GameVersion.BW1 => (IAnim) animFile.ReadNew<Bw1Anim>(
             Endianness.BigEndian),
@@ -289,58 +292,129 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     finAnimation.FrameRate = 30;
     finAnimation.FrameCount = maxFrameCount;
 
-    for (var b = 0; b < anim.AnimBones.Count; ++b) {
-      var animBone = anim.AnimBones[b];
-      var animBoneFrames = anim.AnimBoneFrames[b];
+    // Each modl node binds to the FIRST matching anim bone by WeirdId; duplicate
+    // anim bone entries (e.g. FVDIEWATER.anim wid=41) must not overwrite earlier ones:
+    //   main.dol file 0x1C635C..0x1C645C (RAM 0x801C935C..0x801C945C).
+    // Apply exact identifier matches first, then fallbacks, so heuristic fallbacks
+    // cannot shadow exact matches regardless of anim bone ordering.
+    var animatedBones = new HashSet<IBone>();
+    var fallbackBones = new List<(int animIndex, List<IBone> matchingBones)>();
 
-      var animNodeIdentifier = animBone.GetIdentifier();
-      if (!finBonesByIdentifier.TryGetValue(
+    for (var b = 0; b < anim.AnimBones.Count; ++b) {
+      var animNodeIdentifier = anim.AnimBones[b].GetIdentifier();
+      if (finBonesByIdentifier.TryGetValue(
               animNodeIdentifier,
-              out var finBone)) {
-        // TODO: Gross hack for the vet models, what's the real fix???
-        if (animNodeIdentifier == Bw1Node.GetIdentifier(33)) {
-          finBone = finBonesByIdentifier[Bw1Node.GetIdentifier(34)];
-        } else if (finBonesByIdentifier.TryGetValue(
-                       animNodeIdentifier + 'X',
-                       out var xBone)) {
-          finBone = xBone;
-        } else if (finBonesByIdentifier.TryGetValue(
-                       "BONE_" + animNodeIdentifier,
-                       out var prefixBone)) {
-          finBone = prefixBone;
-        } else if (animNodeIdentifier == "WF_GRUNT_BACKPAC") {
-          // TODO: Is this right?????
-          finBone = finBonesByIdentifier["BONE_BCK_MISC"];
-        } else {
-          ;
-        }
+              out var exactBones)) {
+        BindAnimBone_(finAnimation,
+                      anim,
+                      b,
+                      flipSign,
+                      exactBones,
+                      animatedBones);
+        continue;
       }
 
-      var finBoneTracks = finAnimation.GetOrCreateBoneTracks(
-          finBone!);
+      if (TryGetFallbackBones_(
+              animNodeIdentifier,
+              finBonesByIdentifier,
+              out var fallback)) {
+        fallbackBones.Add((b, fallback));
+      }
+    }
+
+    foreach (var (b, fallback) in fallbackBones) {
+      BindAnimBone_(finAnimation,
+                    anim,
+                    b,
+                    flipSign,
+                    fallback,
+                    animatedBones);
+    }
+  }
+
+  private static bool TryGetFallbackBones_(
+      string animNodeIdentifier,
+      IDictionary<string, List<IBone>> finBonesByIdentifier,
+      out List<IBone> matchingBones) {
+    // TODO: Gross hack for the vet models, what's the real fix???
+    if (animNodeIdentifier == Bw1Node.GetIdentifier(33) &&
+        finBonesByIdentifier.TryGetValue(
+            Bw1Node.GetIdentifier(34),
+            out matchingBones!)) {
+      return true;
+    }
+
+    if (finBonesByIdentifier.TryGetValue(
+            animNodeIdentifier + 'X',
+            out matchingBones!)) {
+      return true;
+    }
+
+    if (finBonesByIdentifier.TryGetValue(
+            "BONE_" + animNodeIdentifier,
+            out matchingBones!)) {
+      return true;
+    }
+
+    if (animNodeIdentifier == "WF_GRUNT_BACKPAC" &&
+        finBonesByIdentifier.TryGetValue(
+            "BONE_BCK_MISC",
+            out matchingBones!)) {
+      // TODO: Is this right?????
+      return true;
+    }
+
+    matchingBones = null!;
+    return false;
+  }
+
+  private static void BindAnimBone_(
+      IModelAnimation finAnimation,
+      IAnim anim,
+      int animBoneIndex,
+      int flipSign,
+      List<IBone> matchingBones,
+      HashSet<IBone> animatedBones) {
+    if (matchingBones.All(animatedBones.Contains)) {
+      return;
+    }
+
+    var animBone = anim.AnimBones[animBoneIndex];
+    var animBoneFrames = anim.AnimBoneFrames[animBoneIndex];
+
+    var positionFrames = animBoneFrames.PositionFrames
+        .Select(axes => {
+          var (fPX, fPY, fPZ) = axes;
+          return new Vector3(flipSign * fPX, fPY, fPZ);
+        })
+        .ToArray();
+    var rotationFrames = animBoneFrames.RotationFrames
+        .Select(axes => {
+          var (fRX, fRY, fRZ, frW) = axes;
+          return new Quaternion(
+              flipSign * fRX,
+              fRY,
+              fRZ,
+              flipSign * frW);
+        })
+        .ToArray();
+
+    foreach (var finBone in matchingBones) {
+      if (!animatedBones.Add(finBone)) {
+        continue;
+      }
+
+      var finBoneTracks = finAnimation.GetOrCreateBoneTracks(finBone);
 
       var fbtPositions =
           finBoneTracks.UseCombinedTranslationKeyframes(
               (int) animBone.PositionKeyframeCount);
-      fbtPositions.SetAllKeyframes(
-          animBoneFrames.PositionFrames.Select(
-              (axes) => {
-                var (fPX, fPY, fPZ) = axes;
-                return new Vector3(flipSign * fPX, fPY, fPZ);
-              }));
+      fbtPositions.SetAllKeyframes(positionFrames);
 
-      var fbtRotations = finBoneTracks.UseCombinedQuaternionKeyframes(
-          (int) animBone.RotationKeyframeCount);
-      fbtRotations.SetAllKeyframes(
-          animBoneFrames.RotationFrames.Select(
-              (axes) => {
-                var (fRX, fRY, fRZ, frW) = axes;
-                return new Quaternion(
-                    flipSign * fRX,
-                    fRY,
-                    fRZ,
-                    flipSign * frW);
-              }));
+      var fbtRotations =
+          finBoneTracks.UseCombinedQuaternionKeyframes(
+              (int) animBone.RotationKeyframeCount);
+      fbtRotations.SetAllKeyframes(rotationFrames);
     }
   }
 }
