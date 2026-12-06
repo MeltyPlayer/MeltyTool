@@ -12,7 +12,7 @@ using Assert = Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 namespace fin.picross.solver;
 
 public sealed class PicrossSolverGoldenTests {
-  /*[Test]
+  [Test]
   [TestCaseSource(nameof(GetGoldenFilesForMarioPicross1_))]
   public void TestPicrossSolverForMariosPicross1(
       IReadOnlySystemFile goldenPicrossFile)
@@ -22,7 +22,7 @@ public sealed class PicrossSolverGoldenTests {
   [TestCaseSource(nameof(GetGoldenFilesForMarioPicross2_))]
   public void TestPicrossSolverForMariosPicross2(
       IReadOnlySystemFile goldenPicrossFile)
-    => this.AssertGolden(goldenPicrossFile);*/
+    => this.AssertGolden(goldenPicrossFile);
 
   private static IReadOnlySystemFile[] GetGoldenFilesForMarioPicross1_()
     => GetGoldenFilesForGame_("marios_picross_1");
@@ -91,22 +91,6 @@ public sealed class PicrossSolverGoldenTests {
             pixels[y * width + x] = new Rgb24((byte) r, (byte) g, (byte) b);
           }
         }
-      }
-
-
-      var suffix = $"_{allMoveSets.Count}";
-
-      var cellFile = new FinFile(
-          $"C:\\Users\\Ryan\\Documents\\CSharpWorkspace\\FinModelUtility\\FinModelUtility\\Fin\\Fin.Picross Tests\\debug\\{picrossDefinition.Name}_cell{suffix}.png");
-      {
-        using var fs = cellFile.OpenWrite();
-        cellImage.ExportToStream(fs, LocalImageFormat.PNG);
-      }
-      var clueFile = new FinFile(
-          $"C:\\Users\\Ryan\\Documents\\CSharpWorkspace\\FinModelUtility\\FinModelUtility\\Fin\\Fin.Picross Tests\\debug\\{picrossDefinition.Name}_clue{suffix}.png");
-      {
-        using var fs = clueFile.OpenWrite();
-        clueImage.ExportToStream(fs, LocalImageFormat.PNG);
       }
     }
 

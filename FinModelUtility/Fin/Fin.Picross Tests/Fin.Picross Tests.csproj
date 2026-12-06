@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Games\MariosPicross\MariosPicross\MariosPicross.csproj" />
+    <ProjectReference Include="..\Fin.Testing\Fin.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
