@@ -210,11 +210,40 @@ public sealed class GauntletDarkLegacyModelImporter
 
           var localPosition = finBone.Transform.LocalTranslation;
 
-          var rotationKeyframes
-              = finBoneTracks.UseSeparateEulerRadiansKeyframes(
-                  totalSequenceFrameCount);
-          rotationKeyframes.ConvertRadiansToQuaternionImpl =
-              GdlRadiansUtil.CreateQuaternion;
+          var usesXyzOrder = false;
+          var hasRotationOrder = false;
+          var hasMixedRotationOrder = false;
+          foreach (var gdlSequence in gdlBoneSequencesForAnimation) {
+            if (!gdlSequence.Type.HasFlag(gdl.schema.anim.SequenceType.ROTATION_X) &&
+                !gdlSequence.Type.HasFlag(gdl.schema.anim.SequenceType.ROTATION_Y) &&
+                !gdlSequence.Type.HasFlag(gdl.schema.anim.SequenceType.ROTATION_Z)) {
+              continue;
+            }
+
+            var seqUsesXyzOrder = gdlSequence.Type.HasFlag(
+                gdl.schema.anim.SequenceType.XYZ_ROTATION_ORDER);
+            if (!hasRotationOrder) {
+              usesXyzOrder = seqUsesXyzOrder;
+              hasRotationOrder = true;
+            } else if (usesXyzOrder != seqUsesXyzOrder) {
+              hasMixedRotationOrder = true;
+              break;
+            }
+          }
+
+          var combinedRotationKeyframes = hasMixedRotationOrder
+              ? finBoneTracks.UseCombinedQuaternionKeyframes(
+                  totalSequenceFrameCount)
+              : null;
+          var rotationKeyframes = !hasMixedRotationOrder
+              ? finBoneTracks.UseSeparateEulerRadiansKeyframes(
+                  totalSequenceFrameCount)
+              : null;
+          if (rotationKeyframes != null) {
+            rotationKeyframes.ConvertRadiansToQuaternionImpl = usesXyzOrder
+                ? GdlRadiansUtil.CreateSkeletalXyzQuaternion
+                : GdlRadiansUtil.CreateSkeletalZyxQuaternion;
+          }
           var positionKeyframes = finBoneTracks.UseSeparateTranslationKeyframes(
               totalSequenceFrameCount);
           var scaleKeyframes
@@ -227,30 +256,41 @@ public sealed class GauntletDarkLegacyModelImporter
             var header = gdlSequence.Header;
 
             var isReversed = header.Flags.GetBit(0);
+            var seqUsesXyzOrder = gdlSequence.Type.HasFlag(
+                gdl.schema.anim.SequenceType.XYZ_ROTATION_ORDER);
 
             for (var f = 0; f < gdlSequence.FrameCount; ++f) {
               var frame = startFrame +
                           (!isReversed ? f : (gdlSequence.FrameCount - 1 - f));
 
               var rotationX = gdlSequence.RotationXs[f];
-              if (rotationX != null) {
-                rotationKeyframes.SetKeyframe(0,
-                                              frame,
-                                              rotationX.Value);
-              }
-
               var rotationY = gdlSequence.RotationYs[f];
-              if (rotationY != null) {
-                rotationKeyframes.SetKeyframe(1,
-                                              frame,
-                                              rotationY.Value);
-              }
-
               var rotationZ = gdlSequence.RotationZs[f];
-              if (rotationZ != null) {
-                rotationKeyframes.SetKeyframe(2,
-                                              frame,
-                                              rotationZ.Value);
+
+              if (combinedRotationKeyframes != null) {
+                if (rotationX != null ||
+                    rotationY != null ||
+                    rotationZ != null) {
+                  combinedRotationKeyframes.SetKeyframe(
+                      frame,
+                      GdlRadiansUtil.CreateSkeletalQuaternion(
+                          rotationX ?? 0,
+                          rotationY ?? 0,
+                          rotationZ ?? 0,
+                          seqUsesXyzOrder));
+                }
+              } else {
+                if (rotationX != null) {
+                  rotationKeyframes!.SetKeyframe(0, frame, rotationX.Value);
+                }
+
+                if (rotationY != null) {
+                  rotationKeyframes!.SetKeyframe(1, frame, rotationY.Value);
+                }
+
+                if (rotationZ != null) {
+                  rotationKeyframes!.SetKeyframe(2, frame, rotationZ.Value);
+                }
               }
 
               var positionX = gdlSequence.PositionXs[f];
