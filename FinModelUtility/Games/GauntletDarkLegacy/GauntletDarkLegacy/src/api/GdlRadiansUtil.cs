@@ -7,9 +7,9 @@ namespace gdl.api;
 
 public static class GdlRadiansUtil {
   /// <summary>
-  ///   Converts world/entity Euler radians matching main.dol 0x800BD050 (YXZ
-  ///   in native row-vector space, mirrored across X into Fin's coordinate
-  ///   space: Qy(-y) * Qx(-x) * Qz(+z)).
+  ///   Converts world/entity Euler radians matching main.dol 0x0B25F0 (RAM
+  ///   0x800BD050; YXZ in native row-vector space, mirrored across X into Fin's
+  ///   coordinate space: Qy(-y) * Qx(-x) * Qz(+z)).
   /// </summary>
   public static Quaternion CreateQuaternion(Vector3 xyz)
     => CreateQuaternion(xyz.X, xyz.Y, xyz.Z);
@@ -24,9 +24,9 @@ public static class GdlRadiansUtil {
 
   /// <summary>
   ///   Converts skeletal/object animation Euler radians into Fin's X-mirrored
-  ///   space matching main.dol 0x8000F42C:
-  ///   - bit 15 clear (0x800BD154): Qz(+z) * Qy(-y) * Qx(-x)
-  ///   - bit 15 set   (0x800BD254): Qx(-x) * Qy(-y) * Qz(+z)
+  ///   space matching main.dol 0x0049CC (RAM 0x8000F42C):
+  ///   - bit 15 clear (0x0B26F4 / RAM 0x800BD154): Qz(+z) * Qy(-y) * Qx(-x)
+  ///   - bit 15 set   (0x0B27F4 / RAM 0x800BD254): Qx(-x) * Qy(-y) * Qz(+z)
   /// </summary>
   public static Quaternion CreateSkeletalQuaternion(
       float x,
@@ -38,8 +38,8 @@ public static class GdlRadiansUtil {
         : CreateSkeletalZyxQuaternion(x, y, z);
 
   /// <summary>
-  ///   Matches main.dol 0x800BD154 (SequenceType bit 15 clear) in Fin's
-  ///   X-mirrored space: Qz(+z) * Qy(-y) * Qx(-x).
+  ///   Matches main.dol 0x0B26F4 (RAM 0x800BD154, SequenceType bit 15 clear) in
+  ///   Fin's X-mirrored space: Qz(+z) * Qy(-y) * Qx(-x).
   /// </summary>
   public static Quaternion CreateSkeletalZyxQuaternion(
       float x,
@@ -48,8 +48,8 @@ public static class GdlRadiansUtil {
     => QuaternionUtil.CreateZyxRadians(-x, -y, z);
 
   /// <summary>
-  ///   Matches main.dol 0x800BD254 (SequenceType bit 15 set) in Fin's
-  ///   X-mirrored space: Qx(-x) * Qy(-y) * Qz(+z).
+  ///   Matches main.dol 0x0B27F4 (RAM 0x800BD254, SequenceType bit 15 set) in
+  ///   Fin's X-mirrored space: Qx(-x) * Qy(-y) * Qz(+z).
   /// </summary>
   public static Quaternion CreateSkeletalXyzQuaternion(
       float x,

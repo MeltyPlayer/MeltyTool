@@ -235,7 +235,8 @@ public sealed class TstltModelImporter
 
       if (i < 13) {
         // Head joints in the file use (+X_side, +Y_up, +Z_fwd), while head
-        // display lists use (+X_up, +Y_fwd, +Z_side), and BODY_HEAD_ADAPTER
+        // Head/neck matrix conversion & nose projection (cf. 0x8010F410 / ROM 0x0104F8):
+    // display lists use (+X_up, +Y_fwd, +Z_side), and BODY_HEAD_ADAPTER
         // maps (+X_up, +Y_fwd, +Z_side) directly into body world space.
         // Reconstruct raw unflipped transform in head space (joint.matrix
         // above had scaleX applied on row 0 = X_side, which becomes row 2 = Z_side).
@@ -253,7 +254,9 @@ public sealed class TstltModelImporter
 
       var jointIndex = (JointIndex) i;
       var parentIndex = (int) (jointIndex switch {
-          JointIndex.HEAD_ROOT   => JointIndex.BODY_HEAD_ADAPTER,
+        // Hierarchy follows head attachment in 0x8010F188..0x8010F4B0 (ROM 0x010270..0x010598):
+        // HEAD_ROOT -> BODY_HEAD_ADAPTER -> NECK -> TORSO.
+        JointIndex.HEAD_ROOT => JointIndex.BODY_HEAD_ADAPTER,
           < JointIndex.BODY_ROOT => JointIndex.HEAD_ROOT,
 
           JointIndex.HIP   => JointIndex.BODY_ROOT,
@@ -478,6 +481,7 @@ public sealed class TstltModelImporter
                            $"nose: {noseDlSegmentedAddress.ToHexString()}"));
       }
 
+      // Matches nose transform in 0x8010F410..0x8010F514 (ROM 0x0104F8..0x0105FC).
       var noseJoint = joints[(int) JointIndex.NOSE];
       var rawNoseInHead = headRawInHeadSpaceByJoint[noseJoint];
       var cleanNoseInHead = headCleanInHeadSpaceByJoint[noseJoint];
@@ -766,7 +770,7 @@ public sealed class TstltModelImporter
       ChosenPart0 skinChosenPart,
       IReadOnlyDictionary<IReadOnlyBone, Vector3> originalFlipByBone,
       IReadOnlyDictionary<IReadOnlyBone, Matrix4x4> headCleanInHeadSpaceByBone) {
-    // Loosely based on logic from decomp at 0x803186d8
+    // Loosely based on logic from decomp at 0x803186D8 (ROM 0x0F7730)
 
     var (segment, meshDefinition, unkSection5, chosenPart0, unkSection5I,
         subUnkSection5I) = chosenPart0Tuple;
@@ -803,7 +807,7 @@ public sealed class TstltModelImporter
                                     vertexSectionSize);
     }
 
-    // From decomp, at 0x80116b6c
+    // From decomp, at 0x80116B6C (ROM 0x017C54)
     var rsp = n64Hardware.Rsp;
     rsp.PrimColor = Color.FromArgb(0xd2, 0xff, 0xff, 0xff);
     rsp.PrimLodFraction = 1f * 0x7f / 0x100;

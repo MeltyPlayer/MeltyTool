@@ -21,7 +21,7 @@ namespace marioartist.api;
 using BoneTuple = (IReadOnlyBone bone, Joint joint, int jointIndex);
 
 public static class MocapAnimationsUtil {
-  // From decomp, at 0x801978ec
+  // From decomp, at 0x801978EC (ROM 0x0989D4)
   private static readonly short[] jointIndexByMocapIndexTrue_ = [
       -1, -1, -1, -1,
       -1, -1, -1, -1,
@@ -51,6 +51,8 @@ public static class MocapAnimationsUtil {
       null, JointIndex.FOOT_1, null, null,
       null, JointIndex.UPPER_ARM_1, null, null,
       null, JointIndex.HIP, null, null,
+      // Slot 37 (0x0F in 0x801978EC / ROM 0x0989D4) maps to NECK so head rotation
+      // inherits through NECK -> BODY_HEAD_ADAPTER -> HEAD_ROOT.
       null, JointIndex.NECK, null, null,
       null, JointIndex.FOREARM_0, null, JointIndex.FOREARM_1,
       null, null, null, JointIndex.HAND_1,
@@ -70,6 +72,8 @@ public static class MocapAnimationsUtil {
       null, JointIndex.LOWER_LEG_0, null, null,
       null, JointIndex.FOOT_0, null, null,
       null, JointIndex.TORSO, null, null,
+      // Slot 37 (0x0F in 0x801978EC / ROM 0x0989D4) maps to NECK so head rotation
+      // inherits through NECK -> BODY_HEAD_ADAPTER -> HEAD_ROOT.
       null, JointIndex.NECK, null, null,
       null, JointIndex.UPPER_ARM_1, null, JointIndex.FOREARM_1,
       null, null, null, JointIndex.HAND_1,
@@ -224,6 +228,13 @@ public static class MocapAnimationsUtil {
         isFlippedByJoint[(JointIndex) index] = joint.isFlipped;
       }
 
+      // Scale root hip translation from the 458-unit template rig to this model's
+      // rest hip height (cf. 0x801136BC / ROM 0x0147A4).
+      // The game does NOT zero per-animation base Y or horizontal XZ (0x8011959C /
+      // ROM 0x01A684 evaluates from node 0 as-is; 0x801199C0 / ROM 0x01AAA8 and
+      // 0x8034AF94 / ROM 0x129FEC only align a resized character onto the clip's own
+      // scaled minFootY via 0x80119780 / ROM 0x01A868 and joint-18 XZ via
+      // 0x801198C0 / ROM 0x01A9A8), preserving scene elevations and stage XZ.
       var hipScale
           = (bones.TryGetValue(JointIndex.HIP, out var hipBone)
               ? hipBone.Transform.WorldMatrix.Translation.Y
@@ -419,7 +430,7 @@ public static class MocapAnimationsUtil {
       IDictionary<IReadOnlyBone, Matrix4x4> globalMatrixByBone,
       IReadOnlyDictionary<JointIndex, IReadOnlyBone> bones,
       IReadOnlyDictionary<JointIndex, bool> isFlippedByJoint) {
-    // Based on decomp, at 0x80118fa4
+    // Based on decomp, at 0x80118FA4 (ROM 0x01A08C)
     var jointMocapScale = jointMocapScales[mocapJointAnimationIndex];
     var scale = new Vector3(
         GetFrameValue_(scaleValues,
@@ -478,7 +489,8 @@ public static class MocapAnimationsUtil {
     if (jointId != null && (int) jointId <= 29) {
       var scaledMatrix = Matrix4x4.CreateScale(nodeScale) * nodeMatrix;
       if (isFlippedByJoint.GetValueOrDefault(jointId.Value)) {
-        // Game pushes Diag(1, 1, -1) for flipped limbs; TstltModelImporter bakes Scale(-1, 1, 1),
+        // Game pushes Diag(1, 1, -1) for flipped limbs (0x8011013C / ROM 0x011224,
+        // 0x80110334 / ROM 0x01141C); TstltModelImporter bakes Scale(-1, 1, 1),
         // so the net FinModel orientation factor is Scale(-1, 1, -1) (a pure RotY(180°)).
         scaledMatrix = Matrix4x4.CreateScale(-1, 1, -1) * scaledMatrix;
       }
@@ -566,7 +578,7 @@ public static class MocapAnimationsUtil {
       float xTranslation,
       float yTranslation,
       float zTranslation) {
-    // From decomp: 0x80117df4
+    // From decomp: 0x80117DF4 (ROM 0x018EDC)
 
     var xRadians = ConvertShortToRadians(xRotationValue);
     var yRadians = ConvertShortToRadians(yRotationValue);

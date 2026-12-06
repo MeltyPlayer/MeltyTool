@@ -210,6 +210,8 @@ public sealed class GauntletDarkLegacyModelImporter
 
           var localPosition = finBone.Transform.LocalTranslation;
 
+          // From main.dol @ 0x0049CC (RAM 0x8000F42C): bit 15 selects XYZ
+          // (0x0B27F4 / RAM 0x800BD254) vs ZYX (0x0B26F4 / RAM 0x800BD154).
           var usesXyzOrder = false;
           var hasRotationOrder = false;
           var hasMixedRotationOrder = false;

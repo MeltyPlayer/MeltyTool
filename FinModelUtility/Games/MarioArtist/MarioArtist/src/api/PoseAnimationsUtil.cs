@@ -26,7 +26,7 @@ public static class PoseAnimationsUtil {
   private const float MAX_ARM_REACH_ = 221.999f;
   private const float MAX_LEG_REACH_ = 351.999f;
 
-  // Matches the game's 15-slot humanoid table at 0x80197114.
+  // Matches the game's 15-slot humanoid table at 0x80197114 (ROM 0x0981FC).
   private static readonly JointIndex[] slotJointIndices_ = [
       JointIndex.NECK,
       JointIndex.TORSO,
@@ -50,7 +50,7 @@ public static class PoseAnimationsUtil {
       1, 0, 3, 4, 5, 9, 10, 11, 6, 7, 8, 12, 13, 14, 2,
   ];
 
-  // Pairs clamped before IK in 0x8013F0AC (table at 0x801B49F0).
+  // Pairs clamped before IK in 0x8013F0AC (ROM 0x040194; table at 0x801B49F0 / ROM 0x0B5AD8).
   private static readonly (int originIdx, int endIdx, float maxLen)[]
       boneClampPairs_ = [
           (0, 2, 120f),
@@ -194,8 +194,10 @@ public static class PoseAnimationsUtil {
           } else if (p == 14) {
             m = TranslateRow0_(RotZ_(m, -90f), -34f);
           } else if (p == 4) {
+            // 0x801C5534 (ROM 0x0C661C) -> 0x80145060 (ROM 0x046148): left hand (p == 4) has no 180-deg X roll.
             m = RotZ_(m, -90f);
           } else if (p == 7) {
+            // 0x801C5534 (ROM 0x0C661C) -> 0x80145074 (ROM 0x04615C): right hand (p == 7) applies 180-deg X roll.
             m = RotX_(RotZ_(m, -90f), 180f);
           } else if (p == 10 || p == 13) {
             m = RotY_(RotZ_(m, 180f), -90f);
@@ -210,6 +212,7 @@ public static class PoseAnimationsUtil {
         for (var s = 0; s < 15; ++s) {
           var m = poseSlots[s];
           if (isFlipped[s]) {
+            // 0x8011013C (ROM 0x011224): mirrored limb X/Z flip in FinModel space.
             m = Matrix4x4.CreateScale(-1, 1, -1) * m;
           }
           globalMatrixByBone[bones[s]] = m;
@@ -346,6 +349,7 @@ public static class PoseAnimationsUtil {
     }
   }
 
+  // Based on decomp at 0x8013E800 (ROM 0x03F8E8).
   private static void SolvePoseFrameMatrices_(
       float[] p1,
       Vector3[] p2,
@@ -548,6 +552,7 @@ public static class PoseAnimationsUtil {
     }
   }
 
+  // Based on decomp at 0x80141508 (ROM 0x0425F0) and 0x80141D60 (ROM 0x042E48).
   private static Vector3 ComputePole_(
       Vector3 spineVec,
       Vector3 twistVec,
@@ -656,7 +661,7 @@ public static class PoseAnimationsUtil {
       Matrix4x4 m,
       float footY,
       float kneeY) {
-    // Pass 1 (0x801439B0..0x80143E88): ankle pitch toward leveled or 40-deg toe point.
+    // Pass 1 (0x801439B0..0x80143E88, ROM 0x044A98..0x044F70): ankle pitch toward leveled or 40-deg toe point.
     var tHeight1 = footY <= 40f
         ? 1f
         : footY >= 140f
@@ -665,7 +670,7 @@ public static class PoseAnimationsUtil {
     var bestPitch = SearchBestFootLevelAngle_(m, useRotX: true, -80f, 13);
     m = RotX_(m, 40f * (1f - tHeight1) + bestPitch * tHeight1);
 
-    // Pass 2 (0x80143E88..0x80144368): ankle bank weighted by footY and |footY - kneeY|.
+    // Pass 2 (0x80143E88..0x80144368, ROM 0x044F70..0x045450): ankle bank weighted by footY and |footY - kneeY|.
     var tHeight2 = footY <= 40f
         ? 1f
         : footY >= 80f
