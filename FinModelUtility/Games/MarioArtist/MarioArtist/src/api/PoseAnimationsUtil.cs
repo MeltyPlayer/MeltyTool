@@ -193,7 +193,9 @@ public static class PoseAnimationsUtil {
             m = RotX_(RotZ_(RotY_(m, p1[0]), 90f), 90f);
           } else if (p == 14) {
             m = TranslateRow0_(RotZ_(m, -90f), -34f);
-          } else if (p == 4 || p == 7) {
+          } else if (p == 4) {
+            m = RotZ_(m, -90f);
+          } else if (p == 7) {
             m = RotX_(RotZ_(m, -90f), 180f);
           } else if (p == 10 || p == 13) {
             m = RotY_(RotZ_(m, 180f), -90f);
