@@ -33,6 +33,8 @@ _Not all of the models for each game are currently supported, and not every feat
     - Super Paper Mario (`super_paper_mario.[ciso/iso]`)
 - .ase.mesh (PC)
     - [Rolling Madness 3D](http://www.lucaelia.com/games.php)
+- Axel3D (.a3d)
+    - [Dan-Dare Interactive 3-D Spacewalk](https://www.dan-dare.net/AnfyTeam/DanSpaceWalk.htm)
 - J3dGraph (.bdl/.bmd) (GCN)
     - Mario Kart: Double Dash (`mario_kart_double_dash.[ciso/gcm/iso/nkit.iso]`)
     - Pikmin 2 (`pikmin_2.[ciso/gcm/iso/nkit.iso]`)
@@ -60,6 +62,12 @@ _Not all of the models for each game are currently supported, and not every feat
 - HSD, aka HAL sysdolphin (.dat) (GCN)
     - Chibi-Robo! (`chibi_robo.[ciso/gcm/iso/nkit.iso]`)
     - Super Smash Bros. Melee (`super_smash_bros_melee.[ciso/gcm/iso/nkit.iso]`)
+- Mario Artist (.ma3d1/.tstlt) (N64)
+
+    _(Rip these first with [mfs_manager](https://github.com/LuigiBlood/mfs_manager) and include them in `roms/mario_artist/prereqs`.)_
+    - Mario Artist: Polygon Studio
+    - Mario Artist: Talent Studio
+      
 - .map (PC)
     - Celeste 64
 - .mod (GCN)
@@ -74,12 +82,8 @@ _Not all of the models for each game are currently supported, and not every feat
 - (Picross puzzles)
     - Mario's Picross (`marios_picross_1.gb`)
     - Picross 2 (AKA Mario's Picross 2) (`marios_picross_2.gb`)
-- Mario Artist (.ma3d1/.tstlt) (N64)
-
-    _(Rip these first with [mfs_manager](https://github.com/LuigiBlood/mfs_manager) and include them in `roms/mario_artist/prereqs`.)_
-    - Mario Artist: Polygon Studio
-    - Mario Artist: Talent Studio
-
+- Shockwave 3D (.w3d)
+    - [LEGO Studios Backlot](https://brickipedia.fandom.com/wiki/Backlot)
 - .uvct/.uvmd/.uvtr (N64)
     - Beetle Adventure Racing! (`beetle_adventure_racing.z64`)
 - .vis/.xtd (PC)
@@ -176,6 +180,7 @@ The best plugin will automatically be detected based on the list of input files.
 - [@jkbenaim](https://github.com/jkbenaim), whose [leotools](https://github.com/jkbenaim/leotools) library was heavily referenced to add support for Mario Artist.
 - [@Julgodis](https://github.com/Julgodis), whose [picori](https://github.com/Julgodis/picori) library was referenced to implement parsing .ciso files.
 - [@Justin Aquadro](https://github.com/jaquadro), aka [Retriever II](https://www.mfgg.net/index.php?act=user&param=01&uid=2), whose [documentation](https://www.emutalk.net/threads/pm-ttyd-model-file-format-pet-project.27613/) was referenced to add support for importing Paper Mario: The Thousand Year Door's animated group models.
+- [HenriqueHartmann](https://github.com/HenriqueHartmann), whose [speed-racer-great-plan-reimagined](https://github.com/HenriqueHartmann/speed-racer-great-plan-reimagined) fangame's research docs were referenced to add support for .w3d models.
 - Killa B, who [documented](https://www.zophar.net/fileuploads/3/21546xutra/picrossleveldata.txt) the Mario Picross format.
 - [@KillzXGaming](https://github.com/KillzXGaming), whose [Switch-Toolbox](https://github.com/KillzXGaming/Switch-Toolbox) was referenced to add support for LZSS decompression.
 - [@kornman00](https://github.com/kornman00), aka [@KornnerStudios](https://github.com/KornnerStudios), for documenting the Halo Wars formats in [HaloWarsDocs](https://github.com/HaloMods/HaloWarsDocs) and providing the [KSoft suite](https://github.com/KornnerStudios/KSoft) to extract the contents of the game.
@@ -217,6 +222,7 @@ The best plugin will automatically be detected based on the list of input files.
 - [@speps](https://github.com/speps), whose [LibTessDotNet](https://github.com/speps/LibTessDotNet) library is used to triangulate VRML polygons.
 - [@srogee](https://github.com/srogee), who added the Harry Potter and the Chamber of Secrets GCN importer. His [HaloWarsTools](https://github.com/srogee/HaloWarsTools) program was used as the basis of the Halo Wars importer.
 - [@SuperHackio](https://github.com/SuperHackio), whose [Hack.io](https://github.com/SuperHackio/Hack.io) library was referenced to improve the J3dGraph .bmd parser.
+- [@tomysshadow](https://github.com/tomysshadow), whose [Shockwave-3D-World-Converter](https://github.com/tomysshadow/Shockwave-3D-World-Converter) was decompiled to add support for .w3d models.
 - [@TTEMMA](https://github.com/TTEMMA), whose [Gar/Zar UnPacker v0.2](https://gbatemp.net/threads/release-gar-zar-unpacker-v0-1.385264/) tool is used to extract the contents of Ocarina of Time 3D files.
 - Twili, for reverse-engineering and documenting the .zar archive format and various additional research.
 - [@puggsoy](https://github.com/puggsoy), whose [GMS-Explorer](https://github.com/puggsoy/GMS-Explorer) was heavily referenced to parse GameMaker's data.win files.
