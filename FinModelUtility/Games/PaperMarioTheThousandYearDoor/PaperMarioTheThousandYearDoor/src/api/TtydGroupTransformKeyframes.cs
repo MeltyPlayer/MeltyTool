@@ -5,7 +5,8 @@ namespace ttyd.api;
 // TODO: Optimize this
 public sealed class TtydGroupTransformKeyframes(
     float[] initialTransforms,
-    int animationLength) {
+    int animationLength,
+    bool loop = false) {
   private readonly
       List<(float keyframe, IReadOnlyList<GroupTransformDelta> deltas)>
       keyframeTimesAndDeltas_ = [];
@@ -42,44 +43,63 @@ public sealed class TtydGroupTransformKeyframes(
 
       initialTransforms.CopyTo(allTransformsAtFrame);
 
+      if (this.keyframeTimesAndDeltas_.Count == 0) {
+        return;
+      }
+
       if (this.keyframeTimesAndDeltas_.Count == 1) {
         AnimationUpdateFrameImmediate_(this.keyframeTimesAndDeltas_[0].deltas,
                                        allTransformsAtFrame);
         return;
       }
 
-      var i1 = this.FindKeyframeIndex_(frame);
-      var i0 = Math.Max(0, i1 - 1);
+      // Find the last keyframe with time <= frame (kf0) and the following
+      // keyframe (kf1), holding kf0 when !loop or wrapping to 0 when loop:
+      //   main.dol file 0x03BF80..0x03C0EC (RAM 0x8003EF80..0x8003F0EC).
+      var kf0 = this.FindPrecedingKeyframeIndex_(frame);
+      if (kf0 < 0) {
+        return;
+      }
 
-      for (var i = 0; i < i1; ++i) {
+      for (var i = 0; i <= kf0; ++i) {
         AnimationUpdateFrameImmediate_(this.keyframeTimesAndDeltas_[i].deltas,
                                        allTransformsAtFrame);
       }
 
-      if (i1 > i0) {
-        var (time0, _) = this.keyframeTimesAndDeltas_[i0];
-        var (time1, deltas1) = this.keyframeTimesAndDeltas_[i1];
+      var kf1 = kf0 + 1;
+      if (kf1 >= this.keyframeTimesAndDeltas_.Count) {
+        if (!loop) {
+          return;
+        }
 
-        var duration = time1 - time0;
-        var t = (frame - time0) / duration;
-
-        AnimationUpdateFrame_(deltas1, allTransformsAtFrame, t, duration);
+        kf1 = 0;
       }
+
+      var (time0, _) = this.keyframeTimesAndDeltas_[kf0];
+      var (time1, deltas1) = this.keyframeTimesAndDeltas_[kf1];
+
+      var duration = kf1 == 0 ? animationLength - time0 : time1 - time0;
+      if (duration <= 0) {
+        return;
+      }
+
+      var t = (frame - time0) / duration;
+      AnimationUpdateFrame_(deltas1, allTransformsAtFrame, t, duration);
     }
 
   /// <summary>
-  ///   Shamelessly stolen from:
-  ///   https://github.com/naclomi/noclip.website/blob/8b0de601d6d8f596683f0bdee61a9681a42512f9/src/PaperMarioTTYD/AnimGroup.ts#L783
+  ///   Returns the largest keyframe index whose time is &lt;= frame:
+  ///   main.dol file 0x03BF80..0x03BFC0 (RAM 0x8003EF80..0x8003EFC0).
   /// </summary>
-  private int FindKeyframeIndex_(int frame) {
+  private int FindPrecedingKeyframeIndex_(int frame) {
       for (var i = 0; i < this.keyframeTimesAndDeltas_.Count; ++i) {
         var (keyframeTime, _) = this.keyframeTimesAndDeltas_[i];
-        if (frame < keyframeTime) {
-          return i;
+        if (keyframeTime > frame) {
+          return i - 1;
         }
       }
 
-      return -1;
+      return this.keyframeTimesAndDeltas_.Count - 1;
     }
 
   /// <summary>
@@ -112,11 +132,14 @@ public sealed class TtydGroupTransformKeyframes(
       foreach (var delta in deltas) {
         transformIndexAccumulator += delta.IndexDelta;
 
-        var valueDelta = delta.ValueDelta / 16f;
-        if (delta.OutTangentDegrees == 90) {
-          allTransformsAtFrame[transformIndexAccumulator] += valueDelta;
+        // Step/out-of-range tangents (>= 89 or <= -89, e.g. 90 deg) hold the
+        // previous keyframe's value until frame >= next keyframe time:
+        //   main.dol file 0x03D4A0..0x03D530 (RAM 0x800404A0..0x80040530).
+        if (delta.OutTangentDegrees is >= 89 or <= -89) {
           continue;
         }
+
+        var valueDelta = delta.ValueDelta / 16f;
 
         var tangentIn = TtydTangents.GetTangent(delta.InTangentDegrees);
         var tangentOut = TtydTangents.GetTangent(delta.OutTangentDegrees);

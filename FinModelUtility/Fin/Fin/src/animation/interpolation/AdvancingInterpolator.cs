@@ -41,8 +41,12 @@ public sealed class AdvancingInterpolator<T, TKeyframe>
     this.keyframes_ = keyframes;
     this.keyframeInterpolator_ = keyframeInterpolator;
 
-    if (this.keyframes_.Count < 2) {
+    if (this.keyframes_.Count == 0) {
       this.keyframeTuples_ = [];
+    } else if (this.keyframes_.Count == 1) {
+      var onlyKeyframe = this.keyframes_[0];
+      this.keyframeTuples_
+          = [(onlyKeyframe, 0, onlyKeyframe.Frame, float.PositiveInfinity)];
     } else {
       var looping = sharedConfig.Looping;
 
@@ -65,6 +69,8 @@ public sealed class AdvancingInterpolator<T, TKeyframe>
 
       if (looping) {
         keyframeTuples.Add((lastKeyframe, lastKeyframeI, lastKeyframe.Frame, this.animationLength_));
+      } else {
+        keyframeTuples.Add((lastKeyframe, lastKeyframeI, lastKeyframe.Frame, float.PositiveInfinity));
       }
 
       this.keyframeTuples_ = keyframeTuples.ToArray();
@@ -204,9 +210,9 @@ public sealed class AdvancingInterpolator<T, TKeyframe>
       out TKeyframe precedingKeyframe) {
     var keyframePairI = this.keyframePairI_;
 
-    // Oops, we looped. Let's start at 0 instead.
-    if (this.precedingKeyframe_ != null &&
-        frame < this.precedingKeyframe_.Frame) {
+    // Oops, we looped or scrubbed backwards. Let's start at 0 instead.
+    if (keyframePairI < this.keyframeTuples_.Length &&
+        frame < this.keyframeTuples_[keyframePairI].fromFrame) {
       keyframePairI = 0;
     }
 

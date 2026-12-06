@@ -10,6 +10,7 @@ using fin.data.nodes;
 using fin.data.queues;
 using fin.io;
 using fin.math.rotations;
+using fin.math.transform;
 using fin.model;
 using fin.model.impl;
 using fin.model.io;
@@ -144,6 +145,7 @@ public sealed class TtydModelImporter
 
           var undoParentScaleBone = translationBone.AddChild(Vector3.Zero);
           undoParentScaleBone.Name = $"{ttydGroup.Name}_undoParentScale";
+          undoParentScaleBone.Transform.SetScale(jointData.UndoParentScale);
 
           var rotation2Bone
               = undoParentScaleBone.AddChild(
@@ -159,6 +161,7 @@ public sealed class TtydModelImporter
 
           var scaleBone = rotation1Bone.AddChild(Vector3.Zero);
           scaleBone.Name = $"{ttydGroup.Name}_scale";
+          scaleBone.Transform.SetScale(jointData.Scale);
 
           groupsAndBoneSets[ttydGroupIndex] = (
               ttydGroup, new TtydTransformData<IReadOnlyBone, IReadOnlyBone> {
@@ -209,6 +212,7 @@ public sealed class TtydModelImporter
           var scaleBone
               = applyScaleCenterAndTranslationBone.AddChild(Vector3.Zero);
           scaleBone.Name = $"{ttydGroup.Name}_scale";
+          scaleBone.Transform.SetScale(nonJointData.Scale);
 
           var undoScaleCenterBone = scaleBone.AddChild(
               Matrix4x4.CreateTranslation(nonJointData.UndoScaleCenter));
@@ -468,22 +472,22 @@ public sealed class TtydModelImporter
 
       var keyframes
           = new TtydGroupTransformKeyframes(ttydModel.GroupTransforms,
-                                            finAnimation.FrameCount);
+                                            finAnimation.FrameCount,
+                                            baseInfo.Loop);
 
       foreach (var ttydKeyframe in ttydAnimationData.Keyframes) {
         var keyframe = ttydKeyframe.Time;
 
         var groupTransformDataDeltaCount
             = ttydKeyframe.GroupTransformDataDeltaCount;
-        if (groupTransformDataDeltaCount > 0) {
-          var groupTransformDataDeltas =
-              ttydAnimationData.GroupTransformDataDeltas.AsSpan(
-                  (int) ttydKeyframe.GroupTransformDataDeltaBaseIndex,
-                  (int) groupTransformDataDeltaCount);
+        var groupTransformDataDeltas = groupTransformDataDeltaCount > 0
+            ? ttydAnimationData.GroupTransformDataDeltas.AsSpan(
+                (int) ttydKeyframe.GroupTransformDataDeltaBaseIndex,
+                (int) groupTransformDataDeltaCount)
+            : [];
 
-          keyframes.AddDeltasForKeyframe(ttydKeyframe.Time,
-                                         groupTransformDataDeltas);
-        }
+        keyframes.AddDeltasForKeyframe(ttydKeyframe.Time,
+                                       groupTransformDataDeltas);
 
         // Sets up visibility animations
         var visibilityIndexAccumulator = 0;
