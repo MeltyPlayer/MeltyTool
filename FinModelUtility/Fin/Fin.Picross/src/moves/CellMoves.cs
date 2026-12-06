@@ -22,6 +22,8 @@ public enum PicrossCellMoveSource {
   EMPTY_UP_TO_FIRST_CLUE,
   WITHIN_LAST_CLUE,
   SINGLE_AFTER_BIG_CLUE,
+  EXACT_LINE_SOLVER,
+  CONTRADICTION_PROOF,
 }
 
 [Equatable]

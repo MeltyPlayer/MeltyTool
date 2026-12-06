@@ -70,9 +70,16 @@ public sealed class PicrossSolver {
         }
       }
 
-      // If no more moves, then nothing else to do... either complete or stuck.
+      // If no 1D moves were found, fall back to deterministic 2D contradiction proofs.
       if (!isFirstPass && moveSet.Count == 0) {
-        break;
+        foreach (var contradictionMove in
+                 PicrossContradictionSolver.TryToFindMoves(boardState)) {
+          moveSet.Add(contradictionMove);
+        }
+
+        if (moveSet.Count == 0) {
+          break;
+        }
       }
 
       boardState.ApplyMoves(moveSet);
@@ -115,6 +122,7 @@ public sealed class PicrossSolver {
             new GapsBetweenNeighboringShortCluesSolverMethod(),
             new MatchingBiggestOrUniqueLengthSolverMethod(),
             new OnlyClueLengthInReachSolverMethod(),
+            new ExactLineSolverMethod(),
         ])
         .ToArray();
 

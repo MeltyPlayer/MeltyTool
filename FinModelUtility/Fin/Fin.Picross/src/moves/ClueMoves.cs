@@ -10,6 +10,7 @@ public enum PicrossClueMoveSource {
   ALL_CLUES_SOLVED,
   ONLY_MATCHING_CLUE,
   LAST_UNSOLVED_CLUE,
+  EXACT_LINE_SOLVER,
 }
 
 [Equatable]
