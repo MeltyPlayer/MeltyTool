@@ -19,9 +19,18 @@ public partial class HeightmapParser : IBwHeightmap {
   public const int pointsPerTile = pointsPerTileAxis * pointsPerTileAxis;
 
   public const float chunkSize = 12;
-  public const float overallScale = 5.25f;
+  // Terrain chunks span 64 world units across 12 grid intervals (4 tiles * 16 units),
+  // giving xyScale = 16 / 3 = 5.33333349f (0x40AAAAAB):
+  //   main.dol file 0x1DB378 (RAM 0x801DE378), const file 0x2BDAD8 (RAM 0x802C0AD8);
+  //   chunk grid 1/64f constants at file 0x2BDE38..0x2BDE94 (RAM 0x802C0E38..0x802C0E94),
+  //   used at file 0x1E3AB8 (RAM 0x801E6AB8) and file 0x1E4994 (RAM 0x801E7994).
+  public const float overallScale = 16f / 3f;
   public const float xyScale = overallScale;
-  public const float zScale = 1 / 64f * overallScale;
+  // Tile vertex ushort heights are scaled by 1/16 = 0.0625f (0x3D800000):
+  //   main.dol file 0x1B53F8..0x1B5420 (RAM 0x801B83F8..0x801B8420),
+  //   const file 0x2BCA78 (RAM 0x802BFA78); quad height lookup at
+  //   file 0x1B33B0..0x1B3438 (RAM 0x801B63B0..0x801B6438), const file 0x2BC9E8 (RAM 0x802BF9E8).
+  public const float zScale = 1f / 16f;
 
   public Grid<IBwHeightmapChunk?> Chunks { get; }
 
@@ -122,9 +131,28 @@ public partial class HeightmapParser : IBwHeightmap {
       out int chunkX, out int chunkY,
       out int tileX, out int tileY,
       out int pointX, out int pointY) {
-    var localX = (int)(worldX / xyScale + chunkSize * chunkCountX / 2);
-    var localY = (int)(worldY / xyScale + chunkSize * chunkCountY / 2);
+    var localX = (int) MathF.Round(worldX / xyScale + chunkSize * chunkCountX / 2);
+    var localY = (int) MathF.Round(worldY / xyScale + chunkSize * chunkCountY / 2);
 
+    GridToIndices_(localX,
+                   localY,
+                   out chunkX,
+                   out chunkY,
+                   out tileX,
+                   out tileY,
+                   out pointX,
+                   out pointY);
+  }
+
+  private static void GridToIndices_(
+      int localX,
+      int localY,
+      out int chunkX,
+      out int chunkY,
+      out int tileX,
+      out int tileY,
+      out int pointX,
+      out int pointY) {
     pointX = localX % 3;
     pointY = localY % 3;
 
@@ -136,17 +164,46 @@ public partial class HeightmapParser : IBwHeightmap {
   }
 
   public float GetHeightAtPosition(float worldX, float worldY) {
-    GetIndices(worldX, worldY,
-               this.terrData_.ChunkCountX, this.terrData_.ChunkCountY, 
-               out var chunkX, out var chunkY,
-               out var tileX, out var tileY,
-               out var pointX, out var pointY);
+    // Bilinearly interpolate within the 4x4 tile points per main.dol
+    // file 0x1B2ED8..0x1B2FEC (RAM 0x801B5ED8..0x801B5FEC).
+    var gridX = worldX / xyScale + chunkSize * this.terrData_.ChunkCountX / 2;
+    var gridY = worldY / xyScale + chunkSize * this.terrData_.ChunkCountY / 2;
 
-    try {
-      return this.Chunks[chunkX, chunkY]?.Tiles[tileX, tileY].Points[pointX, pointY].Height ?? 0;
-    } catch {
+    var localX = (int) MathF.Floor(gridX);
+    var localY = (int) MathF.Floor(gridY);
+    if (localX < 0 ||
+        localY < 0 ||
+        localX >= chunkSize * this.terrData_.ChunkCountX ||
+        localY >= chunkSize * this.terrData_.ChunkCountY) {
       return 0;
     }
+
+    var fracX = gridX - localX;
+    var fracY = gridY - localY;
+
+    GridToIndices_(localX,
+                   localY,
+                   out var chunkX,
+                   out var chunkY,
+                   out var tileX,
+                   out var tileY,
+                   out var pointX,
+                   out var pointY);
+
+    var chunk = this.Chunks[chunkX, chunkY];
+    if (chunk == null) {
+      return 0;
+    }
+
+    var points = chunk.Tiles[tileX, tileY].Points;
+    var h00 = points[pointX, pointY].Height;
+    var h10 = points[pointX + 1, pointY].Height;
+    var h01 = points[pointX, pointY + 1].Height;
+    var h11 = points[pointX + 1, pointY + 1].Height;
+
+    var h0 = h00 + fracX * (h10 - h00);
+    var h1 = h01 + fracX * (h11 - h01);
+    return h0 + fracY * (h1 - h0);
   }
 
   [BinarySchema]
