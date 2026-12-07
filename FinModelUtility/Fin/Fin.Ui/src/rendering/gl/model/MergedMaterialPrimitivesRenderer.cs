@@ -57,6 +57,23 @@ public partial class ModelRenderer {
         }
       }
 
+      // Exclude meshes hidden by default (or under a hidden parent) from the unconditioned merged pass.
+      var hiddenByDefaultMeshes = new IndexableSet<IReadOnlyMesh>();
+      var visibilityStack = new Stack<(IReadOnlyMesh mesh, bool parentHidden)>();
+      foreach (var rootMesh in model.Skin.RootMeshes) {
+        visibilityStack.Push((rootMesh, false));
+      }
+      while (visibilityStack.TryPop(out var item)) {
+        var isHidden = item.parentHidden ||
+                       item.mesh.DefaultDisplayState is MeshDisplayState.HIDDEN;
+        if (isHidden) {
+          hiddenByDefaultMeshes.Add(item.mesh);
+        }
+        foreach (var subMesh in item.mesh.SubMeshes) {
+          visibilityStack.Push((subMesh, isHidden));
+        }
+      }
+
       var primitiveMerger = new PrimitiveMerger();
       var mergedMaterialQueue =
           new RenderPriorityOrderedSet<VisibilityMeshMaterialTuple>();
@@ -70,13 +87,14 @@ public partial class ModelRenderer {
       foreach (var mesh in model.Skin.Meshes) {
         var isVisibilityAnimated
             = meshesWithVisibilityAnimations.Contains(mesh);
+        var isHiddenByDefault = hiddenByDefaultMeshes.Contains(mesh);
 
         foreach (var primitive in mesh.Primitives) {
           var isTransparent = (primitive.Material?.GetTransparencyType() ??
                                TransparencyType.OPAQUE) ==
                               TransparencyType.TRANSPARENT;
 
-          if (!isVisibilityAnimated) {
+          if (!isVisibilityAnimated && !isHiddenByDefault) {
             VisibilityMeshMaterialTuple visibilityMeshMaterialTuple =
                 (primitive.Material, null);
             primitivesByMaterial.Add(visibilityMeshMaterialTuple, primitive);
