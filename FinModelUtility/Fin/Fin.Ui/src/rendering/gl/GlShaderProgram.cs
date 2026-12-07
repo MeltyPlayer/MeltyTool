@@ -16,8 +16,6 @@ public sealed partial class GlShaderProgram : IShaderProgram {
   private bool isDisposed_;
   private readonly CachedShaderProgram cachedShaderProgram_;
 
-  private BShaderUniform[]? cachedUniforms_;
-
   private static ReferenceCountCacheDictionary<string, int>
       vertexShaderCache_ = new(
           src => CreateAndCompileShader_(src, ShaderType.VertexShader),
@@ -177,16 +175,24 @@ public sealed partial class GlShaderProgram : IShaderProgram {
       }
     }
 
-    this.cachedUniforms_ ??= this.cachedUniformsByName_.Values.ToArray();
-
     GlUtil.UseProgram(this.ProgramId);
-    foreach (var uniform in this.cachedUniforms_) {
-      uniform.PassValueToProgramIfDirty();
+
+    var dirtyUniforms = this.cachedShaderProgram_.DirtyUniforms;
+    if (dirtyUniforms.Count > 0) {
+      foreach (var uniform in dirtyUniforms) {
+        uniform.PassValueToProgramIfDirty();
+      }
+
+      dirtyUniforms.Clear();
     }
   }
 
-  private class CachedShaderProgram {
+  private sealed class CachedShaderProgram {
     private readonly LazyDictionary<string, int> lazyUniforms_;
+    private readonly Dictionary<string, BShaderUniform> cachedUniformsByName_ =
+        new();
+
+    public List<BShaderUniform> DirtyUniforms { get; } = new();
 
     public CachedShaderProgram() {
       this.lazyUniforms_ = new(uniformName
@@ -201,5 +207,17 @@ public sealed partial class GlShaderProgram : IShaderProgram {
 
     public int GetUniformLocation(string uniformName)
       => this.lazyUniforms_[uniformName];
+
+    public TUniform GetOrAddUniform<TUniform>(
+        string name,
+        Func<CachedShaderProgram, int, TUniform> factory)
+        where TUniform : BShaderUniform {
+      if (!this.cachedUniformsByName_.TryGetValue(name, out var uniform)) {
+        this.cachedUniformsByName_[name] = uniform =
+            factory(this, this.GetUniformLocation(name));
+      }
+
+      return Asserts.AsA<TUniform>(uniform);
+    }
   }
 }

@@ -39,7 +39,7 @@ public sealed class GlTextureMaterialShader(
       GlShaderProgram shaderProgram) {
     var diffuseColor = material.DiffuseColor;
     if (diffuseColor != null) {
-      this.diffuseColorUniform_.SetAndMarkDirty(
+      this.diffuseColorUniform_.SetAndMaybeMarkDirty(
           new Vector4(diffuseColor.Value.R / 255f,
                       diffuseColor.Value.G / 255f,
                       diffuseColor.Value.B / 255f,

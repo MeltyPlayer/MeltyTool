@@ -30,7 +30,7 @@ public sealed class GlColorMaterialShader(
   }
 
   protected override void PassUniformsAndBindTextures(GlShaderProgram impl) {
-    this.diffuseLightColorUniform_.SetAndMarkDirty(
+    this.diffuseLightColorUniform_.SetAndMaybeMarkDirty(
         new Vector4(colorMaterial.Color.R / 255f,
                     colorMaterial.Color.G / 255f,
                     colorMaterial.Color.B / 255f,
