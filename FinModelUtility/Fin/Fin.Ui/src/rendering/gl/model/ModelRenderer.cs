@@ -17,7 +17,6 @@ namespace fin.ui.rendering.gl.model;
 /// </summary>
 public sealed partial class ModelRenderer : IDynamicModelRenderer {
   private readonly IReadOnlyBone[] bonesUsedByVertices_;
-  private readonly bool[] unbakedBoneMask_;
   private readonly Matrix4x4[] boneMatrices_;
   private readonly MergedMaterialMeshesRenderer impl_;
 
@@ -67,20 +66,13 @@ public sealed partial class ModelRenderer : IDynamicModelRenderer {
     this.boneTransformManager_ = boneTransformManager;
 
     this.bonesUsedByVertices_ = model.Skin.BonesUsedByVertices.ToArray();
-    var unbakedBones = GlVertexBufferManager.GetUnbakedBoneSpaceBones(
-        model,
-        boneTransformManager != null);
-    this.unbakedBoneMask_ = this.bonesUsedByVertices_
-                                .Select(unbakedBones.Contains)
-                                .ToArray();
     this.boneMatrices_ = new Matrix4x4[1 + this.bonesUsedByVertices_.Length];
     this.boneMatrices_[0] = Matrix4x4.Identity;
 
     this.impl_ = new MergedMaterialMeshesRenderer(model,
                                                   textureTransformManager!,
                                                   textureSwapManager!,
-                                                  dynamic,
-                                                  boneTransformManager != null);
+                                                  dynamic);
   }
 
   ~ModelRenderer() => this.ReleaseUnmanagedResources_();
@@ -131,17 +123,12 @@ public sealed partial class ModelRenderer : IDynamicModelRenderer {
         this.boneMatrices_[boneIndex++] = Matrix4x4.Identity;
       }
     } else {
-      for (var i = 0; i < this.bonesUsedByVertices_.Length; ++i) {
-        var bone = this.bonesUsedByVertices_[i];
+      foreach (var bone in this.bonesUsedByVertices_) {
         var localToWorldMatrix =
             this.boneTransformManager_.GetLocalToWorldMatrix(bone).Impl;
-        if (this.unbakedBoneMask_[i]) {
-          this.boneMatrices_[boneIndex++] = localToWorldMatrix;
-        } else {
-          var inverseMatrix =
-              this.boneTransformManager_.GetInverseBindMatrix(bone).Impl;
-          this.boneMatrices_[boneIndex++] = inverseMatrix * localToWorldMatrix;
-        }
+        var inverseMatrix =
+            this.boneTransformManager_.GetInverseBindMatrix(bone).Impl;
+        this.boneMatrices_[boneIndex++] = inverseMatrix * localToWorldMatrix;
       }
     }
 

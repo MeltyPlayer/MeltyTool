@@ -161,7 +161,6 @@ public sealed class GlFbo : IFinDisposable {
 
       this.IsDisposed = true;
       GL.DeleteTextures(1, ref id);
-      GlUtil.OnTextureDeleted(id);
     }
 
     public int Id => id;

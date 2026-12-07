@@ -64,7 +64,6 @@ public sealed partial class GlShaderProgram : IShaderProgram {
               },
               (vertexAndFragmentSrc, cachedShaderProgram) => {
                 GL.DeleteProgram(cachedShaderProgram.ProgramId);
-                GlUtil.OnProgramDeleted(cachedShaderProgram.ProgramId);
 
                 var (vertexSrc, fragmentSrc) = vertexAndFragmentSrc;
                 vertexShaderCache_.DecrementAndMaybeDispose(vertexSrc);

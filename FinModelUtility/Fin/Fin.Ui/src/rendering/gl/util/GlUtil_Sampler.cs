@@ -25,16 +25,4 @@ public static partial class GlUtil {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static void UnbindSampler(int samplerIndex)
     => BindSampler(samplerIndex, 0);
-
-  public static void OnSamplerDeleted(int samplerId) {
-    if (currentState_ == null) {
-      return;
-    }
-
-    for (var i = 0; i < currentState_.CurrentSamplerBindings.Length; ++i) {
-      if (currentState_.CurrentSamplerBindings[i] == samplerId) {
-        currentState_.CurrentSamplerBindings[i] = 0;
-      }
-    }
-  }
 }

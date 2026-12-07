@@ -24,12 +24,6 @@ public static partial class GlUtil {
     GL.UseProgram(shader);
   }
 
-  public static void OnProgramDeleted(int programId) {
-    if (currentState_?.CurrentShader == programId) {
-      currentState_.CurrentShader = -1;
-    }
-  }
-
   public static void ValidateCurrentProgram() {
     // Validation is slow, so let's not do it if we don't need to.
     if (!VALIDATE_PROGRAM) {
