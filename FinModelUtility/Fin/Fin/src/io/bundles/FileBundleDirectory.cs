@@ -64,19 +64,23 @@ public sealed class FileBundleDirectory : IFileBundleDirectory {
     => this.fileBundles_.Add(fileBundle);
 
   public void CleanUp() {
-    var subdirsToRemove = new List<IFileBundleDirectory>();
-    foreach (var subdir in this.subdirs_) {
+    for (var i = this.subdirs_.Count - 1; i >= 0; --i) {
+      var subdir = this.subdirs_[i];
       subdir.CleanUp();
-      if (!subdir.Subdirs.Any() && !subdir.FileBundles.Any()) {
-        subdirsToRemove.Add(subdir);
+      if (subdir.Subdirs.Count == 0 && subdir.FileBundles.Count == 0) {
+        this.subdirs_.RemoveAt(i);
       }
     }
 
-    foreach (var subdir in subdirsToRemove) {
-      this.subdirs_.Remove(subdir);
+    if (this.subdirs_.Count > 1) {
+      this.subdirs_.Sort((lhs, rhs) =>
+                             StringUtil.NaturalSortInstance.Compare(
+                                 lhs.Name,
+                                 rhs.Name));
     }
 
-    this.subdirs_.Sort((lhs, rhs) => StringUtil.NaturalSortInstance.Compare(lhs.Name, rhs.Name));
-    this.fileBundles_.Sort();
+    if (this.fileBundles_.Count > 1) {
+      this.fileBundles_.Sort();
+    }
   }
 }

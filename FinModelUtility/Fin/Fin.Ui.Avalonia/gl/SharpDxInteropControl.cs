@@ -4,6 +4,7 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia;
@@ -13,6 +14,7 @@ using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 using Avalonia.VisualTree;
 
+using fin.config;
 using fin.ui.rendering.gl;
 
 using OpenTK.Graphics.Wgl;
@@ -181,6 +183,57 @@ public class SharpDxInteropControl : Control {
 
   private NativeWindow? openTkWindow_;
 
+  private static readonly FeatureLevel[] FEATURE_LEVELS_ = [
+      FeatureLevel.Level_12_1,
+      FeatureLevel.Level_12_0,
+      FeatureLevel.Level_11_1,
+      FeatureLevel.Level_11_0,
+      FeatureLevel.Level_10_0,
+      FeatureLevel.Level_9_3,
+      FeatureLevel.Level_9_2,
+      FeatureLevel.Level_9_1,
+  ];
+
+  private static Task<(Device device, string adapterDescription)>?
+      prewarmedDeviceTask_;
+
+  /// <summary>
+  ///   Starts creating the D3D11 device on a background thread so Avalonia
+  ///   platform initialization overlaps with driver setup instead of blocking
+  ///   the UI thread after the window opens.
+  /// </summary>
+  public static void StartPrewarmingDevice() {
+    if (!OperatingSystem.IsWindows() || !FinConfig.PreferGlNativeInterop) {
+      return;
+    }
+
+    if (prewarmedDeviceTask_ != null) {
+      return;
+    }
+
+    var task = Task.Run(CreateDevice_);
+    if (Interlocked.CompareExchange(ref prewarmedDeviceTask_, task, null) !=
+        null) {
+      task.ContinueWith(t => {
+        if (t.IsCompletedSuccessfully) {
+          t.Result.device.Dispose();
+        }
+      });
+    }
+  }
+
+  private static (Device device, string adapterDescription) CreateDevice_() {
+    using var factory = new SharpDX.DXGI.Factory1();
+    using var adapter = factory.GetAdapter1(0);
+    var device = new Device(
+        adapter,
+        GlConstants.Debug
+            ? DeviceCreationFlags.Debug
+            : DeviceCreationFlags.None,
+        FEATURE_LEVELS_);
+    return (device, adapter.Description1.Description);
+  }
+
   protected (bool success, string info) InitializeGraphicsResources(
       CompositionDrawingSurface surface,
       ICompositionGpuInterop interop
@@ -196,24 +249,14 @@ public class SharpDxInteropControl : Control {
           "DXGI shared handle import is not supported by the current graphics backend"
       );
 
-    var factory = new SharpDX.DXGI.Factory1();
-    using var adapter = factory.GetAdapter1(0);
-    this.device_ = new Device(
-        adapter,
-        GlConstants.Debug
-            ? DeviceCreationFlags.Debug
-            : DeviceCreationFlags.None,
-        new[] {
-            FeatureLevel.Level_12_1,
-            FeatureLevel.Level_12_0,
-            FeatureLevel.Level_11_1,
-            FeatureLevel.Level_11_0,
-            FeatureLevel.Level_10_0,
-            FeatureLevel.Level_9_3,
-            FeatureLevel.Level_9_2,
-            FeatureLevel.Level_9_1,
-        }
-    );
+    string adapterDescription;
+    var prewarmedTask = Interlocked.Exchange(ref prewarmedDeviceTask_, null);
+    if (prewarmedTask != null) {
+      (this.device_, adapterDescription)
+          = prewarmedTask.GetAwaiter().GetResult();
+    } else {
+      (this.device_, adapterDescription) = CreateDevice_();
+    }
     this.swapchain_ = new D3d11Swapchain(this.device_, interop, surface);
     this.context_ = this.device_.ImmediateContext;
 
@@ -224,7 +267,7 @@ public class SharpDxInteropControl : Control {
 
     return (
         true,
-        $"D3D11 ({this.device_.FeatureLevel}) {adapter.Description1.Description}");
+        $"D3D11 ({this.device_.FeatureLevel}) {adapterDescription}");
   }
 
   protected void FreeGraphicsResources() {

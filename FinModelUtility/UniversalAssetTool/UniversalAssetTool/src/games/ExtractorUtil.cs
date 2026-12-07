@@ -108,15 +108,26 @@ public static partial class ExtractorUtil {
   public static partial IServiceCollection AddGatherers(
       this IServiceCollection services);
 
-  public static IEnumerable<INamedFileBundleGatherer> GetAllExtractors() {
+  public static IEnumerable<INamedFileBundleGatherer> GetAllExtractors()
+    => GetAllExtractorsUnordered_().OrderBy(g => g.Name);
+
+  private static IEnumerable<INamedFileBundleGatherer>
+      GetAllExtractorsUnordered_() {
     var gathererCollection = new ServiceCollection();
     gathererCollection.AddGatherers();
 
     using var gathererProvider = gathererCollection.BuildServiceProvider();
-    var gatherers = gathererProvider.GetServices<INamedFileBundleGatherer>()
-                                    .OrderBy(g => g.Name);
+    return gathererProvider.GetServices<INamedFileBundleGatherer>();
+  }
 
-    return gatherers;
+  public static bool HasAnyExtractorWhichNeedsConfiguration() {
+    var configuredExtractableGames
+        = Config.Instance.Extractor.GamesToExtract?.Keys.ToHashSet() ?? [];
+
+    return GetAllExtractorsUnordered_().Any(
+        g => g.IsListed &&
+             !configuredExtractableGames.Contains(g.Name) &&
+             g.IsAvailable);
   }
 
   public static IEnumerable<(INamedFileBundleGatherer gatherer, bool
@@ -126,16 +137,11 @@ public static partial class ExtractorUtil {
         = Config.Instance.Extractor.GamesToExtract?.Keys.ToHashSet() ?? [];
 
     return GetAllExtractors()
-        .Select(g => {
-          var needsConfiguration = g is {
-              IsAvailable: true, IsListed: true
-          };
-
-          return (
-              g,
-              needsConfiguration &&
-              !configuredExtractableGames.Contains(g.Name));
-        });
+        .Select(g => (
+                    g,
+                    g.IsListed &&
+                    !configuredExtractableGames.Contains(g.Name) &&
+                    g.IsAvailable));
   }
 }
 
