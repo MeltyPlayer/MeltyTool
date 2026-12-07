@@ -123,8 +123,14 @@ public static class GlTransform {
 
     SetInMatrix(ref matrix, 0, 0, f / aspectRatio);
     SetInMatrix(ref matrix, 1, 1, f);
-    SetInMatrix(ref matrix, 2, 2, (zNear + zFar) / (zNear - zFar));
-    SetInMatrix(ref matrix, 3, 2, 2 * zNear * zFar / (zNear - zFar));
+    if (GlConstants.USE_REVERSED_DEPTH_BUFFER) {
+      // ClipDepthMode.ZeroToOne maps [zNear, zFar] -> [1, 0].
+      SetInMatrix(ref matrix, 2, 2, zNear / (zFar - zNear));
+      SetInMatrix(ref matrix, 3, 2, zNear * zFar / (zFar - zNear));
+    } else {
+      SetInMatrix(ref matrix, 2, 2, (zNear + zFar) / (zNear - zFar));
+      SetInMatrix(ref matrix, 3, 2, 2 * zNear * zFar / (zNear - zFar));
+    }
     SetInMatrix(ref matrix, 2, 3, -1);
 
     MultMatrix(matrix);
@@ -146,10 +152,16 @@ public static class GlTransform {
 
     SetInMatrix(ref matrix, 0, 0, 2f / (right - left));
     SetInMatrix(ref matrix, 1, 1, 2f / (top - bottom));
-    SetInMatrix(ref matrix, 2, 2, -2f / (far - near));
     SetInMatrix(ref matrix, 3, 0, -(1f * right + left) / (right - left));
     SetInMatrix(ref matrix, 3, 1, -(1f * top + bottom) / (top - bottom));
-    SetInMatrix(ref matrix, 3, 2, -(1f * far + near) / (far - near));
+    if (GlConstants.USE_REVERSED_DEPTH_BUFFER) {
+      // ClipDepthMode.ZeroToOne maps [near, far] -> [1, 0].
+      SetInMatrix(ref matrix, 2, 2, 1f / (far - near));
+      SetInMatrix(ref matrix, 3, 2, far / (far - near));
+    } else {
+      SetInMatrix(ref matrix, 2, 2, -2f / (far - near));
+      SetInMatrix(ref matrix, 3, 2, -(1f * far + near) / (far - near));
+    }
     SetInMatrix(ref matrix, 3, 3, 1);
 
     MultMatrix(matrix);
