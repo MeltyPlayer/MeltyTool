@@ -304,13 +304,10 @@ public class SharpDxInteropControl : Control {
       this.Resize_(pixelSize);
     }
 
-    GlUtil.RunLockedGl(() => {
-      using (this.swapchain_!.BeginDraw(this.hDevice_,
-                                        pixelSize,
-                                        out this.currentImage_)) {
-        this.renderGl_();
-      }
-    });
+    this.currentImage_ = this.swapchain_!.RenderLocked(
+        this.hDevice_,
+        pixelSize,
+        this.renderGl_);
   }
 
   private void Resize_(PixelSize size) {
