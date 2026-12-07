@@ -173,6 +173,9 @@ public sealed class XcCombinerGenerator {
         return lazyPrimColor;
       }
       var vtxColor = eqs.CreateOrGetColorInput(FixedFunctionSource.VERTEX_COLOR_0);
+      if (isFlatToonShader) {
+        return vtxColor;
+      }
       return lazyPrimColor = cOps.MultiplyWithScalar(vtxColor, new ScalarConstant(0.5f));
     }
 
