@@ -257,6 +257,20 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
       }
     }
 
+    // Parse animations once upfront so expression-swap PRMs can be filtered to hashes actually animated.
+    var parsedAnimations = new List<Mtn2>();
+    var referencedVisibilityHashes = new HashSet<uint>();
+    foreach (var animationDirectory in modelFileBundle.AnimationDirectories ?? []) {
+      foreach (var mtn2File in animationDirectory.GetFilesWithFileType(".mtn2")) {
+        var mtn2 = new Mtn2();
+        mtn2.Open(mtn2File);
+        parsedAnimations.Add(mtn2);
+        foreach (var (hash, _) in mtn2.Somethings.GetPairs()) {
+          referencedVisibilityHashes.Add(hash);
+        }
+      }
+    }
+
     // Adds base model geometry and any sibling expression-swap PRMs referenced by animations.
     ImportPrmDirectory(modelDirectory, isBaseDirectory: true);
 
@@ -278,7 +292,14 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
         continue;
       }
 
-      var hasAllWeightedBones = preloadedPrms.All(
+      var referencedPrms = preloadedPrms
+          .Where(p => p.Prm.AnimationReferenceHashes.Any(referencedVisibilityHashes.Contains))
+          .ToArray();
+      if (referencedPrms.Length == 0) {
+        continue;
+      }
+
+      var hasAllWeightedBones = referencedPrms.All(
           p => p.Prm.Vertices.All(
               v => v.Bones == null ||
                    Enumerable.Range(0, 4).All(
@@ -288,21 +309,12 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
         continue;
       }
 
-      ImportPrmDirectory(animDir, isBaseDirectory: false, preloadedPrms);
+      ImportPrmDirectory(animDir, isBaseDirectory: false, referencedPrms);
     }
 
     // Adds animations
     {
-      foreach (var animationDirectory in modelFileBundle.AnimationDirectories ?? []) {
-        var binFile = animationDirectory.GetFilesWithFileType(".bin").Single();
-        var animationResourceFile = new Resource(binFile);
-
-        var mtn2Files = animationDirectory.GetFilesWithFileType(".mtn2").ToArray();
-        if (mtn2Files.Any()) {
-          foreach (var mtn2File in mtn2Files) {
-            var mtn2 = new Mtn2();
-            mtn2.Open(mtn2File);
-
+      foreach (var mtn2 in parsedAnimations) {
             var anim = mtn2.Anim;
 
             var finAnimation = model.AnimationManager.AddAnimation();
@@ -392,8 +404,6 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
                 }
               }
             }
-          }
-        }
       }
     }
 
@@ -421,6 +431,16 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
     if (part.StartsWith("_00_", StringComparison.Ordinal) &&
         !part.Equals("_00_N", StringComparison.Ordinal) &&
         !part.Equals("_00_eye", StringComparison.Ordinal)) {
+      return true;
+    }
+
+    // Embedded non-_00_ expression swaps (_01_eye, _01_ikari_N, _02_odoroki_N, etc.).
+    if (part.Length >= 4 &&
+        part[0] == '_' &&
+        char.IsAsciiDigit(part[1]) &&
+        char.IsAsciiDigit(part[2]) &&
+        part[3] == '_' &&
+        !(part[1] == '0' && part[2] == '0')) {
       return true;
     }
 
