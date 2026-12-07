@@ -52,7 +52,6 @@ public sealed class GlTexture : IGlTexture {
             var id = glTexture.Id;
             if (id != UNDEFINED_ID) {
               GL.DeleteTextures(1, ref id);
-              GlUtil.OnTextureDeleted(glTexture.Id);
               glTexture.Id = UNDEFINED_ID;
             }
 

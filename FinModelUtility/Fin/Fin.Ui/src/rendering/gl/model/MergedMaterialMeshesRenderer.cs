@@ -13,7 +13,6 @@ public partial class ModelRenderer {
   /// </summary>
   private sealed class MergedMaterialMeshesRenderer : IDynamicModelRenderer {
     private readonly bool dynamic_;
-    private readonly bool hasBoneTransformManager_;
     private readonly IReadOnlyTextureTransformManager textureTransformManager_;
     private readonly IReadOnlyTextureSwapManager textureSwapManager_;
 
@@ -28,15 +27,13 @@ public partial class ModelRenderer {
         IReadOnlyModel model,
         IReadOnlyTextureTransformManager textureTransformManager,
         IReadOnlyTextureSwapManager? textureSwapManager,
-        bool dynamic = false,
-        bool hasBoneTransformManager = false) {
+        bool dynamic = false) {
       this.Model = model;
       this.textureTransformManager_ = textureTransformManager;
       this.textureSwapManager_ = textureSwapManager ??
                                  new TextureSwapManager(
                                      model.MaterialManager.Textures);
       this.dynamic_ = dynamic;
-      this.hasBoneTransformManager_ = hasBoneTransformManager;
     }
 
     // Generates buffer manager and model within the current GL context.
@@ -51,16 +48,12 @@ public partial class ModelRenderer {
 
       if (!this.dynamic_) {
         this.bufferManager_
-            = GlVertexBufferManager.CreateStatic(
-                this.Model,
-                modelRequirements,
-                this.hasBoneTransformManager_);
+            = GlVertexBufferManager.CreateStatic(this.Model, modelRequirements);
       } else {
         this.bufferManager_ = this.dynamicBufferManager_
             = GlVertexBufferManager.CreateDynamic(
                 this.Model,
-                modelRequirements,
-                this.hasBoneTransformManager_);
+                modelRequirements);
       }
 
       this.materialRenderers_

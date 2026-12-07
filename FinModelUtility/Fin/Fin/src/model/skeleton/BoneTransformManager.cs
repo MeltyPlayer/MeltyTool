@@ -185,15 +185,8 @@ public sealed class BoneTransformManager : IBoneTransformManager {
       } else {
         boneToWorldMatrix.Impl = parentMatrix;
         boneToWorldMatrix.MultiplyInPlace(bone.Transform.LocalMatrix);
-        if (boneWeightTransformType == BoneWeightTransformType.FOR_RENDERING) {
-          this.bonesToInverseWorldMatrices_[bone] =
-              Matrix4x4.Invert(boneToWorldMatrix.Impl, out var inverse)
-                  ? new FinMatrix4x4(inverse)
-                  : FinMatrix4x4.IDENTITY;
-        } else {
-          this.bonesToInverseWorldMatrices_[bone]
-              = boneToWorldMatrix.CloneAndInvert();
-        }
+        this.bonesToInverseWorldMatrices_[bone]
+            = boneToWorldMatrix.CloneAndInvert();
       }
     }
 

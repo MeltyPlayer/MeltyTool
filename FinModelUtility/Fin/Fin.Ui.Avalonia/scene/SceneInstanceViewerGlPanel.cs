@@ -210,17 +210,15 @@ public sealed class SceneInstanceViewerGlPanel : BGlPanel, ISceneViewer {
 
     if (this.upcomingScene_ != null) {
       LoadingStatusService.IsLoading = true;
-      try {
-        GlUtil.ResetGl();
 
-        this.viewerImpl_.Scene?.Dispose();
-        (this.viewerImpl_.Scene?.Definition as IScene)?.Dispose();
+      GlUtil.ResetGl();
 
-        this.viewerImpl_.Scene = this.upcomingScene_;
-        this.upcomingScene_ = null;
-      } finally {
-        LoadingStatusService.IsLoading = false;
-      }
+      this.viewerImpl_.Scene?.Dispose();
+      (this.viewerImpl_.Scene?.Definition as IScene)?.Dispose();
+
+      this.viewerImpl_.Scene = this.upcomingScene_;
+      this.upcomingScene_ = null;
+      LoadingStatusService.IsLoading = false;
     }
 
     if (this.upcomingBackdrop_ != null) {

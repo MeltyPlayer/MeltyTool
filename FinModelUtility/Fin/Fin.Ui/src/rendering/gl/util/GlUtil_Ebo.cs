@@ -17,10 +17,4 @@ public static partial class GlUtil {
     GL.BindBuffer(BufferTarget.ElementArrayBuffer,
                   currentState_.CurrentEboId = eboId);
   }
-
-  public static void OnBufferDeleted(int bufferId) {
-    if (currentState_?.CurrentEboId == bufferId) {
-      currentState_.CurrentEboId = 0;
-    }
-  }
 }

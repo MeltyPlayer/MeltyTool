@@ -48,7 +48,6 @@ public static partial class GlBuffer {
     private void ReleaseUnmanagedResources_() {
       this.DisposeImpl();
       GL.DeleteBuffer(this.Id);
-      GlUtil.OnBufferDeleted(this.Id);
     }
 
     protected virtual void DisposeImpl() { }

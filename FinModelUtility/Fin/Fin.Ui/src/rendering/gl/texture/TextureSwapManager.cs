@@ -54,7 +54,7 @@ public sealed class TextureSwapManager : ITextureSwapManager {
 
   private void ReleaseUnmanagedResources_() {
     foreach (var glTexture in this.glTextureByFinTexture_) {
-      glTexture?.Dispose();
+      glTexture.Dispose();
     }
   }
 
