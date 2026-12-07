@@ -10,6 +10,7 @@ using fin.data.lazy;
 using fin.image;
 using fin.io;
 using fin.math;
+using fin.math.geometry;
 using fin.model;
 using fin.model.impl;
 using fin.model.io.importers.assimp;
@@ -175,6 +176,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           return finModel;
         });
 
+    trackItems.Where(i => i.type == "Other").TryGetSingle(out var otherTrackItem);
+
+    var trackNodes = trackItems
+                     .Where(i => i is { type: "Node", my_array: not null })
+                     .Select(i => new TrackNode(i.my_array!))
+                     .ToArray();
+
     if (dataDirectory.TryToGetExistingFile(
             Path.Join("TRK\\MODEL",
                       $"{trackJsonFile.NameWithoutExtension}.vbuff"),
@@ -197,11 +205,36 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       trackObject.AddSceneModel(trackModel);
     }
 
+    var railsFile =
+        GetRailTextureFile_(spriteDirectory, otherTrackItem?.timeofday ?? 0);
+    if (dataDirectory.TryToGetExistingFile(
+            Path.Join("TRK\\MODEL",
+                      $"{trackJsonFile.NameWithoutExtension}B.vbuff"),
+            out var wallVbFile)) {
+      fileSet.Add(wallVbFile);
+
+      var wallModel =
+          new VbModelImporter().Import(new VbModelFileBundle(wallVbFile));
+      var railsImage = FinImage.FromFile(railsFile);
+      var wallMaterial = AddRailMaterial_(wallModel.MaterialManager,
+                                          railsImage,
+                                          railsFile.NameWithoutExtension.ToString());
+      wallModel.Skin.Meshes[0].Primitives[0].SetMaterial(wallMaterial);
+
+      var wallObject = finArea.AddRootNode();
+      wallObject.Name = "Barriers";
+      wallObject.AddSceneModel(wallModel);
+    } else if (BuildProceduralWallModel_(fileBundle,
+                                         fileSet,
+                                         railsFile,
+                                         trackNodes,
+                                         otherTrackItem?.rally ?? 0) is { } wallModel) {
+      var wallObject = finArea.AddRootNode();
+      wallObject.Name = "Barriers";
+      wallObject.AddSceneModel(wallModel);
+    }
+
     // Gets nodes for track
-    var trackNodes = trackItems
-                     .Where(i => i is { type: "Node", my_array: not null })
-                     .Select(i => new TrackNode(i.my_array!))
-                     .ToArray();
     var nodePositions = trackNodes.Select(n => n.Translation).ToArray();
     {
       var nodesModel = new ModelImpl
@@ -315,8 +348,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     }
 
     // Adds floor
-    if (trackItems.Where(i => i.type == "Other")
-                  .TryGetSingle(out var otherTrackItem)) {
+    if (otherTrackItem != null) {
       // TODO: Match bounds of scene
 
       var floorModel = new ModelImpl
@@ -351,6 +383,172 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return finScene;
   }
   
+  private static IReadOnlyTreeFile GetRailTextureFile_(
+      IReadOnlyTreeDirectory spriteDirectory,
+      int timeOfDay)
+    => spriteDirectory.TryToGetExistingFile($"spr_rails_{timeOfDay}.png",
+                                            out var railsFile)
+        ? railsFile
+        : spriteDirectory.AssertGetExistingFile("spr_rails_0.png");
+
+  private static IMaterial AddRailMaterial_(
+      IMaterialManager materialManager,
+      IReadOnlyImage railsImage,
+      string name) {
+    var (wallMaterial, wallTexture) =
+        materialManager.AddSimpleTextureMaterialFromImage(railsImage, name);
+    wallMaterial.CullingMode = CullingMode.SHOW_BOTH;
+    wallTexture.WrapModeU = wallTexture.WrapModeV = WrapMode.CLAMP;
+    wallTexture.MinFilter = TextureMinFilter.NEAR;
+    wallTexture.MagFilter = TextureMagFilter.NEAR;
+    return wallMaterial;
+  }
+
+  private static ModelImpl? BuildProceduralWallModel_(
+      ISceneFileBundle fileBundle,
+      IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
+      IReadOnlyTreeFile railsFile,
+      TrackNode[] trackNodes,
+      int rally) {
+    const float SEG_HEIGHT_OFFSET = 48f;
+    const float BARRIER_HEIGHT = 192f;
+    const float RAIL_TILE_WIDTH = 48f;
+
+    var segmentCount = trackNodes.Length - rally;
+    if (trackNodes.Length < 2 || segmentCount <= 0) {
+      return null;
+    }
+
+    var hasAnyWall = false;
+    for (var i = 0; i < segmentCount; ++i) {
+      var node = trackNodes[i];
+      if (node.MaybeLeftWallType > 0 || node.MaybeRightWallType > 0) {
+        hasAnyWall = true;
+        break;
+      }
+    }
+
+    if (!hasAnyWall) {
+      return null;
+    }
+
+    var railsImage = FinImage.FromFile(railsFile);
+    var wallModel = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
+    var wallMaterial = AddRailMaterial_(wallModel.MaterialManager,
+                                        railsImage,
+                                        railsFile.NameWithoutExtension.ToString());
+
+    var bwid = RAIL_TILE_WIDTH / railsImage.Width;
+    var wallSkin = wallModel.Skin;
+    var wallMesh = wallSkin.AddMesh();
+    var quadVertices = new List<IReadOnlyVertex>();
+
+    for (var i = 0; i < segmentCount; ++i) {
+      var node = trackNodes[i];
+      var nextNode = trackNodes[(i + 1) % trackNodes.Length];
+
+      AddWallSegment_(wallSkin,
+                      quadVertices,
+                      node,
+                      nextNode,
+                      i,
+                      node.MaybeLeftWallType,
+                      1f,
+                      bwid,
+                      SEG_HEIGHT_OFFSET,
+                      BARRIER_HEIGHT);
+      AddWallSegment_(wallSkin,
+                      quadVertices,
+                      node,
+                      nextNode,
+                      i,
+                      node.MaybeRightWallType,
+                      -1f,
+                      bwid,
+                      SEG_HEIGHT_OFFSET,
+                      BARRIER_HEIGHT);
+    }
+
+    if (quadVertices.Count == 0) {
+      return null;
+    }
+
+    wallMesh.AddQuads(quadVertices).SetMaterial(wallMaterial);
+    return wallModel;
+  }
+
+  private static void AddWallSegment_<TVertex>(
+      ISkin<TVertex> skin,
+      List<IReadOnlyVertex> quadVertices,
+      TrackNode node,
+      TrackNode nextNode,
+      int segmentIndex,
+      int wallType,
+      float sideSign,
+      float bwid,
+      float segHeightOffset,
+      float barrierHeight)
+      where TVertex : INormalVertex, ISingleUvVertex {
+    if (wallType <= 0) {
+      return;
+    }
+
+    var u0 = (wallType - 1) * bwid * 2f + (segmentIndex % 2) * bwid;
+    var u1 = u0 + bwid;
+
+    var (p0Top, p0Bot) = ComputeWallEdge_(node,
+                                          sideSign,
+                                          segHeightOffset,
+                                          barrierHeight);
+    var (p1Top, p1Bot) = ComputeWallEdge_(nextNode,
+                                          sideSign,
+                                          segHeightOffset,
+                                          barrierHeight);
+
+    var normal = TriangleUtil.CalculateNormal(p0Top, p1Top, p0Bot);
+
+    var v0 = skin.AddVertex(p0Top);
+    v0.SetUv(u0, 0f);
+    v0.SetLocalNormal(normal);
+
+    var v1 = skin.AddVertex(p1Top);
+    v1.SetUv(u1, 0f);
+    v1.SetLocalNormal(normal);
+
+    var v2 = skin.AddVertex(p1Bot);
+    v2.SetUv(u1, 1f);
+    v2.SetLocalNormal(normal);
+
+    var v3 = skin.AddVertex(p0Bot);
+    v3.SetUv(u0, 1f);
+    v3.SetLocalNormal(normal);
+
+    quadVertices.Add(v0);
+    quadVertices.Add(v1);
+    quadVertices.Add(v2);
+    quadVertices.Add(v3);
+  }
+
+  private static (Vector3 top, Vector3 bottom) ComputeWallEdge_(
+      TrackNode node,
+      float sideSign,
+      float segHeightOffset,
+      float barrierHeight) {
+    var halfWidth = node.Width * 0.5f;
+    var tiltRad = node.TiltDegrees * MathF.PI / 180f;
+    var sideSpan = halfWidth * MathF.Cos(tiltRad) * sideSign;
+    var tiltZ = halfWidth * -MathF.Sin(tiltRad) * sideSign;
+
+    var sideAngleRad = (node.ForwardAngleDegrees + 90f) * MathF.PI / 180f;
+    var gmX = node.Translation.X + sideSpan * MathF.Cos(sideAngleRad);
+    var gmY = node.Translation.Z - sideSpan * MathF.Sin(sideAngleRad);
+    var botGmZ = (-node.Translation.Y - segHeightOffset) + tiltZ;
+
+    var bottom = new Vector3(gmX, -botGmZ, gmY);
+    var top = bottom with { Y = bottom.Y + barrierHeight };
+    return (top, bottom);
+  }
+
   private static Vector3 GetTrackPositionOrPercent_(
       TrackPath trackPath,
       int position,
