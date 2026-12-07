@@ -73,7 +73,7 @@ public sealed class InfiniteGridRenderer : IRenderable {
 
             // ray from camera to fragment in world space
             vec2 screenPosition = in_Position.xy * vec2(1.0, -1.0);
-            rayWorld = (inverseProjectionViewMatrix * vec4(screenPosition * (farPlane - nearPlane), farPlane + nearPlane, farPlane - nearPlane)).xyz;
+            rayWorld = (inverseProjectionViewMatrix * vec4(screenPosition * (farPlane - nearPlane), {{(GlConstants.USE_REVERSED_DEPTH_BUFFER ? "-nearPlane" : "farPlane + nearPlane")}}, farPlane - nearPlane)).xyz;
             rayWorld = -normalize(rayWorld);
           }
           """,
@@ -112,7 +112,7 @@ public sealed class InfiniteGridRenderer : IRenderable {
             
             float near = gl_DepthRange.near;
             float far = gl_DepthRange.far;
-            gl_FragDepth = (((far - near) * ndcDepth) + near + far) / 2.0;
+            gl_FragDepth = {{(GlConstants.USE_REVERSED_DEPTH_BUFFER ? "mix(near, far, ndcDepth)" : "(((far - near) * ndcDepth) + near + far) / 2.0")}};
             
             // calculate planar distance from camera to fragment (used for fading)
             float distPlanar = distance(vec3(vertexPosition, 0.0), {{GlslConstants.UNIFORM_CAMERA_POSITION_NAME}});

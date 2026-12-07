@@ -17,7 +17,10 @@ public static partial class GlUtil {
     => SetDepth((DepthMode.READ | DepthMode.WRITE), DepthCompareType.LEqual);
 
   public static bool SetDepth(DepthMode depthMode)
-    => SetDepth(depthMode, depthMode == DepthMode.NONE ? DepthCompareType.Always : DepthCompareType.LEqual);
+    => SetDepth(depthMode,
+                depthMode == DepthMode.NONE
+                    ? DepthCompareType.Always
+                    : DepthCompareType.LEqual);
 
   public static bool SetDepth(
       DepthMode depthMode,
@@ -49,18 +52,33 @@ public static partial class GlUtil {
 
   private static DepthFunction ConvertFinDepthCompareTypeToGl_(
       DepthCompareType finDepthCompareType)
-    => finDepthCompareType switch {
-        DepthCompareType.LEqual  => DepthFunction.Lequal,
-        DepthCompareType.Less    => DepthFunction.Less,
-        DepthCompareType.Equal   => DepthFunction.Equal,
-        DepthCompareType.Greater => DepthFunction.Greater,
-        DepthCompareType.NEqual  => DepthFunction.Notequal,
-        DepthCompareType.GEqual  => DepthFunction.Gequal,
-        DepthCompareType.Always  => DepthFunction.Always,
-        DepthCompareType.Never   => DepthFunction.Never,
-        _ => throw new ArgumentOutOfRangeException(
-            nameof(finDepthCompareType),
-            finDepthCompareType,
-            null)
-    };
+    => !GlConstants.USE_REVERSED_DEPTH_BUFFER
+        ? finDepthCompareType switch {
+            DepthCompareType.LEqual  => DepthFunction.Lequal,
+            DepthCompareType.Less    => DepthFunction.Less,
+            DepthCompareType.Equal   => DepthFunction.Equal,
+            DepthCompareType.Greater => DepthFunction.Greater,
+            DepthCompareType.NEqual  => DepthFunction.Notequal,
+            DepthCompareType.GEqual  => DepthFunction.Gequal,
+            DepthCompareType.Always  => DepthFunction.Always,
+            DepthCompareType.Never   => DepthFunction.Never,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(finDepthCompareType),
+                finDepthCompareType,
+                null)
+        }
+        : finDepthCompareType switch {
+            DepthCompareType.LEqual  => DepthFunction.Gequal,
+            DepthCompareType.Less    => DepthFunction.Greater,
+            DepthCompareType.Equal   => DepthFunction.Equal,
+            DepthCompareType.Greater => DepthFunction.Less,
+            DepthCompareType.NEqual  => DepthFunction.Notequal,
+            DepthCompareType.GEqual  => DepthFunction.Lequal,
+            DepthCompareType.Always  => DepthFunction.Always,
+            DepthCompareType.Never   => DepthFunction.Never,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(finDepthCompareType),
+                finDepthCompareType,
+                null)
+        };
 }

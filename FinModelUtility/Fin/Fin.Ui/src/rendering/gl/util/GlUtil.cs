@@ -59,7 +59,6 @@ public static partial class GlUtil {
   }
 
   public static void ResetGl() {
-    GL.ClearDepth(5.0F);
     GL.Enable(EnableCap.PrimitiveRestartFixedIndex);
 
     if (!OpenGlVersionService.Es) {
@@ -67,7 +66,7 @@ public static partial class GlUtil {
     }
 
     ResetBlending();
-    ResetClearColor();
+    ResetClearColorAndClearDepth();
     ResetCulling();
     ResetDepth();
     ResetFlipFaces();

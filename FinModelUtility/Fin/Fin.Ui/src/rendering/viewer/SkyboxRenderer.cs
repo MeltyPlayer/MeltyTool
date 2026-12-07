@@ -94,7 +94,7 @@ public sealed class SkyboxRenderer : ISkyboxRenderer {
 
             // ray from camera to fragment in world space
             vec2 screenPosition = in_Position.xy * vec2(1.0, -1.0);
-            rayWorld = (inverseProjectionViewMatrix * vec4(screenPosition * (farPlane - nearPlane), farPlane + nearPlane, farPlane - nearPlane)).xyz;
+            rayWorld = (inverseProjectionViewMatrix * vec4(screenPosition * (farPlane - nearPlane), {{(GlConstants.USE_REVERSED_DEPTH_BUFFER ? "-nearPlane" : "farPlane + nearPlane")}}, farPlane - nearPlane)).xyz;
             rayWorld = -normalize(rayWorld);
           }
           """,

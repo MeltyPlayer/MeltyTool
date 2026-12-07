@@ -8,4 +8,6 @@ public static class GlConstants {
 #else
       = false;
 #endif
+
+  public const bool USE_REVERSED_DEPTH_BUFFER = true;
 }

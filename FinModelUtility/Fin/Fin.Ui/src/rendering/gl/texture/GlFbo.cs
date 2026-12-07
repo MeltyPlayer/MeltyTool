@@ -50,12 +50,12 @@ public sealed class GlFbo : IFinDisposable {
     GL.BindTexture(TextureTarget.Texture2D, depthTextureId);
     GL.TexImage2D(TextureTarget.Texture2D,
                   0,
-                  PixelInternalFormat.DepthComponent,
+                  PixelInternalFormat.DepthComponent32f,
                   width,
                   height,
                   0,
                   PixelFormat.DepthComponent,
-                  PixelType.UnsignedInt,
+                  PixelType.Float,
                   IntPtr.Zero);
     // things go horribly wrong if DepthComponent's Bitcount does not match the main Framebuffer's Depth
     GL.TexParameter(TextureTarget.Texture2D,

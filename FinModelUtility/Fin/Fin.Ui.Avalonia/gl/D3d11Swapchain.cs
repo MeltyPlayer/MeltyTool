@@ -192,12 +192,12 @@ public sealed class D3D11SwapchainImage {
     GL.BindTexture(TextureTarget.Texture2D, this.depthTextureId_);
     GL.TexImage2D(TextureTarget.Texture2D,
                   0,
-                  PixelInternalFormat.DepthComponent32,
+                  PixelInternalFormat.DepthComponent32f,
                   size.Width,
                   size.Height,
                   0,
                   OpenTK.Graphics.OpenGL4.PixelFormat.DepthComponent,
-                  PixelType.UnsignedInt,
+                  PixelType.Float,
                   IntPtr.Zero);
     // things go horribly wrong if DepthComponent's Bitcount does not match the main Framebuffer's Depth
     GL.TexParameter(TextureTarget.Texture2D,
