@@ -52,7 +52,6 @@ public sealed class RootFileBundleGatherer {
     var organizer = new FileBundleTreeOrganizer();
     rootGatherer.GatherFileBundles(organizer, mutablePercentageProgress);
     var root = organizer.CleanUpAndGetRoot();
-    GcUtil.ForceCollectEverything(true);
     return root;
   }
 }

@@ -19,9 +19,7 @@ public partial class App : Application {
   public override void OnFrameworkInitializationCompleted() {
     if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
         desktop) {
-      if (ExtractorUtil
-          .GetExtractorsWhichNeedConfiguration()
-          .Any(t => t.stillNeedsToBeConfigured)) {
+      if (ExtractorUtil.HasAnyExtractorWhichNeedsConfiguration()) {
         desktop.MainWindow = new FileBundleGathererSelectorWindow {
             ViewModel = new FileBundleGathererSelectorWindowViewModel(),
             Desktop = desktop,

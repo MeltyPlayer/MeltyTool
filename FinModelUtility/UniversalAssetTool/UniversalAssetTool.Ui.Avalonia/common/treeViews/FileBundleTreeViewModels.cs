@@ -36,25 +36,13 @@ public class FileBundleTreeViewModel
   public ISynchronizedView<IFileBundleNode, IFileBundleNode> FilteredNodes { get;
   }
 
-  public FileBundleTreeViewModel(IReadOnlyList<IFileBundleNode> nodes) {
+  public FileBundleTreeViewModel(
+      IReadOnlyList<IFileBundleNode> nodes,
+      string[]? autoCompleteItems = null) {
     this.nodes_ = nodes;
 
-    var autoCompleteItems = new HashSet<string>();
-    var nodeQueue = new FinQueue<IFileBundleNode>(nodes);
-    while (nodeQueue.TryDequeue(out IFileBundleNode node)) {
-      var file = node.Value;
-      if (file != null) {
-        autoCompleteItems.Add(file.DisplayFullPath.ToString());
-      } else {
-        autoCompleteItems.Add(node.Label);
-      }
-
-      if (node.FilteredSubNodes != null) {
-        nodeQueue.Enqueue(node.FilteredSubNodes);
-      }
-    }
-
-    this.AutoCompleteItems = autoCompleteItems.ToArray();
+    this.AutoCompleteItems
+        = autoCompleteItems ?? BuildAutoCompleteItems(nodes);
 
     var obsList = new ObservableList<IFileBundleNode>(nodes);
     this.FilteredNodes = obsList.CreateView(t => t);
@@ -117,6 +105,26 @@ public class FileBundleTreeViewModel
 
   public HierarchicalTreeDataGridSource<IFileBundleNode> Source { get;
     private set;
+  }
+
+  public static string[] BuildAutoCompleteItems(
+      IReadOnlyList<IFileBundleNode> nodes) {
+    var autoCompleteItems = new HashSet<string>();
+    var nodeQueue = new FinQueue<IFileBundleNode>(nodes);
+    while (nodeQueue.TryDequeue(out IFileBundleNode node)) {
+      var file = node.Value;
+      if (file != null) {
+        autoCompleteItems.Add(file.DisplayFullPath.ToString());
+      } else {
+        autoCompleteItems.Add(node.Label);
+      }
+
+      if (node.FilteredSubNodes != null) {
+        nodeQueue.Enqueue(node.FilteredSubNodes);
+      }
+    }
+
+    return autoCompleteItems.ToArray();
   }
 
   public string[] AutoCompleteItems { get; }

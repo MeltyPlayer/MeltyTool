@@ -28,45 +28,46 @@ public static class FileBundleGatherersService {
     var valueFractionProgress = new ValueFractionProgress();
     var loadingProgress = valueFractionProgress.AsValueless();
 
-    Dispatcher.CurrentDispatcher.InvokeAsync(async () => {
-      var (rootDirectory, pbYielder) = await FinTask.Run(() => {
-        var rootDirectory = new RootFileBundleGatherer()
-            .GatherAllFiles(
-                loadingProgress,
-                out var gatherersAndProgresses);
-        gatherersAndProgresses_ = gatherersAndProgresses;
+    // Defer starting the parallel CPU/disk gather until the window has
+    // constructed and opened so gatherer threads don't contend with XAML
+    // loading and initial layout.
+    Dispatcher.UIThread.Post(() => FinTask.Run(() => {
+      var rootDirectory = new RootFileBundleGatherer()
+          .GatherAllFiles(
+              loadingProgress,
+              out var gatherersAndProgresses);
+      gatherersAndProgresses_ = gatherersAndProgresses;
 
-        var totalNodeCount
-            = GetTotalNodeCountWithinDirectory_(rootDirectory);
-        var pbYielder = new PercentageBasedYielder(totalNodeCount);
+      var rootSubdirs = BuildRootSubdirNodes_(rootDirectory);
+      var autoCompleteItems
+          = FileBundleTreeViewModel.BuildAutoCompleteItems(rootSubdirs);
 
-        return (rootDirectory, pbYielder);
+      // TreeDataGrid columns derive from AvaloniaObject and must be created on
+      // the UI thread.
+      Dispatcher.UIThread.Post(() => {
+        var fileTreeViewModel
+            = CreateFileTreeViewModel_(rootSubdirs, autoCompleteItems);
+        valueFractionProgress.ReportCompletion(fileTreeViewModel);
       });
-
-      var fileTreeViewModel = await GetFileTreeViewModel_(rootDirectory, pbYielder);
-      valueFractionProgress.ReportCompletion(fileTreeViewModel);
-    }, DispatcherPriority.MaxValue);
+    }), DispatcherPriority.Loaded);
 
     return valueFractionProgress;
   }
 
-  private static int GetTotalNodeCountWithinDirectory_(
-      IFileBundleDirectory directoryRoot)
-    => 1 +
-       directoryRoot.Subdirs.Sum(GetTotalNodeCountWithinDirectory_) +
-       directoryRoot.FileBundles.Count;
+  private static INode<IFileBundle>[] BuildRootSubdirNodes_(
+      IFileBundleDirectory directoryRoot) {
+    var subdirs = directoryRoot.Subdirs;
+    var rootSubdirs = new INode<IFileBundle>[subdirs.Count];
+    for (var i = 0; i < subdirs.Count; ++i) {
+      rootSubdirs[i] = CreateDirectoryNode_(subdirs[i]);
+    }
+    return rootSubdirs;
+  }
 
-  private static async Task<FileBundleTreeViewModel> GetFileTreeViewModel_(
-      IFileBundleDirectory directoryRoot,
-      PercentageBasedYielder pbYielder) {
-    var rootSubdirs = await Task.WhenAll(directoryRoot
-          .Subdirs
-          .Select(subdir => CreateDirectoryNode_(
-                      subdir,
-                      pbYielder)));
-
-    var viewModel = new FileBundleTreeViewModel(
-        new ObservableCollection<INode<IFileBundle>>(rootSubdirs));
+  private static FileBundleTreeViewModel CreateFileTreeViewModel_(
+      INode<IFileBundle>[] rootSubdirs,
+      string[] autoCompleteItems) {
+    var viewModel = new FileBundleTreeViewModel(rootSubdirs, autoCompleteItems);
 
     viewModel.NodeSelected
         += (_, node) => {
@@ -90,12 +91,9 @@ public static class FileBundleGatherersService {
     return viewModel;
   }
 
-  private static async Task<INode<IFileBundle>> CreateDirectoryNode_(
+  private static INode<IFileBundle> CreateDirectoryNode_(
       IFileBundleDirectory directory,
-      PercentageBasedYielder pbYielder,
-      IList<string>? parts = null) {
-    await pbYielder.IncrementAsync();
-
+      List<string>? parts = null) {
     var subdirs = directory.Subdirs;
     var fileBundles = directory.FileBundles;
 
@@ -107,49 +105,37 @@ public static class FileBundleGatherersService {
       parts.Add(directory.Name);
 
       return subdirCount == 1
-          ? await CreateDirectoryNode_(subdirs[0],
-                                 pbYielder,
-                                 parts)
-          : await CreateFileNode_(fileBundles[0],
-                            pbYielder,
-                            parts);
+          ? CreateDirectoryNode_(subdirs[0], parts)
+          : CreateFileNode_(fileBundles[0], parts);
     }
 
     string text = directory.Name;
     if (parts != null) {
       parts.Add(text);
-      text = string.Join('/', parts.ToArray());
+      text = string.Join('/', parts);
     }
-
 
     var subnodes = new INode<IFileBundle>[subdirCount + fileBundlesCount];
     var i = 0;
     for (var d = 0; d < subdirCount; ++d) {
-      subnodes[i++] = await CreateDirectoryNode_(
-          subdirs[d],
-          pbYielder);
+      subnodes[i++] = CreateDirectoryNode_(subdirs[d]);
     }
     for (var f = 0; f < fileBundlesCount; ++f) {
-      subnodes[i++] = await CreateFileNode_(
-          fileBundles[f],
-          pbYielder);
+      subnodes[i++] = CreateFileNode_(fileBundles[f]);
     }
 
     return new FileBundleDirectoryNode(text, subnodes);
   }
 
-  private static async Task<INode<IFileBundle>> CreateFileNode_(
+  private static INode<IFileBundle> CreateFileNode_(
       IFileBundle fileBundle,
-      PercentageBasedYielder pbYielder,
-      IList<string>? parts = null) {
-    await pbYielder.IncrementAsync();
-
+      List<string>? parts = null) {
     var displayName = fileBundle.DisplayName.ToString();
 
     string? text = null;
     if (parts != null) {
       parts.Add(displayName);
-      text = string.Join('/', parts.ToArray());
+      text = string.Join('/', parts);
     }
 
     var label = text ?? displayName;

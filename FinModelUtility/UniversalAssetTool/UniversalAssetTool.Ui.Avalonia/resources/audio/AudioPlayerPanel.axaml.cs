@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -46,30 +47,20 @@ public sealed class AudioPlayerPanelViewModelForDesigner
 
 public sealed class AudioPlayerPanelViewModel
     : BViewModel, IAudioPlayerPanelViewModel {
-  private readonly IAudioManager<short> audioManager_ =
-      AlAudioManager.TryToCreateOrStub();
-  private readonly IAudioPlayer<short> audioPlayer_;
-  private readonly TimedCallback playNextCallback_;
+  // Defer OpenAL device/context creation until audio is actually loaded so
+  // startup doesn't pay ~385ms opening audio hardware when viewing models.
+  private readonly Lazy<IAudioManager<short>> audioManagerLazy_ =
+      new(AlAudioManager.TryToCreateOrStub);
 
   private ShuffledListView<ILoadedAudioBuffer<short>>? shuffledListView_;
 
   private IAotAudioPlayback<short>? activePlayback_;
+  private TimedCallback? playNextCallback_;
 
   private readonly object playNextLock_ = new();
 
-  public AudioPlayerPanelViewModel() {
-    this.audioPlayer_ = this.audioManager_.AudioPlayer;
-
-    this.playNextCallback_ = new TimedCallback(
-        () => {
-          if (this.shuffledListView_ == null) {
-            return;
-          }
-
-          this.PlayRandomFromShuffledList(true);
-        },
-        .1f);
-  }
+  private IAudioManager<short> AudioManager_ => this.audioManagerLazy_.Value;
+  private IAudioPlayer<short> AudioPlayer_ => this.AudioManager_.AudioPlayer;
 
   public IReadOnlyList<IAudioFileBundle>? AudioFileBundles {
     get;
@@ -86,9 +77,15 @@ public sealed class AudioPlayerPanelViewModel
       this.RaiseAndSetIfChanged(ref field, value);
       field = value;
 
+      if (value == null) {
+        this.LoadedAudioBuffers = null;
+        return;
+      }
+
       var ar = new GlobalAudioReader();
+      var audioManager = this.AudioManager_;
       this.LoadedAudioBuffers
-          = value?.SelectMany(a => ar.ImportAudio(this.audioManager_, a))
+          = value.SelectMany(a => ar.ImportAudio(audioManager, a))
                  .ToArray();
     }
   }
@@ -108,10 +105,20 @@ public sealed class AudioPlayerPanelViewModel
       this.RaiseAndSetIfChanged(ref field, value);
       field = value;
 
-      this.shuffledListView_
-          = value != null
-              ? new ShuffledListView<ILoadedAudioBuffer<short>>(value)
-              : null;
+      if (value != null) {
+        this.shuffledListView_ = new ShuffledListView<ILoadedAudioBuffer<short>>(value);
+        this.playNextCallback_ ??= new TimedCallback(
+            () => {
+              if (this.shuffledListView_ == null) {
+                return;
+              }
+
+              this.PlayRandomFromShuffledList(true);
+            },
+            .1f);
+      } else {
+        this.shuffledListView_ = null;
+      }
 
       this.PlayRandomFromShuffledList();
     }
@@ -151,7 +158,7 @@ public sealed class AudioPlayerPanelViewModel
 
       IAotAudioPlayback<short>? newPlayback = null;
       if (value != null) {
-        newPlayback = this.audioPlayer_.CreatePlayback(value);
+        newPlayback = this.AudioPlayer_.CreatePlayback(value);
       }
 
       this.ActivePlayback = newPlayback;

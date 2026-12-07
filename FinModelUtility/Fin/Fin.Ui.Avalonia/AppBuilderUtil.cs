@@ -1,13 +1,16 @@
 ﻿using Avalonia;
 
+using fin.ui.avalonia.gl;
+
 using ReactiveUI.Avalonia;
 
 namespace fin.ui.avalonia;
 
 public static class AppBuilderUtil {
-  public static AppBuilder CreateFor<TApp>() where TApp : Application, new()
-    => AppBuilder.Configure<TApp>()
-                 .UsePlatformDetect()
+  public static AppBuilder CreateFor<TApp>() where TApp : Application, new() {
+    SharpDxInteropControl.StartPrewarmingDevice();
+    return AppBuilder.Configure<TApp>()
+                     .UsePlatformDetect()
                  .With(new Win32PlatformOptions {
                      RenderingMode = [Win32RenderingMode.AngleEgl],
                      CompositionMode = [
@@ -26,4 +29,5 @@ public static class AppBuilderUtil {
                  .WithDeveloperTools()
 #endif
                  .UseReactiveUI(reactiveUiBuilder => { });
+  }
 }
