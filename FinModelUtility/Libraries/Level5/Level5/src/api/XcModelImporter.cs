@@ -104,139 +104,196 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
       }
     }
 
-    var xiFiles = modelDirectory.GetFilesWithFileType(".xi").ToArray();
-    var lazyTextures = new LazyCaseInvariantStringDictionary<ITexture>(
-        textureName => {
-          var textureIndex =
-              modelResourceFile.TextureNames.IndexOf(textureName);
-          var xiFile = xiFiles[textureIndex];
-
-          var xi = new Xi();
-          xi.Open(xiFile);
-
-          var image = xi.ToBitmap();
-          var texture = model.MaterialManager.CreateTexture(image);
-          texture.Name = textureName;
-
-          return texture;
-        });
-
-    var mtrFiles = modelDirectory.GetFilesWithFileType(".mtr")
-                                 .OrderBy(f => f.Name.ToString())
-                                 .ToArray();
-    var combinerGenerator = new XcCombinerGenerator();
-    var shaderLibrary = combinerGenerator.ResolveShaderLibrary(modelDirectory);
-    var materialCache = new Dictionary<(string MaterialName, uint ShaderHash), IMaterial>();
+    var shaderLibrary = new XcCombinerGenerator().ResolveShaderLibrary(modelDirectory);
     var usedMaterialNames = new HashSet<string>();
+    var loadedPartHashes = new HashSet<uint>();
+    var prmsByAnimationReferenceHash = new ListDictionary<uint, IMesh>();
 
-    IMaterial GetOrCreateMaterial(string materialName, uint shaderProgramHash) {
-      var key = (materialName, shaderProgramHash);
-      if (materialCache.TryGetValue(key, out var cached)) {
-        return cached;
+    void ImportPrmDirectory(
+        IReadOnlyTreeDirectory dir,
+        bool isBaseDirectory,
+        (IReadOnlyTreeFile File, Prm Prm)[]? preloadedPrms = null) {
+      var resFiles = dir.GetFilesWithFileType(".bin").ToArray();
+      if (resFiles.Length != 1) {
+        return;
       }
 
-      var binMaterialIndex = -1;
-      for (var i = 0; i < modelResourceFile.Materials.Count; i++) {
-        if (modelResourceFile.Materials[i].Name == materialName) {
-          binMaterialIndex = i;
-          break;
+      var resourceFile = new Resource(resFiles[0]);
+      var xiFiles = dir.GetFilesWithFileType(".xi").ToArray();
+      var lazyTextures = new LazyCaseInvariantStringDictionary<ITexture>(
+          textureName => {
+            var textureIndex = resourceFile.TextureNames.IndexOf(textureName);
+            var xiFile = xiFiles[textureIndex];
+
+            var xi = new Xi();
+            xi.Open(xiFile);
+
+            var image = xi.ToBitmap();
+            var texture = model.MaterialManager.CreateTexture(image);
+            texture.Name = textureName;
+
+            return texture;
+          });
+
+      var mtrFiles = dir.GetFilesWithFileType(".mtr")
+                        .OrderBy(f => f.Name.ToString())
+                        .ToArray();
+      var combinerGenerator = new XcCombinerGenerator();
+      var materialCache =
+          new Dictionary<(string MaterialName, uint ShaderHash), IMaterial>();
+
+      IMaterial GetOrCreateMaterial(string materialName, uint shaderProgramHash) {
+        var key = (materialName, shaderProgramHash);
+        if (materialCache.TryGetValue(key, out var cached)) {
+          return cached;
         }
-      }
-      var binMaterial = binMaterialIndex >= 0
-          ? modelResourceFile.Materials[binMaterialIndex]
-          : modelResourceFile.Materials.Single(mat => mat.Name == materialName);
-      var mtr = binMaterialIndex >= 0 && binMaterialIndex < mtrFiles.Length
-          ? new Mtr(mtrFiles[binMaterialIndex])
-          : null;
-      var finTexture = lazyTextures[binMaterial.TexName];
 
-      var resolvedName = usedMaterialNames.Add(binMaterial.Name)
-          ? binMaterial.Name
-          : $"{binMaterial.Name}_0x{shaderProgramHash:X8}";
-      var finMaterial = combinerGenerator.GenerateMaterial(
-          model,
-          resolvedName,
-          shaderProgramHash,
-          mtr,
-          [finTexture],
-          shaderLibrary.Programs,
-          shaderLibrary.Luts);
-      materialCache[key] = finMaterial;
-      return finMaterial;
-    }
-
-    // Adds vertices
-    ListDictionary<uint, IMesh> prmsByAnimationReferenceHash = new();
-    {
-      var prmFiles = modelDirectory.GetFilesWithFileType(".prm").ToArray();
-      if (prmFiles.Any()) {
-        foreach (var prmFile in prmFiles) {
-          var prm = new Prm(prmFile);
-
-          var finMaterial =
-              GetOrCreateMaterial(prm.MaterialName, prm.ShaderProgramHash);
-
-          var mesh = model.Skin.AddMesh();
-          mesh.Name = prm.Name;
-          mesh.DefaultDisplayState = IsHiddenByDefaultPartName(prm.Name)
-              ? MeshDisplayState.HIDDEN
-              : MeshDisplayState.VISIBLE;
-
-          var prmAnimationReferenceHashes = prm.AnimationReferenceHashes;
-          foreach (var hash in prmAnimationReferenceHashes) {
-            prmsByAnimationReferenceHash.Add(hash, mesh);
+        var binMaterialIndex = -1;
+        for (var i = 0; i < resourceFile.Materials.Count; i++) {
+          if (resourceFile.Materials[i].Name == materialName) {
+            binMaterialIndex = i;
+            break;
           }
+        }
+        var binMaterial = binMaterialIndex >= 0
+            ? resourceFile.Materials[binMaterialIndex]
+            : resourceFile.Materials.Single(mat => mat.Name == materialName);
+        var mtr = binMaterialIndex >= 0 && binMaterialIndex < mtrFiles.Length
+            ? new Mtr(mtrFiles[binMaterialIndex])
+            : null;
+        var finTexture = lazyTextures[binMaterial.TexName];
 
-          var finVertices = new List<IVertex>();
-          foreach (var prmVertex in prm.Vertices) {
-            var position = prmVertex.Pos;
-            var finVertex =
-                model.Skin.AddVertex(position.X, position.Y, position.Z);
+        var preferredName = isBaseDirectory
+            ? binMaterial.Name
+            : $"{dir.Name}_{binMaterial.Name}";
+        var resolvedName = preferredName;
+        if (!usedMaterialNames.Add(resolvedName)) {
+          resolvedName = $"{preferredName}_0x{shaderProgramHash:X8}";
+          while (!usedMaterialNames.Add(resolvedName)) {
+            resolvedName += "_";
+          }
+        }
 
-            var uv = prmVertex.Uv0;
-            finVertex.SetUv(uv.X, uv.Y);
+        var finMaterial = combinerGenerator.GenerateMaterial(
+            model,
+            resolvedName,
+            shaderProgramHash,
+            mtr,
+            [finTexture],
+            shaderLibrary.Programs,
+            shaderLibrary.Luts);
+        materialCache[key] = finMaterial;
+        return finMaterial;
+      }
 
-            var normal = prmVertex.Nrm;
-            finVertex.SetLocalNormal(normal.X, normal.Y, normal.Z);
+      var prms = preloadedPrms ??
+                 dir.GetFilesWithFileType(".prm")
+                    .Select(f => (f, new Prm(f)))
+                    .ToArray();
+      foreach (var (_, prm) in prms) {
+        loadedPartHashes.Add(prm.PartNameHash);
 
-            var color = prmVertex.Clr;
-            finVertex.SetColor(color);
+        var finMaterial =
+            GetOrCreateMaterial(prm.MaterialName, prm.ShaderProgramHash);
 
-            var prmBones = prmVertex.Bones;
-            if (prmBones != null) {
-              var boneWeightList = new List<BoneWeight>();
-              for (var b = 0; b < 4; ++b) {
-                var boneId = prmVertex.Bones[b];
-                var weight = prmVertex.Weights[b];
+        var mesh = model.Skin.AddMesh();
+        mesh.Name = prm.Name;
+        mesh.DefaultDisplayState =
+            !isBaseDirectory || IsHiddenByDefaultPartName(prm.Name)
+                ? MeshDisplayState.HIDDEN
+                : MeshDisplayState.VISIBLE;
 
-                var finBone = finBoneByHash[boneId];
-                boneWeightList.Add(new BoneWeight(finBone, null, weight));
+        foreach (var hash in prm.AnimationReferenceHashes) {
+          prmsByAnimationReferenceHash.Add(hash, mesh);
+        }
+
+        var finVertices = new List<IVertex>();
+        foreach (var prmVertex in prm.Vertices) {
+          var position = prmVertex.Pos;
+          var finVertex =
+              model.Skin.AddVertex(position.X, position.Y, position.Z);
+
+          var uv = prmVertex.Uv0;
+          finVertex.SetUv(uv.X, uv.Y);
+
+          var normal = prmVertex.Nrm;
+          finVertex.SetLocalNormal(normal.X, normal.Y, normal.Z);
+
+          var color = prmVertex.Clr;
+          finVertex.SetColor(color);
+
+          var prmBones = prmVertex.Bones;
+          if (prmBones != null) {
+            var boneWeightList = new List<BoneWeight>();
+            for (var b = 0; b < 4; ++b) {
+              var boneId = prmVertex.Bones[b];
+              var weight = prmVertex.Weights[b];
+
+              if (!finBoneByHash.TryGetValue(boneId, out var finBone)) {
+                continue;
               }
 
+              boneWeightList.Add(new BoneWeight(finBone, null, weight));
+            }
+
+            if (boneWeightList.Count > 0) {
               var boneWeights =
                   model.Skin.GetOrCreateBoneWeights(
                       VertexSpace.RELATIVE_TO_BONE,
                       boneWeightList.ToArray());
               finVertex.SetBoneWeights(boneWeights);
             }
-
-            finVertices.Add(finVertex);
           }
 
-          var finTriangleVertices = prm.Triangles
-                                       .Select(vertexIndex =>
-                                                   finVertices[
-                                                       (int) vertexIndex])
-                                       .ToArray();
-          var triangles = mesh.AddTriangles(finTriangleVertices);
-          triangles.SetMaterial(finMaterial);
+          finVertices.Add(finVertex);
         }
+
+        var finTriangleVertices = prm.Triangles
+                                     .Select(vertexIndex =>
+                                                 finVertices[(int) vertexIndex])
+                                     .ToArray();
+        var triangles = mesh.AddTriangles(finTriangleVertices);
+        triangles.SetMaterial(finMaterial);
       }
+    }
+
+    // Adds base model geometry and any sibling expression-swap PRMs referenced by animations.
+    ImportPrmDirectory(modelDirectory, isBaseDirectory: true);
+
+    var visitedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        modelDirectory.FullPath,
+    };
+    foreach (var animDir in modelFileBundle.AnimationDirectories ?? []) {
+      if (!visitedDirs.Add(animDir.FullPath)) {
+        continue;
+      }
+
+      var dirPrmFiles = animDir.GetFilesWithFileType(".prm").ToArray();
+      if (dirPrmFiles.Length == 0) {
+        continue;
+      }
+
+      var preloadedPrms = dirPrmFiles.Select(f => (File: f, Prm: new Prm(f))).ToArray();
+      if (preloadedPrms.Any(p => loadedPartHashes.Contains(p.Prm.PartNameHash))) {
+        continue;
+      }
+
+      var hasAllWeightedBones = preloadedPrms.All(
+          p => p.Prm.Vertices.All(
+              v => v.Bones == null ||
+                   Enumerable.Range(0, 4).All(
+                       b => v.Weights[b] == 0 ||
+                            finBoneByHash.ContainsKey(v.Bones[b]))));
+      if (!hasAllWeightedBones) {
+        continue;
+      }
+
+      ImportPrmDirectory(animDir, isBaseDirectory: false, preloadedPrms);
     }
 
     // Adds animations
     {
-      foreach (var animationDirectory in modelFileBundle.AnimationDirectories) {
+      foreach (var animationDirectory in modelFileBundle.AnimationDirectories ?? []) {
         var binFile = animationDirectory.GetFilesWithFileType(".bin").Single();
         var animationResourceFile = new Resource(binFile);
 
