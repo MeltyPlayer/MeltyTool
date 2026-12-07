@@ -1,39 +1,19 @@
-﻿using fin.util.asserts;
-
-using OpenTK.Graphics.OpenGL4;
+﻿using OpenTK.Graphics.OpenGL4;
 
 
 namespace fin.ui.rendering.gl;
 
 public partial class GlShaderProgram {
-  public IShaderUniform<float> GetUniformFloat(string name) {
-      if (!this.cachedUniformsByName_.TryGetValue(name, out var uniform)) {
-        this.cachedUniformsByName_[name] = uniform =
-            new FloatShaderUniform(this.GetUniformLocation_(name));
-      }
+  public IShaderUniform<float> GetUniformFloat(string name)
+    => this.cachedShaderProgram_.GetOrAddUniform(
+        name,
+        static (program, loc) => new FloatShaderUniform(program, loc));
 
-      return Asserts.AsA<IShaderUniform<float>>(uniform);
-    }
-
-  private class FloatShaderUniform(int location)
-      : BShaderUniform(location), IShaderUniform<float> {
-    private float value_;
-
-    public void SetAndMarkDirty(in float value) {
-        this.value_ = value;
-        this.MarkDirty();
-      }
-
-    public void SetAndMaybeMarkDirty(in float value) {
-        if (this.value_ == value) {
-          return;
-        }
-
-        this.value_ = value;
-        this.MarkDirty();
-      }
-
+  private sealed class FloatShaderUniform(
+      CachedShaderProgram cachedProgram,
+      int location)
+      : BValueShaderUniform<float>(cachedProgram, location) {
     protected override void PassValueToProgram()
-      => GL.Uniform1(location, this.value_);
+      => GL.Uniform1(this.Location, this.value_);
   }
 }

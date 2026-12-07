@@ -98,8 +98,8 @@ public sealed class CachedTextureUniformData {
         clampMax.Y = clampT.Value.Y;
       }
 
-      this.ClampMinUniform.SetAndMarkDirty(clampMin);
-      this.ClampMaxUniform.SetAndMarkDirty(clampMax);
+      this.ClampMinUniform.SetAndMaybeMarkDirty(clampMin);
+      this.ClampMaxUniform.SetAndMaybeMarkDirty(clampMax);
 
       var setMatrix = false;
       if (this.FinTexture != null && this.textureTransformManager_ != null) {
@@ -110,9 +110,9 @@ public sealed class CachedTextureUniformData {
 
           var (is2d, twoDMatrix, threeDMatrix) = matrixValues.Value;
           if (is2d) {
-            this.Transform2dUniform.SetAndMarkDirty(twoDMatrix);
+            this.Transform2dUniform.SetAndMaybeMarkDirty(twoDMatrix);
           } else {
-            this.Transform3dUniform.SetAndMarkDirty(threeDMatrix);
+            this.Transform3dUniform.SetAndMaybeMarkDirty(threeDMatrix);
           }
         }
       }

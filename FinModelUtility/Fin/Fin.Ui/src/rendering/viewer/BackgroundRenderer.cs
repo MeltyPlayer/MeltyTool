@@ -108,10 +108,10 @@ public sealed class BackgroundRenderer : IRenderable, IDisposable {
         this.prevCameraPosition_ = cameraPosition;
       }
 
-      this.aspectRatioUniform_.SetAndMarkDirty(this.AspectRatio);
+      this.aspectRatioUniform_.SetAndMaybeMarkDirty(this.AspectRatio);
 
       this.scrollX_ = (this.scrollX_ + scrollXDelta) % (this.BackgroundImageScale / this.AspectRatio);
-      this.scrollXUniform_.SetAndMarkDirty(this.scrollX_);
+      this.scrollXUniform_.SetAndMaybeMarkDirty(this.scrollX_);
     }
 
     this.impl_?.Render();

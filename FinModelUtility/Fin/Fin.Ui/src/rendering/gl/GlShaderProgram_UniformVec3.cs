@@ -1,43 +1,23 @@
 ﻿using System.Numerics;
 
-using fin.util.asserts;
-
 using OpenTK.Graphics.OpenGL4;
 
 
 namespace fin.ui.rendering.gl;
 
 public partial class GlShaderProgram {
-  public IShaderUniform<Vector3> GetUniformVec3(string name) {
-    if (!this.cachedUniformsByName_.TryGetValue(name, out var uniform)) {
-      this.cachedUniformsByName_[name] = uniform =
-          new Vec3ShaderUniform(this.GetUniformLocation_(name));
-    }
+  public IShaderUniform<Vector3> GetUniformVec3(string name)
+    => this.cachedShaderProgram_.GetOrAddUniform(
+        name,
+        static (program, loc) => new Vec3ShaderUniform(program, loc));
 
-    return Asserts.AsA<IShaderUniform<Vector3>>(uniform);
-  }
-
-  private class Vec3ShaderUniform(int location)
-      : BShaderUniform(location), IShaderUniform<Vector3> {
-    private Vector3 value_;
-
-    public void SetAndMarkDirty(in Vector3 value) {
-      this.value_ = value;
-      this.MarkDirty();
-    }
-
-    public void SetAndMaybeMarkDirty(in Vector3 value) {
-      if (this.value_.Equals(value)) {
-        return;
-      }
-
-      this.value_ = value;
-      this.MarkDirty();
-    }
-
+  private sealed class Vec3ShaderUniform(
+      CachedShaderProgram cachedProgram,
+      int location)
+      : BValueShaderUniform<Vector3>(cachedProgram, location) {
     protected override unsafe void PassValueToProgram() {
       fixed (float* ptr = &this.value_.X) {
-        GL.Uniform3(location, 1, ptr);
+        GL.Uniform3(this.Location, 1, ptr);
       }
     }
   }

@@ -104,7 +104,7 @@ public sealed class GlFixedFunctionMaterialShader(
       GlShaderProgram shaderProgram) {
     if (this.blendColorUniform_ != null) {
       var blendColor = GlUtil.GetBlendColor();
-      this.blendColorUniform_.SetAndMarkDirty(
+      this.blendColorUniform_.SetAndMaybeMarkDirty(
           new Vector4(blendColor.R / 255f,
                       blendColor.G / 255f,
                       blendColor.B / 255f,
