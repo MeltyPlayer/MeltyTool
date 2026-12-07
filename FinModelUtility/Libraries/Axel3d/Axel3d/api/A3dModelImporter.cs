@@ -149,6 +149,12 @@ public sealed partial class A3dModelImporter
             break;
           }
           case A3dMeshNode a3dMeshNode: {
+            // If there are no position indices, we just break early. These
+            // indices will be used in submeshes.
+            if (a3dMeshNode.PositionIndices.Length == 0) {
+              break;
+            }
+
             var mesh = finModel.Skin.AddMesh();
             mesh.Name = a3dMeshNode.Name;
 
@@ -163,52 +169,31 @@ public sealed partial class A3dModelImporter
 
             var faces = new List<List<INormalVertex>>();
 
-            if (a3dMeshNode.PositionIndices.Length == 0) {
-              var faceVertices = new List<INormalVertex>();
-              faces.Add(faceVertices);
+            var faceVertices = new List<INormalVertex>();
+            faces.Add(faceVertices);
 
-              for (var i = 0; i < a3dPositions.Length; ++i) {
-                var finVertex = finModel.Skin.AddVertex(a3dPositions[i]);
-
-                if (a3dNormals.Length > 0) {
-                  finVertex.SetLocalNormal(a3dNormals[i]);
-                }
-
-                if (a3dUvs.Length > 0) {
-                  finVertex.SetUv(a3dUvs[i]);
-                }
-
-                finVertex.SetBoneWeights(boneWeights);
-
-                faceVertices.Add(finVertex);
+            for (var i = 0; i < a3dMeshNode.PositionIndices.Length; ++i) {
+              var a3dPositionIndex = a3dMeshNode.PositionIndices[i];
+              if (a3dPositionIndex == -1) {
+                faceVertices = new List<INormalVertex>();
+                faces.Add(faceVertices);
+                continue;
               }
-            } else {
-              var faceVertices = new List<INormalVertex>();
-              faces.Add(faceVertices);
 
-              for (var i = 0; i < a3dMeshNode.PositionIndices.Length; ++i) {
-                var a3dPositionIndex = a3dMeshNode.PositionIndices[i];
-                if (a3dPositionIndex == -1) {
-                  faceVertices = new List<INormalVertex>();
-                  faces.Add(faceVertices);
-                  continue;
-                }
+              var finVertex
+                  = finModel.Skin.AddVertex(a3dPositions[a3dPositionIndex]);
 
-                var finVertex
-                    = finModel.Skin.AddVertex(a3dPositions[a3dPositionIndex]);
-
-                if (a3dMeshNode.NormalIndices.Length > 0) {
-                  finVertex.SetLocalNormal(a3dNormals[a3dMeshNode.NormalIndices[i]]);
-                }
-
-                if (a3dMeshNode.UvIndices.Length > 0) {
-                  finVertex.SetUv(a3dUvs[a3dMeshNode.UvIndices[i]]);
-                }
-
-                finVertex.SetBoneWeights(boneWeights);
-
-                faceVertices.Add(finVertex);
+              if (a3dMeshNode.NormalIndices.Length > 0) {
+                finVertex.SetLocalNormal(a3dNormals[a3dMeshNode.NormalIndices[i]]);
               }
+
+              if (a3dMeshNode.UvIndices.Length > 0) {
+                finVertex.SetUv(a3dUvs[a3dMeshNode.UvIndices[i]]);
+              }
+
+              finVertex.SetBoneWeights(boneWeights);
+
+              faceVertices.Add(finVertex);
             }
 
             var finMaterial = lazyFinMaterials[
