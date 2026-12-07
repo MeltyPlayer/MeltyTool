@@ -53,7 +53,8 @@ public sealed class GlSampler : IGlSampler {
             var id = GlSampler.Id;
             if (id != UNDEFINED_ID) {
               GL.DeleteSamplers(1, ref id);
-              GlSampler.Id = id;
+              GlUtil.OnSamplerDeleted(GlSampler.Id);
+              GlSampler.Id = UNDEFINED_ID;
               GlSampler.IsDisposed = true;
             }
           },

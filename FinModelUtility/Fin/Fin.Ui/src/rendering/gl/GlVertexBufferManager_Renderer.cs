@@ -154,6 +154,7 @@ public sealed partial class GlVertexBufferManager {
       }
     }
 
+    GlUtil.ResetVao();
     return renderers;
   }
 
