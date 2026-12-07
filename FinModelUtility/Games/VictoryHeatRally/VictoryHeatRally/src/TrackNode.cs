@@ -11,4 +11,5 @@ public class TrackNode(float[] myArray) {
   public int MaybeLeftWallType => (int) myArray[6];
   public int MaybeRightWallType => (int) myArray[7];
   public float Width => myArray[10];
+  public float TiltDegrees => myArray.Length > 11 ? myArray[11] : 0;
 }

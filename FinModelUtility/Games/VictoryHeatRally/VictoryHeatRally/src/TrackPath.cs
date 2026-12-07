@@ -4,65 +4,43 @@ using CommunityToolkit.Diagnostics;
 
 namespace vhr;
 
-public sealed class TrackPath {
-  private readonly IReadOnlyList<TrackNode> nodes_;
-  private readonly IReadOnlyList<float> segmentLengths_;
-  private readonly float totalLength_;
+public sealed class TrackPath(IReadOnlyList<TrackNode> nodes) {
+  // Value of `obj_track.seg` in data.win.
+  private const float SEG_HEIGHT_OFFSET = 48f;
 
-  public TrackPath(IReadOnlyList<TrackNode> nodes) {
-    this.nodes_ = nodes;
+  /// <summary>
+  ///   Computes world position matching GameMaker's <c>track_position</c>.
+  /// </summary>
+  public Vector3 GetTranslationAtOffset(int position, float xOffset) {
+    Guard.IsGreaterThan(nodes.Count, 0);
 
-    var segmentLengths = new float[nodes.Count - 1];
-    this.segmentLengths_ = segmentLengths;
+    var nodeCount = nodes.Count;
+    var nodeIndex = ((position % nodeCount) + nodeCount) % nodeCount;
+    var node = nodes[nodeIndex];
 
-    TrackNode previous = nodes[0];
-    for (var i = 1; i < nodes.Count; i++) {
-      var current = nodes[i];
+    var forwardAngleRad = node.ForwardAngleDegrees * MathF.PI / 180f;
+    var sideAngleRad = forwardAngleRad + MathF.PI / 2f;
+    var tiltAngleRad = node.TiltDegrees * MathF.PI / 180f;
+    var atilt = MathF.Abs(MathF.Cos(tiltAngleRad));
 
-      segmentLengths[i - 1]
-          = (current.Translation - previous.Translation).Length();
+    var gmX = node.Translation.X + xOffset * MathF.Cos(sideAngleRad) * atilt;
+    var gmY = node.Translation.Z - xOffset * MathF.Sin(sideAngleRad) * atilt;
+    var gmZ = (-node.Translation.Y - SEG_HEIGHT_OFFSET) -
+              xOffset * MathF.Sin(tiltAngleRad);
 
-      previous = current;
-    }
-
-    this.totalLength_ = this.segmentLengths_.Sum();
+    return new Vector3(gmX, -gmZ, gmY);
   }
 
-  public Vector3 GetTranslationAtOffset(float position, float xOffsetPercent) {
-    Guard.IsGreaterThanOrEqualTo(position, 0);
+  /// <summary>
+  ///   Computes world position matching GameMaker's <c>track_position_percent</c>.
+  /// </summary>
+  public Vector3 GetTranslationAtOffsetPercent(int position,
+                                               float xOffsetPercent) {
+    Guard.IsGreaterThan(nodes.Count, 0);
 
-    position %= this.totalLength_;
-
-    TrackNode previous = this.nodes_[0];
-    for (var i = 1; i < this.nodes_.Count; i++) {
-      var current = this.nodes_[i];
-
-      var distance = this.segmentLengths_[i - 1];
-      if (position < distance) {
-        var fraction = position / distance;
-
-        var forwardAngleDegrees = float.Lerp(previous.ForwardAngleDegrees,
-                                             current.ForwardAngleDegrees,
-                                             fraction);
-        var rightAngleDegrees = forwardAngleDegrees - 90;
-        var rightAngleRadians = rightAngleDegrees / 180 * MathF.PI;
-        var rightNormal = new Vector3(MathF.Cos(rightAngleRadians),
-                                      0,
-                                      -MathF.Sin(rightAngleRadians));
-
-        var trackWidth = float.Lerp(previous.Width, current.Width, fraction);
-
-        var translation
-            = Vector3.Lerp(previous.Translation, current.Translation, fraction);
-        translation += rightNormal * xOffsetPercent * trackWidth;
-
-        return translation;
-      }
-
-      position -= distance;
-      previous = current;
-    }
-
-    throw new InvalidDataException();
+    var nodeCount = nodes.Count;
+    var nodeIndex = ((position % nodeCount) + nodeCount) % nodeCount;
+    var xOffset = nodes[nodeIndex].Width * xOffsetPercent;
+    return this.GetTranslationAtOffset(nodeIndex, xOffset);
   }
 }
