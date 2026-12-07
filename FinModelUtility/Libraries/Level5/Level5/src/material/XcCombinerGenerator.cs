@@ -100,6 +100,7 @@ public sealed class XcCombinerGenerator {
     var diffuse = mtr?.Diffuse ?? new Vector3(0.8f);
     var specular0 = mtr?.Specular0 ?? Vector3.Zero;
     var isToonShader = program.Name.StartsWith("#FIX_TON", StringComparison.Ordinal);
+    var isFlatToonShader = isToonShader && diffuse == Vector3.Zero;
     var usesRealSpecular = !isToonShader && specular0 != Vector3.Zero;
     finMaterial.Shininess = usesRealSpecular ? 20f : 0f;
 
@@ -114,7 +115,12 @@ public sealed class XcCombinerGenerator {
       }
 
       IColorValue? sum = null;
-      if (ambient != Vector3.Zero) {
+      // ExeFS VA 0x002391EC / 0x00197688 / 0x003072DC -> 0x003A7A5C:
+      // SceneAmbient defaults to (0, 0, 0) in PLvsPW, so GPUREG_LIGHTENV_AMBIENT
+      // (clamp01(Emission + SceneAmbient * Mtr.Ambient) at VA 0x0030ED68) is zeroed
+      // to Emission. Character/expression .xc archives retain arbitrary unmatched
+      // Mtr.Ambient presets on flat toon materials (Diffuse == 0).
+      if (!isFlatToonShader && ambient != Vector3.Zero) {
         sum = AddColor(
             sum,
             cOps.Multiply(
@@ -149,7 +155,7 @@ public sealed class XcCombinerGenerator {
       // When D0 is constant across all angles (e.g. fix.xr 001..003.lut = 0.5), FragSec
       // has no normal dependence and evaluates flatly as specular0 * lut.ConstantValue.
       var resolvedLuts = luts ?? BuiltInLuts;
-      if (isToonShader && diffuse == Vector3.Zero) {
+      if (isFlatToonShader) {
         var lutIndex = mtr?.LutSelects[0] ?? 2;
         if (resolvedLuts.TryGetValue(lutIndex, out var lut) && lut.IsConstant) {
           return lazyFragSecColor = ToColorConstant(specular0 * lut.ConstantValue);
