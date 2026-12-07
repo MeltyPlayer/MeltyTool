@@ -169,14 +169,14 @@ public sealed partial class A3dModelImporter
 
             var faces = new List<List<INormalVertex>>();
 
-            var faceVertices = new List<INormalVertex>();
-            faces.Add(faceVertices);
+            var currentFaceVertices = new List<INormalVertex>();
+            faces.Add(currentFaceVertices);
 
             for (var i = 0; i < a3dMeshNode.PositionIndices.Length; ++i) {
               var a3dPositionIndex = a3dMeshNode.PositionIndices[i];
               if (a3dPositionIndex == -1) {
-                faceVertices = new List<INormalVertex>();
-                faces.Add(faceVertices);
+                currentFaceVertices = new List<INormalVertex>();
+                faces.Add(currentFaceVertices);
                 continue;
               }
 
@@ -193,7 +193,7 @@ public sealed partial class A3dModelImporter
 
               finVertex.SetBoneWeights(boneWeights);
 
-              faceVertices.Add(finVertex);
+              currentFaceVertices.Add(finVertex);
             }
 
             var finMaterial = lazyFinMaterials[
