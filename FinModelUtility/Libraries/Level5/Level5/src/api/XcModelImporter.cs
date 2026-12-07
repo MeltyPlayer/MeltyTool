@@ -11,6 +11,7 @@ using fin.model.impl;
 using fin.model.io.importers;
 using fin.model.util;
 
+using level5.material;
 using level5.schema;
 
 using OpenTK.Mathematics;
@@ -120,24 +121,48 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
           return texture;
         });
 
-    var lazyMaterials = new LazyCaseInvariantStringDictionary<IMaterial>(
-        materialName => {
-          var binMaterial =
-              modelResourceFile.Materials.Single(
-                  mat => mat.Name == materialName);
-          var finTexture = lazyTextures[binMaterial.TexName];
+    var mtrFiles = modelDirectory.GetFilesWithFileType(".mtr")
+                                 .OrderBy(f => f.Name.ToString())
+                                 .ToArray();
+    var combinerGenerator = new XcCombinerGenerator();
+    var shaderPrograms = combinerGenerator.ResolvePrograms(modelDirectory);
+    var materialCache = new Dictionary<(string MaterialName, uint ShaderHash), IMaterial>();
+    var usedMaterialNames = new HashSet<string>();
 
-          var finMaterial =
-              model.MaterialManager.AddTextureMaterial(finTexture);
-          finMaterial.Name = binMaterial.Name;
+    IMaterial GetOrCreateMaterial(string materialName, uint shaderProgramHash) {
+      var key = (materialName, shaderProgramHash);
+      if (materialCache.TryGetValue(key, out var cached)) {
+        return cached;
+      }
 
-          // TODO: Figure out how to fix culling issues
-          finMaterial.CullingMode = CullingMode.SHOW_BOTH;
+      var binMaterialIndex = -1;
+      for (var i = 0; i < modelResourceFile.Materials.Count; i++) {
+        if (modelResourceFile.Materials[i].Name == materialName) {
+          binMaterialIndex = i;
+          break;
+        }
+      }
+      var binMaterial = binMaterialIndex >= 0
+          ? modelResourceFile.Materials[binMaterialIndex]
+          : modelResourceFile.Materials.Single(mat => mat.Name == materialName);
+      var mtr = binMaterialIndex >= 0 && binMaterialIndex < mtrFiles.Length
+          ? new Mtr(mtrFiles[binMaterialIndex])
+          : null;
+      var finTexture = lazyTextures[binMaterial.TexName];
 
-          finMaterial.Shininess = 0;
-
-          return finMaterial;
-        });
+      var resolvedName = usedMaterialNames.Add(binMaterial.Name)
+          ? binMaterial.Name
+          : $"{binMaterial.Name}_0x{shaderProgramHash:X8}";
+      var finMaterial = combinerGenerator.GenerateMaterial(
+          model,
+          resolvedName,
+          shaderProgramHash,
+          mtr,
+          [finTexture],
+          shaderPrograms);
+      materialCache[key] = finMaterial;
+      return finMaterial;
+    }
 
     // Adds vertices
     ListDictionary<uint, IMesh> prmsByAnimationReferenceHash = new();
@@ -147,7 +172,10 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
         foreach (var prmFile in prmFiles) {
           var prm = new Prm(prmFile);
 
-          var finMaterial = lazyMaterials[prm.MaterialName];
+          var shaderProgramHash = prm.AnimationReferenceHashes.Length > 2
+              ? prm.AnimationReferenceHashes[2]
+              : 0;
+          var finMaterial = GetOrCreateMaterial(prm.MaterialName, shaderProgramHash);
 
           var mesh = model.Skin.AddMesh();
           mesh.Name = prm.Name;
@@ -168,6 +196,9 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
 
             var normal = prmVertex.Nrm;
             finVertex.SetLocalNormal(normal.X, normal.Y, normal.Z);
+
+            var color = prmVertex.Clr;
+            finVertex.SetColor(color);
 
             var prmBones = prmVertex.Bones;
             if (prmBones != null) {

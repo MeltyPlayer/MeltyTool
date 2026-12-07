@@ -231,7 +231,10 @@ public sealed class Prm {
             case 0: //Position
               vert.Pos = this.ReadAttribute(br, aType[j], aCount[j]).Xyz();
               break;
-            case 1: //Tangent
+            case 1: // Color (v1 in PICA shaders; v9 is silhouette/rim weight)
+              if (aType[j] != 0 && aCount[j] > 0) {
+                vert.Clr = this.ReadAttribute(br, aType[j], aCount[j]);
+              }
               break;
             case 2: //Normal
               vert.Nrm = this.ReadAttribute(br, aType[j], aCount[j]).Xyz();
@@ -250,8 +253,7 @@ public sealed class Prm {
                     this.nodeTable_[(int) vn.Z], this.nodeTable_[(int) vn.W]
                 ];
               break;
-            case 9: // Color
-              vert.Clr = this.ReadAttribute(br, aType[j], aCount[j]).Yzwx();
+            case 9: // Silhouette / rim weight (v9 in SHD000 DVLE[7])
               break;
           }
         }
