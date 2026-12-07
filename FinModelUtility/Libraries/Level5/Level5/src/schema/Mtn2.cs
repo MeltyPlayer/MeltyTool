@@ -17,7 +17,7 @@ using schema.binary.attributes;
 namespace level5.schema;
 
 /// <summary>
-///   Skeletal animation
+///   Skeletal and mesh-visibility animation (<c>.mtn2</c> / <c>MTN2</c>).
 /// </summary>
 public sealed class Mtn2 {
   public GenericAnimation Anim { get; } = new GenericAnimation();

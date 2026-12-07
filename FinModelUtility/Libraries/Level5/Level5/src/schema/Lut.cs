@@ -5,23 +5,26 @@ using schema.binary;
 namespace level5.schema;
 
 /// <summary>
-///   Level-5 3DS PICA200 lighting lookup table (<c>.lut</c> / <c>LUTC00</c>),
-///   typically stored in <c>fix.xr</c> as <c>%03d.lut</c>.
-///   Parsed at ExeFS VA 0x002487CC (file 0x1587CC) via loader at VA 0x002263DC
-///   (file 0x1363DC): 0x10-byte LUTC header followed by a Level-5 compressed
-///   0x800-byte payload containing 256 sample values and 256 deltas.
+///   Level-5 3DS PICA200 lighting lookup table (<c>.lut</c> / <c>LUTC00</c>).
 /// </summary>
 public sealed class Lut {
   public const int SAMPLE_COUNT = 256;
 
   public byte FormatFlags { get; }
+  public ushort DataOffset { get; }
   public float[] Values { get; }
+  public float[] Deltas { get; }
   public bool IsConstant { get; }
   public float ConstantValue => this.Values[0];
 
-  public Lut(float[] values, byte formatFlags = 0) {
+  public Lut(float[] values,
+             float[]? deltas = null,
+             byte formatFlags = 0,
+             ushort dataOffset = 0) {
     this.Values = values;
+    this.Deltas = deltas ?? [];
     this.FormatFlags = formatFlags;
+    this.DataOffset = dataOffset;
 
     var first = values.Length > 0 ? values[0] : 0f;
     var isConstant = true;
@@ -48,13 +51,23 @@ public sealed class Lut {
       decompressed = payload;
     }
 
-    var count = Math.Min(SAMPLE_COUNT, decompressed.Length / sizeof(float));
-    var values = new float[count];
-    for (var i = 0; i < count; i++) {
+    var valueCount = Math.Min(SAMPLE_COUNT, decompressed.Length / sizeof(float));
+    var values = new float[valueCount];
+    for (var i = 0; i < valueCount; i++) {
       values[i] = BitConverter.ToSingle(decompressed, i * sizeof(float));
     }
 
-    return new Lut(values, formatFlags);
+    var deltaCount = Math.Min(
+        SAMPLE_COUNT,
+        Math.Max(0, decompressed.Length / sizeof(float) - SAMPLE_COUNT));
+    var deltas = new float[deltaCount];
+    for (var i = 0; i < deltaCount; i++) {
+      deltas[i] = BitConverter.ToSingle(
+          decompressed,
+          (SAMPLE_COUNT + i) * sizeof(float));
+    }
+
+    return new Lut(values, deltas, formatFlags, dataOffset);
   }
 
   public static Lut CreateConstant(float value) {

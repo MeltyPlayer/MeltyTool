@@ -13,6 +13,10 @@ namespace level5.schema;
 public sealed class Prm {
   public string Name { get; private set; }
 
+  public uint NodeNameHash { get; private set; }
+  public uint MaterialNameHash { get; private set; }
+  public uint ShaderProgramHash { get; private set; }
+  public uint PartNameHash { get; private set; }
   public uint[] AnimationReferenceHashes { get; private set; }
 
   public string MaterialName { get; private set; }
@@ -81,6 +85,10 @@ public sealed class Prm {
     // hashes
     r.Position = prmHashesOffset;
     this.AnimationReferenceHashes = r.ReadUInt32s(4);
+    this.NodeNameHash = this.AnimationReferenceHashes[0];
+    this.MaterialNameHash = this.AnimationReferenceHashes[1];
+    this.ShaderProgramHash = this.AnimationReferenceHashes[2];
+    this.PartNameHash = this.AnimationReferenceHashes[3];
   }
 
 

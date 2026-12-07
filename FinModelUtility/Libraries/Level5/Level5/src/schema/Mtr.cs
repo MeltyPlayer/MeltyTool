@@ -1,6 +1,8 @@
+using System;
 using System.IO;
 using System.Numerics;
 using fin.io;
+using fin.schema;
 using level5.decompression;
 using schema.binary;
 
@@ -8,19 +10,39 @@ namespace level5.schema;
 
 /// <summary>
 ///   Level-5 3DS material parameters (<c>.mtr</c> / <c>MTRC00</c>).
-///   Parsed at ExeFS VA 0x001C518C (file 0x0D518C), packed into PICA material state
-///   at ExeFS VA 0x0022B75C (file 0x13B75C) and 0x0022B63C (file 0x13B63C), with
-///   default values (Ambient=0.2, Diffuse=0.8) initialized at ExeFS VA 0x0022BD58 (file 0x13BD58).
 /// </summary>
 public sealed class Mtr {
-  public uint MaterialHash { get; }
+  public ushort DataOffset { get; }
+  public ushort[] EmbeddedLutOffsets { get; }
+
+  public int[] LutAbsFlags { get; }
+
+  [Unknown]
+  public int[] Unknown1C { get; }
+
+  public int[] LutSelects { get; }
+
+  [Unknown]
+  public int[] Unknown44 { get; }
+
+  [Unknown]
+  public int[] Unknown60 { get; }
+
   public Vector3 Ambient { get; }
   public Vector3 Emission { get; }
   public Vector3 Diffuse { get; }
   public Vector3 Specular0 { get; }
   public Vector3 Specular1 { get; }
-  public int[] LutAbsFlags { get; }
-  public int[] LutSelects { get; }
+
+  [Unknown]
+  public uint UnknownBC { get; }
+
+  public bool LightingConfigFlag { get; }
+
+  [Unknown]
+  public uint[] UnknownC4 { get; }
+
+  public uint MaterialHash { get; }
 
   public Mtr(IReadOnlyStandaloneFile file) : this(file.ReadAllBytes()) {}
 
@@ -29,36 +51,37 @@ public sealed class Mtr {
                                           Endianness.LittleEndian);
     er.AssertString("MTRC00");
     er.Position = 8;
-    var dataOffset = er.ReadUInt16();
+    this.DataOffset = er.ReadUInt16();
+    this.EmbeddedLutOffsets = er.ReadUInt16s(7);
 
-    var compressed = rawData.AsSpan(dataOffset).ToArray();
+    var compressed = rawData.AsSpan(this.DataOffset).ToArray();
     var decompressed = new Level5Decompressor().Decompress(compressed);
 
-    // ExeFS VA 0x0022B75C (file 0x13B75C) & 0x0030ED68 (file 0x21ED68):
-    // +0x80: Ambient, +0x8C: Emission, +0x98: Diffuse, +0xA4: Specular0, +0xB0: Specular1.
-    this.Ambient = ReadVec3(decompressed, 0x80);
-    this.Emission = ReadVec3(decompressed, 0x8C);
-    this.Diffuse = ReadVec3(decompressed, 0x98);
-    this.Specular0 = ReadVec3(decompressed, 0xA4);
-    this.Specular1 = ReadVec3(decompressed, 0xB0);
+    using var pr = new SchemaBinaryReader(new MemoryStream(decompressed),
+                                          Endianness.LittleEndian);
+    this.LutAbsFlags = pr.ReadInt32s(7);
+    this.Unknown1C = pr.ReadInt32s(3);
+    this.LutSelects = pr.ReadInt32s(7);
+    this.Unknown44 = pr.ReadInt32s(7);
+    this.Unknown60 = pr.ReadInt32s(8);
 
-    this.LutAbsFlags = new int[7];
-    for (var i = 0; i < 7; i++) {
-      this.LutAbsFlags[i] = BitConverter.ToInt32(decompressed, i * 4);
-    }
+    this.Ambient = ReadVec3(pr);
+    this.Emission = ReadVec3(pr);
+    this.Diffuse = ReadVec3(pr);
+    this.Specular0 = ReadVec3(pr);
+    this.Specular1 = ReadVec3(pr);
 
-    this.LutSelects = new int[6];
-    for (var i = 0; i < 6; i++) {
-      this.LutSelects[i] = BitConverter.ToInt32(decompressed, 0x28 + i * 4);
-    }
-
+    this.UnknownBC = pr.ReadUInt32();
+    this.LightingConfigFlag = decompressed.Length >= 0xC4 &&
+                              pr.ReadInt32() != 0;
+    this.UnknownC4 = decompressed.Length >= 0xE4
+        ? pr.ReadUInt32s(8)
+        : [];
     this.MaterialHash = decompressed.Length >= 0xE8
-        ? BitConverter.ToUInt32(decompressed, 0xE4)
+        ? pr.ReadUInt32()
         : 0;
   }
 
-  private static Vector3 ReadVec3(byte[] data, int offset)
-    => new(BitConverter.ToSingle(data, offset),
-           BitConverter.ToSingle(data, offset + 4),
-           BitConverter.ToSingle(data, offset + 8));
+  private static Vector3 ReadVec3(IBinaryReader r)
+    => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 }

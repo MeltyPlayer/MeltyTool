@@ -173,10 +173,8 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
         foreach (var prmFile in prmFiles) {
           var prm = new Prm(prmFile);
 
-          var shaderProgramHash = prm.AnimationReferenceHashes.Length > 2
-              ? prm.AnimationReferenceHashes[2]
-              : 0;
-          var finMaterial = GetOrCreateMaterial(prm.MaterialName, shaderProgramHash);
+          var finMaterial =
+              GetOrCreateMaterial(prm.MaterialName, prm.ShaderProgramHash);
 
           var mesh = model.Skin.AddMesh();
           mesh.Name = prm.Name;
