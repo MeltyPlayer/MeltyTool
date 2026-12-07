@@ -16,6 +16,7 @@ public sealed partial class GlVertexBufferManager {
     private readonly IReadOnlyModel model_;
     private readonly IModelRequirements modelRequirements_;
     private readonly BufferUsageHint bufferType_;
+    private readonly IReadOnlySet<IReadOnlyBone> unbakedBones_;
 
     private const int POSITION_SIZE_ = 3;
     private const int NORMAL_SIZE_ = 3;
@@ -43,10 +44,13 @@ public sealed partial class GlVertexBufferManager {
 
     public VertexArrayObject(IReadOnlyModel model,
                              IModelRequirements modelRequirements,
-                             BufferUsageHint bufferType) {
+                             BufferUsageHint bufferType,
+                             bool hasBoneTransformManager) {
       this.model_ = model;
       this.modelRequirements_ = ModelRequirements.FromModel(model);
       this.bufferType_ = bufferType;
+      this.unbakedBones_
+          = GetUnbakedBoneSpaceBones(model, hasBoneTransformManager);
 
       this.vertices_ = model.Skin.Vertices;
       this.vertexAccessor_ =
@@ -115,6 +119,11 @@ public sealed partial class GlVertexBufferManager {
 
     public int VaoId => this.vaoId_;
 
+    private bool ShouldSkipBake_(IReadOnlyVertex vertex)
+      => this.unbakedBones_.Count > 0 &&
+         vertex.BoneWeights?.Weights is [{ Bone: var bone }] &&
+         this.unbakedBones_.Contains(bone);
+
     public void UpdateBuffer() {
       var boneTransformManager = new BoneTransformManager();
       boneTransformManager.CalculateStaticMatricesForRendering(this.model_);
@@ -123,9 +132,14 @@ public sealed partial class GlVertexBufferManager {
         for (var i = 0; i < this.vertices_.Count; ++i) {
           var vertex = this.vertices_[i];
 
-          boneTransformManager.ProjectVertexPosition(
-              vertex,
-              out var position);
+          Vector3 position;
+          if (this.ShouldSkipBake_(vertex)) {
+            position = vertex.LocalPosition;
+          } else {
+            boneTransformManager.ProjectVertexPosition(
+                vertex,
+                out position);
+          }
 
           this.positionData_[i] = position;
         }
@@ -134,10 +148,16 @@ public sealed partial class GlVertexBufferManager {
           this.vertexAccessor_.Target(this.vertices_[i]);
           var vertex = this.vertexAccessor_;
 
-          boneTransformManager.ProjectVertexPositionNormal(
-              vertex,
-              out var position,
-              out var normal);
+          Vector3 position, normal;
+          if (this.ShouldSkipBake_(this.vertices_[i])) {
+            position = vertex.LocalPosition;
+            normal = vertex.LocalNormal.GetValueOrDefault();
+          } else {
+            boneTransformManager.ProjectVertexPositionNormal(
+                vertex,
+                out position,
+                out normal);
+          }
 
           this.positionData_[i] = position;
           this.normalData_![i] = normal;
@@ -147,11 +167,19 @@ public sealed partial class GlVertexBufferManager {
           this.vertexAccessor_.Target(this.vertices_[i]);
           var vertex = this.vertexAccessor_;
 
-          boneTransformManager.ProjectVertexPositionNormalTangent(
-              vertex,
-              out var position,
-              out var normal,
-              out var tangent);
+          Vector3 position, normal;
+          Vector4 tangent;
+          if (this.ShouldSkipBake_(this.vertices_[i])) {
+            position = vertex.LocalPosition;
+            normal = vertex.LocalNormal.GetValueOrDefault();
+            tangent = vertex.LocalTangent.GetValueOrDefault();
+          } else {
+            boneTransformManager.ProjectVertexPositionNormalTangent(
+                vertex,
+                out position,
+                out normal,
+                out tangent);
+          }
 
           this.positionData_[i] = position;
           this.normalData_![i] = normal;
@@ -178,8 +206,9 @@ public sealed partial class GlVertexBufferManager {
             position = vertex.LocalPosition;
           }
 
-          var finTransformMatrix
-              = boneTransformManager.GetTransformMatrix(vertex);
+          var finTransformMatrix = this.ShouldSkipBake_(vertex)
+              ? null
+              : boneTransformManager.GetTransformMatrix(vertex);
           if (finTransformMatrix != null) {
             var transformMatrix = finTransformMatrix.Impl;
             ProjectionUtil.ProjectPosition(transformMatrix, ref position);
@@ -199,8 +228,9 @@ public sealed partial class GlVertexBufferManager {
             normal = this.vertexAccessor_.LocalNormal.GetValueOrDefault();
           }
 
-          var finTransformMatrix
-              = boneTransformManager.GetTransformMatrix(vertex);
+          var finTransformMatrix = this.ShouldSkipBake_(vertex)
+              ? null
+              : boneTransformManager.GetTransformMatrix(vertex);
           if (finTransformMatrix != null) {
             var transformMatrix = finTransformMatrix.Impl;
             ProjectionUtil.ProjectPosition(transformMatrix, ref position);
@@ -242,8 +272,9 @@ public sealed partial class GlVertexBufferManager {
             toPosition = vertex.LocalPosition;
           }
 
-          var finTransformMatrix
-            = boneTransformManager.GetTransformMatrix(vertex);
+          var finTransformMatrix = this.ShouldSkipBake_(vertex)
+              ? null
+              : boneTransformManager.GetTransformMatrix(vertex);
           if (finTransformMatrix != null) {
             var transformMatrix = finTransformMatrix.Impl;
             ProjectionUtil.ProjectPosition(transformMatrix, ref fromPosition);
@@ -272,8 +303,9 @@ public sealed partial class GlVertexBufferManager {
             toNormal = this.vertexAccessor_.LocalNormal.GetValueOrDefault();
           }
 
-          var finTransformMatrix
-            = boneTransformManager.GetTransformMatrix(vertex);
+          var finTransformMatrix = this.ShouldSkipBake_(vertex)
+              ? null
+              : boneTransformManager.GetTransformMatrix(vertex);
           if (finTransformMatrix != null) {
             var transformMatrix = finTransformMatrix.Impl;
             ProjectionUtil.ProjectPosition(transformMatrix, ref fromPosition);
