@@ -28,14 +28,14 @@ public static partial class ModelMatricesBo {
     public void UpdateData(in Matrix4x4 modelMatrix,
                            ReadOnlySpan<Matrix4x4> boneMatrices) {
       var offset = 0;
-      Span<byte> buffer = stackalloc byte[this.bufferSize_];
+      var buffer = this.impl_.Buffer;
 
       // TODO: Merge model/view/projection matrices with bone matrices here
       // rather than in the shader
       UboUtil.AppendMatrix4x4(buffer, ref offset, in modelMatrix);
       UboUtil.AppendMatrix4x4s(buffer, ref offset, boneMatrices);
 
-      this.impl_.UpdateDataIfChanged(buffer);
+      this.impl_.Flush();
     }
 
     public void Bind() => this.impl_.Bind();

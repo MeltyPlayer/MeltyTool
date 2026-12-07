@@ -295,7 +295,8 @@ public static partial class GlslUtil {
 
           """);
 
-    if (OpenGlFeatureService.SupportsSsbos) {
+    if (OpenGlFeatureService.ShouldUseSsboForModelMatrices(
+            model.Skin.BonesUsedByVertices.Count)) {
       sb.Append(
           $$"""
             layout (std430, binding = {{GlslConstants.UBO_CURRENT_MATRICES_BINDING_INDEX}}) readonly buffer {{GlslConstants.UBO_CURRENT_MATRICES_NAME}} {

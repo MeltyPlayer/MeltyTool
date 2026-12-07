@@ -90,6 +90,8 @@ public sealed partial class GlVertexBufferManager : IDynamicGlBufferManager {
          hasBoneTransformManager));
   }
 
+  private bool isDisposed_;
+
   ~GlVertexBufferManager() => this.ReleaseUnmanagedResources_();
 
   public void Dispose() {
@@ -98,6 +100,11 @@ public sealed partial class GlVertexBufferManager : IDynamicGlBufferManager {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
     vaoCache_.DecrementAndMaybeDispose((this.model_,
                                         this.modelRequirements_,
                                         this.bufferType_,

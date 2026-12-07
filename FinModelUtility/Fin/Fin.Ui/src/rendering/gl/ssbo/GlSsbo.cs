@@ -7,6 +7,7 @@ namespace fin.ui.rendering.gl.ssbo;
 public sealed class GlSsbo : IDisposable {
   private readonly int bindingIndex_;
   private readonly IFixedSizeMutableGlBuffer impl_;
+  private bool isDisposed_;
 
   public GlSsbo(int bufferSize, int bindingIndex) {
     this.bindingIndex_ = bindingIndex;
@@ -22,7 +23,14 @@ public sealed class GlSsbo : IDisposable {
     GC.SuppressFinalize(this);
   }
 
-  private void ReleaseUnmanagedResources_() => this.impl_.Dispose();
+  private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
+    this.impl_.Dispose();
+  }
 
   public Span<byte> Buffer => this.impl_.CpuBuffer;
   public void Flush() => this.impl_.FlushToGpu();

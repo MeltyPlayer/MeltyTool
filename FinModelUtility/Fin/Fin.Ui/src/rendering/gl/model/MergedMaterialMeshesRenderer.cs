@@ -73,6 +73,8 @@ public partial class ModelRenderer {
               this.MeshVisibility);
     }
 
+    private bool isDisposed_;
+
     ~MergedMaterialMeshesRenderer() => this.ReleaseUnmanagedResources_();
 
     public void Dispose() {
@@ -81,6 +83,11 @@ public partial class ModelRenderer {
     }
 
     private void ReleaseUnmanagedResources_() {
+      if (this.isDisposed_) {
+        return;
+      }
+
+      this.isDisposed_ = true;
       foreach (var materialRenderer in this.materialRenderers_) {
         materialRenderer.Dispose();
       }

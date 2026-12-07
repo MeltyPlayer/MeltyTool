@@ -9,6 +9,7 @@ public static partial class GlBuffer {
       : BGlBufferImpl, IFixedSizeMutableGlBuffer {
     private readonly byte[] previousData_;
     private readonly byte[] scratchBuffer_;
+    private bool hasWritten_;
 
     private const int BUFFER_COUNT_ = 3;
     private readonly int bufferLength_;
@@ -40,7 +41,7 @@ public static partial class GlBuffer {
       this.scratchBuffer_ = new byte[size];
       this.bufferLength_ = size;
 
-      this.bufferLengthPadded_ = this.bufferLength_.CeilToNearest(256);
+      this.bufferLengthPadded_ = Math.Max(this.bufferLength_, 1).CeilToNearest(256);
 
       var storageLength = BUFFER_COUNT_ * this.bufferLengthPadded_;
       GL.NamedBufferStorage(
@@ -60,16 +61,24 @@ public static partial class GlBuffer {
           BufferAccessMask.MapCoherentBit);
     }
 
-    protected virtual void DisposeImpl() {
+    protected override void DisposeImpl() {
+      for (var i = 0; i < this.syncObjects_.Length; ++i) {
+        this.syncObjects_[i]?.RemoveOwner();
+        this.syncObjects_[i] = null;
+      }
+
       GL.UnmapNamedBuffer(this.Id);
     }
 
     public Span<byte> CpuBuffer => this.scratchBuffer_;
 
     public unsafe void FlushToGpu() {
-      if (this.scratchBuffer_.SequenceEqual(this.previousData_)) {
+      if (this.hasWritten_ &&
+          this.scratchBuffer_.AsSpan().SequenceEqual(this.previousData_)) {
         return;
       }
+
+      this.hasWritten_ = true;
 
       var currentSyncObject = this.syncObjects_[this.CurrentCpuBufferIndex_];
       if (currentSyncObject != null) {
@@ -80,11 +89,13 @@ public static partial class GlBuffer {
 
       this.scratchBuffer_.CopyTo(this.previousData_);
 
-      var targetRegion = new Span<byte>(
-          this.storagePtr_ +
-          (this.CurrentCpuBufferIndex_ * this.bufferLengthPadded_),
-          this.bufferLength_);
-      this.scratchBuffer_.CopyTo(targetRegion);
+      if (this.bufferLength_ > 0) {
+        var targetRegion = new Span<byte>(
+            this.storagePtr_ +
+            (this.CurrentCpuBufferIndex_ * this.bufferLengthPadded_),
+            this.bufferLength_);
+        this.scratchBuffer_.CopyTo(targetRegion);
+      }
 
       this.syncObjects_[this.CurrentCpuBufferIndex_]
           = GlUtil.RequestFenceForEndOfFrame();

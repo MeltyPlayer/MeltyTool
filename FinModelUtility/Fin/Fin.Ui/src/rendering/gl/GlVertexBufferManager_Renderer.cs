@@ -103,18 +103,18 @@ public sealed partial class GlVertexBufferManager {
     }
 
     IGlBuffer? ebo = null;
-    var eboDisposable = new Disposable(null);
+    Action? releaseEbo = null;
     if (eboIndices.Count > 0) {
       ebo = GlBuffer.CreateStaticBuffer(
           BufferTarget.ElementArrayBuffer,
           CollectionsMarshal.AsSpan(eboIndices).AsBytes());
 
       var count = eboInstanceCount;
-      eboDisposable.Add(() => {
-        if (--count == 0) {
+      releaseEbo = () => {
+        if (Interlocked.Decrement(ref count) == 0) {
           ebo.Dispose();
         }
-      });
+      };
     }
 
     for (var i = 0; i < mergedPrimitivesMetadata.Count; ++i) {
@@ -147,7 +147,7 @@ public sealed partial class GlVertexBufferManager {
             primitiveType,
             isFlipped,
             ebo,
-            eboDisposable,
+            releaseEbo != null ? new Disposable(releaseEbo) : null,
             vertexOffset,
             vertexCount
         );
@@ -178,6 +178,7 @@ public sealed partial class GlVertexBufferManager {
         };
 
     private PrimitiveMetadataSsbo? selectionSsbo_;
+    private bool isDisposed_;
 
     ~GlBufferRenderer() => this.ReleaseUnmanagedResources_();
 
@@ -187,6 +188,11 @@ public sealed partial class GlVertexBufferManager {
     }
 
     private void ReleaseUnmanagedResources_() {
+      if (this.isDisposed_) {
+        return;
+      }
+
+      this.isDisposed_ = true;
       this.selectionSsbo_?.Dispose();
       eboDisposable?.Dispose();
     }
