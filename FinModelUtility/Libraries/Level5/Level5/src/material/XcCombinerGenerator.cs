@@ -12,30 +12,46 @@ using schema.binary;
 
 namespace level5.material;
 
+public sealed record XcShaderLibrary(
+    IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> Programs,
+    IReadOnlyDictionary<int, Lut> Luts);
+
 /// <summary>
 ///   Generates Fin fixed-function materials from Level-5 3DS PICA200 shader programs,
-///   <c>.cmb</c> (<c>CMBC00</c>) combiner stages, and <c>.mtr</c> (<c>MTRC00</c>) parameters.
+///   <c>.cmb</c> (<c>CMBC00</c>) combiner stages, <c>.mtr</c> (<c>MTRC00</c>) parameters,
+///   and <c>.lut</c> (<c>LUTC00</c>) lighting curves.
 ///   Matches the vertex-shader primary color scaling (c92.z = 0.5 / c93.z = 0.5 in
 ///   <c>fix.xr/SHD000..SHD003.shdc</c>), material lighting packing at ExeFS VA 0x0022B75C
-///   (file 0x13B75C) / 0x0030ED68 (file 0x21ED68), and TEXENV setup at ExeFS VA 0x0022BFB0
+///   (file 0x13B75C) / 0x0030ED68 (file 0x21ED68), LUT loading at VA 0x002263DC
+///   (file 0x1363DC) / 0x002487CC (file 0x1587CC), and TEXENV setup at VA 0x0022BFB0
 ///   (file 0x13BFB0).
 /// </summary>
 public sealed class XcCombinerGenerator {
-  private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)>> FixXrCache = new();
+  private static readonly ConcurrentDictionary<string, XcShaderLibrary> FixXrCache = new();
   private static readonly IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> BuiltInPrograms = BuildBuiltInPrograms();
+  // In vs1/fix.xr, 001.lut..003.lut are constant 0.5 across all 256 samples.
+  private static readonly IReadOnlyDictionary<int, Lut> BuiltInLuts = new Dictionary<int, Lut> {
+      [1] = Lut.CreateConstant(0.5f),
+      [2] = Lut.CreateConstant(0.5f),
+      [3] = Lut.CreateConstant(0.5f),
+  };
 
-  public IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> ResolvePrograms(
+  public XcShaderLibrary ResolveShaderLibrary(
       IReadOnlyTreeDirectory modelDirectory) {
     var dir = modelDirectory;
     for (var depth = 0; depth < 4 && dir != null; depth++) {
       if (dir.TryToGetExistingFile("fix.xr", out var fixXrFile)) {
-        return FixXrCache.GetOrAdd(fixXrFile.FullPath, _ => LoadProgramsFromFixXr(fixXrFile));
+        return FixXrCache.GetOrAdd(fixXrFile.FullPath, _ => LoadShaderLibraryFromFixXr(fixXrFile));
       }
       dir = dir.TryGetParent(out var parent) ? parent : null;
     }
 
-    return BuiltInPrograms;
+    return new XcShaderLibrary(BuiltInPrograms, BuiltInLuts);
   }
+
+  public IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> ResolvePrograms(
+      IReadOnlyTreeDirectory modelDirectory)
+    => this.ResolveShaderLibrary(modelDirectory).Programs;
 
   public IMaterial GenerateMaterial(
       IModel finModel,
@@ -43,7 +59,8 @@ public sealed class XcCombinerGenerator {
       uint shaderProgramHash,
       Mtr? mtr,
       IReadOnlyList<ITexture> textures,
-      IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> programs) {
+      IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> programs,
+      IReadOnlyDictionary<int, Lut>? luts = null) {
     if (!programs.TryGetValue(shaderProgramHash, out var program) &&
         !BuiltInPrograms.TryGetValue(shaderProgramHash, out program)) {
       var fallback = textures.Count > 0
@@ -127,11 +144,22 @@ public sealed class XcCombinerGenerator {
         return lazyFragSecColor = ColorConstant.ZERO;
       }
 
-      // Toon combiners (#FIX_TON_*) drive FragSec via N*L/N*V LUTs (D0) when Diffuse == 0.
-      var lightColor = isToonShader && diffuse == Vector3.Zero
-          ? eqs.GetMergedLightDiffuseColor()
-          : eqs.GetMergedLightSpecularColor();
-      return lazyFragSecColor = cOps.Multiply(lightColor, ToColorConstant(specular0));
+      // ExeFS VA 0x002263DC (file 0x1363DC) / 0x0030EC44..0x0030EFB0:
+      // Toon combiners (#FIX_TON_*) sample D0 LUT via mtr.LutSelects[0] when Diffuse == 0.
+      // When D0 is constant across all angles (e.g. fix.xr 001..003.lut = 0.5), FragSec
+      // has no normal dependence and evaluates flatly as specular0 * lut.ConstantValue.
+      var resolvedLuts = luts ?? BuiltInLuts;
+      if (isToonShader && diffuse == Vector3.Zero) {
+        var lutIndex = mtr?.LutSelects[0] ?? 2;
+        if (resolvedLuts.TryGetValue(lutIndex, out var lut) && lut.IsConstant) {
+          return lazyFragSecColor = ToColorConstant(specular0 * lut.ConstantValue);
+        }
+        return lazyFragSecColor =
+            cOps.Multiply(eqs.GetMergedLightDiffuseColor(), ToColorConstant(specular0));
+      }
+
+      return lazyFragSecColor =
+          cOps.Multiply(eqs.GetMergedLightSpecularColor(), ToColorConstant(specular0));
     }
 
     IColorValue GetPrimColor() {
@@ -385,7 +413,7 @@ public sealed class XcCombinerGenerator {
 
   private static IColorConstant ToColorConstant(Vector3 v) => new ColorConstant(v.X, v.Y, v.Z);
 
-  private static IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> LoadProgramsFromFixXr(
+  private static XcShaderLibrary LoadShaderLibraryFromFixXr(
       IReadOnlyStandaloneFile fixXrFile) {
     using var xr = new SchemaBinaryReader(fixXrFile.OpenRead(), Endianness.LittleEndian);
     var fixXc = xr.ReadNew<Xc>();
@@ -432,7 +460,14 @@ public sealed class XcCombinerGenerator {
       }
     }
 
-    return programs;
+    var luts = new Dictionary<int, Lut>();
+    foreach (var lutFile in fixXc.FilesByExtension[".lut"]) {
+      if (int.TryParse(Path.GetFileNameWithoutExtension(lutFile.Name), out var lutId)) {
+        luts[lutId] = Lut.Parse(lutFile.Data);
+      }
+    }
+
+    return new XcShaderLibrary(programs, luts);
   }
 
   private static IReadOnlyDictionary<uint, (string Name, CmbStage[] Stages)> BuildBuiltInPrograms() {

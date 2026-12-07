@@ -125,7 +125,7 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
                                  .OrderBy(f => f.Name.ToString())
                                  .ToArray();
     var combinerGenerator = new XcCombinerGenerator();
-    var shaderPrograms = combinerGenerator.ResolvePrograms(modelDirectory);
+    var shaderLibrary = combinerGenerator.ResolveShaderLibrary(modelDirectory);
     var materialCache = new Dictionary<(string MaterialName, uint ShaderHash), IMaterial>();
     var usedMaterialNames = new HashSet<string>();
 
@@ -159,7 +159,8 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
           shaderProgramHash,
           mtr,
           [finTexture],
-          shaderPrograms);
+          shaderLibrary.Programs,
+          shaderLibrary.Luts);
       materialCache[key] = finMaterial;
       return finMaterial;
     }
@@ -179,6 +180,9 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
 
           var mesh = model.Skin.AddMesh();
           mesh.Name = prm.Name;
+          mesh.DefaultDisplayState = IsHiddenByDefaultPartName(prm.Name)
+              ? MeshDisplayState.HIDDEN
+              : MeshDisplayState.VISIBLE;
 
           var prmAnimationReferenceHashes = prm.AnimationReferenceHashes;
           foreach (var hash in prmAnimationReferenceHashes) {
@@ -264,19 +268,13 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
                 var displayStates = meshTracks.DisplayStates;
 
                 foreach (var frameAndValue in framesAndValues) {
-                  // TODO: Still not clear what the hash is meant to be,
-                  // sometimes the thing above fails to match. It's also possible
-                  // for this to target a bone, which is not explicitly handled
-                  // here.
-                  // - Not sure of any other mechanism to fiddle with textures,
-                  //   i.e. selecting which eye or mouth to show. Probably done
-                  //   via these values somehow?
-                  // - Why do PRMs need multiple values? Maybe each encodes a
-                  //   different state, potentially those texture cases?
-
+                  // ExeFS VA 0x0023296C / 0x0026B6D4 / 0x00268954:
+                  // Runtime skips draw when visibility bit == 0, draws when == 1.
+                  // Hashes match prm.AnimationReferenceHashes[3] (CRC32C of part name);
+                  // unmatched hashes come from bones (e.g. c211/002.mtn2) or external
+                  // expression swap archives (e.g. c102_01..18) layered at runtime.
                   var (frame, value) = frameAndValue;
 
-                  // TODO: This is just a guess, but still doesn't look right.
                   var displayState = (MeshDisplayState?) null;
                   if (value == 1) {
                     displayState = MeshDisplayState.VISIBLE;
@@ -345,5 +343,40 @@ public sealed class XcModelImporter : IModelImporter<XcModelImporter, XcModelFil
     }
 
     return model;
+  }
+
+  /// <summary>
+  ///   Determines whether a PRM mesh is an alternate pose, high-detail swap,
+  ///   optional prop, or non-neutral mouth variant that should start hidden
+  ///   when no explicit animation visibility track toggles it on (e.g. when
+  ///   body/pose .mtn2 clips omit face/prop tracks because PLvPW layers body,
+  ///   mouth, and idle animations across concurrent slots).
+  /// </summary>
+  private static bool IsHiddenByDefaultPartName(string prmName) {
+    var dotIndex = prmName.IndexOf('.');
+    var part = dotIndex >= 0 ? prmName.AsSpan(dotIndex + 1) : prmName.AsSpan();
+
+    if (part.EndsWith("_H", StringComparison.Ordinal) ||
+        part.StartsWith("op_", StringComparison.Ordinal) ||
+        part.Equals("paper", StringComparison.Ordinal)) {
+      return true;
+    }
+
+    // Alternate expression mouths (_00_A, _00_IE, _00_U0, _00_UO, _00_Gi) vs base (_00_N, _00_eye).
+    if (part.StartsWith("_00_", StringComparison.Ordinal) &&
+        !part.Equals("_00_N", StringComparison.Ordinal) &&
+        !part.Equals("_00_eye", StringComparison.Ordinal)) {
+      return true;
+    }
+
+    // Non-zero zero-padded numbered swap variants (_01.._99, Lhand01..02, katana01).
+    if (part.Length >= 2 &&
+        char.IsAsciiDigit(part[^1]) &&
+        char.IsAsciiDigit(part[^2]) &&
+        !(part[^2] == '0' && part[^1] == '0')) {
+      return true;
+    }
+
+    return false;
   }
 }

@@ -240,9 +240,12 @@ public sealed class Mtn2 {
                 break;
               }
               case 0x20: {
-                for (var b = 0; b < hashes.Count; ++b) {
+                // Packed 64-bit PRM visibility bitmask; PRM hashes follow boneCount bone hashes
+                // (compare nodeIndex = boneIndex + (flag == 0 ? boneCount : 0) above).
+                var maxBits = Math.Min(64, hashes.Count - (boneCount + boneIndex));
+                for (var b = 0; b < maxBits; ++b) {
                   var isActive = (boneVisibilityData >> b) & 1;
-                  this.Somethings.Add(hashes[boneIndex + b],
+                  this.Somethings.Add(hashes[boneCount + boneIndex + b],
                                       (frame, (short) isActive));
                 }
                 break;
