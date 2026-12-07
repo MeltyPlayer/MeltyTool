@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System.Collections.Concurrent;
+using System.Drawing;
 using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -69,7 +70,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     var spriteDirectory =
         fileBundle.ExtractedDirectory.AssertGetExistingSubdir("dataWin\\sprt");
 
-    var imageBySpriteName = new Dictionary<string, IReadOnlyImage>();
+    var imageBySpriteName = new ConcurrentDictionary<string, IReadOnlyImage>();
     Parallel.ForEach(
         spriteNames,
         spriteName => {
@@ -89,7 +90,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         });
 
     var lazySpriteModels
-        = new LazyDictionary<(string spriteIndex, Vector2 scale, int flipX), IReadOnlyModel>(tuple => {
+        = new LazyDictionary<(string spriteIndex, Vector2 scale, bool flipX), IReadOnlyModel>(tuple => {
           var (spriteName, scale, flipX) = tuple;
 
           var spriteModel = new ModelImpl
@@ -112,7 +113,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
               spriteImage.Height * scale.Y,
               spriteMaterial,
               true,
-              flipX == -1);
+              flipX);
 
           return spriteModel;
         });
@@ -144,9 +145,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         });
 
     var lazyTrackItemModels
-        = new LazyDictionary<(int, string[]), IModel?>(tuple => {
-          var (modelIndex, spriteNames) = tuple;
-          
+        = new LazyDictionary<(int, string?), IModel?>(tuple => {
+          var (modelIndex, spriteName) = tuple;
+
           var ctxSceneTuple = trackItemCtxAndScenesByIndex[modelIndex];
           if (ctxSceneTuple == null) {
             return null;
@@ -155,19 +156,20 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           var (ctx, assScene) = ctxSceneTuple.Value;
           var finModel = importer.Import(fileBundle, ctx, assScene);
 
-          var spriteName = spriteNames[0];
-          var spriteImage = imageBySpriteName[spriteName];
-          var (finMaterial, finTexture)
-              = finModel.MaterialManager.AddSimpleTextureMaterialFromImage(
-                  spriteImage,
-                  spriteName);
-          finMaterial.CullingMode = CullingMode.SHOW_BOTH;
-          finTexture.WrapModeU = finTexture.WrapModeV = WrapMode.REPEAT;
-          finTexture.MinFilter = TextureMinFilter.NEAR;
+          if (spriteName != null &&
+              imageBySpriteName.TryGetValue(spriteName, out var spriteImage)) {
+            var (finMaterial, finTexture)
+                = finModel.MaterialManager.AddSimpleTextureMaterialFromImage(
+                    spriteImage,
+                    spriteName);
+            finMaterial.CullingMode = CullingMode.SHOW_BOTH;
+            finTexture.WrapModeU = finTexture.WrapModeV = WrapMode.REPEAT;
+            finTexture.MinFilter = TextureMinFilter.NEAR;
 
-          foreach (var primitive in
-                   finModel.Skin.Meshes.SelectMany(m => m.Primitives)) {
-            primitive.SetMaterial(finMaterial);
+            foreach (var primitive in
+                     finModel.Skin.Meshes.SelectMany(m => m.Primitives)) {
+              primitive.SetMaterial(finMaterial);
+            }
           }
 
           return finModel;
@@ -223,30 +225,20 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     foreach (var trackItem in visibleItems) {
       var myStruct = trackItem.my_struct;
 
-      var position = myStruct != null
-          ? new Vector3(myStruct.x ?? 0,
-                        -myStruct.z ?? 0,
-                        myStruct.y ?? 0)
-          : Vector3.Zero;
-
-      if (position.IsRoughly0()) {
-        position = trackPath.GetTranslationAtOffset(
-            (myStruct.position ?? 0) * 33f,
-            -myStruct.xoff_percent ?? 0);
-      }
-
-      var xScale = (myStruct?.image_xscale ?? 1) *
-                   (myStruct?.xscale ?? 1);
-      var yScale = (myStruct?.image_yscale ?? 1) *
-                   (myStruct?.yscale ?? 1);
-
       var trackItemObj = finArea.AddRootNode();
-      trackItemObj.SetPosition(position);
-      trackItemObj.SetRotationDegrees(0, myStruct.rotation ?? 0, 0);
+      trackItemObj.SetRotationDegrees(0, myStruct?.rotation ?? 0, 0);
 
       switch (trackItem.type) {
         case "Model": {
-          var modelIndex = trackItem.my_struct?.model_index ?? -1;
+          var position = myStruct != null && trackNodes.Length > 0
+              ? trackPath.GetTranslationAtOffsetPercent(
+                  myStruct.position ?? 0,
+                  myStruct.xoff_percent ?? 0)
+              : Vector3.Zero;
+          position.Y *= myStruct?.follow ?? 0;
+          trackItemObj.SetPosition(position);
+
+          var modelIndex = myStruct?.model_index ?? -1;
 
           var sb = new StringBuilder();
           sb.Append($"Model# {modelIndex}");
@@ -256,13 +248,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
             sb.Append($" ({path})");
           }
 
-          var sprite = GetSpriteNamesForModel_(trackItem.my_struct).FirstOrDefault();
+          var sprite = GetSelectedSpriteNameForModel_(myStruct);
           sb.Append($", tex: {sprite}");
 
           trackItemObj.Name = sb.ToString();
 
           var finModels
-              = GenerateModelForTrackItemModel_(trackItem.my_struct,
+              = GenerateModelForTrackItemModel_(myStruct,
                                                 lazyTrackItemModels);
 
           trackItemObj.SetScale(myStruct?.scale ?? 1);
@@ -273,12 +265,46 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           break;
         }
         case "Object": {
+          var position = myStruct != null && trackNodes.Length > 0
+              ? GetTrackPositionOrPercent_(
+                  trackPath,
+                  myStruct.position ?? 0,
+                  myStruct.xoffset ?? 0,
+                  myStruct.xoff_percent ?? 0)
+              : Vector3.Zero;
+          trackItemObj.SetPosition(position);
           trackItemObj.Name = $"Object";
           break;
         }
         case "Sprite": {
-          var spriteIndex = trackItem.my_struct.sprite_index.AssertNonnull();
-          var spriteModel = lazySpriteModels[(spriteIndex, new Vector2(xScale, yScale), myStruct.flip_x ?? 1)];
+          var spriteIndex = myStruct!.sprite_index.AssertNonnull();
+          var position = trackNodes.Length > 0
+              ? GetTrackPositionOrPercent_(
+                  trackPath,
+                  myStruct.position ?? 0,
+                  myStruct.xoffset ?? 0,
+                  myStruct.xoff_percent ?? 0)
+              : Vector3.Zero;
+
+          float xScale;
+          float yScale;
+          if (IsPillarSprite_(spriteIndex)) {
+            xScale = 1f;
+            yScale = MathF.Abs(position.Y) / 192f + 2f / 3f;
+            position.Y = 0f;
+          } else {
+            if ((myStruct.follow ?? 0) == 0) {
+              position.Y = 0f;
+            }
+            var scale = myStruct.scale ?? 1f;
+            xScale = scale;
+            yScale = scale;
+          }
+
+          trackItemObj.SetPosition(position);
+
+          var flipX = (myStruct.flip_x ?? 1) <= 0;
+          var spriteModel = lazySpriteModels[(spriteIndex, new Vector2(xScale, yScale), flipX)];
 
           trackItemObj.Name = $"Sprite {spriteIndex}";
           trackItemObj.AddSceneModel(spriteModel);
@@ -325,54 +351,142 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return finScene;
   }
   
+  private static Vector3 GetTrackPositionOrPercent_(
+      TrackPath trackPath,
+      int position,
+      float xoffset,
+      float xoffPercent)
+    => xoffset != 0
+        ? trackPath.GetTranslationAtOffset(position, xoffset)
+        : trackPath.GetTranslationAtOffsetPercent(position, xoffPercent);
+
+  private static bool IsPillarSprite_(string spriteName)
+    => spriteName is "spr_desertpillar"
+                  or "spr_desert_steelbeam"
+                  or "spr_beach_concretebeam"
+                  or "spr_beach_woodbeam"
+                  or "spr_forestbeam"
+                  or "spr_forest_woodbeam"
+                  or "spr_bg_wakuland_woodpillar"
+                  or "spr_bg_bikinicove_stonepillar";
+
   private static string? GetPathForModelIndex_(int modelIndex)
+    => GetModelInfoForIndex_(modelIndex)?.Path;
+
+  private static (string Path, string[] DefaultSprites)? GetModelInfoForIndex_(
+      int modelIndex)
     => modelIndex switch {
-        13 => "Steel Buildings/Fort_Loggins_Hangar.obj",
+        0 => ("Downtown/Building_A_1x1.obj", ["tex_buildings_1"]),
+        1 => ("Downtown/Building_A_1x2.obj", ["tex_buildings_1"]),
+        2 => ("Downtown/Building_A_2x1.obj", ["tex_buildings_1"]),
+        3 => ("Downtown/Building_A_4x1.obj", ["tex_buildings_1"]),
+        4 => ("Downtown/Building_A_L.obj", ["tex_buildings_1"]),
+        5 => ("Downtown/Building_B_1x1.obj", ["tex_buildings_1"]),
+        6 => ("Downtown/Building_B_1x2.obj", ["tex_buildings_1"]),
+        7 => ("Downtown/Building_B_2x1.obj", ["tex_buildings_1"]),
+        8 => ("Downtown/Building_C_1x1.obj", ["tex_buildings_1"]),
+        9 => ("Downtown/Building_C_2x1.obj", ["tex_buildings_1"]),
+        10 => ("Downtown/Building_D_1x1.obj", ["tex_buildings_1"]),
+        11 => ("Downtown/Building_D_2x2.obj", ["tex_buildings_1"]),
 
-        15 => "Vehicles/Red_Bus.obj",
+        12 => ("Floor/Floor_airbase_asphault.obj", ["tex_steel_1"]),
 
-        22 => "Jungle/Jungle_Stone Platform Arch.obj",
-        23 => "Jungle/Jungle_Stone Platforms Leaning.obj",
+        13 => ("Steel Buildings/Fort_Loggins_Hangar.obj", ["tex_Hangar_Texture_17"]),
+        14 => ("Steel Buildings/Steel_Shed.obj", ["tex_steel_buildings"]),
 
-        34 => "Frostbite/Glacier_Tower_Tall.obj",
-        38 => "Frostbite/Snow_Pier_Long.obj",
-        39 => "Frostbite/Snow_Pier_Square.obj",
+        15 => ("Vehicles/Red_Bus.obj", ["tex_Truck_Bus_Texture_19"]),
 
-        44 => "VHN/VHN_Billboard_Tower.obj",
-        45 => "VHN/VHN_Main_Stage.obj",
-        46 => "VHN/VHN_Stadium_Quad.obj",
-        47 => "VHN/VHN_Stadium_Seats_Double.obj",
+        16 => ("Bikini Cove/Obj_cove_ziggurat_day.obj", ["tex_cove_stone"]),
+        17 => ("Bikini Cove/Obj_cove_stone_platform_day.obj", ["tex_cove_stone"]),
+        18 => ("Bikini Cove/Obj_cove_stone_pillar_day.obj", ["tex_cove_stone"]),
+        19 => ("Bikini Cove/Obj_cove_block_day.obj", ["tex_cove_stone"]),
 
-        49 => "Forest/Forest_Tree Wall.obj",
+        20 => ("Downtown/City Overpass Short.obj", ["tex_cityoverpass_2"]),
 
-        50 => "County/Danger_County_Barn_Closed.obj",
-        51 => "County/Danger_County_Barn_Open.obj",
-        52 => "County/Danger_County_Brush_Wall.obj",
-        53 => "County/Wooden_Fence.obj",
+        21 => ("Jungle/Jungle_Rock Wall.obj", ["tex_Jungle_Rock_Texture_7"]),
+        22 => ("Jungle/Jungle_Stone Platform Arch.obj", ["tex_Jungle_Stone_Texture_4", "tex_ruins_block"]),
+        23 => ("Jungle/Jungle_Stone Platforms Leaning.obj", ["tex_Jungle_Stone_Texture_4", "tex_ruins_block"]),
+        24 => ("Jungle/Jungle_Stone_Pillar Grounded.obj", ["tex_Jungle_Stone_Texture_4", "tex_ruins_block"]),
+        25 => ("Jungle/Jungle_Stone_Pillar Grounded.obj", ["tex_Jungle_Stone_Texture_4", "tex_ruins_block"]),
+        26 => ("Jungle/Jungle_Stone_Platform Short.obj", ["tex_Jungle_Stone_Texture_4", "tex_ruins_block"]),
+        27 => ("Jungle/Jungle_Stone_Platform.obj", ["tex_Jungle_Stone_Texture_4", "tex_ruins_block"]),
+        28 => ("Jungle/Jungle_Tree Wall.obj", ["tex_Jungle_Tree_Texture_6"]),
 
-        58 => "Vehicles/Blue_Bus.obj",
-        59 => "Vehicles/Blue_VHN Truck.obj",
-        60 => "Vehicles/Boat_Big.obj",
-        61 => "Vehicles/Boat_Small.obj",
-        62 => "Vehicles/Hovercraft.obj",
-        63 => "Vehicles/Red_Team Truck.obj",
-        64 => "Vehicles/Yellow_Bus.obj",
-        65 => "Vehicles/Yellow_Team Truck.obj",
+        29 => ("Frostbite/Glacier_Long_Short.obj", ["tex_Glacier_Texture_9"]),
+        30 => ("Frostbite/Glacier_Long_Tall.obj", ["tex_Glacier_Texture_9"]),
+        31 => ("Frostbite/Glacier_Square_Short.obj", ["tex_Glacier_Texture_9"]),
+        32 => ("Frostbite/Glacier_Square_Tall.obj", ["tex_Glacier_Texture_9"]),
+        33 => ("Frostbite/Glacier_Tower_Short.obj", ["tex_Glacier_Texture_9"]),
+        34 => ("Frostbite/Glacier_Tower_Tall.obj", ["tex_Glacier_Texture_9"]),
+        35 => ("Frostbite/Snow_Green_House.obj", ["tex_Snow_House_Texture_10", "tex_db_house"]),
+        36 => ("Frostbite/Snow_Red_House.obj", ["tex_Snow_House_Texture_10", "tex_db_house"]),
+        37 => ("Frostbite/Snow_Yellow_House.obj", ["tex_Snow_House_Texture_10", "tex_db_house"]),
+        38 => ("Frostbite/Snow_Pier_Long.obj", ["tex_Snow_Pier_Texture_8", "tex_unfrozen_pier"]),
+        39 => ("Frostbite/Snow_Pier_Square.obj", ["tex_Snow_Pier_Texture_8", "tex_unfrozen_pier"]),
 
-        66 => "Waku Land/Carousel.obj",
-        67 => "Waku Land/Kiosk.obj",
-        68 => "Waku Land/Waku_Tent.obj",
-        69 => "Waku Land/Wooden_Coaster.obj",
-        70 => "Waku Land/Drop_Tower.obj",
+        40 => ("Forest/Tree Wall.obj", ["tex_treewall"]),
+        41 => ("Forest/Tree Wall_sunset.obj", ["tex_treewall"]),
+        42 => ("Forest/Tree Wall_night.obj", ["tex_treewall"]),
+        43 => ("Forest/Tree Wall_night.obj", ["tex_treewall"]),
 
-        71 => "Frostbite/Igloo.obj",
+        44 => ("VHN/VHN_Billboard_Tower.obj", ["tex_VHN_Billboard_Tower_Texture_11"]),
+        45 => ("VHN/VHN_Main_Stage.obj", ["tex_VHN_Main_Stage_Texture_12"]),
+        46 => ("VHN/VHN_Stadium_Quad.obj", ["tex_VHN_Stadium_Seats_Texture_13"]),
+        47 => ("VHN/VHN_Stadium_Seats_Double.obj", ["tex_VHN_Stadium_Seats_Texture_13"]),
 
-        72 => "Beach/Tiki_Bar.obj",
-        73 => "Beach/Tiki_Hut.obj",
+        48 => ("Jungle/Jungle_Stone Wall.obj", ["tex_Jungle_Stone_Texture_4"]),
 
-        74 => "Forest/Castle_Bridge.obj",
-        75 => "Forest/Castle_L Fortress.obj",
-        76 => "Forest/Castle_Ruins.obj",
+        49 => ("Forest/Forest_Tree Wall.obj", ["tex_treewall"]),
+
+        50 => ("County/Danger_County_Barn_Closed.obj", ["tex_barn_texture"]),
+        51 => ("County/Danger_County_Barn_Open.obj", ["tex_barn_texture"]),
+        52 => ("County/Danger_County_Brush_Wall.obj", ["tex_Danger_County_Brush_Texture_15"]),
+        53 => ("County/Wooden_Fence.obj", ["tex_fence_texture"]),
+
+        54 => ("Bikini Cove/Sandbar_Large.obj", ["tex_Sandbar_Texture_22"]),
+        55 => ("Bikini Cove/Sandbar_Long.obj", ["tex_Sandbar_Texture_22"]),
+        56 => ("Bikini Cove/Sandbar_Longer.obj", ["tex_Sandbar_Texture_22"]),
+        57 => ("Bikini Cove/Sandbar_Small.obj", ["tex_Sandbar_Texture_22"]),
+
+        58 => ("Vehicles/Blue_Bus.obj", ["tex_Truck_Bus_Texture_19"]),
+        59 => ("Vehicles/Blue_VHN Truck.obj", ["tex_Truck_Bus_Texture_19"]),
+        60 => ("Vehicles/Boat_Big.obj", ["tex_Boats_Texture_20"]),
+        61 => ("Vehicles/Boat_Small.obj", ["tex_Boats_Texture_20"]),
+        62 => ("Vehicles/Hovercraft.obj", ["tex_Hovercraft_Texture_24"]),
+        63 => ("Vehicles/Red_Team Truck.obj", ["tex_Truck_Bus_Texture_19"]),
+        64 => ("Vehicles/Yellow_Bus.obj", ["tex_Truck_Bus_Texture_19"]),
+        65 => ("Vehicles/Yellow_Team Truck.obj", ["tex_Truck_Bus_Texture_19"]),
+
+        66 => ("Waku Land/Carousel.obj", ["tex_WakuTent_Carousel_Texture_26"]),
+        67 => ("Waku Land/Kiosk.obj", ["tex_Kiosk_Texture_21"]),
+        68 => ("Waku Land/Waku_Tent.obj", ["tex_WakuTent_Carousel_Texture_26"]),
+        69 => ("Waku Land/Wooden_Coaster.obj", ["tex_WoodCoaster_Texture_25"]),
+        70 => ("Waku Land/Drop_Tower.obj", ["tex_Drop_Tower_Texture_28", "tex_mineshaft_droptower"]),
+
+        71 => ("Frostbite/Igloo.obj", ["tex_Igloo_Texture_23"]),
+
+        72 => ("Beach/Tiki_Bar.obj", ["tex_Tiki_Bar_Texture_27"]),
+        73 => ("Beach/Tiki_Hut.obj", ["tex_Tiki_Hut_Texture_29"]),
+
+        74 => ("Forest/Castle_Bridge.obj", ["tex_Castle_Texture_31"]),
+        75 => ("Forest/Castle_L Fortress.obj", ["tex_Castle_Texture_31"]),
+        76 => ("Forest/Castle_Ruins.obj", ["tex_Castle_Texture_31"]),
+        77 => ("Forest/Castle_Tower.obj", ["tex_Castle_Texture_31"]),
+        78 => ("Forest/Castle_Wall Darker.obj", ["tex_Castle_Texture_31"]),
+        79 => ("Forest/Castle_Wall Lighter.obj", ["tex_Castle_Texture_31"]),
+
+        80 => ("Jungle/Jungle_Hut.obj", ["tex_Jungle_Hut_Texture_32"]),
+
+        81 => ("Mineshaft/Log_Stack.obj", ["tex_Mineshaft_Texture_30"]),
+        82 => ("Mineshaft/Ore.obj", ["tex_Mineshaft_Texture_30"]),
+        83 => ("Mineshaft/Timbering.obj", ["tex_Mineshaft_Texture_30"]),
+
+        84 => ("Jungle/Jungle_Stone Arch.obj", ["tex_Jungle_Stone_Texture_4"]),
+
+        85 => ("VHN/Veloci-Dome.obj", ["tex_Veloci_Dome_Texture_34"]),
+
+        86 => ("Forest/Half_Timbered House Short.obj", ["tex_Half_Timbered_House_Texture_33"]),
+        87 => ("Forest/Half_Timbered House Tall.obj", ["tex_Half_Timbered_House_Texture_33"]),
 
         _ => null,
     };
@@ -387,24 +501,52 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       yield break;
     }
 
-    var refSpriteRegex = REF_SPRITE_REGEX();
-    foreach (var sprite in vhrModel.sprite!) {
-      yield return refSpriteRegex.Match(sprite).Groups[1].Value;
+    var yieldedAny = false;
+    if (vhrModel.sprite != null) {
+      var refSpriteRegex = REF_SPRITE_REGEX();
+      foreach (var sprite in vhrModel.sprite) {
+        var match = refSpriteRegex.Match(sprite);
+        if (match.Success) {
+          yieldedAny = true;
+          yield return match.Groups[1].Value;
+        }
+      }
     }
+
+    if (!yieldedAny &&
+        trackItem?.model_index is { } modelIndex &&
+        GetModelInfoForIndex_(modelIndex)?.DefaultSprites is { } defaults) {
+      foreach (var defaultSprite in defaults) {
+        yield return defaultSprite;
+      }
+    }
+  }
+
+  private static string? GetSelectedSpriteNameForModel_(
+      TrackItemStruct? trackItem) {
+    var spriteNames = GetSpriteNamesForModel_(trackItem).ToArray();
+    if (spriteNames.Length == 0) {
+      return null;
+    }
+
+    var altIndex = Math.Clamp(trackItem?.alt_texture ?? 0,
+                              0,
+                              spriteNames.Length - 1);
+    return spriteNames[altIndex];
   }
 
   private static IEnumerable<IModel> GenerateModelForTrackItemModel_(
       TrackItemStruct? trackItem,
-      ILazyDictionary<(int, string[]), IModel?> lazyTrackItemModels) {
+      ILazyDictionary<(int, string?), IModel?> lazyTrackItemModels) {
     var vhrModel = trackItem?.model;
     if (vhrModel == null) {
       yield break;
     }
 
-    var spriteNames = GetSpriteNamesForModel_(trackItem).ToArray();
+    var spriteName = GetSelectedSpriteNameForModel_(trackItem);
 
     if (trackItem.model_index is { } modelIndex &&
-        lazyTrackItemModels[(modelIndex, spriteNames)] is { } lazyModel) {
+        lazyTrackItemModels[(modelIndex, spriteName)] is { } lazyModel) {
       yield return lazyModel;
       yield break;
     }
