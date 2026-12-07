@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+﻿using System;
 
 using fin.schema;
 
@@ -21,12 +21,35 @@ public sealed partial class Mtnx : IBinaryDeserializable {
   private ushort trackCount_;
   public ushort FrameCount { get; private set; }
 
+  [Skip]
   public uint DsOffset { get; private set; }
+
+  [Skip]
   public uint KeyframesOffset { get; private set; }
+
+  [Skip]
   public uint DataOffset { get; private set; }
 
-  [RSequenceLengthSource(nameof(trackCount_))]
-  public MtnxTrack[] Tracks { get; private set; }
+  [Skip]
+  public MtnxTrack[] Tracks { get; private set; } = [];
+
+  [ReadLogic]
+  private void ReadBody_(IBinaryReader br) {
+    if (this.trackCount_ == 0) {
+      return;
+    }
+
+    this.DsOffset = br.ReadUInt32();
+    this.KeyframesOffset = br.ReadUInt32();
+    this.DataOffset = br.ReadUInt32();
+
+    this.Tracks = new MtnxTrack[this.trackCount_];
+    for (var i = 0; i < this.trackCount_; ++i) {
+      var track = new MtnxTrack { Parent = this };
+      track.Read(br);
+      this.Tracks[i] = track;
+    }
+  }
 }
 
 [BinarySchema]
@@ -51,6 +74,11 @@ public enum MtnxTrackType : byte {
   SCALE = 0x1b,
 }
 
+public enum MtnxInterpolationType : byte {
+  CUBIC = (byte) '#',
+  LINEAR = (byte) 'I',
+}
+
 [BinarySchema]
 public sealed partial class MtnxTrackData
     : IBinaryDeserializable, IChildOf<MtnxTrack> {
@@ -58,9 +86,7 @@ public sealed partial class MtnxTrackData
 
   public MtnxTrackType Type { get; set; }
   public MtnxDimension Dimension { get; set; }
-
-  [Unknown]
-  public byte Unk0 { get; set; }
+  public MtnxInterpolationType InterpolationType { get; set; }
 
   [Unknown]
   public byte Unk1 { get; set; }
@@ -80,9 +106,9 @@ public sealed partial class MtnxTrackData
 
   private ushort keyframeCount_;
 
-  // TODO: Y and Z might be tangents?
   [Skip]
-  public (ushort frame, Vector3 value)[] Keyframes { get; private set; }
+  public (ushort frame, float value, float? tangentIn, float? tangentOut)[]
+      Keyframes { get; private set; } = [];
 
   [ReadLogic]
   private void ReadData_(IBinaryReader br) {
@@ -90,10 +116,39 @@ public sealed partial class MtnxTrackData
         = br.SubreadAt(
             this.Parent.Parent.KeyframesOffset + 2 * this.keyframesIndex_,
             () => br.ReadUInt16s(this.keyframeCount_));
-    var keyframeValues
-        = br.SubreadAt(this.Parent.Parent.DataOffset + 4 * this.dataIndex_,
-                       () => br.ReadVector3s(this.keyframeCount_));
 
-    this.Keyframes = [.. keyframeTimes.Zip(keyframeValues)];
+    this.Keyframes
+        = new (ushort frame, float value, float? tangentIn, float? tangentOut)[
+            this.keyframeCount_];
+
+    switch (this.InterpolationType) {
+      case MtnxInterpolationType.LINEAR: {
+        var values = br.SubreadAt(
+            this.Parent.Parent.DataOffset + 4 * this.dataIndex_,
+            () => br.ReadSingles(this.keyframeCount_));
+        for (var i = 0; i < this.keyframeCount_; ++i) {
+          this.Keyframes[i] = (keyframeTimes[i], values[i], null, null);
+        }
+        break;
+      }
+      case MtnxInterpolationType.CUBIC: {
+        var values = br.SubreadAt(
+            this.Parent.Parent.DataOffset + 4 * this.dataIndex_,
+            () => br.ReadVector3s(this.keyframeCount_));
+        // Per-segment tangents in MTNX: keyframes[k - 1].Y = out-tangent at k - 1,
+        // keyframes[k - 1].Z = in-tangent at k (keyframes[^1].Y/Z are unused by N64).
+        for (var i = 0; i < this.keyframeCount_; ++i) {
+          float? tangentIn = i > 0 ? values[i - 1].Z : null;
+          float? tangentOut = i < this.keyframeCount_ - 1 ? values[i].Y : null;
+          this.Keyframes[i]
+              = (keyframeTimes[i], values[i].X, tangentIn, tangentOut);
+        }
+        break;
+      }
+      default: {
+        throw new NotSupportedException(
+            $"Unsupported MTNX interpolation type: 0x{(byte) this.InterpolationType:X2}");
+      }
+    }
   }
 }

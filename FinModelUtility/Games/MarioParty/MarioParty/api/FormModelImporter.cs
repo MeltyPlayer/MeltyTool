@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 
 using fin.animation.keyframes;
+using fin.animation.types;
 using fin.color;
 using fin.data.dictionaries;
 using fin.data.lazy;
@@ -254,105 +255,75 @@ public sealed class FormModelImporter
       animation.Name = mtnxName;
       animation.FrameRate = 60;
       animation.FrameCount = mtnx.FrameCount;
+      // MTNX clamps to the last keyframe until FrameCount (not back-interpolating to frame 0)
+      // and interpolates rotation angles directly without nearest-angle wrapping.
+      animation.UseLoopingInterpolation = false;
+      animation.DisableNearestRotationFix = true;
 
       foreach (var (globalIndex, mtnxTracks) in mtnxTrackByObj.GetPairs()) {
         var boneTracks
             = animation.GetOrCreateBoneTracks(boneByGlobalIndex[globalIndex]);
 
-        var positionXTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.POSITION, Dimension: MtnxDimension.X
-            });
-        var positionYTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.POSITION, Dimension: MtnxDimension.Y
-            });
-        var positionZTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.POSITION, Dimension: MtnxDimension.Z
-            });
+        MtnxTrackData? FindTrack(MtnxTrackType type, MtnxDimension dim)
+          => mtnxTracks.Find(t => t.Type == type && t.Dimension == dim);
 
-        if (positionXTrack != null ||
-            positionYTrack != null ||
-            positionZTrack != null) {
-          var positionKeyframes = boneTracks.UseSeparateTranslationKeyframes();
+        static void PopulateAxes<TAxes>(
+            ISeparateAxesKeyframes<KeyframeWithTangents<float>, float, TAxes>
+                keyframes,
+            MtnxTrackData?[] tracks,
+            float scale = 1) {
+          for (var axis = 0; axis < tracks.Length; ++axis) {
+            var track = tracks[axis];
+            if (track == null) {
+              continue;
+            }
 
-          foreach (var (frame, value) in positionXTrack?.Keyframes ?? []) {
-            positionKeyframes.Axes[0].SetKeyframe(frame, value.X);
-          }
-
-          foreach (var (frame, value) in positionYTrack?.Keyframes ?? []) {
-            positionKeyframes.Axes[1].SetKeyframe(frame, value.X);
-          }
-
-          foreach (var (frame, value) in positionZTrack?.Keyframes ?? []) {
-            positionKeyframes.Axes[2].SetKeyframe(frame, value.X);
+            var axisKeyframes = keyframes.Axes[axis];
+            foreach (var (frame, value, tangentIn, tangentOut) in
+                     track.Keyframes) {
+              axisKeyframes.SetKeyframe(frame,
+                                        value * scale,
+                                        tangentIn * scale,
+                                        tangentOut * scale);
+            }
           }
         }
 
-        var rotationXTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.ROTATION, Dimension: MtnxDimension.X
-            });
-        var rotationYTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.ROTATION, Dimension: MtnxDimension.Y
-            });
-        var rotationZTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.ROTATION, Dimension: MtnxDimension.Z
-            });
-
-        if (rotationXTrack != null ||
-            rotationYTrack != null ||
-            rotationZTrack != null) {
-          var rotationKeyframes = boneTracks.UseSeparateEulerRadiansKeyframes();
-
-          foreach (var (frame, value) in rotationXTrack?.Keyframes ?? []) {
-            rotationKeyframes.Axes[0]
-                             .SetKeyframe(frame, value.X * FinTrig.DEG_2_RAD);
-          }
-
-          foreach (var (frame, value) in rotationYTrack?.Keyframes ?? []) {
-            rotationKeyframes.Axes[1]
-                             .SetKeyframe(frame, value.X * FinTrig.DEG_2_RAD);
-          }
-
-          foreach (var (frame, value) in rotationZTrack?.Keyframes ?? []) {
-            rotationKeyframes.Axes[2]
-                             .SetKeyframe(frame, value.X * FinTrig.DEG_2_RAD);
-          }
+        var posX = FindTrack(MtnxTrackType.POSITION, MtnxDimension.X);
+        var posY = FindTrack(MtnxTrackType.POSITION, MtnxDimension.Y);
+        var posZ = FindTrack(MtnxTrackType.POSITION, MtnxDimension.Z);
+        if (posX != null || posY != null || posZ != null) {
+          PopulateAxes(
+              boneTracks.UseSeparateTranslationKeyframesWithTangents(
+                  posX?.Keyframes.Length ?? 0,
+                  posY?.Keyframes.Length ?? 0,
+                  posZ?.Keyframes.Length ?? 0),
+              [posX, posY, posZ]);
         }
 
-        var scaleXTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.SCALE, Dimension: MtnxDimension.X
-            });
-        var scaleYTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.SCALE, Dimension: MtnxDimension.Y
-            });
-        var scaleZTrack
-            = mtnxTracks.Find(t => t is {
-                Type: MtnxTrackType.SCALE, Dimension: MtnxDimension.Z
-            });
+        var rotX = FindTrack(MtnxTrackType.ROTATION, MtnxDimension.X);
+        var rotY = FindTrack(MtnxTrackType.ROTATION, MtnxDimension.Y);
+        var rotZ = FindTrack(MtnxTrackType.ROTATION, MtnxDimension.Z);
+        if (rotX != null || rotY != null || rotZ != null) {
+          PopulateAxes(
+              boneTracks.UseSeparateEulerRadiansKeyframesWithTangents(
+                  rotX?.Keyframes.Length ?? 0,
+                  rotY?.Keyframes.Length ?? 0,
+                  rotZ?.Keyframes.Length ?? 0),
+              [rotX, rotY, rotZ],
+              FinTrig.DEG_2_RAD);
+        }
 
-        if (scaleXTrack != null ||
-            scaleYTrack != null ||
-            scaleZTrack != null) {
-          var scaleKeyframes = boneTracks.UseSeparateScaleKeyframes();
-
-          foreach (var (frame, value) in scaleXTrack?.Keyframes ?? []) {
-            scaleKeyframes.Axes[0].SetKeyframe(frame, value.X);
-          }
-
-          foreach (var (frame, value) in scaleYTrack?.Keyframes ?? []) {
-            scaleKeyframes.Axes[1].SetKeyframe(frame, value.X);
-          }
-
-          foreach (var (frame, value) in scaleZTrack?.Keyframes ?? []) {
-            scaleKeyframes.Axes[2].SetKeyframe(frame, value.X);
-          }
+        var scaleX = FindTrack(MtnxTrackType.SCALE, MtnxDimension.X);
+        var scaleY = FindTrack(MtnxTrackType.SCALE, MtnxDimension.Y);
+        var scaleZ = FindTrack(MtnxTrackType.SCALE, MtnxDimension.Z);
+        if (scaleX != null || scaleY != null || scaleZ != null) {
+          PopulateAxes(
+              boneTracks.UseSeparateScaleKeyframesWithTangents(
+                  scaleX?.Keyframes.Length ?? 0,
+                  scaleY?.Keyframes.Length ?? 0,
+                  scaleZ?.Keyframes.Length ?? 0),
+              [scaleX, scaleY, scaleZ]);
         }
       }
     }
