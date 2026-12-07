@@ -140,19 +140,21 @@ namespace pikmin1.util {
                     texMatrix);
               })
               .ToArray();
-        this.TextureMatrices
-            = material.texInfo.TexturesInMaterial.Select(
-                          t => new TextureMatrixInfoImpl(
-                              GxTexGenType.Matrix2x4,
-                              new Vector3 {
-                                  X = t.Center.X,
-                                  Y = t.Center.Y
-                              },
-                              t.Scale,
-                              t.Translation,
-                              (short) (t.Rotation / MathF.PI * 32768f)
-                          ))
-                      .ToArray();
+        var textureMatrices = new ITextureMatrixInfo?[8];
+        foreach (var t in material.texInfo.TexturesInMaterial) {
+          if (t.TextureMatrixIdx < 8) {
+            textureMatrices[t.TextureMatrixIdx] = new TextureMatrixInfoImpl(
+                GxTexGenType.Matrix2x4,
+                new Vector3 {
+                    X = t.Center.X,
+                    Y = t.Center.Y,
+                },
+                t.Scale,
+                t.Translation,
+                (short) (t.Rotation / MathF.PI * 32768f));
+          }
+        }
+        this.TextureMatrices = textureMatrices;
         this.TextureWrapModeOverrides
             = material.texInfo.TexturesInMaterial
                       .Select(tex => (tex.WrapModeS, tex.WrapModeT))
