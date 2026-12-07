@@ -7,11 +7,15 @@ namespace fin.ui.rendering.gl;
 [IocCandiate]
 public static class OpenGlFeatureServiceTester {
   public static void TestForFeatures() {
-    var extensions = new HashSet<string>(GL.GetInteger(GetPName.NumExtensions));
-    for (int i = 0; i < extensions.Count; i++) {
+    var numExtensions = GL.GetInteger(GetPName.NumExtensions);
+    var extensions = new HashSet<string>(numExtensions);
+    for (int i = 0; i < numExtensions; i++) {
       var extension = GL.GetString(StringNameIndexed.Extensions, i);
       extensions.Add(extension);
     }
+
+    OpenGlFeatureService.MaxUniformBlockSize =
+        GL.GetInteger(GetPName.MaxUniformBlockSize);
 
     OpenGlFeatureService.SupportsBindlessTextures
         = extensions.Contains("GL_ARB_bindless_texture");

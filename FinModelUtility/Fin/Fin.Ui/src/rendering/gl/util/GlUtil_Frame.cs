@@ -41,10 +41,13 @@ public static partial class GlUtil {
 }
 
 public class GlFence {
-  private static Queue<GlFence> freeFences_ = new(3);
+  [ThreadStatic]
+  private static Queue<GlFence>? freeFences_;
+
+  private static Queue<GlFence> FreeFences_ => freeFences_ ??= new(3);
 
   public static GlFence RequestNewFence() {
-    if (freeFences_.TryDequeue(out var fence)) {
+    if (FreeFences_.TryDequeue(out var fence)) {
       return fence;
     }
 
@@ -54,7 +57,9 @@ public class GlFence {
   private GlFence() { }
 
   ~GlFence() {
-    requestedSyncDeletions_.Enqueue(this.impl_);
+    if (this.impl_ != 0) {
+      requestedSyncDeletions_.Enqueue(this.impl_);
+    }
   }
 
   private static readonly FinQueue<nint> requestedSyncDeletions_ = new();
@@ -65,12 +70,16 @@ public class GlFence {
     }
   }
 
-  private nint impl_
-      = GL.FenceSync(SyncCondition.SyncGpuCommandsComplete, WaitSyncFlags.None);
+  private nint impl_;
 
   private int ownerCount_ = 0;
 
   public void SubmitFenceSync() {
+    if (this.impl_ != 0) {
+      GL.DeleteSync(this.impl_);
+    }
+
+    this.isSync_ = false;
     this.impl_ = GL.FenceSync(
         SyncCondition.SyncGpuCommandsComplete,
         WaitSyncFlags.None);
@@ -83,9 +92,14 @@ public class GlFence {
     --this.ownerCount_;
 
     if (this.ownerCount_ <= 0) {
+      if (this.impl_ != 0) {
+        GL.DeleteSync(this.impl_);
+        this.impl_ = 0;
+      }
+
       this.isSync_ = false;
       this.ownerCount_ = 0;
-      freeFences_.Enqueue(this);
+      FreeFences_.Enqueue(this);
     }
   }
 

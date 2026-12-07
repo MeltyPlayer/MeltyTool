@@ -45,6 +45,8 @@ public sealed class TextureSwapManager : ITextureSwapManager {
     this.finalGlTextureByFinTexture_ = new(finTextures.Count);
   }
 
+  private bool isDisposed_;
+
   ~TextureSwapManager() => this.ReleaseUnmanagedResources_();
 
   public void Dispose() {
@@ -53,8 +55,13 @@ public sealed class TextureSwapManager : ITextureSwapManager {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
     foreach (var glTexture in this.glTextureByFinTexture_) {
-      glTexture.Dispose();
+      glTexture?.Dispose();
     }
   }
 

@@ -7,4 +7,11 @@ public static class OpenGlFeatureService {
   public static bool SupportsBindlessTextures { get; set; }
   public static bool SupportsNamedBufferStorage { get; set; }
   public static bool SupportsSsbos { get; set; }
+  public static int MaxUniformBlockSize { get; set; } = 16384;
+
+  public static bool ShouldUseSsboForModelMatrices(int boneCount) {
+    var requiredUniformBufferSize = (1 + (1 + boneCount)) * 16 * sizeof(float);
+    return SupportsSsbos &&
+           requiredUniformBufferSize > MaxUniformBlockSize;
+  }
 }

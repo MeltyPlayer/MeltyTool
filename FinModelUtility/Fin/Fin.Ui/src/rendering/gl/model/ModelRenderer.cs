@@ -83,6 +83,8 @@ public sealed partial class ModelRenderer : IDynamicModelRenderer {
                                                   boneTransformManager != null);
   }
 
+  private bool isDisposed_;
+
   ~ModelRenderer() => this.ReleaseUnmanagedResources_();
 
   public void Dispose() {
@@ -91,6 +93,11 @@ public sealed partial class ModelRenderer : IDynamicModelRenderer {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
     this.impl_.Dispose();
     this.matricesBo_?.Dispose();
     this.LightsUbo?.Dispose();

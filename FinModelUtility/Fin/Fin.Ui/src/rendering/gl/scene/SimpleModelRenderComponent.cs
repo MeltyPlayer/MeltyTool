@@ -96,11 +96,11 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
                                         FaceTowardsCameraType.NONE);
   }
 
+  private bool isDisposed_;
+
   ~SimpleModelRenderComponent() => this.ReleaseUnmanagedResources_();
 
   public void Dispose() {
-    MeshVisibilityService.OnMeshVisibilityChanged
-        -= this.OnMeshVisibilityChanged_;
     this.ReleaseUnmanagedResources_();
     GC.SuppressFinalize(this);
   }
@@ -115,6 +115,13 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
+    MeshVisibilityService.OnMeshVisibilityChanged
+        -= this.OnMeshVisibilityChanged_;
     this.modelRenderer_.Dispose();
     this.TextureSwapManager.Dispose();
   }

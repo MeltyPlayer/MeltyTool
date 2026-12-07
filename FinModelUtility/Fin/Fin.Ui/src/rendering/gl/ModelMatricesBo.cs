@@ -11,7 +11,7 @@ public interface IModelMatricesBo : IDisposable {
 
 public static partial class ModelMatricesBo {
   public static IModelMatricesBo New(int boneCount)
-    => OpenGlFeatureService.SupportsSsbos
+    => OpenGlFeatureService.ShouldUseSsboForModelMatrices(boneCount)
         ? new ModelMatricesSsbo(boneCount)
         : new ModelMatricesUbo(boneCount);
 }
