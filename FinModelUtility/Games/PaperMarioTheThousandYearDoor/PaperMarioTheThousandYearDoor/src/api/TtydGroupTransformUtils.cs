@@ -65,11 +65,10 @@ public static class TtydGroupTransformUtils {
           IsJoint = true,
           JointData = new TtydTransformJointData<Vector3, Vector3> {
               Translation = translation,
-              UndoParentScale = parentGroupScale != null
-                  ? new Vector3(1 / parentGroupScale.Value.X,
-                                1 / parentGroupScale.Value.Y,
-                                1 / parentGroupScale.Value.Z)
-                  : Vector3.One,
+              UndoParentScale =
+                  parentGroupScale is { X: not 0, Y: not 0, Z: not 0 } p
+                      ? new Vector3(1 / p.X, 1 / p.Y, 1 / p.Z)
+                      : Vector3.One,
               Rotation1 = rotationRadians1,
               Rotation2 = rotationRadians2,
               Scale = scale,

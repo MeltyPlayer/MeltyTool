@@ -32,4 +32,16 @@ public static partial class GlUtil {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static void UnbindTexture(int textureIndex)
     => BindTexture(textureIndex, 0);
+
+  public static void OnTextureDeleted(int textureId) {
+    if (currentState_ == null) {
+      return;
+    }
+
+    for (var i = 0; i < currentState_.CurrentTextureBindings.Length; ++i) {
+      if (currentState_.CurrentTextureBindings[i] == textureId) {
+        currentState_.CurrentTextureBindings[i] = 0;
+      }
+    }
+  }
 }
