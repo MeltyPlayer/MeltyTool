@@ -10,6 +10,8 @@ using Avalonia;
 using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 
+using fin.ui.rendering.gl;
+
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Graphics.Wgl;
 using OpenTK.Platform.Windows;
@@ -39,8 +41,9 @@ class D3d11Swapchain {
   }
 
   D3D11SwapchainImage? CleanupAndFindNextImage_(PixelSize size) {
+    D3D11SwapchainImage? acquiredFound = null;
     D3D11SwapchainImage? firstFound = null;
-    var foundMultiple = false;
+    var readyCount = 0;
 
     for (var c = this.pendingImages_.Count - 1; c > -1; c--) {
       var image = this.pendingImages_[c];
@@ -51,19 +54,36 @@ class D3d11Swapchain {
       if (image.LastPresent?.IsFaulted == true || (!matches && ready)) {
         _ = image.DisposeAsync();
         this.pendingImages_.RemoveAt(c);
+        continue;
       }
 
       if (matches && ready) {
-        if (firstFound == null)
+        readyCount++;
+        if (firstFound == null) {
           firstFound = image;
-        else
-          foundMultiple = true;
+        } else {
+          if (acquiredFound == null && firstFound.TryAcquireMutex()) {
+            acquiredFound = firstFound;
+          }
+          if (acquiredFound == null && image.TryAcquireMutex()) {
+            acquiredFound = image;
+          }
+        }
       }
     }
 
-    // We are making sure that there was at least one image of the same size in flight
-    // Otherwise we might encounter UI thread lockups
-    return foundMultiple ? firstFound : null;
+    // Keep at least one image in flight so the compositor doesn't stall the UI thread.
+    if (readyCount < 2) {
+      return null;
+    }
+
+    if (acquiredFound != null) {
+      return acquiredFound;
+    }
+
+    // No ready image had an uncontended KeyedMutex; acquire outside GL_LOCK_.
+    firstFound!.AcquireMutex();
+    return firstFound;
   }
 
   public void Dispose() {
@@ -72,34 +92,47 @@ class D3d11Swapchain {
     }
   }
 
-  class AnonymousDisposable : IDisposable {
-    private volatile Action? dispose_;
-
-    public AnonymousDisposable(Action dispose) {
-      this.dispose_ = dispose;
+  public D3D11SwapchainImage RenderLocked(
+      IntPtr hDevice,
+      PixelSize size,
+      Action renderGl) {
+    var img = this.CleanupAndFindNextImage_(size);
+    if (img != null) {
+      this.pendingImages_.Remove(img);
     }
 
-    public void Dispose() {
-      Interlocked.Exchange(ref this.dispose_, null)?.Invoke();
-    }
-  }
+    var acquired = false;
+    try {
+      GlUtil.RunLockedGl(() => {
+        if (img == null) {
+          img = new D3D11SwapchainImage(
+              hDevice,
+              this.device_,
+              size,
+              this.Interop,
+              this.Target);
+          img.AcquireMutex();
+        }
+        acquired = true;
 
-  public IDisposable BeginDraw(IntPtr hDevice,
-                               PixelSize size,
-                               out D3D11SwapchainImage image) {
-    var img = this.CleanupAndFindNextImage_(size) ??
-              new(hDevice, this.device_, size, this.Interop, this.Target);
+        img.LockGl();
+        try {
+          renderGl();
+        } finally {
+          img.UnlockGl();
+        }
+      });
 
-    img.BeginDraw();
-    this.device_.ImmediateContext.OutputMerger.SetTargets(img.RenderTargetView);
-
-    this.pendingImages_.Remove(img);
-    var rv = new AnonymousDisposable(() => {
-      img.Present();
+      img!.Present();
+      acquired = false;
       this.pendingImages_.Add(img);
-    });
-    image = img;
-    return rv;
+      return img;
+    } finally {
+      if (acquired && img != null) {
+        img.ReleaseUnpresentedMutex();
+        this.pendingImages_.Add(img);
+      }
+    }
   }
 }
 
@@ -114,7 +147,6 @@ public sealed class D3D11SwapchainImage {
   private PlatformGraphicsExternalImageProperties properties_;
   private ICompositionImportedGpuImage? imported_;
   public Task? LastPresent { get; private set; }
-  public RenderTargetView RenderTargetView { get; }
 
   private nint[] hCfbs_ = new nint[1];
 
@@ -162,8 +194,6 @@ public sealed class D3D11SwapchainImage {
         Height = size.Height,
         Format = PlatformGraphicsExternalImageFormat.B8G8R8A8UNorm
     };
-
-    this.RenderTargetView = new RenderTargetView(device, this.texture_);
 
     this.hDevice_ = hDevice;
     this.fboId_ = GL.GenFramebuffer();
@@ -240,10 +270,17 @@ public sealed class D3D11SwapchainImage {
 
   private readonly object lock_ = new();
 
-  public void BeginDraw() {
-    lock (lock_) {
-      this.mutex_.Acquire(0, int.MaxValue);
+  public bool TryAcquireMutex()
+    => this.mutex_.Acquire(0, 0).Code == 0;
 
+  public void AcquireMutex()
+    => this.mutex_.Acquire(0, int.MaxValue);
+
+  public void ReleaseUnpresentedMutex()
+    => this.mutex_.Release(0);
+
+  public void LockGl() {
+    lock (this.lock_) {
       // Needs to lock here to prevent flickering.
       var lockResult = Wgl.DXLockObjectsNV(this.hDevice_, 1, this.hCfbs_);
       if (!lockResult) {
@@ -254,8 +291,8 @@ public sealed class D3D11SwapchainImage {
     }
   }
 
-  public void Present() {
-    lock (lock_) {
+  public void UnlockGl() {
+    lock (this.lock_) {
       // Needs to unlock here to prevent flickering.
       var unlockResult = Wgl.DXUnlockObjectsNV(this.hDevice_, 1, this.hCfbs_);
       if (!unlockResult) {
@@ -263,7 +300,11 @@ public sealed class D3D11SwapchainImage {
       }
 
       GL.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+    }
+  }
 
+  public void Present() {
+    lock (this.lock_) {
       this.mutex_.Release(1);
       this.imported_ ??= this.interop_.ImportImage(
           this.platformHandle_,
@@ -289,7 +330,6 @@ public sealed class D3D11SwapchainImage {
   public void ForceDispose() => this.FreeResources_();
 
   private void FreeResources_() {
-    this.RenderTargetView.Dispose();
     this.mutex_.Dispose();
     this.texture_.Dispose();
 
