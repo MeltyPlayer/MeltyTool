@@ -232,7 +232,9 @@ public sealed class Prm {
               vert.Pos = this.ReadAttribute(br, aType[j], aCount[j]).Xyz();
               break;
             case 1: // Color (v1 in PICA shaders; v9 is silhouette/rim weight)
-              if (aType[j] != 0 && aCount[j] > 0) {
+              // ExeFS VA 0x002495EC (file 0x1595EC): type & 2 is per-vertex buffer data,
+              // whereas type == 1 is a fixed PICA attribute (absent from the vertex buffer).
+              if (aType[j] == 2 && aCount[j] > 0) {
                 vert.Clr = this.ReadAttribute(br, aType[j], aCount[j]);
               }
               break;
