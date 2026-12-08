@@ -114,23 +114,23 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
           var material
               = finModel.MaterialManager.AddStandardMaterial();
           material.DiffuseTexture = lazyTextureByChannelDictionary[
-              samplerChannels.SingleOrDefault(
+              samplerChannels.FirstOrDefault(
                   channel => channel.Type ==
                              MtlbChannelType.DiffuseSampler)];
           material.NormalTexture = lazyTextureByChannelDictionary[
-              samplerChannels.SingleOrDefault(
+              samplerChannels.FirstOrDefault(
                   channel => channel.Type ==
                              MtlbChannelType.NormalSampler)];
           material.AmbientOcclusionTexture = lazyTextureByChannelDictionary[
-              samplerChannels.SingleOrDefault(
+              samplerChannels.FirstOrDefault(
                   channel => channel.Type ==
                              MtlbChannelType.OcclusionSampler)];
           material.SpecularTexture = lazyTextureByChannelDictionary[
-              samplerChannels.SingleOrDefault(
+              samplerChannels.FirstOrDefault(
                   channel => channel.Type ==
                              MtlbChannelType.SpecularTexSampler)];
           material.EmissiveTexture = lazyTextureByChannelDictionary[
-              samplerChannels.SingleOrDefault(
+              samplerChannels.FirstOrDefault(
                   channel => channel.Type ==
                              MtlbChannelType.EmissiveSampler)];
 
