@@ -6,14 +6,14 @@ public sealed class TrackItem {
   public TrackItemStruct? my_struct;
   public string? type;
 
-  // Background
+  // Background (parsed per gml_GlobalScript_import_track / gml_GlobalScript_draw_parallax)
   public string[]? bgindex;
   public int[]? xoff;
   public int[]? xparallax;
   public int[]? yoff;
   public int[]? yparallax;
 
-  // Other
+  // Other (parsed per gml_GlobalScript_import_track / gml_Object_obj_track_Create_0)
   public string? bgm;
   public string? floortex;
   public int? fog_enabled;
