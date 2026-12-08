@@ -58,11 +58,44 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         trackItems.Where(i => i.type is "Model" or "Object" or "Sprite")
                   .ToArray();
 
+    trackItems.Where(i => i.type == "Other").TryGetSingle(out var otherTrackItem);
+
+    var timeOfDay = otherTrackItem?.timeofday ?? 0;
+    var rally = otherTrackItem?.rally ?? 0;
+    var trackName = trackJsonFile.NameWithoutExtension.ToString();
+    var environment = GetEnvironmentForTrackName_(trackName);
+    var isTouge = environment == 6;
+    var isFort = environment == 11;
+    var waterFront = environment switch {
+        13 => 2,
+        5 => 1,
+        _ => otherTrackItem?.floortex switch {
+            "spr_floor_river_bottom" => 2,
+            "spr_bg_searuins_water" => 1,
+            _ => 0,
+        },
+    };
+
+    // Parsed for future skybox/parallax and distance-fog support (not yet supported in Fin).
+    trackItems.Where(i => i.type == "Backgrounds")
+              .TryGetSingle(out var backgroundsTrackItem);
+    var backgroundLayers = ParseBackgroundLayers_(backgroundsTrackItem);
+    var fogEnabled = (otherTrackItem?.fog_enabled ?? 0) != 0;
+    var checkpointIndices = trackItems
+                            .Where(i => i is { type: "Checkpoints", my_number: not null })
+                            .Select(i => i.my_number!.Value)
+                            .ToArray();
+    var hasArches = otherTrackItem?.startpos != null || checkpointIndices.Length > 0;
+
     var spriteNames
         = trackItems
           .SelectMany(i => GetSpriteNamesForModel_(i.my_struct)
                            .ConcatIfNonnull(i.my_struct?.sprite_index)
-                           .ConcatIfNonnull(i.floortex?.Yield()))
+                           .ConcatIfNonnull(
+                               i.type == "Object"
+                                   ? GetObjectVisual_(i.my_struct?.@object, timeOfDay)?.SpriteName
+                                   : null))
+          .ConcatIfNonnull(hasArches ? "tex_startfinishbox_3" : null)
           .Where(s => s != null && s != "")
           .Distinct()
           .ToArray();
@@ -80,19 +113,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
             return;
           }
 
-          if (!spriteDirectory.TryToGetExistingFile(
-                  $"{spriteName}.png",
-                  out var spriteFile)) {
-            spriteFile =
-                spriteDirectory.AssertGetExistingFile($"{spriteName}_0.png");
-          }
-
-          imageBySpriteName[spriteName] = FinImage.FromFile(spriteFile);
+          imageBySpriteName[spriteName] = FinImage.FromFile(
+              GetSubimageFile_(spriteDirectory, spriteName, timeOfDay));
         });
 
     var lazySpriteModels
-        = new LazyDictionary<(string spriteIndex, Vector2 scale, bool flipX), IReadOnlyModel>(tuple => {
-          var (spriteName, scale, flipX) = tuple;
+        = new LazyDictionary<(string spriteIndex, Vector2 scale, bool flipX, bool alignBottom), IReadOnlyModel>(tuple => {
+          var (spriteName, scale, flipX, alignBottom) = tuple;
 
           var spriteModel = new ModelImpl
               { FileBundle = fileBundle, Files = fileSet };
@@ -113,7 +140,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
               spriteImage.Width * scale.X,
               spriteImage.Height * scale.Y,
               spriteMaterial,
-              true,
+              alignBottom,
               flipX);
 
           return spriteModel;
@@ -176,40 +203,42 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           return finModel;
         });
 
-    trackItems.Where(i => i.type == "Other").TryGetSingle(out var otherTrackItem);
-
     var trackNodes = trackItems
                      .Where(i => i is { type: "Node", my_array: not null })
                      .Select(i => new TrackNode(i.my_array!))
                      .ToArray();
 
+    var roadFile = GetSubimageFile_(spriteDirectory, "spr_roadtex", timeOfDay);
     if (dataDirectory.TryToGetExistingFile(
-            Path.Join("TRK\\MODEL",
-                      $"{trackJsonFile.NameWithoutExtension}.vbuff"),
+            Path.Join("TRK\\MODEL", $"{trackName}.vbuff"),
             out var vbFile)) {
       fileSet.Add(vbFile);
 
       var trackModel =
           new VbModelImporter().Import(new VbModelFileBundle(vbFile));
-
-      var (textureMaterial, texture) =
-          trackModel.MaterialManager.AddSimpleTextureMaterialFromFile(
-              spriteDirectory.AssertGetExistingFile("spr_roadtex_0.png"));
-      textureMaterial.CullingMode = CullingMode.SHOW_BOTH;
-      texture.MinFilter = TextureMinFilter.NEAR;
-      texture.MagFilter = TextureMagFilter.NEAR;
-
-      trackModel.Skin.Meshes[0].Primitives[0].SetMaterial(textureMaterial);
+      var roadImage = FinImage.FromFile(roadFile);
+      var roadMaterial = AddRoadMaterial_(trackModel.MaterialManager,
+                                          roadImage,
+                                          roadFile.NameWithoutExtension.ToString());
+      trackModel.Skin.Meshes[0].Primitives[0].SetMaterial(roadMaterial);
 
       var trackObject = finArea.AddRootNode();
+      trackObject.Name = "Road";
+      trackObject.AddSceneModel(trackModel);
+    } else if (BuildProceduralRoadModel_(fileBundle,
+                                         fileSet,
+                                         roadFile,
+                                         trackNodes,
+                                         rally,
+                                         isTouge) is { } trackModel) {
+      var trackObject = finArea.AddRootNode();
+      trackObject.Name = "Road";
       trackObject.AddSceneModel(trackModel);
     }
 
-    var railsFile =
-        GetRailTextureFile_(spriteDirectory, otherTrackItem?.timeofday ?? 0);
+    var railsFile = GetSubimageFile_(spriteDirectory, "spr_rails", timeOfDay);
     if (dataDirectory.TryToGetExistingFile(
-            Path.Join("TRK\\MODEL",
-                      $"{trackJsonFile.NameWithoutExtension}B.vbuff"),
+            Path.Join("TRK\\MODEL", $"{trackName}B.vbuff"),
             out var wallVbFile)) {
       fileSet.Add(wallVbFile);
 
@@ -228,7 +257,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
                                          fileSet,
                                          railsFile,
                                          trackNodes,
-                                         otherTrackItem?.rally ?? 0) is { } wallModel) {
+                                         rally) is { } wallModel) {
       var wallObject = finArea.AddRootNode();
       wallObject.Name = "Barriers";
       wallObject.AddSceneModel(wallModel);
@@ -305,8 +334,21 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
                   myStruct.xoffset ?? 0,
                   myStruct.xoff_percent ?? 0)
               : Vector3.Zero;
+          var objectName = myStruct?.@object;
+          trackItemObj.Name = objectName is { Length: > 0 }
+              ? $"Object ({objectName})"
+              : "Object";
+
+          if (GetObjectVisual_(objectName, timeOfDay) is { } objVisual) {
+            position.Y += objVisual.YOffset;
+            trackItemObj.AddSceneModel(
+                lazySpriteModels[(objVisual.SpriteName,
+                                  Vector2.One,
+                                  objVisual.FlipX,
+                                  objVisual.AlignBottom)]);
+          }
+
           trackItemObj.SetPosition(position);
-          trackItemObj.Name = $"Object";
           break;
         }
         case "Sprite": {
@@ -337,7 +379,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           trackItemObj.SetPosition(position);
 
           var flipX = (myStruct.flip_x ?? 1) <= 0;
-          var spriteModel = lazySpriteModels[(spriteIndex, new Vector2(xScale, yScale), flipX)];
+          var spriteModel = lazySpriteModels[(spriteIndex, new Vector2(xScale, yScale), flipX, true)];
 
           trackItemObj.Name = $"Sprite {spriteIndex}";
           trackItemObj.AddSceneModel(spriteModel);
@@ -347,49 +389,374 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       }
     }
 
-    // Adds floor
+    if (hasArches && trackNodes.Length > 0) {
+      AddStartFinishAndCheckpointArches_(
+          finArea,
+          fileBundle,
+          importer,
+          modelDirectory,
+          imageBySpriteName["tex_startfinishbox_3"],
+          trackNodes,
+          trackPath,
+          otherTrackItem?.startpos,
+          checkpointIndices);
+    }
+
+    // Adds floor and water planes matching obj_floor_Draw_0.
     if (otherTrackItem != null) {
-      // TODO: Match bounds of scene
+      const float FLOOR_WIDTH = 40000f;
+      if (!isTouge &&
+          otherTrackItem.floortex is { Length: > 0 } floorTex &&
+          floorTex != "<undefined>") {
+        var floorY = -(1f + waterFront * 48f + (isFort ? 1f : 0f));
+        var floorFile = GetSubimageFile_(spriteDirectory, floorTex, timeOfDay);
+        AddTiledGroundPlane_(finArea,
+                             fileBundle,
+                             fileSet,
+                             floorFile,
+                             floorY,
+                             FLOOR_WIDTH,
+                             256f,
+                             "Floor");
+      }
 
-      var floorModel = new ModelImpl
-          { FileBundle = fileBundle, Files = fileSet };
-
-      var floorImage = imageBySpriteName[otherTrackItem.floortex.AssertNonnull()];
-
-      var (floorMaterial, floorTexture) = floorModel.MaterialManager
-                                                    .AddSimpleTextureMaterialFromImage(
-                                                        floorImage);
-      floorMaterial.CullingMode = CullingMode.SHOW_FRONT_ONLY;
-      floorTexture.WrapModeU = floorTexture.WrapModeV = WrapMode.REPEAT;
-
-      var textureSize = 250f;
-      var textureRepeat = 250;
-      var floorSize = textureSize * textureRepeat;
-
-      var floorSkin = floorModel.Skin;
-      var floorMesh = floorSkin.AddMesh();
-
-      // TODO: Either off by one tile or flipped
-      var ul = (new Vector3(-floorSize / 2, 0, -floorSize / 2), new Vector2(0, 0));
-      var ur = (new Vector3(floorSize / 2, 0, -floorSize / 2), new Vector2(textureRepeat, 0));
-      var ll = (new Vector3(-floorSize / 2, 0, floorSize / 2), new Vector2(0, textureRepeat));
-      var lr = (new Vector3(floorSize / 2, 0, floorSize / 2), new Vector2(textureRepeat, textureRepeat));
-
-      floorMesh.AddSimpleQuad(floorSkin, ul, ur, lr, ll, floorMaterial);
-
-      finArea.AddRootNode().AddSceneModel(floorModel);
+      if (waterFront > 0) {
+        var waterMidSprite = waterFront == 1
+            ? "spr_texture_water_mid"
+            : "spr_floor_river_mid";
+        var waterTopSprite = waterFront == 1
+            ? "spr_texture_water_top"
+            : "spr_floor_river_top";
+        AddTiledGroundPlane_(finArea,
+                             fileBundle,
+                             fileSet,
+                             GetSubimageFile_(spriteDirectory,
+                                              waterMidSprite,
+                                              timeOfDay),
+                             31f,
+                             FLOOR_WIDTH,
+                             256f,
+                             "Water Mid");
+        AddTiledGroundPlane_(finArea,
+                             fileBundle,
+                             fileSet,
+                             GetSubimageFile_(spriteDirectory,
+                                              waterTopSprite,
+                                              timeOfDay),
+                             34f,
+                             FLOOR_WIDTH,
+                             512f,
+                             "Water Top");
+      }
     }
 
     return finScene;
   }
   
-  private static IReadOnlyTreeFile GetRailTextureFile_(
+  private static IReadOnlyTreeFile GetSubimageFile_(
       IReadOnlyTreeDirectory spriteDirectory,
-      int timeOfDay)
-    => spriteDirectory.TryToGetExistingFile($"spr_rails_{timeOfDay}.png",
-                                            out var railsFile)
-        ? railsFile
-        : spriteDirectory.AssertGetExistingFile("spr_rails_0.png");
+      string spriteName,
+      int subimageIndex) {
+    if (spriteDirectory.TryToGetExistingFile(
+            $"{spriteName}_{subimageIndex}.png",
+            out var subimageFile)) {
+      return subimageFile;
+    }
+
+    if (spriteDirectory.TryToGetExistingFile($"{spriteName}.png",
+                                             out var singleFile)) {
+      return singleFile;
+    }
+
+    return spriteDirectory.AssertGetExistingFile($"{spriteName}_0.png");
+  }
+
+  private static void AddTiledGroundPlane_(
+      ISceneArea finArea,
+      ISceneFileBundle fileBundle,
+      IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
+      IReadOnlyTreeFile textureFile,
+      float y,
+      float size,
+      float tileSize,
+      string name) {
+    var model = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
+    var (material, texture) =
+        model.MaterialManager.AddSimpleTextureMaterialFromFile(textureFile);
+    material.CullingMode = CullingMode.SHOW_BOTH;
+    texture.WrapModeU = texture.WrapModeV = WrapMode.REPEAT;
+    texture.MinFilter = TextureMinFilter.NEAR;
+    texture.MagFilter = TextureMagFilter.NEAR;
+
+    var halfSize = size * 0.5f;
+    var repeat = size / tileSize;
+    var ul = (new Vector3(-halfSize, y, -halfSize), new Vector2(0, 0));
+    var ur = (new Vector3(halfSize, y, -halfSize), new Vector2(repeat, 0));
+    var ll = (new Vector3(-halfSize, y, halfSize), new Vector2(0, repeat));
+    var lr = (new Vector3(halfSize, y, halfSize), new Vector2(repeat, repeat));
+
+    var skin = model.Skin;
+    skin.AddMesh().AddSimpleQuad(skin, ul, ur, lr, ll, material);
+
+    var obj = finArea.AddRootNode();
+    obj.Name = name;
+    obj.AddSceneModel(model);
+  }
+
+  private static int? GetEnvironmentForTrackName_(string trackName)
+    => trackName switch {
+        "Above the City" => 10,
+        "Agedashi Uphill" => 6,
+        "Airport Lap" => 11,
+        "Alpine Ascent" => 8,
+        "Ancient Arena" => 5,
+        "Balloon Track" => 3,
+        "Baytona Blast" => 0,
+        "Baytona Tri-Speedway" => 0,
+        "Canyon Ride" => 2,
+        "Castleground Road" => 1,
+        "City Sprint" => 10,
+        "Concrete Jungle" => 10,
+        "Country Road" => 9,
+        "Cove Circuit" => 5,
+        "Desert Dash" => 2,
+        "Dirt Dash" => 9,
+        "Dirt Drift Stadium" => 4,
+        "Dustee Road" => 9,
+        "Endless Season" => 8,
+        "Forest Run" => 1,
+        "Give it Together" => 8,
+        "Gymkhana" => 4,
+        "Hi-Bank Haven" => 4,
+        "High-Speed Arena" => 4,
+        "Hyper Bend!" => 3,
+        "Lavendel Loop" => 1,
+        "Marina Madness" => 10,
+        "Mineshaft Rally" => 2,
+        "Redout Runway" => 11,
+        "Riverside" => 7,
+        "Road to Ruin" => 5,
+        "Rumble Rampage" => 7,
+        "Sandblast Highway" => 2,
+        "Seaside Street" => 0,
+        "Side by Side" => 6,
+        "SideWinder" => 3,
+        "Slide Stadium" => 4,
+        "Snake Way" => 5,
+        "Snowbound Landscape" => 8,
+        "Steel Run" => 3,
+        "Taking Flight" => 11,
+        "The Cone Zone" => 0,
+        "The Dreadnaught" => 6,
+        "Tournament Grounds" => 1,
+        "Training Grounds" => 0,
+        "Treetop Drive" => 7,
+        "Tropical Rush" => 7,
+        "Veloci-dome" => 4,
+        "Waku Waku Coaster" => 3,
+        "Winding Heat" => 6,
+        _ => null,
+    };
+
+  private static IMaterial AddRoadMaterial_(
+      IMaterialManager materialManager,
+      IReadOnlyImage roadImage,
+      string name) {
+    var (roadMaterial, roadTexture) =
+        materialManager.AddSimpleTextureMaterialFromImage(roadImage, name);
+    roadMaterial.CullingMode = CullingMode.SHOW_BOTH;
+    roadTexture.WrapModeU = roadTexture.WrapModeV = WrapMode.REPEAT;
+    roadTexture.MinFilter = TextureMinFilter.NEAR;
+    roadTexture.MagFilter = TextureMagFilter.NEAR;
+    return roadMaterial;
+  }
+
+  private static ModelImpl? BuildProceduralRoadModel_(
+      ISceneFileBundle fileBundle,
+      IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
+      IReadOnlyTreeFile roadFile,
+      TrackNode[] trackNodes,
+      int rally,
+      bool isTouge) {
+    const float SEG_HEIGHT_OFFSET = 48f;
+    const float ROAD_TILE_SIZE = 96f;
+
+    var segmentCount = trackNodes.Length - rally;
+    if (trackNodes.Length < 2 || segmentCount <= 0) {
+      return null;
+    }
+
+    var roadImage = FinImage.FromFile(roadFile);
+    var roadModel = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
+    var roadMaterial = AddRoadMaterial_(roadModel.MaterialManager,
+                                        roadImage,
+                                        roadFile.NameWithoutExtension.ToString());
+
+    var wid = ROAD_TILE_SIZE / roadImage.Width;
+    var hei = (ROAD_TILE_SIZE / roadImage.Height) * 0.5f;
+    var roadSkin = roadModel.Skin;
+    var quadVertices = new List<IReadOnlyVertex>();
+    var gap = false;
+
+    for (var i = 0; i < segmentCount; ++i) {
+      var node = trackNodes[i];
+      if (node.MaybeTrackType == 256) {
+        gap = true;
+        continue;
+      }
+
+      var nextNode = trackNodes[(i + 1) % trackNodes.Length];
+      var yTex = (i % 2) * hei + node.MaybeTrackType * hei * 2f;
+
+      var tiltRad0 = node.TiltDegrees * MathF.PI / 180f;
+      var tiltX0 = MathF.Cos(tiltRad0);
+      var tiltY0 = -MathF.Sin(tiltRad0);
+
+      var tiltRad1 = nextNode.TiltDegrees * MathF.PI / 180f;
+      var tiltX1 = MathF.Cos(tiltRad1);
+      var tiltY1 = -MathF.Sin(tiltRad1);
+
+      var nWid = node.Width * 0.5f * tiltX0;
+      var off = 64f * tiltX0;
+      var cen = 32f * tiltX0;
+      var nnWid = nextNode.Width * 0.5f * tiltX1;
+      var nOff = 64f * tiltX1;
+      var nCen = 32f * tiltX1;
+
+      var nTilt = node.Width * 0.5f * tiltY0;
+      var oTilt = (node.Width * 0.5f - 64f) * tiltY0;
+      var cTilt = 32f * tiltY0;
+      var nnTilt = nextNode.Width * 0.5f * tiltY1;
+      var noTilt = (nextNode.Width * 0.5f - 64f) * tiltY1;
+      var ncTilt = 32f * tiltY1;
+
+      var gz = -node.Translation.Y;
+      var gnz = -nextNode.Translation.Y;
+      var nz = gz - SEG_HEIGHT_OFFSET;
+      var nnz = gnz - SEG_HEIGHT_OFFSET;
+
+      var p0 = ComputeRoadPoint_(node, nWid, 90f, nz + nTilt);
+      var p1 = ComputeRoadPoint_(node, nWid - off, 90f, nz + oTilt);
+      var p2 = ComputeRoadPoint_(node, cen, 90f, nz + cTilt);
+      var p3 = ComputeRoadPoint_(node, cen, -90f, nz - cTilt);
+      var p4 = ComputeRoadPoint_(node, nWid - off, -90f, nz - oTilt);
+      var p5 = ComputeRoadPoint_(node, nWid, -90f, nz - nTilt);
+      var gL = ComputeRoadPoint_(node, nWid, 90f, gz + nTilt);
+      var gR = ComputeRoadPoint_(node, nWid, -90f, gz - nTilt);
+
+      var np0 = ComputeRoadPoint_(nextNode, nnWid, 90f, nnz + nnTilt);
+      var np1 = ComputeRoadPoint_(nextNode, nnWid - nOff, 90f, nnz + noTilt);
+      var np2 = ComputeRoadPoint_(nextNode, nCen, 90f, nnz + ncTilt);
+      var np3 = ComputeRoadPoint_(nextNode, nCen, -90f, nnz - ncTilt);
+      var np4 = ComputeRoadPoint_(nextNode, nnWid - nOff, -90f, nnz - noTilt);
+      var np5 = ComputeRoadPoint_(nextNode, nnWid, -90f, nnz - nnTilt);
+      var ngL = ComputeRoadPoint_(nextNode, nnWid, 90f, gnz + nnTilt);
+      var ngR = ComputeRoadPoint_(nextNode, nnWid, -90f, gnz - nnTilt);
+
+      AddRoadQuad_(roadSkin, quadVertices, p0, (wid * 0f, yTex), p1, (wid * 1f, yTex), np1, (wid * 1f, yTex + hei), np0, (wid * 0f, yTex + hei));
+      AddRoadQuad_(roadSkin, quadVertices, p1, (wid * 1f, yTex), p2, (wid * 2f, yTex), np2, (wid * 2f, yTex + hei), np1, (wid * 1f, yTex + hei));
+      AddRoadQuad_(roadSkin, quadVertices, p2, (wid * 2f, yTex), p3, (wid * 3f, yTex), np3, (wid * 3f, yTex + hei), np2, (wid * 2f, yTex + hei));
+      AddRoadQuad_(roadSkin, quadVertices, p3, (wid * 3f, yTex), p4, (wid * 4f, yTex), np4, (wid * 4f, yTex + hei), np3, (wid * 3f, yTex + hei));
+      AddRoadQuad_(roadSkin, quadVertices, p4, (wid * 4f, yTex), p5, (wid * 5f, yTex), np5, (wid * 5f, yTex + hei), np4, (wid * 4f, yTex + hei));
+      AddRoadQuad_(roadSkin, quadVertices, gR, (wid * 6f, yTex), p5, (wid * 5f, yTex), np5, (wid * 5f, yTex + hei), ngR, (wid * 6f, yTex + hei));
+
+      if (!isTouge) {
+        AddRoadQuad_(roadSkin, quadVertices, gL, (wid * 11f, yTex), gR, (wid * 6f, yTex), ngR, (wid * 6f, yTex + hei), ngL, (wid * 11f, yTex + hei));
+      }
+
+      AddRoadQuad_(roadSkin, quadVertices, gL, (wid * 11f, yTex), p0, (wid * 12f, yTex), np0, (wid * 12f, yTex + hei), ngL, (wid * 11f, yTex + hei));
+
+      if (nextNode.MaybeTrackType == 256) {
+        AddRoadQuad_(roadSkin, quadVertices, ngL, (wid * 6f, yTex + hei), ngR, (wid * 11f, yTex + hei), np5, (wid * 11f, yTex), np0, (wid * 6f, yTex));
+      }
+
+      if (gap) {
+        AddRoadQuad_(roadSkin, quadVertices, gL, (wid * 5f, yTex + hei), gR, (wid * 12f, yTex + hei), p5, (wid * 12f, yTex), p0, (wid * 5f, yTex));
+        gap = false;
+      }
+
+      if (isTouge) {
+        var xTex = ((i + 1) % 2) * 0.5f;
+        var hHei = hei * 2f;
+        var baseR = ComputeRoadPoint_(node, nWid, -90f, -nTilt);
+        var nextBaseR = ComputeRoadPoint_(nextNode, nnWid, -90f, -nnTilt);
+        AddRoadQuad_(roadSkin,
+                     quadVertices,
+                     baseR,
+                     (wid * (xTex + 12f), (nz / SEG_HEIGHT_OFFSET) * hHei),
+                     nextBaseR,
+                     (wid * (xTex + 12.5f), (nnz / SEG_HEIGHT_OFFSET) * hHei),
+                     ngR,
+                     (wid * (xTex + 12.5f), 0f),
+                     gR,
+                     (wid * (xTex + 12f), 0f));
+
+        var baseL = ComputeRoadPoint_(node, nWid, 90f, nTilt);
+        var nextBaseL = ComputeRoadPoint_(nextNode, nnWid, 90f, nnTilt);
+        AddRoadQuad_(roadSkin,
+                     quadVertices,
+                     baseL,
+                     (wid * (xTex + 12f), (nz / SEG_HEIGHT_OFFSET) * hHei),
+                     nextBaseL,
+                     (wid * (xTex + 12.5f), (nnz / SEG_HEIGHT_OFFSET) * hHei),
+                     ngL,
+                     (wid * (xTex + 12.5f), 0f),
+                     gL,
+                     (wid * (xTex + 12f), 0f));
+      }
+    }
+
+    if (quadVertices.Count == 0) {
+      return null;
+    }
+
+    roadSkin.AddMesh().AddQuads(quadVertices).SetMaterial(roadMaterial);
+    return roadModel;
+  }
+
+  private static Vector3 ComputeRoadPoint_(
+      TrackNode node,
+      float distance,
+      float angleOffsetDegrees,
+      float gmZ) {
+    var rad = (node.ForwardAngleDegrees + angleOffsetDegrees) * MathF.PI / 180f;
+    var gmX = node.Translation.X + distance * MathF.Cos(rad);
+    var gmY = node.Translation.Z - distance * MathF.Sin(rad);
+    return new Vector3(gmX, -gmZ, gmY);
+  }
+
+  private static void AddRoadQuad_<TVertex>(
+      ISkin<TVertex> skin,
+      List<IReadOnlyVertex> quadVertices,
+      Vector3 p0,
+      (float u, float v) uv0,
+      Vector3 p1,
+      (float u, float v) uv1,
+      Vector3 p2,
+      (float u, float v) uv2,
+      Vector3 p3,
+      (float u, float v) uv3)
+      where TVertex : INormalVertex, ISingleUvVertex {
+    var normal = TriangleUtil.CalculateNormal(p0, p1, p3);
+    AddTexturedQuadVertex_(skin, quadVertices, p0, uv0.u, uv0.v, normal);
+    AddTexturedQuadVertex_(skin, quadVertices, p1, uv1.u, uv1.v, normal);
+    AddTexturedQuadVertex_(skin, quadVertices, p2, uv2.u, uv2.v, normal);
+    AddTexturedQuadVertex_(skin, quadVertices, p3, uv3.u, uv3.v, normal);
+  }
+
+  private static void AddTexturedQuadVertex_<TVertex>(
+      ISkin<TVertex> skin,
+      List<IReadOnlyVertex> quadVertices,
+      Vector3 position,
+      float u,
+      float v,
+      Vector3 normal)
+      where TVertex : INormalVertex, ISingleUvVertex {
+    var vertex = skin.AddVertex(position);
+    vertex.SetUv(u, v);
+    vertex.SetLocalNormal(normal);
+    quadVertices.Add(vertex);
+  }
 
   private static IMaterial AddRailMaterial_(
       IMaterialManager materialManager,
@@ -547,6 +914,111 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     var bottom = new Vector3(gmX, -botGmZ, gmY);
     var top = bottom with { Y = bottom.Y + barrierHeight };
     return (top, bottom);
+  }
+
+  private static (string? SpriteName, int XOffset, int YOffset, int XParallax, int YParallax)[]
+      ParseBackgroundLayers_(TrackItem? backgroundsTrackItem) {
+    if (backgroundsTrackItem?.bgindex == null) {
+      return [];
+    }
+
+    var count = backgroundsTrackItem.bgindex.Length;
+    var layers =
+        new (string? SpriteName, int XOffset, int YOffset, int XParallax, int YParallax)[count];
+    for (var i = 0; i < count; ++i) {
+      var bgName = backgroundsTrackItem.bgindex[i];
+      layers[i] = (
+          bgName is { Length: > 0 } && bgName != "<undefined>" ? bgName : null,
+          i < backgroundsTrackItem.xoff?.Length ? backgroundsTrackItem.xoff[i] : 0,
+          i < backgroundsTrackItem.yoff?.Length ? backgroundsTrackItem.yoff[i] : 0,
+          i < backgroundsTrackItem.xparallax?.Length ? backgroundsTrackItem.xparallax[i] : 1,
+          i < backgroundsTrackItem.yparallax?.Length ? backgroundsTrackItem.yparallax[i] : 0);
+    }
+
+    return layers;
+  }
+
+  private static (string SpriteName, bool FlipX, float YOffset, bool AlignBottom)?
+      GetObjectVisual_(string? objectName, int timeOfDay) {
+    var timeSuffix = timeOfDay switch {
+        1 => "sunset",
+        2 => "night",
+        _ => "day",
+    };
+
+    return objectName switch {
+        "obj_sign_arrowL" => ($"spr_sign_arrows_green_{timeSuffix}", true, 0f, true),
+        "obj_sign_arrowR" => ($"spr_sign_arrows_green_{timeSuffix}", false, 0f, true),
+        "obj_sign_arrowL_white" => ($"spr_sign_arrows_white_{timeSuffix}", true, 0f, true),
+        "obj_sign_arrowR_white" => ($"spr_sign_arrows_white_{timeSuffix}", false, 0f, true),
+        "obj_sign_arrowjump" => ("spr_sign_arrowsjump", false, 0f, true),
+        "obj_sign_warning" => ($"spr_sign_warning_{timeSuffix}", false, 0f, true),
+        "obj_cone" => ("spr_trafficCone", false, 0f, true),
+        "obj_tires" => ("spr_obj_tirestack", false, 0f, true),
+        "obj_beachball" => ("spr_beachball_blue", false, 300f, false),
+        _ => null,
+    };
+  }
+
+  private static void AddStartFinishAndCheckpointArches_(
+      ISceneArea finArea,
+      ISceneFileBundle fileBundle,
+      AssimpModelImporter importer,
+      IReadOnlyTreeDirectory modelDirectory,
+      IReadOnlyImage archTextureImage,
+      TrackNode[] trackNodes,
+      TrackPath trackPath,
+      int? startPos,
+      int[] checkpointIndices) {
+    var (ctx, assScene) = importer.ImportScene(new AssimpModelFileBundle {
+        MainFile = modelDirectory.AssertGetExistingFile("Jumbotron/StartFinishBox.obj"),
+    });
+    var archModel = importer.Import(fileBundle, ctx, assScene);
+    var (archMaterial, archTexture) =
+        archModel.MaterialManager.AddSimpleTextureMaterialFromImage(
+            archTextureImage,
+            "tex_startfinishbox_3");
+    archMaterial.CullingMode = CullingMode.SHOW_BOTH;
+    archTexture.WrapModeU = archTexture.WrapModeV = WrapMode.REPEAT;
+    archTexture.MinFilter = TextureMinFilter.NEAR;
+    archTexture.MagFilter = TextureMagFilter.NEAR;
+
+    foreach (var primitive in archModel.Skin.Meshes.SelectMany(m => m.Primitives)) {
+      primitive.SetMaterial(archMaterial);
+    }
+
+    if (startPos is { } sp) {
+      AddArchNode_(finArea, trackNodes, trackPath, sp + 10, "Start/Finish", archModel);
+    }
+
+    foreach (var checkpointIndex in checkpointIndices) {
+      AddArchNode_(finArea, trackNodes, trackPath, checkpointIndex, "Checkpoint", archModel);
+    }
+  }
+
+  private static void AddArchNode_(
+      ISceneArea finArea,
+      TrackNode[] trackNodes,
+      TrackPath trackPath,
+      int nodePositionIndex,
+      string name,
+      IModel archModel) {
+    const float ARCH_X_OFFSET = 233f;
+    const float ARCH_Y_OFFSET = 180f;
+
+    var count = trackNodes.Length;
+    var index = ((nodePositionIndex % count) + count) % count;
+    var node = trackNodes[index];
+
+    var pos = trackPath.GetTranslationAtOffset(index, ARCH_X_OFFSET);
+    pos.Y += ARCH_Y_OFFSET;
+
+    var archObj = finArea.AddRootNode();
+    archObj.Name = name;
+    archObj.SetPosition(pos);
+    archObj.SetRotationDegrees(0, node.ForwardAngleDegrees - 90f, 0);
+    archObj.SetScale(3f);
+    archObj.AddSceneModel(archModel);
   }
 
   private static Vector3 GetTrackPositionOrPercent_(
