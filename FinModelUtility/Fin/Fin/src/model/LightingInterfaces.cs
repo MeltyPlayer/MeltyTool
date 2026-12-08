@@ -43,6 +43,7 @@ public partial interface ILight {
   ILight SetName(string name);
 
   new bool Enabled { get; set; }
+  new bool IsViewerSpace { get; set; }
 
   new LightSourceType SourceType { get; }
 
