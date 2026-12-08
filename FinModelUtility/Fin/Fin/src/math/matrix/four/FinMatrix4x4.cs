@@ -244,17 +244,8 @@ public sealed class FinMatrix4x4 : IFinMatrix4x4 {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public void Decompose(out Vector3 translation,
                         out Quaternion rotation,
-                        out Vector3 scale) {
-    translation = default;
-    scale = default;
-    Asserts.True(
-        SystemMatrix.Decompose(this.impl_,
-            out scale,
-            out rotation,
-            out translation) ||
-        !STRICT_DECOMPOSITION,
-        "Failed to decompose matrix!");
-  }
+                        out Vector3 scale)
+    => this.impl_.AssertDecompose(out translation, out rotation, out scale);
 
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]

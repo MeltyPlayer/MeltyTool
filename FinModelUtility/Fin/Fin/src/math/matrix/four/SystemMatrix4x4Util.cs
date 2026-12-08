@@ -143,16 +143,45 @@ public static class SystemMatrix4x4Util {
     return inverted;
   }
 
+  private static float RescaleBasisRow_(ref float m0,
+                                        ref float m1,
+                                        ref float m2) {
+    var len = new Vector3(m0, m1, m2).Length();
+    if (len is > 0f and (< 1e-2f or > 1e2f)) {
+      m0 /= len;
+      m1 /= len;
+      m2 /= len;
+      return len;
+    }
+
+    return 1f;
+  }
+
   public static void AssertDecompose(this in Matrix4x4 matrix,
                                      out Vector3 translation,
                                      out Quaternion quaternion,
-                                     out Vector3 scale)
-    => Asserts.True(Matrix4x4.Decompose(matrix,
-                                        out scale,
-                                        out quaternion,
-                                        out translation) ||
-                    !FinMatrix4x4.STRICT_DECOMPOSITION,
-                    "Failed to decompose matrix!");
+                                     out Vector3 scale) {
+    // Matrix4x4.Decompose uses an internal ~1e-4 threshold below which valid
+    // tiny basis vectors are replaced with cross products and flip sign (180 deg).
+    var matrixToDecompose = matrix;
+    var s0 = RescaleBasisRow_(ref matrixToDecompose.M11,
+                              ref matrixToDecompose.M12,
+                              ref matrixToDecompose.M13);
+    var s1 = RescaleBasisRow_(ref matrixToDecompose.M21,
+                              ref matrixToDecompose.M22,
+                              ref matrixToDecompose.M23);
+    var s2 = RescaleBasisRow_(ref matrixToDecompose.M31,
+                              ref matrixToDecompose.M32,
+                              ref matrixToDecompose.M33);
+
+    Asserts.True(Matrix4x4.Decompose(matrixToDecompose,
+                                     out scale,
+                                     out quaternion,
+                                     out translation) ||
+                 !FinMatrix4x4.STRICT_DECOMPOSITION,
+                 "Failed to decompose matrix!");
+    scale *= new Vector3(s0, s1, s2);
+  }
 
   public static Matrix4x4 FilterTrs(this in Matrix4x4 matrix,
                                     bool keepTranslation,

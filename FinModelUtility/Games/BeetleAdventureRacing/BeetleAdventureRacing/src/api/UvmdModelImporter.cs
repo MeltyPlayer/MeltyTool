@@ -1,4 +1,7 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
 using System.Numerics;
 
 using bar.schema;
@@ -98,13 +101,23 @@ public sealed class UvmdModelFileImporter
     var finModel = dlModelBuilder.Model;
 
     var finSkeletonRoot = finModel.Skeleton.Root;
-    if (fixRotation) {
+    var meshRootBone = finSkeletonRoot;
+    if (isBillboard) {
+      // TryGetFaceCameraQuaternion with RotX(-pi/2) expects a Y-up billboard
+      // bone (+Y up, +Z toward camera), whereas InverseBindMatrix cancels
+      // LocalRotation on finSkeletonRoot itself. Apply the UVMD Z-up -> Y-up
+      // conversion on a child bone so vertices rotate into Y-up before facing
+      // the camera.
+      finSkeletonRoot.AlwaysFaceTowardsCamera(
+          FaceTowardsCameraType.YAW_ONLY,
+          Quaternion.CreateFromYawPitchRoll(0, -MathF.PI / 2, 0));
+
+      meshRootBone = finSkeletonRoot.AddChild(0, 0, 0);
+      meshRootBone.Transform.LocalRotation
+          = Quaternion.CreateFromYawPitchRoll(MathF.PI, -MathF.PI / 2, 0);
+    } else if (fixRotation) {
       finSkeletonRoot.Transform.LocalRotation
           = Quaternion.CreateFromYawPitchRoll(0, -MathF.PI / 2, 0);
-    }
-
-    if (isBillboard) {
-      // TODO: What does this need to be?
     }
 
     var needsToUseBoneWeights = fixRotation || isBillboard;
@@ -112,7 +125,7 @@ public sealed class UvmdModelFileImporter
     var finSkin = finModel.Skin;
     var allFinBoneWeights
         = (boneMatrices ?? [])
-          .Select(transform => finSkeletonRoot.AddChild(transform))
+          .Select(transform => meshRootBone.AddChild(transform))
           .Select(bone => finSkin.GetOrCreateBoneWeights(
                       VertexSpace.RELATIVE_TO_BONE,
                       bone))
@@ -180,7 +193,7 @@ public sealed class UvmdModelFileImporter
       } else if (needsToUseBoneWeights) {
         rsp.ActiveBoneWeights
             = finSkin.GetOrCreateBoneWeights(VertexSpace.RELATIVE_TO_BONE,
-                                             finSkeletonRoot);
+                                             meshRootBone);
       }
 
       foreach (var uvmdMaterialMesh in materialMeshesForBone) {
