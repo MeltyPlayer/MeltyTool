@@ -42,6 +42,7 @@ public sealed class VrmlSceneImporter : ISceneImporter<VrmlSceneFileBundle> {
     var hasHeadlight = true;
     if (hasHeadlight) {
       var headlight = finLighting.CreateLight();
+      headlight.IsViewerSpace = true;
       headlight.Strength = .7f;
 
       var camera = Camera.Instance;

@@ -37,6 +37,7 @@ public sealed class LightingImpl : ILighting {
     }
 
     public bool Enabled { get; set; } = true;
+    public bool IsViewerSpace { get; set; }
 
     public LightSourceType SourceType { get; private set; }
 

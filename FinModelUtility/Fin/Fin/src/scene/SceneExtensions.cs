@@ -200,8 +200,8 @@ public static class SceneExtensions {
 
       var lightNormal = Vector3.Normalize(new Vector3 {
           X = (float) (.5f * Math.Cos(angleInRadians)),
-          Y = (float) (.5f * Math.Sin(angleInRadians)),
-          Z = -.6f,
+          Y = -.6f,
+          Z = (float) (-.5f * Math.Sin(angleInRadians)),
       });
       light.SetNormal(new Vector3f {
           X = lightNormal.X,
@@ -215,6 +215,7 @@ public static class SceneExtensions {
     if (attachFirstLightToCamera) {
       var camera = Camera.Instance;
       var firstLight = lighting.Lights[0];
+      firstLight.IsViewerSpace = true;
 
       getLightingOwner().AddTickComponent(_ => {
         firstLight.SetPosition(camera.Position);

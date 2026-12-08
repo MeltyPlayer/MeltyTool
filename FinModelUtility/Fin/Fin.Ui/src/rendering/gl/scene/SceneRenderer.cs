@@ -53,7 +53,7 @@ public sealed class SceneRenderer : IRenderable {
 
   public void Render() {
     this.lightsUbo_ ??= new LightsUbo();
-    this.lightsUbo_.UpdateData(this.scene_.Lighting);
+    this.lightsUbo_.UpdateData(this.scene_.Lighting, GlTransform.ModelMatrix);
     this.lightsUbo_.Bind();
 
     if (this.renderGraph_ != null) {

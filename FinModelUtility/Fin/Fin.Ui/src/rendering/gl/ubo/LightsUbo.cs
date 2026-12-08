@@ -1,7 +1,7 @@
-﻿using fin.model;
-using fin.shaders.glsl;
+﻿using System.Numerics;
 
-using Vector4 = System.Numerics.Vector4;
+using fin.model;
+using fin.shaders.glsl;
 
 namespace fin.ui.rendering.gl.ubo;
 
@@ -29,7 +29,8 @@ public sealed class LightsUbo : IDisposable {
 
   private void ReleaseUnmanagedResources_() => this.impl_.Dispose();
 
-  public void UpdateData(IReadOnlyLighting? lighting) {
+  public void UpdateData(IReadOnlyLighting? lighting,
+                         in Matrix4x4 modelMatrix) {
     var offset = 0;
     Span<byte> buffer = stackalloc byte[SIZE_OF_BUFFER];
 
@@ -42,7 +43,8 @@ public sealed class LightsUbo : IDisposable {
       for (var i = 0; i < MaterialConstants.MAX_LIGHTS; ++i) {
         AddLightToBuffer_(buffer,
                           ref offset,
-                          i < lights?.Count ? lights[i] : null);
+                          i < lights?.Count ? lights[i] : null,
+                          in modelMatrix);
       }
 
       var ambientLightColor = new Vector4(lighting.AmbientLightColor.Rf,
@@ -61,7 +63,8 @@ public sealed class LightsUbo : IDisposable {
 
   private static void AddLightToBuffer_(Span<byte> buffer,
                                         ref int offset,
-                                        IReadOnlyLight? light) {
+                                        IReadOnlyLight? light,
+                                        in Matrix4x4 modelMatrix) {
     if (light == null) {
       offset += UboUtil.SIZE_OF_VECTOR3;
       UboUtil.AppendBool(buffer, ref offset, false);
@@ -69,10 +72,25 @@ public sealed class LightsUbo : IDisposable {
       return;
     }
 
-    UboUtil.AppendVector3(buffer, ref offset, light.Position);
+    var rawPosition = light.Position != null
+        ? new Vector3(light.Position.X, light.Position.Y, light.Position.Z)
+        : Vector3.Zero;
+    var position = light.Position != null && !light.IsViewerSpace
+        ? Vector3.Transform(rawPosition, modelMatrix)
+        : rawPosition;
+    UboUtil.AppendVector3(buffer, ref offset, in position);
     UboUtil.AppendBool(buffer, ref offset, light.Enabled);
 
-    UboUtil.AppendVector3(buffer, ref offset, light.Normal);
+    var rawNormal = light.Normal != null
+        ? new Vector3(light.Normal.X, light.Normal.Y, light.Normal.Z)
+        : Vector3.Zero;
+    var normal = light.Normal != null && !light.IsViewerSpace
+        ? Vector3.TransformNormal(rawNormal, modelMatrix)
+        : rawNormal;
+    if (normal.LengthSquared() > 0) {
+      normal = Vector3.Normalize(normal);
+    }
+    UboUtil.AppendVector3(buffer, ref offset, in normal);
     UboUtil.AppendInt(buffer, ref offset, (int) light.SourceType);
 
     var lightColor = new Vector4(light.Color.Rf,
