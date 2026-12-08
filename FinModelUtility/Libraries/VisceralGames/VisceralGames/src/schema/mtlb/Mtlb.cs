@@ -52,7 +52,7 @@ public sealed class Mtlb : IBinaryDeserializable {
             var valueOffset = valuesOffset + br.ReadUInt32();
             Vector4? colorValues = null;
             Vector2i? idValues = null;
-            if (type.IsSampler()) {
+            if (category == MtlbChannelCategory.Sampler || type.IsSampler()) {
               idValues
                   = br.SubreadAt(valueOffset, () => br.ReadNew<Vector2i>());
             } else {
@@ -114,13 +114,20 @@ internal static class MtlbChannelTypeExtensions {
         "bumpDiffLgtSpecModShinnyness" => MtlbChannelType
             .bumpDiffLgtSpecModShinnyness,
         "colorTexSampler"
-            or "g_Sampler" => MtlbChannelType.DiffuseSampler,
+            or "colorTex2Sampler"
+            or "g_Sampler"
+            or "g_materialBaseMap"
+            or "ColorTexture" => MtlbChannelType.DiffuseSampler,
         "g_blinkParams" => MtlbChannelType.g_blinkParams,
         "g_materialNormalMapScale" => MtlbChannelType
             .g_materialNormalMapScale,
         "g_skinPSParams" => MtlbChannelType.g_skinPSParams,
         "normalSampler"
-            or "g_materialNormalMap" => MtlbChannelType.NormalSampler,
+            or "g_materialNormalMap"
+            or "g_NormalMapSampler"
+            or "normalMapSampler"
+            or "norm_map_sampler"
+            or "NormalTexture" => MtlbChannelType.NormalSampler,
         "OcclusionTexSampler"
             or "AoMapSampler" => MtlbChannelType.OcclusionSampler,
         "SelfIllumTexSampler"
@@ -130,7 +137,9 @@ internal static class MtlbChannelTypeExtensions {
         "SpecEnvMapSampler"
             or "g_materialSpecMap" => MtlbChannelType.SpecEnvMapSampler,
         "SpecularTexSampler"
-            or "g_GlossMapSampler" => MtlbChannelType.SpecularTexSampler,
+            or "g_GlossMapSampler"
+            or "specularMapSampler"
+            or "gloss_map_sampler" => MtlbChannelType.SpecularTexSampler,
         _ => MtlbChannelType.NotSupported
     };
 
@@ -139,6 +148,7 @@ internal static class MtlbChannelTypeExtensions {
                or MtlbChannelType.NormalSampler
                or MtlbChannelType.OcclusionSampler
                or MtlbChannelType.EmissiveSampler
+               or MtlbChannelType.SpecEnvMapSampler
                or MtlbChannelType.SpecularTexSampler;
 }
 

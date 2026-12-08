@@ -49,16 +49,19 @@ public sealed class Geo : IBinaryDeserializable {
 
 
     br.Position = uvBufferInfoOffset;
-    var uvBufferOffsets = new uint[uvBufferInfoCount / 2];
-    var uvSizes = new ushort[uvBufferInfoCount / 2];
-    for (var i = 0; i < uvBufferOffsets.Length; ++i) {
-      var unkUvStuff1 = br.ReadBytes(0x10);
+    var uvBufferInfoList = new List<(uint Offset, ushort Size)>();
+    for (var i = 0; i < uvBufferInfoCount; ++i) {
       var uvBufferLength = br.ReadUInt32();
       var totalUvBufferCount = br.ReadUInt32();
-      uvSizes[i] = br.ReadUInt16();
-      var unkUvStuff2 = br.ReadBytes(2);
-      uvBufferOffsets[i] = br.ReadUInt32();
+      var uvSize = br.ReadUInt16();
+      var unkUvStuff = br.ReadBytes(2);
+      var uvBufferOffset = br.ReadUInt32();
+      if (uvBufferOffset != 0) {
+        uvBufferInfoList.Add((uvBufferOffset, uvSize));
+      }
     }
+    var uvBufferOffsets = uvBufferInfoList.Select(u => u.Offset).ToArray();
+    var uvSizes = uvBufferInfoList.Select(u => u.Size).ToArray();
 
 
     br.Position = boneDataOffset;
@@ -69,7 +72,7 @@ public sealed class Geo : IBinaryDeserializable {
       var someId = br.ReadUInt32();
 
       var matrix
-          = br.SubreadAt(boneOffset + 16 * (someId - 1), br.ReadMatrix4x4);
+          = br.SubreadAt(boneOffset + 64L * i, br.ReadMatrix4x4);
 
       bones.Add(new Bone { Name = boneName, Matrix = matrix, Id = someId, });
     }
@@ -159,10 +162,11 @@ public sealed class Geo : IBinaryDeserializable {
         };
 
         if (uvSize == 20) {
-          // TODO: Figure out what this is
-          br.Position += 2 * 4;
-
-          vertex.Color = br.ReadInt32();
+          vertex.Uv2 = new Vector2 {
+              X = br.ReadSingle(),
+              Y = br.ReadSingle()
+          };
+          vertex.Color = br.ReadUInt32();
         }
       }
 
@@ -204,7 +208,8 @@ public sealed class Geo : IBinaryDeserializable {
     public required Vector3 Normal { get; init; }
     public required Vector4 Tangent { get; init; }
     public Vector2 Uv { get; set; }
-    public int? Color { get; set; }
+    public Vector2? Uv2 { get; set; }
+    public uint? Color { get; set; }
     public required IReadOnlyList<byte> Bones { get; init; }
     public required IReadOnlyList<float> Weights { get; init; }
   }

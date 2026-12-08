@@ -216,6 +216,9 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
 
       var finMaterial = materialDictionary[geoMesh.MtlbId];
 
+      var hasVertexAlpha =
+          geoMesh.Vertices.Any(v => v.Color is uint c && (c >> 24) < 0xFF);
+
       var finVertices =
           geoMesh
               .Vertices
@@ -247,6 +250,17 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
                     vertex.SetLocalNormal(geoVertex.Normal);
                     vertex.SetLocalTangent(geoVertex.Tangent);
                     vertex.SetUv(geoVertex.Uv);
+                    if (geoVertex.Uv2 is { } uv2) {
+                      vertex.SetUv(1, uv2);
+                    }
+                    if (hasVertexAlpha && geoVertex.Color is uint color) {
+                      // D3DCOLOR is ARGB; Dead Space shaders only sample COLOR0.w (m_vertAlpha).
+                      var alpha = (byte) (color >> 24);
+                      vertex.SetColorBytes(byte.MaxValue,
+                                           byte.MaxValue,
+                                           byte.MaxValue,
+                                           alpha);
+                    }
 
                     return vertex as IReadOnlyVertex;
                   })
