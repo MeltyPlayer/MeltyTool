@@ -39,8 +39,14 @@ layout (std140, binding = 3) uniform Lights {
 uniform vec3 cameraPosition;
 uniform bool hasSpecular;
 uniform float shininess;
+
+struct Texture {
+   sampler2D sampler;
+  mat3x2 transform2d;
+};
+
 uniform sampler2D texture0;
-uniform sampler2D texture1;
+uniform Texture texture1;
 uniform sampler2D texture2;
 uniform vec3 color_GxAmbientColor27;
 
@@ -69,7 +75,7 @@ void getSurfaceToLightNormalAndAttenuation(Light light, vec3 position, vec3 norm
   
   vec3 attnDotLhs = (light.attenuationFunction == 1)
     ? normal : surfaceToLightNormal;
-  float attn = dot(attnDotLhs, light.normal);
+  float attn = max(0.0, -dot(attnDotLhs, light.normal));
   vec3 attnPowers = vec3(1, attn, attn*attn);
 
   float attenuationNumerator = max(0.0, dot(cosAttn, attnPowers));
@@ -80,7 +86,6 @@ void getSurfaceToLightNormalAndAttenuation(Light light, vec3 position, vec3 norm
     vec3 distAttn = light.distanceAttenuation;
     
     if (light.attenuationFunction == 1) {
-      float attn = max(0.0, -dot(normal, light.normal));
       if (light.diffuseFunction != 0) {
         distAttn = normalize(distAttn);
       }
@@ -93,7 +98,9 @@ void getSurfaceToLightNormalAndAttenuation(Light light, vec3 position, vec3 norm
     }
   }
 
-  attenuation = attenuationNumerator / attenuationDenominator;
+  attenuation = attenuationDenominator != 0.0
+    ? attenuationNumerator / attenuationDenominator
+    : attenuationNumerator;
 }
 
 void getIndividualLightColors(Light light, vec3 position, vec3 normal, float shininess, out vec4 diffuseColor, out vec4 specularColor) {
@@ -140,7 +147,7 @@ void main() {
     individualLightSpecularColors[i] = specularLightColor;
   }
 
-  vec3 colorComponent = clamp(clamp(vertexColor0.rgb*clamp((individualLightDiffuseColors[0].rgb + individualLightDiffuseColors[1].rgb + individualLightDiffuseColors[2].rgb + color_GxAmbientColor27), 0.0, 1.0)*texture(texture0, uv0).rgb, 0.0, 1.0) + vertexColor0.rgb*clamp((individualLightDiffuseColors[0].rgb + individualLightDiffuseColors[1].rgb + individualLightDiffuseColors[2].rgb + color_GxAmbientColor27), 0.0, 1.0)*texture(texture0, uv0).rgb*clamp(vec3(vertexColor0.a)*texture(texture2, uv0).rgb*texture(texture1, sphericalReflectionUv).rgb*vec3(0.5), 0.0, 1.0), 0.0, 1.0);
+  vec3 colorComponent = clamp(clamp(vertexColor0.rgb*clamp((individualLightDiffuseColors[0].rgb + individualLightDiffuseColors[1].rgb + individualLightDiffuseColors[2].rgb + color_GxAmbientColor27), 0.0, 1.0)*texture(texture0, uv0).rgb, 0.0, 1.0) + vertexColor0.rgb*clamp((individualLightDiffuseColors[0].rgb + individualLightDiffuseColors[1].rgb + individualLightDiffuseColors[2].rgb + color_GxAmbientColor27), 0.0, 1.0)*texture(texture0, uv0).rgb*clamp(vec3(vertexColor0.a)*texture(texture2, uv0).rgb*texture(texture1.sampler, texture1.transform2d * vec3((sphericalReflectionUv).x, (sphericalReflectionUv).y, 1)).rgb*vec3(0.5), 0.0, 1.0), 0.0, 1.0);
 
   float alphaComponent = vertexColor0.a;
 
