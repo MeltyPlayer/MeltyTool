@@ -7,6 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Fin\Fin\Fin.csproj" />
+    <ProjectReference Include="..\SuperMario64\SuperMario64.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Update="coverlet.msbuild" Version="10.1.1" />
     <PackageReference Update="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Update="NUnit" Version="5.0.0" />
