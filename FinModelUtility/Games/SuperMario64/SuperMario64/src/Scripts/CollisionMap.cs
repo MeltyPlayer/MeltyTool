@@ -2,14 +2,11 @@
 
 using fin.math;
 
-using OpenTK.Graphics.OpenGL4;
-
 namespace sm64.Scripts {
   public sealed class CollisionTriangleList {
     public int id = 0;
     public List<uint> indicesList;
     public uint[] indices;
-    public int ibo { get; set; }
 
     public CollisionTriangleList(int ID) {
       this.id = ID;
@@ -32,8 +29,6 @@ namespace sm64.Scripts {
   }
 
   public sealed class CollisionMap {
-    private int vbo;
-
     private List<Vector3> vertices = [];
 
     //private Vector3[] vertices = null;
@@ -150,25 +145,8 @@ namespace sm64.Scripts {
     public void buildCollisionMap() {
       this.verts = this.vertices.ToArray();
 
-      this.vbo = GL.GenBuffer();
-      GL.BindBuffer(BufferTarget.ArrayBuffer, this.vbo);
-      GL.BufferData(
-          BufferTarget.ArrayBuffer,
-          (IntPtr) (3 * sizeof(float) * this.verts.Length),
-          this.verts,
-          BufferUsageHint.StaticDraw
-      );
-
       for (int i = 0; i < this.triangles.Count; i++) {
         this.triangles[i].buildList();
-        this.triangles[i].ibo = GL.GenBuffer();
-        GL.BindBuffer(BufferTarget.ElementArrayBuffer, this.triangles[i].ibo);
-        GL.BufferData(
-            BufferTarget.ElementArrayBuffer,
-            (IntPtr) (sizeof(uint) * this.triangles[i].indices.Length),
-            this.triangles[i].indices,
-            BufferUsageHint.StaticDraw
-        );
       }
     }
   }

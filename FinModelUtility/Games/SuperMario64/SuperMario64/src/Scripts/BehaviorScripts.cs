@@ -360,6 +360,8 @@
         case 0x04:
         case 0x0C:
         case 0x13:
+        case 0x14:
+        case 0x15:
         case 0x16:
         case 0x17:
         case 0x23:

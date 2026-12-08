@@ -29,22 +29,36 @@ namespace sm64.Scripts {
       var root = new GeoScriptNode(null, FinMatrix4x4.IDENTITY);
       mdlLods.Node = root;
 
-      this.Add_(mdlLods, lvl, commandList, root);
+      this.Add(mdlLods, lvl, commandList, root);
     }
 
-    private void Add_(
+    public void Add(
         Model3DLods mdlLods,
         Level lvl,
         IGeoCommandList commandList,
         GeoScriptNode root) {
-      GeoScriptNode parent = root;
-
-      var matrixStack = new Matrix4x4Stack();
-      matrixStack.Push(parent.matrix.Impl);
+      var parent = root;
+      var lastNode = root;
+      var nodeStack = new Stack<GeoScriptNode>();
 
       var id = 0;
 
       foreach (var command in commandList.Commands) {
+        switch (command) {
+          case GeoOpenNodeCommand: {
+            nodeStack.Push(parent);
+            parent = lastNode;
+            continue;
+          }
+          case GeoCloseNodeCommand: {
+            if (nodeStack.TryPop(out var poppedParent)) {
+              parent = poppedParent;
+            }
+            lastNode = parent;
+            continue;
+          }
+        }
+
         var mulMatrix = command switch {
             GeoAnimatedPartCommand geoAnimatedPartCommand
                 => this.CreateTranslationMatrix_(
@@ -66,18 +80,20 @@ namespace sm64.Scripts {
             _ => FinMatrix4x4.IDENTITY,
         };
 
-        matrixStack.Top *= mulMatrix.Impl;
-
-        var current = new GeoScriptNode(parent,
-                                        new FinMatrix4x4(matrixStack.Top));
+        // Multiply child transform on the left (mulMatrix * parent.matrix) in row-vector convention
+        // without mutating parent.matrix so sibling nodes stay isolated.
+        var current = new GeoScriptNode(
+            parent,
+            parent.matrix.Clone().MultiplyInPlace(mulMatrix));
         current.ID = id++;
         current.parent = parent;
+        lastNode = current;
 
         mdlLods.Node = current;
 
         if (command is IGeoCommandWithBranch commandWithBranch) {
           if (commandWithBranch.GeoCommandList != null) {
-            this.Add_(mdlLods,
+            this.Add(mdlLods,
                       lvl,
                       commandWithBranch.GeoCommandList,
                       current);
@@ -88,21 +104,8 @@ namespace sm64.Scripts {
           }
         }
 
-        switch (command) {
-          case GeoOpenNodeCommand geoOpenNodeCommand: {
-            parent = current;
-            matrixStack.Push();
-            break;
-          }
-          case GeoCloseNodeCommand: {
-            parent = current.parent;
-            matrixStack.Pop();
-            break;
-          }
-          case GeoSetRenderRangeCommand geoSetRenderRangeCommand: {
-            mdlLods.AddLod(current);
-            break;
-          }
+        if (command is GeoSetRenderRangeCommand) {
+          mdlLods.AddLod(current);
         }
 
         if (command is IGeoCommandWithDisplayList commandWithDisplayList) {
@@ -117,8 +120,8 @@ namespace sm64.Scripts {
     public IFinMatrix4x4 CreateTranslationAndRotationMatrix_(
         Vector3s position,
         Vector3s rotation)
-      => this.CreateRotationMatrix_(rotation)
-             .MultiplyInPlace(this.CreateTranslationMatrix_(position));
+      => this.CreateTranslationMatrix_(position)
+             .MultiplyInPlace(this.CreateRotationMatrix_(rotation));
 
     public IFinMatrix4x4 CreateTranslationMatrix_(Vector3s position)
       => FinMatrix4x4Util.FromTranslation(
@@ -127,13 +130,13 @@ namespace sm64.Scripts {
     public IFinMatrix4x4 CreateRotationMatrix_(Vector3s rotation)
       => FinMatrix4x4Util
          .FromRotation(
-             new RotationImpl().SetDegrees(0, 0, rotation.Z))
+             new RotationImpl().SetDegrees(0, rotation.Y, 0))
          .MultiplyInPlace(
              FinMatrix4x4Util.FromRotation(
                  new RotationImpl().SetDegrees(rotation.X, 0, 0)))
          .MultiplyInPlace(
              FinMatrix4x4Util.FromRotation(
-                 new RotationImpl().SetDegrees(0, rotation.Y, 0)));
+                 new RotationImpl().SetDegrees(0, 0, rotation.Z)));
 
     public void AddDisplayList(
         Model3DLods mdlLods,

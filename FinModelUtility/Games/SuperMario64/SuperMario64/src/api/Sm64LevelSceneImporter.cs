@@ -2,6 +2,7 @@
 
 using fin.data.lazy;
 using fin.io;
+using fin.math.rotations;
 using fin.model;
 using fin.scene;
 using fin.util.sets;
@@ -48,6 +49,8 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
           sm64Area);
     }
 
+    finScene.CreateDefaultLighting();
+
     return finScene;
   }
 
@@ -84,9 +87,14 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
     var finObject = finArea.AddRootNode();
     finObject.AddSceneModel(finModel);
     finObject.SetPosition(sm64Object.xPos, sm64Object.yPos, sm64Object.zPos);
-    finObject.SetRotationDegrees(sm64Object.xRot,
-                                 sm64Object.yRot,
-                                 sm64Object.zRot);
+
+    // SM64 objects apply Euler rotations in Z -> X -> Y order (mtxf_rotate_zxy_and_translate).
+    var rotationMatrix =
+        Matrix4x4.CreateRotationZ(sm64Object.zRot * FinTrig.DEG_2_RAD) *
+        Matrix4x4.CreateRotationX(sm64Object.xRot * FinTrig.DEG_2_RAD) *
+        Matrix4x4.CreateRotationY(sm64Object.yRot * FinTrig.DEG_2_RAD);
+    finObject.SetRotationRadians(
+        Quaternion.CreateFromRotationMatrix(rotationMatrix).ToEulerRadians());
 
     var scale = 1f;
     var billboard = false;
@@ -95,7 +103,9 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
     foreach (var script in scripts) {
       if (script.Command == BehaviorCommand.SCALE) {
         var rawScale = BitLogic.BytesToInt(script.data, 2, 2);
-        scale = rawScale / 100f;
+        if (rawScale != 0) {
+          scale = rawScale / 100f;
+        }
       }
 
       if (script.Command == BehaviorCommand.billboard) {
@@ -105,11 +115,9 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
 
     finObject.SetScale(scale, scale, scale);
     if (billboard) {
-      var rotateYaw =
-          Quaternion.CreateFromYawPitchRoll(-MathF.PI / 2, 0, 0);
       finModel.Skeleton.Root.AlwaysFaceTowardsCamera(
           FaceTowardsCameraType.YAW_ONLY,
-          rotateYaw);
+          QuaternionUtil.CreateZyxRadians(-MathF.PI / 2, 0, 0));
     }
   }
 }
