@@ -10,7 +10,8 @@ public sealed class CmbModelFileBundle(
     IReadOnlyTreeFile cmbFile,
     IReadOnlyList<IReadOnlyTreeFile>? csabFiles,
     IReadOnlyList<IReadOnlyTreeFile>? ctxbFiles,
-    IReadOnlyList<IReadOnlyTreeFile>? shpaFiles)
+    IReadOnlyList<IReadOnlyTreeFile>? shpaFiles,
+    float frameRate = 30)
     : IModelFileBundle<CmbModelFileBundle, CmbModelImporter> {
   public CmbModelFileBundle(IReadOnlyTreeFile cmbFile) :
       this(cmbFile, null, null, null) { }
@@ -31,4 +32,5 @@ public sealed class CmbModelFileBundle(
   public IReadOnlyList<IReadOnlyTreeFile>? CsabFiles { get; } = csabFiles;
   public IReadOnlyList<IReadOnlyTreeFile>? CtxbFiles { get; } = ctxbFiles;
   public IReadOnlyList<IReadOnlyTreeFile>? ShpaFiles { get; } = shpaFiles;
+  public float FrameRate { get; } = frameRate;
 }

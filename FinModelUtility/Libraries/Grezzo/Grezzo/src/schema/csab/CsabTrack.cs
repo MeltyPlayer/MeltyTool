@@ -14,30 +14,14 @@ public enum TrackType {
 
 public sealed class CsabTrack : IBinaryDeserializable {
   private readonly Csab parent_;
-  private Func<IBinaryReader, int> readRawLinearFloat_;
-  private Func<IBinaryReader, int> readRawLinearShort_;
+  private readonly int axisIndex_;
 
   public CsabTrack(Csab parent,
-                   TrackType valueType) {
+                   TrackType valueType,
+                   int axisIndex = 0) {
       this.parent_ = parent;
       this.ValueType = valueType;
-
-      // TODO: Is this right????
-      this.readRawLinearFloat_ = this.ValueType switch {
-          // Weird that this is different, but this really does seem to be right.
-          TrackType.POSITION => br => br.ReadUInt16() / 2,
-          TrackType.SCALE    => br => br.ReadInt16(),
-          TrackType.ROTATION => br => br.ReadInt16(),
-          _                  => throw new ArgumentOutOfRangeException()
-      };
-      // TODO: Is this right????
-      this.readRawLinearShort_ = this.ValueType switch {
-          // Weird that this is different, but this really does seem to be right.
-          TrackType.POSITION => br => br.ReadUInt16(),
-          TrackType.SCALE    => br => br.ReadInt16(),
-          TrackType.ROTATION => br => br.ReadInt16(),
-          _                  => throw new ArgumentOutOfRangeException()
-      };
+      this.axisIndex_ = axisIndex;
     }
 
   public TrackType ValueType { get; }
@@ -49,64 +33,37 @@ public sealed class CsabTrack : IBinaryDeserializable {
 
   public uint Duration { get; set; }
 
-  public bool AreRotationsShort { get; set; }
+  public bool IsShort { get; set; }
 
   public bool IsPastVersion4 => this.parent_.IsPastVersion4;
 
   public void Read(IBinaryReader br) {
-      var startFrame = 0;
       if (this.IsPastVersion4) {
-        var isConstant = br.ReadByte() != 0;
-        this.Type = (AnimationTrackType) br.ReadByte();
-        this.Keyframes = new CsabKeyframe[br.ReadUInt16()];
-
-        if (isConstant) {
-          for (var i = 0; i < this.Keyframes.Count; ++i) {
-            var scale = br.ReadSingle();
-            var bias = br.ReadSingle();
-            var value = br.ReadUInt32();
-
-            this.Keyframes[i] = new CsabKeyframe {
-                Time = (uint) i, Value = this.ApplyScaleAndBias_(value, scale, bias),
-            };
-          }
-
-          return;
+        if (this.IsShort) {
+          this.ReadQuantizedV5_(br);
+        } else {
+          this.ReadUnquantizedV5_(br);
         }
-      } else {
-        this.Type = (AnimationTrackType) br.ReadUInt32();
-        this.Keyframes = new CsabKeyframe[br.ReadUInt32()];
-        startFrame = br.ReadInt32();
-        this.Duration = br.ReadUInt32();
+
+        br.Align(4);
+        return;
       }
 
-      float trackScale = -1;
-      float trackBias = -1;
-      if (this.IsPastVersion4 && this.Type == AnimationTrackType.LINEAR) {
-        trackScale = br.ReadSingle();
-        trackBias = br.ReadSingle();
-      }
+      this.Type = (AnimationTrackType) br.ReadUInt32();
+      this.Keyframes = new CsabKeyframe[br.ReadUInt32()];
+      var startFrame = br.ReadInt32();
+      this.Duration = br.ReadUInt32();
 
       for (var i = 0; i < this.Keyframes.Count; ++i) {
         this.Keyframes[i] = this.Type switch {
-            AnimationTrackType.LINEAR when !this.AreRotationsShort
-                => this.ReadKeyframeLinearFloat_(
-                    br,
-                    trackScale,
-                    trackBias,
-                    startFrame,
-                    i),
-            AnimationTrackType.LINEAR when this.AreRotationsShort
-                => this.ReadKeyframeLinearShort_(
-                    br,
-                    trackScale,
-                    trackBias,
-                    startFrame,
-                    i),
-            AnimationTrackType.HERMITE when !this.AreRotationsShort
-                => this.ReadKeyframeHermiteFloat_(br, startFrame),
-            AnimationTrackType.HERMITE when this.AreRotationsShort
-                => this.ReadKeyframeHermiteShort_(br, startFrame),
+            AnimationTrackType.LINEAR when !this.IsShort
+                => ReadKeyframeLinearFloat_(br, startFrame),
+            AnimationTrackType.LINEAR when this.IsShort
+                => ReadKeyframeLinearShort_(br, startFrame),
+            AnimationTrackType.HERMITE when !this.IsShort
+                => ReadKeyframeHermiteFloat_(br, startFrame),
+            AnimationTrackType.HERMITE when this.IsShort
+                => ReadKeyframeHermiteShort_(br, startFrame),
             _ => throw new ArgumentOutOfRangeException()
         };
       }
@@ -114,51 +71,154 @@ public sealed class CsabTrack : IBinaryDeserializable {
       br.Align(4);
     }
 
-  private CsabKeyframe ReadKeyframeLinearFloat_(
-      IBinaryReader br,
-      float trackScale,
-      float trackBias,
-      int startFrame,
-      int index) {
-      if (this.IsPastVersion4) {
-        var raw = this.readRawLinearFloat_(br);
-        var value = this.ApplyScaleAndBias_(raw, trackScale, trackBias);
-        return new CsabKeyframe {
-            Time = (uint) (startFrame + index), Value = value,
-        };
+  private void ReadQuantizedV5_(IBinaryReader br) {
+      var isConstant = br.ReadByte() != 0;
+      var trackTypeByte = br.ReadByte();
+      var keyframeCount = br.ReadUInt16();
+
+      var isQuantized = trackTypeByte != 0;
+      this.Type = isQuantized
+          ? (AnimationTrackType) trackTypeByte
+          : AnimationTrackType.LINEAR;
+
+      if (isConstant) {
+        var value = isQuantized
+            ? ApplyScaleAndBias_(
+                this.ReadRawQuantized_(br, out var scale, out var bias),
+                scale,
+                bias)
+            : br.ReadSingle();
+
+        this.Keyframes = [
+            new CsabKeyframe {
+                Time = 0,
+                Value = value,
+            }
+        ];
+        return;
       }
 
-      return new CsabKeyframe {
-          Time = (uint) (startFrame + br.ReadUInt32()), Value = br.ReadSingle(),
-      };
-    }
+      this.Keyframes = new CsabKeyframe[keyframeCount];
+      if (!isQuantized) {
+        for (var i = 0; i < keyframeCount; ++i) {
+          this.Keyframes[i] = new CsabKeyframe {
+              Time = (uint) i,
+              Value = br.ReadSingle(),
+          };
+        }
 
-  private CsabKeyframe ReadKeyframeLinearShort_(
-      IBinaryReader br,
-      float trackScale,
-      float trackBias,
-      int startFrame,
-      int index) {
-      if (this.IsPastVersion4) {
-        var raw = this.readRawLinearShort_(br);
-        var value = this.ApplyScaleAndBias_(raw, trackScale, trackBias);
-        return new CsabKeyframe {
-            Time = (uint) (startFrame + index), Value = value,
-        };
+        return;
       }
 
-      return new CsabKeyframe {
-          Time = (uint) (startFrame + br.ReadUInt16()),
-          Value = br.ReadSn16() * MathF.PI,
-      };
+      var trackScale = br.ReadSingle();
+      var trackBias = br.ReadSingle();
+      for (var i = 0; i < keyframeCount; ++i) {
+        var raw = this.ReadRawLinearQuantized_(br);
+        this.Keyframes[i] = new CsabKeyframe {
+            Time = (uint) i,
+            Value = ApplyScaleAndBias_(raw, trackScale, trackBias),
+        };
+      }
     }
+
+  private void ReadUnquantizedV5_(IBinaryReader br) {
+      var rawType = br.ReadByte();
+      var isShortValue = br.ReadByte() != 0;
+      var keyframeCount = br.ReadInt16();
+      var startFrame = br.ReadInt16();
+      var endFrame = br.ReadInt16();
+      br.Position += 8;
+
+      this.Type = rawType switch {
+          1 or 3 => AnimationTrackType.LINEAR,
+          2      => AnimationTrackType.HERMITE,
+          _      => throw new ArgumentOutOfRangeException()
+      };
+      this.Duration = (uint) Math.Max(0, (int) endFrame);
+      this.Keyframes = new CsabKeyframe[keyframeCount];
+
+      var valueScale =
+          this.ValueType == TrackType.POSITION &&
+          this.parent_.TranslationScale != null
+              ? this.parent_.TranslationScale[this.axisIndex_]
+              : 1f;
+
+      for (var i = 0; i < keyframeCount; ++i) {
+        CsabKeyframe keyframe;
+        if (isShortValue) {
+          var time = (uint) (startFrame + br.ReadInt16());
+          var value = br.ReadSn16() * MathF.PI;
+          float? inTan = null;
+          float? outTan = null;
+          if (this.Type == AnimationTrackType.HERMITE) {
+            inTan = br.ReadSn16() * MathF.PI;
+            outTan = br.ReadSn16() * MathF.PI;
+          }
+
+          keyframe = new CsabKeyframe {
+              Time = time,
+              Value = value,
+              IncomingTangent = inTan,
+              OutgoingTangent = outTan,
+          };
+        } else {
+          keyframe = this.Type switch {
+              AnimationTrackType.LINEAR  => ReadKeyframeLinearFloat_(br, startFrame),
+              AnimationTrackType.HERMITE => ReadKeyframeHermiteFloat_(br, startFrame),
+              _                          => throw new ArgumentOutOfRangeException()
+          };
+        }
+
+        if (valueScale != 1f) {
+          keyframe = keyframe with {
+              Value = keyframe.Value * valueScale,
+              IncomingTangent = keyframe.IncomingTangent * valueScale,
+              OutgoingTangent = keyframe.OutgoingTangent * valueScale,
+          };
+        }
+
+        this.Keyframes[i] = keyframe;
+      }
+    }
+
+  private int ReadRawQuantized_(IBinaryReader br,
+                                out float scale,
+                                out float bias) {
+      scale = br.ReadSingle();
+      bias = br.ReadSingle();
+      return this.ReadRawLinearQuantized_(br);
+    }
+
+  private int ReadRawLinearQuantized_(IBinaryReader br)
+    => this.ValueType switch {
+        TrackType.POSITION => br.ReadUInt16(),
+        TrackType.SCALE    => br.ReadInt16(),
+        TrackType.ROTATION => br.ReadInt16(),
+        _                  => throw new ArgumentOutOfRangeException()
+    };
+
+  private static CsabKeyframe ReadKeyframeLinearFloat_(
+      IBinaryReader br,
+      int startFrame)
+    => new() {
+        Time = (uint) (startFrame + br.ReadUInt32()),
+        Value = br.ReadSingle(),
+    };
+
+  private static CsabKeyframe ReadKeyframeLinearShort_(
+      IBinaryReader br,
+      int startFrame)
+    => new() {
+        Time = (uint) (startFrame + br.ReadUInt16()),
+        Value = br.ReadSn16() * MathF.PI,
+    };
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private float ApplyScaleAndBias_(float value, float scale, float bias)
+  private static float ApplyScaleAndBias_(float value, float scale, float bias)
     => value * scale - bias;
 
-  private CsabKeyframe ReadKeyframeHermiteFloat_(IBinaryReader br,
-                                                 int startFrame)
+  private static CsabKeyframe ReadKeyframeHermiteFloat_(IBinaryReader br,
+                                                        int startFrame)
     => new CsabKeyframe {
         Time = (uint) (startFrame + br.ReadUInt32()),
         Value = br.ReadSingle(),
@@ -166,8 +226,8 @@ public sealed class CsabTrack : IBinaryDeserializable {
         OutgoingTangent = br.ReadSingle(),
     };
 
-  private CsabKeyframe ReadKeyframeHermiteShort_(IBinaryReader br,
-                                                 int startFrame)
+  private static CsabKeyframe ReadKeyframeHermiteShort_(IBinaryReader br,
+                                                        int startFrame)
     => new CsabKeyframe {
         Time = (uint) (startFrame + br.ReadUInt16()),
         Value = br.ReadSn16() * MathF.PI,

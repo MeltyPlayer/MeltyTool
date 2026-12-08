@@ -9,15 +9,15 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
   public ushort BoneIndex { get; set; }
 
   public IReadOnlyList<CsabTrack> TranslationAxes { get; } = Enumerable.Range(0, 3)
-      .Select(_ => new CsabTrack(parent, TrackType.POSITION))
+      .Select(axisIndex => new CsabTrack(parent, TrackType.POSITION, axisIndex))
       .ToArray();
 
   public IReadOnlyList<CsabTrack> RotationAxes { get; } = Enumerable.Range(0, 3)
-      .Select(_ => new CsabTrack(parent, TrackType.ROTATION))
+      .Select(axisIndex => new CsabTrack(parent, TrackType.ROTATION, axisIndex))
       .ToArray();
 
   public IReadOnlyList<CsabTrack> ScaleAxes { get; } = Enumerable.Range(0, 3)
-      .Select(_ => new CsabTrack(parent, TrackType.SCALE))
+      .Select(axisIndex => new CsabTrack(parent, TrackType.SCALE, axisIndex))
       .ToArray();
 
   public bool IsPastVersion4 => parent.IsPastVersion4;
@@ -29,9 +29,12 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
 
       this.BoneIndex = br.ReadUInt16();
 
-      var isRotationShort = br.ReadUInt16() != 0;
+      br.ReadByte();
+      var isShort = br.ReadByte() != 0;
 
       foreach (var translationAxis in this.TranslationAxes) {
+        translationAxis.IsShort = isShort;
+
         var offset = br.ReadUInt16();
         if (offset != 0) {
           br.SubreadAt(basePosition + offset, () => translationAxis.Read(br));
@@ -39,7 +42,7 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
       }
 
       foreach (var rotationAxis in this.RotationAxes) {
-        rotationAxis.AreRotationsShort = isRotationShort;
+        rotationAxis.IsShort = isShort;
 
         var offset = br.ReadUInt16();
         if (offset != 0) {
@@ -48,6 +51,8 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
       }
 
       foreach (var scaleAxis in this.ScaleAxes) {
+        scaleAxis.IsShort = isShort;
+
         var offset = br.ReadUInt16();
         if (offset != 0) {
           br.SubreadAt(basePosition + offset, () => scaleAxis.Read(br));

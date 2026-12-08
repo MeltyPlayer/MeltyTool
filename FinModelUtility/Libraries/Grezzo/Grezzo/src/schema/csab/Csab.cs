@@ -15,6 +15,8 @@ public sealed class Csab : IBinaryDeserializable {
 
   public uint Duration { get; set; }
 
+  public float[]? TranslationScale { get; private set; }
+
   public Dictionary<int, AnimationNode>
       BoneIndexToAnimationNode { get; set; } = new();
 
@@ -30,10 +32,8 @@ public sealed class Csab : IBinaryDeserializable {
 
       br.AssertUInt32(0x00);
 
-      float[] unk;
       if (this.IsPastVersion4) {
-        // TODO: Might have to do with translations?
-        unk = br.ReadSingles(3);
+        this.TranslationScale = br.ReadSingles(3);
       }
 
       // Num animations?
