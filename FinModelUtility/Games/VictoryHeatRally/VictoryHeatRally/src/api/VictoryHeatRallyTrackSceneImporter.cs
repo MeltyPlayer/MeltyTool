@@ -92,6 +92,14 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
                             .ToArray();
     var hasArches = otherTrackItem?.startpos != null || checkpointIndices.Length > 0;
 
+    var animatedSpriteNames = trackItems
+        .Where(i => i.type == "Object")
+        .Select(i => GetObjectVisual_(i.my_struct?.@object, timeOfDay))
+        .Where(v => v is { IsAnimated: true })
+        .Select(v => v!.Value.SpriteName)
+        .Distinct()
+        .ToHashSet();
+
     var spriteNames
         = trackItems
           .SelectMany(i => GetSpriteNamesForModel_(i.my_struct)
@@ -110,6 +118,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         fileBundle.ExtractedDirectory.AssertGetExistingSubdir("dataWin\\sprt");
 
     var imageBySpriteName = new ConcurrentDictionary<string, IReadOnlyImage>();
+    var framesByAnimatedSpriteName =
+        new ConcurrentDictionary<string, IReadOnlyImage[]>();
     Parallel.ForEach(
         spriteNames,
         spriteName => {
@@ -118,13 +128,23 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
             return;
           }
 
+          if (animatedSpriteNames.Contains(spriteName)) {
+            var frameImages =
+                GetSubimageSequenceFiles_(spriteDirectory, spriteName)
+                    .Select(FinImage.FromFile)
+                    .ToArray();
+            framesByAnimatedSpriteName[spriteName] = frameImages;
+            imageBySpriteName[spriteName] = frameImages[0];
+            return;
+          }
+
           imageBySpriteName[spriteName] = FinImage.FromFile(
               GetSubimageFile_(spriteDirectory, spriteName, timeOfDay));
         });
 
     var lazySpriteModels
-        = new LazyDictionary<(string spriteIndex, Vector2 scale, bool flipX, bool alignBottom), IReadOnlyModel>(tuple => {
-          var (spriteName, scale, flipX, alignBottom) = tuple;
+        = new LazyDictionary<(string spriteIndex, Vector2 scale, bool flipX, bool alignBottom, bool isAnimated), IReadOnlyModel>(tuple => {
+          var (spriteName, scale, flipX, alignBottom, isAnimated) = tuple;
 
           var spriteModel = new ModelImpl
               { FileBundle = fileBundle, Files = fileSet };
@@ -147,6 +167,12 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
               spriteMaterial,
               alignBottom,
               flipX);
+
+          if (isAnimated &&
+              framesByAnimatedSpriteName.TryGetValue(spriteName, out var frames) &&
+              frames.Length > 1) {
+            AddSpriteFlipbookAnimation_(spriteModel, spriteTexture, frames);
+          }
 
           return spriteModel;
         });
@@ -350,7 +376,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
                 lazySpriteModels[(objVisual.SpriteName,
                                   Vector2.One,
                                   objVisual.FlipX,
-                                  objVisual.AlignBottom)]);
+                                  objVisual.AlignBottom,
+                                  objVisual.IsAnimated)]);
           }
 
           trackItemObj.SetPosition(position);
@@ -384,7 +411,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           trackItemObj.SetPosition(position);
 
           var flipX = (myStruct.flip_x ?? 1) <= 0;
-          var spriteModel = lazySpriteModels[(spriteIndex, new Vector2(xScale, yScale), flipX, true)];
+          var spriteModel = lazySpriteModels[(spriteIndex, new Vector2(xScale, yScale), flipX, true, false)];
 
           trackItemObj.Name = $"Sprite {spriteIndex}";
           trackItemObj.AddSceneModel(spriteModel);
@@ -480,6 +507,31 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     }
 
     return spriteDirectory.AssertGetExistingFile($"{spriteName}_0.png");
+  }
+
+  /// <summary>
+  ///   Collects all contiguous animation subimages (<c>{spriteName}_0.png</c>,
+  ///   <c>{spriteName}_1.png</c>, ...) for animated sprites in <c>dataWin\sprt</c>.
+  /// </summary>
+  private static IReadOnlyTreeFile[] GetSubimageSequenceFiles_(
+      IReadOnlyTreeDirectory spriteDirectory,
+      string spriteName) {
+    var files = new List<IReadOnlyTreeFile>();
+    for (var i = 0; ; ++i) {
+      if (!spriteDirectory.TryToGetExistingFile(
+              $"{spriteName}_{i}.png",
+              out var subimageFile)) {
+        break;
+      }
+
+      files.Add(subimageFile);
+    }
+
+    if (files.Count == 0) {
+      files.Add(GetSubimageFile_(spriteDirectory, spriteName, 0));
+    }
+
+    return files.ToArray();
   }
 
   /// <summary>
@@ -583,6 +635,37 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
 
       translations.Axes[0].SetKeyframe(frame, u, du);
       translations.Axes[1].SetKeyframe(frame, v, dv);
+    }
+  }
+
+  /// <summary>
+  ///   Animates multi-frame billboard signs matching <c>obj_main.n / 2</c> frame
+  ///   stepping in <c>gml_Object_obj_camera_Draw_0</c> (<c>sh_billboard_animated</c>)
+  ///   and <c>gml_Object_obj_sign_arrowR_Draw_0</c> (60fps step / 2 = 30fps).
+  /// </summary>
+  private static void AddSpriteFlipbookAnimation_(
+      ModelImpl model,
+      ITexture baseTexture,
+      IReadOnlyImage[] frames) {
+    const float FRAME_RATE = 30f;
+
+    var frameCount = frames.Length;
+    var animation = model.AnimationManager.AddAnimation();
+    animation.Name = "sign_flipbook";
+    animation.FrameRate = FRAME_RATE;
+    animation.FrameCount = frameCount;
+    animation.UseLoopingInterpolation = false;
+
+    var textureTracks = animation.AddTextureTracks(baseTexture);
+    var flipbookSwaps =
+        textureTracks.UseFlipbookSwapKeyframes(frameCount, frameCount);
+    flipbookSwaps.SetKeyframe(0, baseTexture);
+
+    for (var i = 1; i < frameCount; ++i) {
+      var frameTexture = model.MaterialManager.CreateTexture(frames[i]);
+      frameTexture.MinFilter = TextureMinFilter.NEAR;
+      frameTexture.MagFilter = TextureMagFilter.NEAR;
+      flipbookSwaps.SetKeyframe(i, frameTexture);
     }
   }
 
@@ -1064,7 +1147,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
   ///   <c>Create_0</c>/<c>Draw_0</c> events (returning <c>null</c> for logic-only objects
   ///   such as <c>obj_pacenote</c> and <c>obj_rally_spawn</c>).
   /// </summary>
-  private static (string SpriteName, bool FlipX, float YOffset, bool AlignBottom)?
+  private static (string SpriteName, bool FlipX, float YOffset, bool AlignBottom, bool IsAnimated)?
       GetObjectVisual_(string? objectName, int timeOfDay) {
     var timeSuffix = timeOfDay switch {
         1 => "sunset",
@@ -1073,15 +1156,15 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     };
 
     return objectName switch {
-        "obj_sign_arrowL" => ($"spr_sign_arrows_green_{timeSuffix}", true, 0f, true),
-        "obj_sign_arrowR" => ($"spr_sign_arrows_green_{timeSuffix}", false, 0f, true),
-        "obj_sign_arrowL_white" => ($"spr_sign_arrows_white_{timeSuffix}", true, 0f, true),
-        "obj_sign_arrowR_white" => ($"spr_sign_arrows_white_{timeSuffix}", false, 0f, true),
-        "obj_sign_arrowjump" => ("spr_sign_arrowsjump", false, 0f, true),
-        "obj_sign_warning" => ($"spr_sign_warning_{timeSuffix}", false, 0f, true),
-        "obj_cone" => ("spr_trafficCone", false, 0f, true),
-        "obj_tires" => ("spr_obj_tirestack", false, 0f, true),
-        "obj_beachball" => ("spr_beachball_blue", false, 300f, false),
+        "obj_sign_arrowL" => ($"spr_sign_arrows_green_{timeSuffix}", true, 0f, true, true),
+        "obj_sign_arrowR" => ($"spr_sign_arrows_green_{timeSuffix}", false, 0f, true, true),
+        "obj_sign_arrowL_white" => ($"spr_sign_arrows_white_{timeSuffix}", true, 0f, true, true),
+        "obj_sign_arrowR_white" => ($"spr_sign_arrows_white_{timeSuffix}", false, 0f, true, true),
+        "obj_sign_arrowjump" => ("spr_sign_arrowsjump", false, 0f, true, true),
+        "obj_sign_warning" => ($"spr_sign_warning_{timeSuffix}", false, 0f, true, true),
+        "obj_cone" => ("spr_trafficCone", false, 0f, true, false),
+        "obj_tires" => ("spr_obj_tirestack", false, 0f, true, false),
+        "obj_beachball" => ("spr_beachball_blue", false, 300f, false, false),
         _ => null,
     };
   }
@@ -1117,12 +1200,57 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       primitive.SetMaterial(archMaterial);
     }
 
+    AddArchBobAnimation_(archModel);
+
     if (startPos is { } sp) {
       AddArchNode_(finArea, trackNodes, trackPath, sp + 10, "Start/Finish", archModel);
     }
 
     foreach (var checkpointIndex in checkpointIndices) {
       AddArchNode_(finArea, trackNodes, trackPath, checkpointIndex, "Checkpoint", archModel);
+    }
+  }
+
+  /// <summary>
+  ///   Animates <c>StartFinishBox.obj</c> arches bobbing vertically matching
+  ///   <c>z - 180 + dsin(obj_main.track_tt / 10) * 8</c> in
+  ///   <c>gml_Object_obj_track_Draw_0</c> (3.6s period at 100 deg/s, scaled by 1/3 for
+  ///   the node's 3x scale).
+  /// </summary>
+  private static void AddArchBobAnimation_(IModel archModel) {
+    const float DURATION_SECONDS = 3.6f;
+    const float FRAME_RATE = 30f;
+    const int FRAME_COUNT = 108;
+    const int FRAME_STEP = 4;
+    const float ARCH_NODE_SCALE = 3f;
+    const float WORLD_AMPLITUDE = 8f;
+    const float LOCAL_AMPLITUDE = WORLD_AMPLITUDE / ARCH_NODE_SCALE;
+    const float OMEGA = MathF.PI * 2f / DURATION_SECONDS;
+
+    var bobBone = archModel.Skeleton.Root.AddChild(0, 0, 0);
+    bobBone.Name = "ArchBob";
+    var bobWeights =
+        archModel.Skin.GetOrCreateBoneWeights(VertexSpace.RELATIVE_TO_BONE, bobBone);
+    foreach (var vertex in archModel.Skin.Vertices) {
+      vertex.SetBoneWeights(bobWeights);
+    }
+
+    var animation = archModel.AnimationManager.AddAnimation();
+    animation.Name = "arch_bob";
+    animation.FrameRate = FRAME_RATE;
+    animation.FrameCount = FRAME_COUNT;
+    animation.UseLoopingInterpolation = false;
+
+    var sampleCount = FRAME_COUNT / FRAME_STEP + 1;
+    var boneTracks = animation.GetOrCreateBoneTracks(bobBone);
+    var translations =
+        boneTracks.UseSeparateTranslationKeyframesWithTangents(0, sampleCount, 0);
+
+    for (var frame = 0; frame <= FRAME_COUNT; frame += FRAME_STEP) {
+      var t = frame / FRAME_RATE;
+      var y = -LOCAL_AMPLITUDE * MathF.Sin(OMEGA * t);
+      var dy = -LOCAL_AMPLITUDE * OMEGA * MathF.Cos(OMEGA * t) / FRAME_RATE;
+      translations.Axes[1].SetKeyframe(frame, y, dy);
     }
   }
 
