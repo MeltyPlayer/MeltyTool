@@ -87,7 +87,9 @@ typedef struct {
 
     enum <byte> BoneType {
       ROOT = 0x2,
+      SELECTOR = 0x3,
       PARENT = 0x5,
+      RATE = 0x8,
       ANIMATED = 0x16,
     } type;
 
@@ -222,11 +224,11 @@ struct AnimationData0 {
   ushort unk1_C;
   ushort unk1_E;
   
-  ushort unk2_0;
-  ushort unk2_2;
+  ushort section5Size;
+  ushort section6Size;
   ushort animationLength;
   ushort animationLengthTimes2Or0;
-  ushort unk2_8;
+  ushort frameRate;
   ushort type2BoneCount;
   ushort type1BoneCount;
   ushort padding1;
@@ -234,72 +236,74 @@ struct AnimationData0 {
   ushort padding2;
   ushort type8BoneCount;
   ushort type16BoneCount;
-  ushort unk3_6;
-  ushort unk3_8;
-  ushort numOf5fsAfterHeader;
+  ushort stride16;
+  ushort stride8;
+  ushort unk3_A;
   uint padding3;
 
-  uint maybeRanges[4 * 4];
-  
-  byte boneTypes[boneCount];
-  byte paddingAfterBones[boneSectionLength - boneCount];
-    
-  // Section 1
-  // TODO: Figure out how this is actually meant to work.
-  if (numOf5fsAfterHeader == 0) {
-    byte unkWithout5f[0x30];
-  } else {
-    local uint num5fs = 0;
-    while (num5fs < numOf5fsAfterHeader) {
-      byte value <bgcolor=C_5F>;
-      if (value == 0x5f) {
-        num5fs++;
-      }
-    }
-  }
-  local int64 align = 0x10 - (FTell() % 0x10);
-  
-  // Section 2
-  byte section2Bytes[6 * type1BoneCount] <bgcolor=C_TYPE_1_BONE>;
-  Align(align, 2);
-  
-  // Section 3
-  short section3Bytes[3 * type2BoneCount] <bgcolor=C_TYPE_2_BONE>;
-  Align(align, 3);
-  
-  // Section 4
-  short section4Bytes[unk3_6 * animationLength];
-  Align(align, 4);
-  
-  // Section 5
-  byte section5Bytes[unk3_8 * animationLength];
-  Align(align, 5);
-  
-  // Section 6
-  local ushort simpleBoneCount = type1BoneCount + type2BoneCount - type8BoneCount - type16BoneCount;
-  float section6Bytes[3 * simpleBoneCount];
-  Align(align, 6);
-  
-  // Section 7
-  float section7Bytes[3 * type8BoneCount] <bgcolor=C_TYPE_8_BONE>;
-  Align(align, 7);
-  
-  // Section 8
-  float section8Bytes[3 * type16BoneCount] <bgcolor=C_TYPE_16_BONE>;
-  Align(align, 8);
+  // 14 runtime-relocated section pointers (relative to sectionPtrs[0] at +0xb0)
+  uint sectionPtrs[14];
+  local uint64 dataBase = FTell();
+  local uint basePtr = sectionPtrs[0];
+  local ushort simpleBoneCount = boneCount - type8BoneCount - type16BoneCount;
 
-  // Section 9
-  local ushort section9IndicesLength = animationLengthTimes2Or0 / 2; 
-  short section9Indices[section9IndicesLength];
-  if (section9IndicesLength > 0) {
-    local ushort gaps[section9IndicesLength - 1];
-    local uint i;
-    for (i = 0; i < section9IndicesLength - 1; ++i) {
-      gaps[i] = section9Indices[i+1] - section9Indices[i];
-    }
+  // Section 0: bone type bitmasks (0x01=static rot, 0x02=anim rot, 0x08=16b trans, 0x10=8b trans)
+  byte boneTypes[boneCount];
+
+  if (sectionPtrs[9] != 0) {
+    FSeek(dataBase + (sectionPtrs[9] - basePtr));
+    uint64 type2AxisMask;
   }
-  byte section9Bytes[4 * unk2_8];
-  Align(align, 9);
+  if (sectionPtrs[11] != 0) {
+    FSeek(dataBase + (sectionPtrs[11] - basePtr));
+    uint64 type16AxisMask;
+  }
+  if (sectionPtrs[10] != 0) {
+    FSeek(dataBase + (sectionPtrs[10] - basePtr));
+    uint64 type8AxisMask;
+  }
+
+  // Note: sectionPtrs[2] holds type1 static rotations (6 bytes/bone);
+  // sectionPtrs[1] holds type2 base rotations (6 bytes/bone).
+  if (sectionPtrs[2] != 0 && type1BoneCount > 0) {
+    FSeek(dataBase + (sectionPtrs[2] - basePtr));
+    short type1Rotations[3 * type1BoneCount] <bgcolor=C_TYPE_1_BONE>;
+  }
+  if (sectionPtrs[1] != 0 && type2BoneCount > 0) {
+    FSeek(dataBase + (sectionPtrs[1] - basePtr));
+    short type2BaseRotations[3 * type2BoneCount] <bgcolor=C_TYPE_2_BONE>;
+  }
+
+  if (sectionPtrs[5] != 0 && stride16 > 0 && animationLength > 0) {
+    FSeek(dataBase + (sectionPtrs[5] - basePtr));
+    ushort type8TranslationDeltas[stride16 * animationLength];
+  }
+  if (sectionPtrs[6] != 0 && stride8 > 0 && animationLength > 0) {
+    FSeek(dataBase + (sectionPtrs[6] - basePtr));
+    ubyte type16TranslationDeltas[stride8 * animationLength];
+  }
+
+  if (sectionPtrs[4] != 0 && simpleBoneCount > 0) {
+    FSeek(dataBase + (sectionPtrs[4] - basePtr));
+    float staticTranslations[3 * simpleBoneCount];
+  }
+  if (sectionPtrs[7] != 0 && type8BoneCount > 0) {
+    FSeek(dataBase + (sectionPtrs[7] - basePtr));
+    float type8BaseTranslations[3 * type8BoneCount] <bgcolor=C_TYPE_8_BONE>;
+  }
+  if (sectionPtrs[8] != 0 && type16BoneCount > 0) {
+    FSeek(dataBase + (sectionPtrs[8] - basePtr));
+    float type16BaseTranslations[3 * type16BoneCount] <bgcolor=C_TYPE_16_BONE>;
+  }
+
+  if (sectionPtrs[13] != 0 && animationLength > 0) {
+    FSeek(dataBase + (sectionPtrs[13] - basePtr));
+    ushort type2FrameOffsets[animationLength];
+  }
+  if (sectionPtrs[12] != 0) {
+    FSeek(dataBase + (sectionPtrs[12] - basePtr));
+    byte type2BitstreamStart;
+  }
 };
 
 struct AnimationData1 {
