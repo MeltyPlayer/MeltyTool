@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using Assimp;
 
+using fin.animation.keyframes;
 using fin.data.lazy;
 using fin.image;
 using fin.io;
@@ -60,6 +61,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
 
     trackItems.Where(i => i.type == "Other").TryGetSingle(out var otherTrackItem);
 
+    // Environment flags and defaults from gml_Object_obj_main_Create_0 (add_track),
+    // gml_GlobalScript_import_track, and gml_Object_obj_floor_Draw_0.
     var timeOfDay = otherTrackItem?.timeofday ?? 0;
     var rally = otherTrackItem?.rally ?? 0;
     var trackName = trackJsonFile.NameWithoutExtension.ToString();
@@ -76,11 +79,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         },
     };
 
-    // Parsed for future skybox/parallax and distance-fog support (not yet supported in Fin).
+    // Parsed per gml_GlobalScript_import_track ("Backgrounds" / "Other".fog_enabled)
+    // for future skybox/parallax (gml_GlobalScript_draw_parallax) and fog support.
     trackItems.Where(i => i.type == "Backgrounds")
               .TryGetSingle(out var backgroundsTrackItem);
     var backgroundLayers = ParseBackgroundLayers_(backgroundsTrackItem);
     var fogEnabled = (otherTrackItem?.fog_enabled ?? 0) != 0;
+    // Checkpoints spawn StartFinishBox arches in gml_Object_obj_track_Draw_0.
     var checkpointIndices = trackItems
                             .Where(i => i is { type: "Checkpoints", my_number: not null })
                             .Select(i => i.my_number!.Value)
@@ -446,13 +451,19 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
                              34f,
                              FLOOR_WIDTH,
                              512f,
-                             "Water Top");
+                             "Water Top",
+                             animateWater: true);
       }
     }
 
     return finScene;
   }
   
+  /// <summary>
+  ///   Resolves a sprite subimage matching GameMaker's <c>sprite_get_texture(..., timeofday)</c>
+  ///   in <c>gml_Object_obj_track_Draw_0</c> / <c>gml_Object_obj_floor_Draw_0</c> and
+  ///   <c>spriteobj.image_index = obj_track.timeofday</c> in <c>gml_Object_obj_sprites_Other_10</c>.
+  /// </summary>
   private static IReadOnlyTreeFile GetSubimageFile_(
       IReadOnlyTreeDirectory spriteDirectory,
       string spriteName,
@@ -471,6 +482,11 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return spriteDirectory.AssertGetExistingFile($"{spriteName}_0.png");
   }
 
+  /// <summary>
+  ///   Builds a flat tiled ground quad at the game's floor/water elevation, matching
+  ///   <c>vfloor</c> (256x256 tile scale) and <c>vfloor2</c> (512x512 tile scale) from
+  ///   <c>gml_Object_obj_track_Create_0</c> and <c>gml_Object_obj_floor_Draw_0</c>.
+  /// </summary>
   private static void AddTiledGroundPlane_(
       ISceneArea finArea,
       ISceneFileBundle fileBundle,
@@ -479,7 +495,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       float y,
       float size,
       float tileSize,
-      string name) {
+      string name,
+      bool animateWater = false) {
     var model = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
     var (material, texture) =
         model.MaterialManager.AddSimpleTextureMaterialFromFile(textureFile);
@@ -487,6 +504,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     texture.WrapModeU = texture.WrapModeV = WrapMode.REPEAT;
     texture.MinFilter = TextureMinFilter.NEAR;
     texture.MagFilter = TextureMagFilter.NEAR;
+
+    if (animateWater) {
+      AddWaterScrollAnimation_(model, texture);
+    }
 
     var halfSize = size * 0.5f;
     var repeat = size / tileSize;
@@ -503,6 +524,73 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     obj.AddSceneModel(model);
   }
 
+  /// <summary>
+  ///   Approximates GameMaker's <c>sh_water</c> fragment shader (driven by
+  ///   <c>gml_Object_obj_floor_Draw_0</c> with <c>water_time = current_time</c>).
+  ///   <para>
+  ///     Slightly inaccurate compared to <c>sh_water</c> because Fin's
+  ///     <c>TextureTracks</c> only supports a uniform affine UV transform across the
+  ///     entire mesh rather than per-pixel shader evaluation: the spatial
+  ///     <c>scroll.x * 20.0</c> and <c>scroll.x * 6.0</c> wave terms are omitted, and the
+  ///     temporal <c>cos</c>/<c>sin</c> frequencies are adjusted slightly from <c>1.0</c> /
+  ///     <c>2.0</c> rad/s to <c>6 * 2π / 40</c> and <c>12 * 2π / 40</c> rad/s so the 40s
+  ///     animation loops cleanly with a +1 UV tile wrap.
+  ///   </para>
+  /// </summary>
+  private static void AddWaterScrollAnimation_(
+      ModelImpl model,
+      ITexture waterTexture) {
+    // sh_water computes:
+    //   xangle = mod(time * 0.001, 2*PI); yangle = mod(time * 0.002, 2*PI);
+    //   scroll = v_vTexcoord + vec2(time * 0.000025);
+    //   distort = vec2(scroll.x + cos(scroll.x * 20.0 + xangle) * 0.035,
+    //                  scroll.y + sin(scroll.x * 6.0  + yangle) * 0.02);
+    // Without per-pixel distortion, Fin animates uniform diagonal scroll + temporal sway.
+    const float DURATION_SECONDS = 40f;
+    const float FRAME_RATE = 30f;
+    const int FRAME_COUNT = 1200;
+    const int FRAME_STEP = 5;
+
+    const float SCROLL_SPEED = 0.025f;
+    const float AMP_X = 0.035f;
+    const float AMP_Y = 0.02f;
+    const float OMEGA_X = 6f * MathF.PI * 2f / DURATION_SECONDS;
+    const float OMEGA_Y = 12f * MathF.PI * 2f / DURATION_SECONDS;
+
+    var animation = model.AnimationManager.AddAnimation();
+    animation.Name = "water_scroll";
+    animation.FrameRate = FRAME_RATE;
+    animation.FrameCount = FRAME_COUNT;
+    animation.UseLoopingInterpolation = false;
+
+    var textureTracks = animation.AddTextureTracks(waterTexture);
+    var sampleCount = FRAME_COUNT / FRAME_STEP + 1;
+    var translations =
+        textureTracks.UseSeparateTranslationKeyframesWithTangents(
+            sampleCount,
+            sampleCount,
+            0,
+            FRAME_COUNT);
+
+    for (var frame = 0; frame <= FRAME_COUNT; frame += FRAME_STEP) {
+      var t = frame / FRAME_RATE;
+      var u = SCROLL_SPEED * t + AMP_X * MathF.Cos(OMEGA_X * t);
+      var v = SCROLL_SPEED * t + AMP_Y * MathF.Sin(OMEGA_Y * t);
+      var du = (SCROLL_SPEED - AMP_X * OMEGA_X * MathF.Sin(OMEGA_X * t)) /
+               FRAME_RATE;
+      var dv = (SCROLL_SPEED + AMP_Y * OMEGA_Y * MathF.Cos(OMEGA_Y * t)) /
+               FRAME_RATE;
+
+      translations.Axes[0].SetKeyframe(frame, u, du);
+      translations.Axes[1].SetKeyframe(frame, v, dv);
+    }
+  }
+
+  /// <summary>
+  ///   Maps a track filename to <c>track_data.environment</c> as registered by
+  ///   <c>gml_Script_add_track</c> in <c>gml_Object_obj_main_Create_0</c> (used by
+  ///   <c>gml_GlobalScript_import_track</c> to configure touge/fort/water overrides).
+  /// </summary>
   private static int? GetEnvironmentForTrackName_(string trackName)
     => trackName switch {
         "Above the City" => 10,
@@ -558,6 +646,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         _ => null,
     };
 
+  /// <summary>
+  ///   Creates the road surface material matching <c>gml_Object_obj_track_Draw_0</c>.
+  /// </summary>
   private static IMaterial AddRoadMaterial_(
       IMaterialManager materialManager,
       IReadOnlyImage roadImage,
@@ -571,6 +662,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return roadMaterial;
   }
 
+  /// <summary>
+  ///   Generates a procedural road mesh along the track nodes matching the road pass in
+  ///   <c>gml_GlobalScript_build_model</c> when no pre-baked <c>.vbuff</c> exists.
+  /// </summary>
   private static ModelImpl? BuildProceduralRoadModel_(
       ISceneFileBundle fileBundle,
       IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
@@ -714,6 +809,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return roadModel;
   }
 
+  /// <summary>
+  ///   Computes a procedural road vertex in Fin's Y-up space matching
+  ///   <c>gml_GlobalScript_build_model</c> (lengthdir offsets from track node and yaw).
+  /// </summary>
   private static Vector3 ComputeRoadPoint_(
       TrackNode node,
       float distance,
@@ -725,6 +824,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return new Vector3(gmX, -gmZ, gmY);
   }
 
+  /// <summary>
+  ///   Appends a flat-shaded road quad matching <c>gml_GlobalScript_build_model</c>.
+  /// </summary>
   private static void AddRoadQuad_<TVertex>(
       ISkin<TVertex> skin,
       List<IReadOnlyVertex> quadVertices,
@@ -758,6 +860,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     quadVertices.Add(vertex);
   }
 
+  /// <summary>
+  ///   Creates the barrier wall material matching <c>gml_Object_obj_track_Draw_0</c>
+  ///   (clamped UV repeats with nearest filtering).
+  /// </summary>
   private static IMaterial AddRailMaterial_(
       IMaterialManager materialManager,
       IReadOnlyImage railsImage,
@@ -771,6 +877,11 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return wallMaterial;
   }
 
+  /// <summary>
+  ///   Generates a procedural barrier wall mesh along the track nodes matching the
+  ///   barrier pass in <c>gml_GlobalScript_build_model</c> when no pre-baked
+  ///   <c>*B.vbuff</c> exists.
+  /// </summary>
   private static ModelImpl? BuildProceduralWallModel_(
       ISceneFileBundle fileBundle,
       IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
@@ -896,6 +1007,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     quadVertices.Add(v3);
   }
 
+  /// <summary>
+  ///   Computes the top and bottom vertices of a left/right barrier edge at a track node
+  ///   matching the tilted wall cross-section math in <c>gml_GlobalScript_build_model</c>.
+  /// </summary>
   private static (Vector3 top, Vector3 bottom) ComputeWallEdge_(
       TrackNode node,
       float sideSign,
@@ -916,6 +1031,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return (top, bottom);
   }
 
+  /// <summary>
+  ///   Parses the <c>"Backgrounds"</c> track item matching
+  ///   <c>gml_GlobalScript_import_track</c> and <c>gml_GlobalScript_draw_parallax</c>.
+  /// </summary>
   private static (string? SpriteName, int XOffset, int YOffset, int XParallax, int YParallax)[]
       ParseBackgroundLayers_(TrackItem? backgroundsTrackItem) {
     if (backgroundsTrackItem?.bgindex == null) {
@@ -938,6 +1057,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return layers;
   }
 
+  /// <summary>
+  ///   Maps in-game track object names to their billboard sprite, UV flip, and vertical
+  ///   offset matching <c>gml_Object_obj_sprites_Other_10</c>,
+  ///   <c>gml_GlobalScript_build_arrow_buffers</c>, and each object's
+  ///   <c>Create_0</c>/<c>Draw_0</c> events (returning <c>null</c> for logic-only objects
+  ///   such as <c>obj_pacenote</c> and <c>obj_rally_spawn</c>).
+  /// </summary>
   private static (string SpriteName, bool FlipX, float YOffset, bool AlignBottom)?
       GetObjectVisual_(string? objectName, int timeOfDay) {
     var timeSuffix = timeOfDay switch {
@@ -960,6 +1086,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     };
   }
 
+  /// <summary>
+  ///   Spawns <c>StartFinishBox.obj</c> arches at <c>startpos + 10</c> and every
+  ///   <c>Checkpoints</c> node matching <c>gml_Object_obj_track_Draw_0</c>.
+  /// </summary>
   private static void AddStartFinishAndCheckpointArches_(
       ISceneArea finArea,
       ISceneFileBundle fileBundle,
@@ -996,6 +1126,12 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     }
   }
 
+  /// <summary>
+  ///   Places a <c>StartFinishBox.obj</c> (loaded as <c>jumbo_model</c> in
+  ///   <c>gml_Object_obj_main_Create_0</c>) at a track node matching
+  ///   <c>gml_Object_obj_track_Draw_0</c> (lateral offset 233, height +180, yaw n[3] - 90,
+  ///   uniform scale 3).
+  /// </summary>
   private static void AddArchNode_(
       ISceneArea finArea,
       TrackNode[] trackNodes,
