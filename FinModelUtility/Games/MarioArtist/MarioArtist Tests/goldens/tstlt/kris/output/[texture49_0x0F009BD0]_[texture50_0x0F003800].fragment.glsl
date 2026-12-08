@@ -181,7 +181,7 @@ void getSurfaceToLightNormalAndAttenuation(Light light, vec3 position, vec3 norm
   
   vec3 attnDotLhs = (light.attenuationFunction == 1)
     ? normal : surfaceToLightNormal;
-  float attn = dot(attnDotLhs, light.normal);
+  float attn = max(0.0, -dot(attnDotLhs, light.normal));
   vec3 attnPowers = vec3(1, attn, attn*attn);
 
   float attenuationNumerator = max(0.0, dot(cosAttn, attnPowers));
@@ -192,7 +192,6 @@ void getSurfaceToLightNormalAndAttenuation(Light light, vec3 position, vec3 norm
     vec3 distAttn = light.distanceAttenuation;
     
     if (light.attenuationFunction == 1) {
-      float attn = max(0.0, -dot(normal, light.normal));
       if (light.diffuseFunction != 0) {
         distAttn = normalize(distAttn);
       }
@@ -205,7 +204,9 @@ void getSurfaceToLightNormalAndAttenuation(Light light, vec3 position, vec3 norm
     }
   }
 
-  attenuation = attenuationNumerator / attenuationDenominator;
+  attenuation = attenuationDenominator != 0.0
+    ? attenuationNumerator / attenuationDenominator
+    : attenuationNumerator;
 }
 
 void getIndividualLightColors(Light light, vec3 position, vec3 normal, float shininess, out vec4 diffuseColor, out vec4 specularColor) {
