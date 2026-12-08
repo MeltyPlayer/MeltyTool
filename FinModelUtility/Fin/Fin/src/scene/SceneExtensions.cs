@@ -213,16 +213,27 @@ public static class SceneExtensions {
     }
 
     if (attachFirstLightToCamera) {
-      var camera = Camera.Instance;
-      var firstLight = lighting.Lights[0];
-      firstLight.IsViewerSpace = true;
-
-      getLightingOwner().AddTickComponent(_ => {
-        firstLight.SetPosition(camera.Position);
-        firstLight.SetNormal(camera.Normal);
-      });
+      lighting.Lights[0].AttachToCameraHeadlight(getLightingOwner());
     }
 
     return lighting;
+  }
+
+  /// <summary>
+  ///   Configures <paramref name="light" /> as a spotlight in viewer space
+  ///   attached to <see cref="Camera.Instance" />.
+  /// </summary>
+  public static void AttachToCameraHeadlight(this ILight light,
+                                             ISceneNode owner) {
+    var camera = Camera.Instance;
+    light.IsViewerSpace = true;
+    light.SetAttenuationFunction(AttenuationFunction.SPOT);
+    light.SetCosineAttenuation(new Vector3f { X = 0, Y = -2, Z = 3 });
+    light.SetDistanceAttenuation(new Vector3f { X = 1 });
+
+    owner.AddTickComponent(_ => {
+      light.SetPosition(camera.Position);
+      light.SetNormal(camera.Normal);
+    });
   }
 }
