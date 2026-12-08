@@ -13,14 +13,11 @@ public sealed partial class Scb : IBinaryConvertible {
   [Unknown]
   private uint maybeSize_;
 
-  [Unknown]
-  private uint unkCount0_;
+  public uint StartFrame { get; set; }
 
-  [Unknown]
-  private uint unkCount1_;
+  public uint EndFrame { get; set; }
 
-  [Unknown]
-  private uint unkCount2_;
+  public uint FrameRate { get; set; }
 
   [Unknown]
   private Vector3 unkVec3_;
@@ -63,9 +60,9 @@ public sealed partial class Scb : IBinaryConvertible {
 
   public void Write(IBinaryWriter bw) {
     bw.WriteUInt32(this.maybeSize_);
-    bw.WriteUInt32(this.unkCount0_);
-    bw.WriteUInt32(this.unkCount1_);
-    bw.WriteUInt32(this.unkCount2_);
+    bw.WriteUInt32(this.StartFrame);
+    bw.WriteUInt32(this.EndFrame);
+    bw.WriteUInt32(this.FrameRate);
     bw.WriteVector3(this.unkVec3_);
 
     foreach (var section in this.Sections) {

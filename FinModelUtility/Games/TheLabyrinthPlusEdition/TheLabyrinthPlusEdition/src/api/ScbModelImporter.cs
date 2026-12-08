@@ -1,12 +1,11 @@
 ﻿using System.Numerics;
 
 using fin.animation.keyframes;
+using fin.animation.types.vector3;
 using fin.data.dictionaries;
-using fin.data.lazy;
 using fin.image;
 using fin.io;
 using fin.math.rotations;
-using fin.math.transform;
 using fin.model;
 using fin.model.impl;
 using fin.model.io;
@@ -30,6 +29,9 @@ public sealed record ScbModelFileBundle(
 }
 
 public sealed class ScbModelImporter : IModelImporter<ScbModelImporter, ScbModelFileBundle> {
+  // TheLabyrinth.exe (0x0042CB72) multiplies StartFrame/EndFrame by 33 ms.
+  private const float MS_PER_FRAME_ = 33f;
+
   public IModel Import(ScbModelFileBundle fileBundle) {
     var scb = fileBundle.ScbFile.ReadNew<Scb>();
 
@@ -102,14 +104,9 @@ public sealed class ScbModelImporter : IModelImporter<ScbModelImporter, ScbModel
     IReadOnlyBoneWeights? currentBoneWeights = null;
 
     var finBoneByName = new CaseInvariantStringDictionary<IBone>();
-
-    var framerate = 30f;
-    var lazyAnimationById = new LazyDictionary<uint, IModelAnimation>(i => {
-      var finAnimation = finModel.AnimationManager.AddAnimation();
-      finAnimation.Name = $"animation {i}";
-      finAnimation.FrameRate = framerate;
-      return finAnimation;
-    });
+    var animatedJoints
+        = new List<(IBone Bone, JointSection Joint, AnimationSection?[] Channels)>();
+    AnimationSection?[]? currentChannels = null;
 
     foreach (var scbSection in scb.Sections) {
       switch (scbSection) {
@@ -120,12 +117,15 @@ public sealed class ScbModelImporter : IModelImporter<ScbModelImporter, ScbModel
           }
 
           currentBone = parentBone.AddChild(AdjustVector3_(joint.Translation));
-          currentBone.Transform.SetRotation(
-              ConvertRotationToQuaternion_(joint.Rotation));
-          currentBone.Transform.SetScale(AdjustVector3_(joint.Scale));
+          currentBone.Transform.LocalRotation
+              = ConvertRotationToQuaternion_(joint.Rotation);
+          currentBone.Transform.LocalScale = AdjustVector3_(joint.Scale);
           currentBone.Name = joint.Name;
 
           finBoneByName[currentBone.Name] = currentBone;
+
+          currentChannels = new AnimationSection?[9];
+          animatedJoints.Add((currentBone, joint, currentChannels));
 
           currentBoneWeights
               = finModel.Skin.GetOrCreateBoneWeights(
@@ -135,19 +135,9 @@ public sealed class ScbModelImporter : IModelImporter<ScbModelImporter, ScbModel
           break;
         }
         case AnimationSection animationSection: {
-          var finAnimation = lazyAnimationById[animationSection.Id];
-
-          var finBoneTracks = finAnimation.GetOrCreateBoneTracks(currentBone!);
-          var rotationTrack = finBoneTracks.UseCombinedQuaternionKeyframes(
-              animationSection.Keyframes.Length);
-          foreach (var keyframe in animationSection.Keyframes) {
-            var frame = keyframe.Frame / framerate;
-
-            finAnimation.FrameCount = (int) Math.Max(finAnimation.FrameCount, frame);
-
-            var rotation = currentBone.Transform.LocalRotation *
-                           ConvertRotationToQuaternion_(keyframe.EulerRadians);
-            rotationTrack.SetKeyframe(frame, rotation);
+          var channelIndex = (uint) animationSection.ChannelType;
+          if (currentChannels != null && channelIndex < currentChannels.Length) {
+            currentChannels[channelIndex] = animationSection;
           }
 
           break;
@@ -199,7 +189,261 @@ public sealed class ScbModelImporter : IModelImporter<ScbModelImporter, ScbModel
       }
     }
 
+    BuildAnimation_(finModel, scb, animatedJoints);
+
     return finModel;
+  }
+
+  private static void BuildAnimation_(
+      ModelImpl finModel,
+      Scb scb,
+      IReadOnlyList<(IBone Bone, JointSection Joint, AnimationSection?[] Channels)>
+          animatedJoints) {
+    if (!animatedJoints.Any(j => j.Channels.Any(c => c is { Keyframes.Length: > 0 }))) {
+      return;
+    }
+
+    var startMs = (int) (scb.StartFrame * MS_PER_FRAME_);
+    var maxFrame = scb.EndFrame > scb.StartFrame
+        ? (float) (scb.EndFrame - scb.StartFrame)
+        : 0f;
+    foreach (var (_, _, channels) in animatedJoints) {
+      foreach (var channel in channels) {
+        if (channel == null) {
+          continue;
+        }
+
+        foreach (var kf in channel.Keyframes) {
+          maxFrame = Math.Max(maxFrame, (kf.TimeMs - startMs) / MS_PER_FRAME_);
+        }
+      }
+    }
+
+    var frameCount = Math.Max(1, (int) MathF.Floor(maxFrame) + 1);
+
+    var finAnimation = finModel.AnimationManager.AddAnimation();
+    finAnimation.Name = "animation";
+    finAnimation.FrameRate = scb.FrameRate > 0 ? scb.FrameRate : 30f;
+    finAnimation.FrameCount = frameCount;
+
+    foreach (var (bone, joint, channels) in animatedJoints) {
+      if (!channels.Any(c => c is { Keyframes.Length: > 0 })) {
+        continue;
+      }
+
+      var boneTracks = finAnimation.GetOrCreateBoneTracks(bone);
+
+      PopulateVector3Track_(
+          boneTracks,
+          startMs,
+          frameCount,
+          joint.Translation,
+          channels[(int) AnimationChannelType.TRANSLATION_X],
+          channels[(int) AnimationChannelType.TRANSLATION_Y],
+          channels[(int) AnimationChannelType.TRANSLATION_Z],
+          (t, cx, cy, cz) => t.UseSeparateTranslationKeyframesWithTangents(cx, cy, cz),
+          (t, cx, cy, cz) => t.UseSeparateTranslationKeyframes(cx, cy, cz));
+
+      PopulateRotationTrack_(
+          boneTracks,
+          startMs,
+          frameCount,
+          joint.Rotation,
+          channels[(int) AnimationChannelType.ROTATION_X],
+          channels[(int) AnimationChannelType.ROTATION_Y],
+          channels[(int) AnimationChannelType.ROTATION_Z]);
+
+      PopulateVector3Track_(
+          boneTracks,
+          startMs,
+          frameCount,
+          joint.Scale,
+          channels[(int) AnimationChannelType.SCALE_X],
+          channels[(int) AnimationChannelType.SCALE_Y],
+          channels[(int) AnimationChannelType.SCALE_Z],
+          (t, cx, cy, cz) => t.UseSeparateScaleKeyframesWithTangents(cx, cy, cz),
+          (t, cx, cy, cz) => t.UseSeparateScaleKeyframes(cx, cy, cz));
+    }
+  }
+
+  private static void PopulateVector3Track_(
+      IBoneTracks boneTracks,
+      int startMs,
+      int frameCount,
+      Vector3 restValue,
+      AnimationSection? xChannel,
+      AnimationSection? yChannel,
+      AnimationSection? zChannel,
+      Func<IBoneTracks, int, int, int, ISeparateVector3Keyframes<KeyframeWithTangents<float>>>
+          useWithTangents,
+      Func<IBoneTracks, int, int, int, ISeparateVector3Keyframes<Keyframe<float>>>
+          useSampled) {
+    AnimationSection?[] axisChannels = [xChannel, yChannel, zChannel];
+    if (!axisChannels.Any(c => c is { Keyframes.Length: > 0 })) {
+      return;
+    }
+
+    var needsResampling = axisChannels.Any(
+        c => c is { Keyframes.Length: > 0 } &&
+             (c.ExtrapPre == AnimationExtrapType.CYCLE ||
+              c.ExtrapPost == AnimationExtrapType.CYCLE ||
+              c.Keyframes.Any(kf => kf.TimeMs < startMs)));
+
+    if (needsResampling) {
+      var sampled = useSampled(
+          boneTracks,
+          xChannel is { Keyframes.Length: > 0 } ? frameCount : 0,
+          yChannel is { Keyframes.Length: > 0 } ? frameCount : 0,
+          zChannel is { Keyframes.Length: > 0 } ? frameCount : 0);
+      float[] restComponents = [restValue.X, restValue.Y, restValue.Z];
+      for (var axisIndex = 0; axisIndex < axisChannels.Length; ++axisIndex) {
+        var channel = axisChannels[axisIndex];
+        if (channel is not { Keyframes.Length: > 0 }) {
+          continue;
+        }
+
+        var axis = sampled.Axes[axisIndex];
+        for (var frame = 0; frame < frameCount; ++frame) {
+          var timeMs = startMs + (int) MathF.Round(frame * MS_PER_FRAME_);
+          axis.Add(new Keyframe<float>(
+              frame,
+              EvaluateChannel_(channel, timeMs, restComponents[axisIndex])));
+        }
+      }
+
+      return;
+    }
+
+    var withTangents = useWithTangents(
+        boneTracks,
+        xChannel?.Keyframes.Length ?? 0,
+        yChannel?.Keyframes.Length ?? 0,
+        zChannel?.Keyframes.Length ?? 0);
+
+    for (var axisIndex = 0; axisIndex < axisChannels.Length; ++axisIndex) {
+      var channel = axisChannels[axisIndex];
+      if (channel is not { Keyframes.Length: > 0 }) {
+        continue;
+      }
+
+      var axis = withTangents.Axes[axisIndex];
+      var keyframes = channel.Keyframes;
+      for (var i = 0; i < keyframes.Length; ++i) {
+        var kf = keyframes[i];
+        var frame = (kf.TimeMs - startMs) / MS_PER_FRAME_;
+
+        switch (channel.InterpType) {
+          case AnimationInterpType.HERMITE: {
+            var dtIn = i > 0 ? (kf.TimeMs - keyframes[i - 1].TimeMs) / MS_PER_FRAME_ : 0f;
+            var dtOut = i + 1 < keyframes.Length
+                ? (keyframes[i + 1].TimeMs - kf.TimeMs) / MS_PER_FRAME_
+                : 0f;
+            axis.Add(new KeyframeWithTangents<float>(
+                frame,
+                kf.Value,
+                dtIn > 0 ? kf.InTangent / dtIn : 0f,
+                dtOut > 0 ? kf.OutTangent / dtOut : 0f));
+            break;
+          }
+          case AnimationInterpType.CONSTANT: {
+            var valueIn = i == 0 ? kf.Value : keyframes[i - 1].Value;
+            axis.Add(new KeyframeWithTangents<float>(
+                frame,
+                valueIn,
+                kf.Value,
+                null,
+                null));
+            break;
+          }
+          default: {
+            axis.Add(new KeyframeWithTangents<float>(frame, kf.Value, null));
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  private static void PopulateRotationTrack_(
+      IBoneTracks boneTracks,
+      int startMs,
+      int frameCount,
+      Vector3 restRotation,
+      AnimationSection? xChannel,
+      AnimationSection? yChannel,
+      AnimationSection? zChannel) {
+    if (xChannel is not { Keyframes.Length: > 0 } &&
+        yChannel is not { Keyframes.Length: > 0 } &&
+        zChannel is not { Keyframes.Length: > 0 }) {
+      return;
+    }
+
+    var rotationTrack = boneTracks.UseCombinedQuaternionKeyframes(frameCount);
+    for (var frame = 0; frame < frameCount; ++frame) {
+      var timeMs = startMs + (int) MathF.Round(frame * MS_PER_FRAME_);
+      var rx = EvaluateChannel_(xChannel, timeMs, restRotation.X);
+      var ry = EvaluateChannel_(yChannel, timeMs, restRotation.Y);
+      var rz = EvaluateChannel_(zChannel, timeMs, restRotation.Z);
+      rotationTrack.SetKeyframe(frame, ConvertRotationToQuaternion_(new Vector3(rx, ry, rz)));
+    }
+  }
+
+  private static float EvaluateChannel_(
+      AnimationSection? channel,
+      int timeMs,
+      float fallback) {
+    if (channel is not { Keyframes.Length: > 0 }) {
+      return fallback;
+    }
+
+    var keyframes = channel.Keyframes;
+    var first = keyframes[0];
+    var last = keyframes[^1];
+
+    if (timeMs < first.TimeMs) {
+      if (channel.ExtrapPre != AnimationExtrapType.CYCLE ||
+          last.TimeMs == first.TimeMs) {
+        return first.Value;
+      }
+
+      var span = last.TimeMs - first.TimeMs;
+      timeMs = last.TimeMs - (last.TimeMs - timeMs) % span;
+    } else if (timeMs >= last.TimeMs) {
+      if (channel.ExtrapPost != AnimationExtrapType.CYCLE ||
+          last.TimeMs == first.TimeMs) {
+        return last.Value;
+      }
+
+      var span = last.TimeMs - first.TimeMs;
+      timeMs = first.TimeMs + (timeMs - first.TimeMs) % span;
+    }
+
+    for (var i = 0; i + 1 < keyframes.Length; ++i) {
+      var k0 = keyframes[i];
+      var k1 = keyframes[i + 1];
+      if (timeMs < k0.TimeMs || timeMs >= k1.TimeMs) {
+        continue;
+      }
+
+      if (channel.InterpType == AnimationInterpType.CONSTANT ||
+          k1.TimeMs == k0.TimeMs) {
+        return k0.Value;
+      }
+
+      var u = (float) (timeMs - k0.TimeMs) / (k1.TimeMs - k0.TimeMs);
+      if (channel.InterpType == AnimationInterpType.HERMITE) {
+        var u2 = u * u;
+        var u3 = u2 * u;
+        return (2 * u3 - 3 * u2 + 1) * k0.Value +
+               (-2 * u3 + 3 * u2) * k1.Value +
+               (u3 - 2 * u2 + u) * k0.OutTangent +
+               (u3 - u2) * k1.InTangent;
+      }
+
+      return k0.Value + u * (k1.Value - k0.Value);
+    }
+
+    return last.Value;
   }
 
   private class BallAttributes {
