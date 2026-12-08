@@ -40,7 +40,8 @@ public sealed class CmbModelImporterPlugin : IModelImporterPlugin {
           cmbFile,
           csabFiles,
           ctxbFiles,
-          shpaFiles);
+          shpaFiles,
+          frameRate);
 
       var cmbImporter = new CmbModelImporter();
       return cmbImporter.Import(cmbBundle);

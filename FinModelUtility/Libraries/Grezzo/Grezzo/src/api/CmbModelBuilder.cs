@@ -75,7 +75,9 @@ public sealed class CmbModelBuilder {
       IReadOnlyList<(string name, Shpa shpa)>? namesAndShpas = null) {
     fileSet.Add(fileBundle.Files);
 
-    var fps = 30;
+    var fps = fileBundle is CmbModelFileBundle cmbBundle
+        ? cmbBundle.FrameRate
+        : 30;
 
     var finSkin = finModel.Skin;
 
