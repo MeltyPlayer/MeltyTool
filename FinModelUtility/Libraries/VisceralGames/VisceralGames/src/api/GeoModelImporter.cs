@@ -249,7 +249,7 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
 
                     vertex.SetLocalNormal(geoVertex.Normal);
                     vertex.SetLocalTangent(geoVertex.Tangent);
-                    vertex.SetUv(geoVertex.Uv);
+                    vertex.SetUv(0, geoVertex.Uv);
                     if (geoVertex.Uv2 is { } uv2) {
                       vertex.SetUv(1, uv2);
                     }
