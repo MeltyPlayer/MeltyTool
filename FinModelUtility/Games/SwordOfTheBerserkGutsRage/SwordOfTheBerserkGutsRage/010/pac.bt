@@ -50,34 +50,38 @@ typedef struct {
 } BgraColor;
 
 typedef struct(ubyte pixelFormat) {
-    local ushort raw = ReadUShort();
-    local ubyte r = 0;
-    local ubyte g = 0;
-    local ubyte b = 0;
+    if (pixelFormat == 6) { // ARGB8888 (32-bit)
+        BgraColor value <bgcolor=COLOR_IMAGE>;
+    } else {
+        local ushort raw = ReadUShort();
+        local ubyte r = 0;
+        local ubyte g = 0;
+        local ubyte b = 0;
 
-    switch (pixelFormat) {
-        case 0: { // ARGB1555
-            r = (ubyte)(((raw >> 10) & 0x1F) * 255 / 31);
-            g = (ubyte)(((raw >> 5)  & 0x1F) * 255 / 31);
-            b = (ubyte)((raw         & 0x1F) * 255 / 31);
-            break;
+        switch (pixelFormat) {
+            case 0: { // ARGB1555
+                r = (ubyte)(((raw >> 10) & 0x1F) * 255 / 31);
+                g = (ubyte)(((raw >> 5)  & 0x1F) * 255 / 31);
+                b = (ubyte)((raw         & 0x1F) * 255 / 31);
+                break;
+            }
+            case 1: { // RGB565
+                r = (ubyte)(((raw >> 11) & 0x1F) * 255 / 31);
+                g = (ubyte)(((raw >> 5)  & 0x3F) * 255 / 63);
+                b = (ubyte)((raw         & 0x1F) * 255 / 31);
+                break;
+            }
+            case 2: { // ARGB4444
+                r = (ubyte)(((raw >> 8) & 0xF) * 17);
+                g = (ubyte)(((raw >> 4) & 0xF) * 17);
+                b = (ubyte)((raw        & 0xF) * 17);
+                break;
+            }
         }
-        case 1: { // RGB565
-            r = (ubyte)(((raw >> 11) & 0x1F) * 255 / 31);
-            g = (ubyte)(((raw >> 5)  & 0x3F) * 255 / 63);
-            b = (ubyte)((raw         & 0x1F) * 255 / 31);
-            break;
-        }
-        case 2: { // ARGB4444
-            r = (ubyte)(((raw >> 8) & 0xF) * 17);
-            g = (ubyte)(((raw >> 4) & 0xF) * 17);
-            b = (ubyte)((raw        & 0xF) * 17);
-            break;
-        }
+
+        local uint bgColor = (((uint)b) << 16) | (((uint)g) << 8) | r;
+        ushort value <bgcolor=bgColor>;
     }
-
-    local uint bgColor = (((uint)b) << 16) | (((uint)g) << 8) | r;
-    ushort value <bgcolor=bgColor>;
 } PvrColor;
 
 typedef struct(ubyte pixelFormat) {
@@ -93,8 +97,48 @@ typedef struct(ubyte pixelFormat) {
 
 typedef struct {
     Vector3 position;
+    float w;
+} NjcmVertexPosWeight;
+
+typedef struct {
+    Vector3 position;
+    BgraColor diffuse;
+} NjcmVertexPosColor;
+
+typedef struct {
+    Vector3 position;
+    uint flagsOrPacked;
+} NjcmVertexPosExtra;
+
+typedef struct {
+    Vector3 position;
     Vector3 normal;
 } NjcmVertexPosNormal;
+
+typedef struct {
+    Vector3 position;
+    float w;
+    Vector3 normal;
+    float nW;
+} NjcmVertexPosNormalWeight;
+
+typedef struct {
+    Vector3 position;
+    Vector3 normal;
+    BgraColor diffuse;
+} NjcmVertexPosNormalColor;
+
+typedef struct {
+    Vector3 position;
+    Vector3 normal;
+    uint flagsOrPacked;
+} NjcmVertexPosNormalExtra;
+
+typedef struct {
+    Vector3 position;
+    uint packedNormal;
+    uint extra;
+} NjcmVertexPosPackedNormalExtra;
 
 typedef struct {
     ubyte chunkType <bgcolor=COLOR_MAGIC>;
@@ -106,17 +150,31 @@ typedef struct {
         ushort sizeInDwords <bgcolor=COLOR_COUNT>;
         local uint chunkEnd = FTell() + sizeInDwords * 4;
 
-        if (chunkType == 0x22) { // NJD_CV (Position only)
+        if (chunkType >= 0x20 && chunkType <= 0x32) {
             ushort indexOffset;
             ushort vertexCount <bgcolor=COLOR_COUNT>;
             if (vertexCount > 0) {
-                Vector3 positions[vertexCount];
-            }
-        } else if (chunkType == 0x29) { // NJD_CV_VN (Position + Normal)
-            ushort indexOffset;
-            ushort vertexCount <bgcolor=COLOR_COUNT>;
-            if (vertexCount > 0) {
-                NjcmVertexPosNormal vertices[vertexCount];
+                switch (chunkType) {
+                    case 0x20: NjcmVertexPosWeight vertices[vertexCount]; break;          // NJD_CV_SH
+                    case 0x21: NjcmVertexPosNormalWeight vertices[vertexCount]; break;    // NJD_CV_VN_SH
+                    case 0x22: Vector3 positions[vertexCount]; break;                     // NJD_CV
+                    case 0x23: NjcmVertexPosColor vertices[vertexCount]; break;           // NJD_CV_D8
+                    case 0x24: // NJD_CV_UF
+                    case 0x25: // NJD_CV_NF (vertexOffset/weight + ninjaFlags)
+                    case 0x26: // NJD_CV_S5
+                    case 0x27: // NJD_CV_S4
+                    case 0x28: // NJD_CV_IN
+                    case 0x30: NjcmVertexPosExtra vertices[vertexCount]; break;           // NJD_CV_VNX
+                    case 0x29: NjcmVertexPosNormal vertices[vertexCount]; break;          // NJD_CV_VN
+                    case 0x2A: NjcmVertexPosNormalColor vertices[vertexCount]; break;     // NJD_CV_VN_D8
+                    case 0x2B: // NJD_CV_VN_UF
+                    case 0x2C: // NJD_CV_VN_NF (vertexOffset/weight + ninjaFlags)
+                    case 0x2D: // NJD_CV_VN_S5
+                    case 0x2E: // NJD_CV_VN_S4
+                    case 0x2F: NjcmVertexPosNormalExtra vertices[vertexCount]; break;     // NJD_CV_VN_IN
+                    case 0x31: // NJD_CV_VNX_D8
+                    case 0x32: NjcmVertexPosPackedNormalExtra vertices[vertexCount]; break; // NJD_CV_VNX_UF
+                }
             }
         }
 
@@ -137,23 +195,36 @@ typedef struct {
     }
 } NjcmVlist <bgcolor=COLOR_HEADER>;
 
-typedef struct(ubyte hasUv, uint userWords) {
-    ushort vertexIndex <bgcolor=COLOR_INDEX>;
-    if (hasUv) {
+typedef struct(ubyte stripMask, uint userWords) {
+    if (stripMask & 0x01) {
+        ushort vertexIndex <bgcolor=COLOR_INDEX>;
+    }
+    if (stripMask & 0x02) {
         short u;
         short v;
+    }
+    if (stripMask & 0x04) {
+        BgraColor diffuse <bgcolor=COLOR_MATERIAL>;
+    }
+    if (stripMask & 0x08) {
+        short nx;
+        short ny;
+        short nz;
+    }
+    if (stripMask & 0x10) {
+        BgraColor specular <bgcolor=COLOR_MATERIAL>;
     }
     if (userWords > 0) {
         ushort userFlags[userWords];
     }
 } NjcmStripVertex <bgcolor=COLOR_INDEX>;
 
-typedef struct(ubyte hasUv, uint userWords) {
+typedef struct(ubyte stripMask, uint userWords) {
     short signedLength <bgcolor=COLOR_COUNT>;
     local uint len = signedLength < 0 ? (uint)(-signedLength) : (uint)signedLength;
     local uint k;
     for (k = 0; k < len; ++k) {
-        NjcmStripVertex vert(hasUv, (k < 2) ? 0 : userWords);
+        NjcmStripVertex vert(stripMask, (k < 2) ? 0 : userWords);
     }
 } NjcmStrip <bgcolor=COLOR_HEADER>;
 
@@ -166,16 +237,29 @@ typedef struct(uint userWords) {
     }
 } NjcmVolPoly3 <bgcolor=COLOR_INDEX>;
 
+typedef struct(uint userWords) {
+    ushort i0 <bgcolor=COLOR_INDEX>;
+    ushort i1 <bgcolor=COLOR_INDEX>;
+    ushort i2 <bgcolor=COLOR_INDEX>;
+    ushort i3 <bgcolor=COLOR_INDEX>;
+    if (userWords > 0) {
+        ushort userFlags[userWords];
+    }
+} NjcmVolPoly4 <bgcolor=COLOR_INDEX>;
+
 typedef struct {
     ubyte chunkType <bgcolor=COLOR_MAGIC>;
     ubyte flags;
 
-    if (chunkType == 0x00 || chunkType == 0xFF) { // NJD_CN (Null) / NJD_CE (End)
+    if (chunkType == 0xFF) { // NJD_CE (End of Plist)
         // 2-byte header only
-    } else if (chunkType <= 0x07) { // NJD_CB_* (Bits / Cache)
+    } else if (chunkType == 0x00) { // NJD_CN (Null / alignment padding; continues!)
         // 2-byte header only
-    } else if (chunkType <= 0x0F) { // NJD_CT_TID* (Tiny Texture ID)
-        ushort texData <bgcolor=COLOR_INDEX>; // bits 0..12 = textureId, 13 = flipU, 14 = flipV, 15 = clamp/misc
+    } else if (chunkType <= 0x07) {
+        // 2-byte Bits chunks: 0x01=NJD_CB_BA, 0x02=NJD_CB_DA, 0x03=NJD_CB_EXP,
+        // 0x04=NJD_CB_CP (CachePolygonList), 0x05=NJD_CB_DP (DrawPolygonList)
+    } else if (chunkType <= 0x0F) { // 0x08=NJD_CT_TID, 0x09=NJD_CT_TID2 (Tiny Texture ID)
+        ushort texData <bgcolor=COLOR_INDEX>; // bits 0..13 = textureId (& 0x3FFF), bits 14..15 = flags
     } else {
         ushort sizeInWords <bgcolor=COLOR_COUNT>;
         local uint chunkEnd = FTell() + sizeInWords * 2;
@@ -190,6 +274,9 @@ typedef struct {
             if ((chunkType & 0x04) && (FTell() + 4 <= chunkEnd)) {
                 BgraColor specular <bgcolor=COLOR_MATERIAL>;
             }
+            if ((chunkType & 0x08) && (FTell() + 4 <= chunkEnd)) {
+                BgraColor bump <bgcolor=COLOR_MATERIAL>;
+            }
         } else if (chunkType == 0x38) { // NJD_CO_P3 (Volume Polygon 3)
             ushort header;
             local uint userWords = (header >> 14) & 3;
@@ -197,15 +284,46 @@ typedef struct {
             if (polyCount > 0) {
                 NjcmVolPoly3 polys(userWords)[polyCount] <optimize=false>;
             }
-        } else if (chunkType == 0x40 || chunkType == 0x41 || chunkType == 0x42) {
-            // 0x40 = NJD_CS, 0x41 = NJD_CS_UVN (0..255), 0x42 = NJD_CS_UVH (0..1023)
+        } else if (chunkType == 0x39) { // NJD_CO_P4 (Volume Polygon 4)
+            ushort header;
+            local uint userWords = (header >> 14) & 3;
+            local uint polyCount = header & 0x3FFF;
+            if (polyCount > 0) {
+                NjcmVolPoly4 polys(userWords)[polyCount] <optimize=false>;
+            }
+        } else if (chunkType == 0x3A) { // NJD_CO_ST (Volume Strip)
             ushort header;
             local uint userWords = (header >> 14) & 3;
             local uint stripCount = header & 0x3FFF;
-            local ubyte hasUv = (chunkType == 0x41 || chunkType == 0x42) ? 1 : 0;
+            local uint vs;
+            for (vs = 0; vs < stripCount && FTell() + 2 <= chunkEnd; ++vs) {
+                NjcmStrip strip(0x01, userWords);
+            }
+        } else if (chunkType >= 0x40 && chunkType <= 0x4B) {
+            // Strip chunks (0x40..0x4B):
+            //   0x40=NJD_CS, 0x41=UVN, 0x42=UVH, 0x43=VN, 0x44=UVN_VN, 0x45=UVH_VN,
+            //   0x46=D8,     0x47=UVN_D8, 0x48=UVH_D8, 0x49=2, 0x4A=UVN_2, 0x4B=UVH_2
+            ushort header;
+            local uint userWords = (header >> 14) & 3;
+            local uint stripCount = header & 0x3FFF;
+            local ubyte stripMask = 0x01;
+            switch (chunkType) {
+                case 0x40: stripMask = 0x01; break;
+                case 0x41:
+                case 0x42: stripMask = 0x03; break;
+                case 0x43: stripMask = 0x09; break;
+                case 0x44:
+                case 0x45: stripMask = 0x0B; break;
+                case 0x46: stripMask = 0x05; break;
+                case 0x47:
+                case 0x48: stripMask = 0x07; break;
+                case 0x49: stripMask = 0x01; break;
+                case 0x4A:
+                case 0x4B: stripMask = 0x13; break;
+            }
             local uint s;
-            for (s = 0; s < stripCount; ++s) {
-                NjcmStrip strip(hasUv, userWords);
+            for (s = 0; s < stripCount && FTell() + 2 <= chunkEnd; ++s) {
+                NjcmStrip strip(stripMask, userWords);
             }
         }
 
@@ -248,13 +366,23 @@ typedef struct {
 } NjcmModel <bgcolor=COLOR_HEADER>;
 
 typedef struct {
+    // NJD_EVAL_* flags:
+    //   0x0001 = UNIT_POS, 0x0002 = UNIT_ANG, 0x0004 = UNIT_SCL, 0x0008 = HIDE,
+    //   0x0010 = BREAK,    0x0020 = ZXY_ANG,  0x0400 = QUATERNION
     uint flags;
     uint modelOffset <bgcolor=COLOR_OFFSET>;
     Vector3 position <bgcolor=COLOR_ORIENTATION>;
-    BamsVector3 rotation <bgcolor=COLOR_ORIENTATION>;
+    if (flags & 0x0400) {
+        Vector3 quatXyz <bgcolor=COLOR_ORIENTATION>;
+    } else {
+        BamsVector3 rotation <bgcolor=COLOR_ORIENTATION>;
+    }
     Vector3 scale <bgcolor=COLOR_ORIENTATION>;
     uint firstChildOffset <bgcolor=COLOR_OFFSET>;
     uint nextSiblingOffset <bgcolor=COLOR_OFFSET>;
+    if (flags & 0x0400) {
+        float quatW <bgcolor=COLOR_ORIENTATION>;
+    }
 
     local uint tmp = FTell();
 
@@ -398,20 +526,35 @@ typedef struct {
 // Dreamcast PVR Textures
 // ============================================================================
 
-local uint TEXTURE_TYPE_TWIDDLED     = 0x01;
-local uint TEXTURE_TYPE_TWIDDLED_MM  = 0x02;
-local uint TEXTURE_TYPE_VQ           = 0x03;
-local uint TEXTURE_TYPE_VQ_MM        = 0x04;
-local uint TEXTURE_TYPE_RECTANGLE    = 0x09;
-local uint TEXTURE_TYPE_STRIDE       = 0x0D;
-local uint TEXTURE_TYPE_SMALL_VQ     = 0x10;
-local uint TEXTURE_TYPE_SMALL_VQ_MM  = 0x11;
+// Pixel formats (pixelFormat byte)
+local uint PIXEL_FORMAT_ARGB1555    = 0x00;
+local uint PIXEL_FORMAT_RGB565      = 0x01;
+local uint PIXEL_FORMAT_ARGB4444    = 0x02;
+local uint PIXEL_FORMAT_YUV422      = 0x03;
+local uint PIXEL_FORMAT_BUMP        = 0x04;
+local uint PIXEL_FORMAT_4BPP        = 0x05;
+local uint PIXEL_FORMAT_ARGB8888    = 0x06;
+
+// Image types (imageType byte)
+local uint TEXTURE_TYPE_TWIDDLED    = 0x01;
+local uint TEXTURE_TYPE_TWIDDLED_MM = 0x02;
+local uint TEXTURE_TYPE_VQ          = 0x03;
+local uint TEXTURE_TYPE_VQ_MM       = 0x04;
+local uint TEXTURE_TYPE_PALETTIZED4 = 0x05;
+local uint TEXTURE_TYPE_PALETTIZED4_MM = 0x06;
+local uint TEXTURE_TYPE_PALETTIZED8 = 0x07;
+local uint TEXTURE_TYPE_PALETTIZED8_MM = 0x08;
+local uint TEXTURE_TYPE_RECTANGLE   = 0x09;
+local uint TEXTURE_TYPE_STRIDE      = 0x0D;
+local uint TEXTURE_TYPE_SMALL_VQ    = 0x10;
+local uint TEXTURE_TYPE_SMALL_VQ_MM = 0x11;
+local uint TEXTURE_TYPE_TWIDDLED_MM_DM = 0x12;
 
 typedef struct(uint spanSize) {
     local uint startPos = FTell();
 
     uint globalIndex <bgcolor=COLOR_INDEX>;
-    ubyte pixelFormat; // 0 = ARGB1555, 1 = RGB565, 2 = ARGB4444
+    ubyte pixelFormat; // 0=ARGB1555, 1=RGB565, 2=ARGB4444, 3=YUV422, 4=BUMP, 5=4BPP, 6=ARGB8888
     ubyte imageType;
     ushort unkFlags;
     uint width;
@@ -422,11 +565,15 @@ typedef struct(uint spanSize) {
     switch (imageType) {
         case 0x01:   // Square Twiddled
         case 0x09:   // Rectangle
-        case 0x0D: { // Stride
+        case 0x0D: { // Stride / Twiddled Rectangle
             ushort pixels[width * height] <bgcolor=COLOR_IMAGE>;
             break;
         }
-        case 0x02: { // Square Twiddled + Mipmaps (smallest 1x1 [4B] -> width x height)
+        case 0x02:   // Square Twiddled + Mipmaps (smallest 1x1 [4B] -> width x height)
+        case 0x12: { // Square Twiddled + Mipmaps (4-byte extra header/pad)
+            if (imageType == 0x12) {
+                uint extraPad <bgcolor=COLOR_UNKNOWN>;
+            }
             local uint mipSz = 1;
             local uint levelShorts = 0;
             while (mipSz <= width) {
@@ -457,14 +604,49 @@ typedef struct(uint spanSize) {
             byte padding[10] <bgcolor=COLOR_UNKNOWN>;
             break;
         }
+        case 0x05: { // 4-bit Palettized
+            ubyte indices[(width * height) / 2] <bgcolor=COLOR_INDEX>;
+            break;
+        }
+        case 0x06: { // 4-bit Palettized + Mipmaps
+            local uint mipSz4 = 1;
+            local uint idxBytes4 = 0;
+            while (mipSz4 <= width) {
+                idxBytes4 = (mipSz4 == 1) ? 1 : ((mipSz4 * mipSz4) / 2);
+                struct {
+                    ubyte indices[idxBytes4] <bgcolor=COLOR_INDEX>;
+                } mipLevel;
+                mipSz4 *= 2;
+            }
+            break;
+        }
+        case 0x07: { // 8-bit Palettized
+            ubyte indices[width * height] <bgcolor=COLOR_INDEX>;
+            break;
+        }
+        case 0x08: { // 8-bit Palettized + Mipmaps
+            local uint mipSz8 = 1;
+            local uint idxBytes8 = 0;
+            while (mipSz8 <= width) {
+                idxBytes8 = mipSz8 * mipSz8;
+                struct {
+                    ubyte indices[idxBytes8] <bgcolor=COLOR_INDEX>;
+                } mipLevel;
+                mipSz8 *= 2;
+            }
+            break;
+        }
         case 0x10: { // Small VQ
-            local uint cbCount = (width == 16) ? 16 : ((width == 32) ? 32 : 128);
+            local uint cbCount = (((width * height) >> 5) + 0xF) & ~0xF;
             PvrVqCodebookEntry codebook(pixelFormat)[cbCount] <optimize=false>;
             ubyte indices[(width * height) / 4] <bgcolor=COLOR_INDEX>;
             break;
         }
         case 0x11: { // Small VQ + Mipmaps (+ 10B pad)
-            local uint cbCount = (width == 16) ? 16 : ((width == 32) ? 64 : 256);
+            local uint cbCount = (((width * height) >> 5) + 0xF) & ~0xF;
+            if (cbCount >= 0x20) {
+                cbCount *= 2;
+            }
             PvrVqCodebookEntry codebook(pixelFormat)[cbCount] <optimize=false>;
             local uint mipSz = 1;
             local uint idxBytes = 0;
@@ -491,6 +673,48 @@ typedef struct(uint spanSize) {
         byte trailingPadding[spanSize - consumed] <bgcolor=COLOR_UNKNOWN>;
     }
 } Texture <bgcolor=COLOR_HEADER>;
+
+typedef struct(uint chunkEnd) {
+    char pvmhMagic[4] <bgcolor=COLOR_MAGIC>; // "PVMH"
+    uint headerSize <bgcolor=COLOR_COUNT>;
+    ushort unkFlag;
+    uint textureCount <bgcolor=COLOR_COUNT>;
+    FSeek(startof(pvmhMagic) + 8 + headerSize);
+
+    while (FTell() + 8 <= chunkEnd) {
+        local uint subMagic = ReadUInt(FTell());
+        if (subMagic == 0x54525650) { // "PVRT"
+            struct {
+                char pvrtMagic[4] <bgcolor=COLOR_MAGIC>;
+                uint pvrtSize <bgcolor=COLOR_COUNT>;
+                ubyte pixelFormat;
+                ubyte imageType;
+                ushort unkFlags;
+                ushort width;
+                ushort height;
+                if (pvrtSize > 8) {
+                    byte imageData[pvrtSize - 8] <bgcolor=COLOR_IMAGE>;
+                }
+            } pvrt <bgcolor=COLOR_HEADER>;
+        } else if (subMagic == 0x4E4C444D) { // "MDLN"
+            struct {
+                char mdlnMagic[4] <bgcolor=COLOR_MAGIC>;
+                uint mdlnSize <bgcolor=COLOR_COUNT>;
+                if (mdlnSize > 0) {
+                    char data[mdlnSize];
+                }
+            } mdln <bgcolor=COLOR_HEADER>;
+        } else if (subMagic == 0x58494247) { // "GBIX"
+            struct {
+                char gbixMagic[4] <bgcolor=COLOR_MAGIC>;
+                uint gbixSize <bgcolor=COLOR_COUNT>;
+                uint globalIndex <bgcolor=COLOR_INDEX>;
+            } gbix <bgcolor=COLOR_HEADER>;
+        } else {
+            break;
+        }
+    }
+} PvmhChunk <bgcolor=COLOR_HEADER>;
 
 typedef struct(uint chunkEnd) {
     local uint baseOffset = FTell();
@@ -583,13 +807,19 @@ typedef struct {
         handled = 1;
     }
 
-    // 2. "PEND" End Marker
+    // 2. "PVMH" Dreamcast PVR Container
+    if (!handled && firstUInt == 0x484D5650) {
+        PvmhChunk pvmh(chunkEnd);
+        handled = 1;
+    }
+
+    // 3. "PEND" End Marker
     if (!handled && firstUInt == 0x444E4550) {
         char pendMagic[4] <bgcolor=COLOR_MAGIC>;
         handled = 1;
     }
 
-    // 3. Motion Chunk
+    // 4. Motion Chunk
     if (!handled && span >= 24 && firstUInt == 0) {
         local uint mc = ReadUInt(baseOffset + 4);
         local uint t0 = ReadUInt(baseOffset + 8);
@@ -600,7 +830,7 @@ typedef struct {
         }
     }
 
-    // 4. Offset Table Sub-Containers (TextureTable, NJCM Table, Nested Chunk Table)
+    // 5. Offset Table Sub-Containers (TextureTable, NJCM Table, Nested Chunk Table)
     if (!handled && firstUInt > 0 && firstUInt < 500 && (4 + firstUInt * 4) <= span) {
         local uint firstSub = 0;
         local uint s;
@@ -621,9 +851,9 @@ typedef struct {
                 local uint h     = ReadUInt(subPos + 12);
                 local uint pfmt  = fmt & 0xFF;
                 local uint itype = (fmt >> 8) & 0xFF;
-                if ((fmt >> 16) == 0 && pfmt <= 2 &&
-                    (itype == 0x01 || itype == 0x02 || itype == 0x03 || itype == 0x04 ||
-                     itype == 0x09 || itype == 0x0D || itype == 0x10 || itype == 0x11) &&
+                if ((fmt >> 16) == 0 && pfmt <= 6 &&
+                    ((itype >= 0x01 && itype <= 0x09) || itype == 0x0D ||
+                     (itype >= 0x10 && itype <= 0x12)) &&
                     (w == 8 || w == 16 || w == 32 || w == 64 || w == 128 || w == 256 || w == 512 || w == 1024) &&
                     (h == 8 || h == 16 || h == 32 || h == 64 || h == 128 || h == 256 || h == 512 || h == 1024)) {
                     TextureTable textures(chunkEnd);
@@ -668,13 +898,13 @@ typedef struct {
         }
     }
 
-    // 5. Bone Sphere / Hitbox Table
+    // 6. Bone Sphere / Hitbox Table
     if (!handled && firstUInt > 0 && firstUInt < 200 && (4 + firstUInt * 20) <= span && span <= (4 + firstUInt * 20 + 16)) {
         BoneSphereTable boneSpheres(chunkEnd);
         handled = 1;
     }
 
-    // 6. Fallback raw chunk (stage metadata, morph targets, etc.)
+    // 7. Fallback raw chunk (stage metadata, morph targets, etc.)
     if (!handled && span > 0) {
         byte rawData[span] <bgcolor=COLOR_UNKNOWN>;
     }
@@ -685,25 +915,63 @@ typedef struct {
 // ============================================================================
 
 uint chunkCount <bgcolor=COLOR_COUNT>;
-uint chunkOffsets[chunkCount] <bgcolor=COLOR_OFFSET>;
 
-local ubyte isMapPac = (chunkCount == 64 && chunkOffsets[0] == 0x104 && FileSize() == 16644) ? 1 : 0;
+// Detect paired (offset, size) header variant supported by Noesis (vs standard offset-only table)
+local ubyte isPairedHeader = 0;
+if (chunkCount > 0 && (4 + chunkCount * 8) <= FileSize()) {
+    local uint pairCheckSum = 4 + chunkCount * 8;
+    local uint pIdx;
+    for (pIdx = 0; pIdx < chunkCount; ++pIdx) {
+        pairCheckSum += ReadUInt(4 + pIdx * 8 + 4);
+    }
+    if (pairCheckSum == FileSize()) {
+        isPairedHeader = 1;
+    }
+}
 
-local uint i;
-local uint j;
-for (i = 0; i < chunkCount; ++i) {
-    if (chunkOffsets[i] != 0 && chunkOffsets[i] + 4 <= FileSize()) {
-        gChunkEnd = FileSize();
-        for (j = 0; j < chunkCount; ++j) {
-            if (chunkOffsets[j] > chunkOffsets[i] && chunkOffsets[j] < gChunkEnd) {
-                gChunkEnd = chunkOffsets[j];
-            }
-        }
-        FSeek(chunkOffsets[i]);
-        if (isMapPac) {
-            MapEntry mapEntry(gChunkEnd);
-        } else {
+if (isPairedHeader) {
+    struct {
+        uint offset <bgcolor=COLOR_OFFSET>;
+        uint size <bgcolor=COLOR_COUNT>;
+    } chunkEntries[chunkCount] <bgcolor=COLOR_HEADER>;
+
+    local uint pi;
+    for (pi = 0; pi < chunkCount; ++pi) {
+        if (chunkEntries[pi].offset != 0 && chunkEntries[pi].size > 0 &&
+            (chunkEntries[pi].offset + chunkEntries[pi].size) <= FileSize()) {
+            gChunkEnd = chunkEntries[pi].offset + chunkEntries[pi].size;
+            FSeek(chunkEntries[pi].offset);
             Chunk chunk;
+        }
+    }
+} else {
+    uint chunkOffsets[chunkCount] <bgcolor=COLOR_OFFSET>;
+
+    local ubyte isMapPac = 0;
+    if (chunkCount > 0) {
+        if (chunkOffsets[0] == (4 + chunkCount * 4) &&
+            (chunkOffsets[0] + 32) <= FileSize() &&
+            ReadUInt(chunkOffsets[0]) == 0x454B4147) { // "GAKE"
+            isMapPac = 1;
+        }
+    }
+
+    local uint i;
+    local uint j;
+    for (i = 0; i < chunkCount; ++i) {
+        if (chunkOffsets[i] != 0 && chunkOffsets[i] + 4 <= FileSize()) {
+            gChunkEnd = FileSize();
+            for (j = 0; j < chunkCount; ++j) {
+                if (chunkOffsets[j] > chunkOffsets[i] && chunkOffsets[j] < gChunkEnd) {
+                    gChunkEnd = chunkOffsets[j];
+                }
+            }
+            FSeek(chunkOffsets[i]);
+            if (isMapPac) {
+                MapEntry mapEntry(gChunkEnd);
+            } else {
+                Chunk chunk;
+            }
         }
     }
 }
