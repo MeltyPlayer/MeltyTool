@@ -2,11 +2,12 @@
 
 public sealed class TrackItem {
   public float[]? my_array;
+  public int? my_number;
   public TrackItemStruct? my_struct;
   public string? type;
 
   // Background
-  public string[] bgindex;
+  public string[]? bgindex;
   public int[]? xoff;
   public int[]? xparallax;
   public int[]? yoff;
