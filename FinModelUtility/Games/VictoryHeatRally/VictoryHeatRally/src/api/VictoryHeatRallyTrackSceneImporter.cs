@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Numerics;
 using System.Text;
@@ -52,7 +53,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
 
     var trackItems = JsonConvert.DeserializeObject<List<TrackItem>>(validJson,
       new JsonSerializerSettings {
-          Converters = [new SingleOrArrayConverter<string>()]
+          Converters = [
+              new SingleOrArrayConverter<string>(),
+              new BooleanNumberConverter(),
+          ]
       })!;
 
     var visibleItems =
@@ -129,17 +133,22 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           }
 
           if (animatedSpriteNames.Contains(spriteName)) {
-            var frameImages =
-                GetSubimageSequenceFiles_(spriteDirectory, spriteName)
-                    .Select(FinImage.FromFile)
-                    .ToArray();
+            var frameFiles =
+                TryGetSubimageSequenceFiles_(spriteDirectory, spriteName);
+            if (frameFiles.Length == 0) {
+              imageBySpriteName[spriteName] =
+                  FinImage.Create1x1FromColor(Color.Magenta);
+              return;
+            }
+
+            var frameImages = frameFiles.Select(FinImage.FromFile).ToArray();
             framesByAnimatedSpriteName[spriteName] = frameImages;
             imageBySpriteName[spriteName] = frameImages[0];
             return;
           }
 
-          imageBySpriteName[spriteName] = FinImage.FromFile(
-              GetSubimageFile_(spriteDirectory, spriteName, timeOfDay));
+          imageBySpriteName[spriteName] =
+              LoadSubimageOrMagenta_(spriteDirectory, spriteName, timeOfDay).Image;
         });
 
     var lazySpriteModels
@@ -239,7 +248,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
                      .Select(i => new TrackNode(i.my_array!))
                      .ToArray();
 
-    var roadFile = GetSubimageFile_(spriteDirectory, "spr_roadtex", timeOfDay);
+    var (roadImage, roadTextureName) =
+        LoadSubimageOrMagenta_(spriteDirectory, "spr_roadtex", timeOfDay);
     if (dataDirectory.TryToGetExistingFile(
             Path.Join("TRK\\MODEL", $"{trackName}.vbuff"),
             out var vbFile)) {
@@ -247,10 +257,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
 
       var trackModel =
           new VbModelImporter().Import(new VbModelFileBundle(vbFile));
-      var roadImage = FinImage.FromFile(roadFile);
       var roadMaterial = AddRoadMaterial_(trackModel.MaterialManager,
                                           roadImage,
-                                          roadFile.NameWithoutExtension.ToString());
+                                          roadTextureName);
       trackModel.Skin.Meshes[0].Primitives[0].SetMaterial(roadMaterial);
 
       var trackObject = finArea.AddRootNode();
@@ -258,7 +267,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       trackObject.AddSceneModel(trackModel);
     } else if (BuildProceduralRoadModel_(fileBundle,
                                          fileSet,
-                                         roadFile,
+                                         roadImage,
+                                         roadTextureName,
                                          trackNodes,
                                          rally,
                                          isTouge) is { } trackModel) {
@@ -267,7 +277,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       trackObject.AddSceneModel(trackModel);
     }
 
-    var railsFile = GetSubimageFile_(spriteDirectory, "spr_rails", timeOfDay);
+    var (railsImage, railsTextureName) =
+        LoadSubimageOrMagenta_(spriteDirectory, "spr_rails", timeOfDay);
     if (dataDirectory.TryToGetExistingFile(
             Path.Join("TRK\\MODEL", $"{trackName}B.vbuff"),
             out var wallVbFile)) {
@@ -275,10 +286,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
 
       var wallModel =
           new VbModelImporter().Import(new VbModelFileBundle(wallVbFile));
-      var railsImage = FinImage.FromFile(railsFile);
       var wallMaterial = AddRailMaterial_(wallModel.MaterialManager,
                                           railsImage,
-                                          railsFile.NameWithoutExtension.ToString());
+                                          railsTextureName);
       wallModel.Skin.Meshes[0].Primitives[0].SetMaterial(wallMaterial);
 
       var wallObject = finArea.AddRootNode();
@@ -286,7 +296,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       wallObject.AddSceneModel(wallModel);
     } else if (BuildProceduralWallModel_(fileBundle,
                                          fileSet,
-                                         railsFile,
+                                         railsImage,
+                                         railsTextureName,
                                          trackNodes,
                                          rally) is { } wallModel) {
       var wallObject = finArea.AddRootNode();
@@ -441,11 +452,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
           otherTrackItem.floortex is { Length: > 0 } floorTex &&
           floorTex != "<undefined>") {
         var floorY = -(1f + waterFront * 48f + (isFort ? 1f : 0f));
-        var floorFile = GetSubimageFile_(spriteDirectory, floorTex, timeOfDay);
+        var (floorImage, floorTextureName) =
+            LoadSubimageOrMagenta_(spriteDirectory, floorTex, timeOfDay);
         AddTiledGroundPlane_(finArea,
                              fileBundle,
                              fileSet,
-                             floorFile,
+                             floorImage,
+                             floorTextureName,
                              floorY,
                              FLOOR_WIDTH,
                              256f,
@@ -459,12 +472,15 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         var waterTopSprite = waterFront == 1
             ? "spr_texture_water_top"
             : "spr_floor_river_top";
+        var (waterMidImage, waterMidTextureName) =
+            LoadSubimageOrMagenta_(spriteDirectory, waterMidSprite, timeOfDay);
+        var (waterTopImage, waterTopTextureName) =
+            LoadSubimageOrMagenta_(spriteDirectory, waterTopSprite, timeOfDay);
         AddTiledGroundPlane_(finArea,
                              fileBundle,
                              fileSet,
-                             GetSubimageFile_(spriteDirectory,
-                                              waterMidSprite,
-                                              timeOfDay),
+                             waterMidImage,
+                             waterMidTextureName,
                              31f,
                              FLOOR_WIDTH,
                              256f,
@@ -472,9 +488,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
         AddTiledGroundPlane_(finArea,
                              fileBundle,
                              fileSet,
-                             GetSubimageFile_(spriteDirectory,
-                                              waterTopSprite,
-                                              timeOfDay),
+                             waterTopImage,
+                             waterTopTextureName,
                              34f,
                              FLOOR_WIDTH,
                              512f,
@@ -491,29 +506,47 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
   ///   in <c>gml_Object_obj_track_Draw_0</c> / <c>gml_Object_obj_floor_Draw_0</c> and
   ///   <c>spriteobj.image_index = obj_track.timeofday</c> in <c>gml_Object_obj_sprites_Other_10</c>.
   /// </summary>
-  private static IReadOnlyTreeFile GetSubimageFile_(
+  private static bool TryGetSubimageFile_(
       IReadOnlyTreeDirectory spriteDirectory,
       string spriteName,
-      int subimageIndex) {
+      int subimageIndex,
+      [NotNullWhen(true)] out IReadOnlyTreeFile? file) {
     if (spriteDirectory.TryToGetExistingFile(
             $"{spriteName}_{subimageIndex}.png",
             out var subimageFile)) {
-      return subimageFile;
+      file = subimageFile;
+      return true;
     }
 
     if (spriteDirectory.TryToGetExistingFile($"{spriteName}.png",
                                              out var singleFile)) {
-      return singleFile;
+      file = singleFile;
+      return true;
     }
 
-    return spriteDirectory.AssertGetExistingFile($"{spriteName}_0.png");
+    if (spriteDirectory.TryToGetExistingFile($"{spriteName}_0.png",
+                                             out var firstFile)) {
+      file = firstFile;
+      return true;
+    }
+
+    file = null;
+    return false;
   }
+
+  private static (IReadOnlyImage Image, string TextureName) LoadSubimageOrMagenta_(
+      IReadOnlyTreeDirectory spriteDirectory,
+      string spriteName,
+      int subimageIndex)
+    => TryGetSubimageFile_(spriteDirectory, spriteName, subimageIndex, out var file)
+        ? (FinImage.FromFile(file), file.NameWithoutExtension.ToString())
+        : (FinImage.Create1x1FromColor(Color.Magenta), spriteName);
 
   /// <summary>
   ///   Collects all contiguous animation subimages (<c>{spriteName}_0.png</c>,
   ///   <c>{spriteName}_1.png</c>, ...) for animated sprites in <c>dataWin\sprt</c>.
   /// </summary>
-  private static IReadOnlyTreeFile[] GetSubimageSequenceFiles_(
+  private static IReadOnlyTreeFile[] TryGetSubimageSequenceFiles_(
       IReadOnlyTreeDirectory spriteDirectory,
       string spriteName) {
     var files = new List<IReadOnlyTreeFile>();
@@ -527,8 +560,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       files.Add(subimageFile);
     }
 
-    if (files.Count == 0) {
-      files.Add(GetSubimageFile_(spriteDirectory, spriteName, 0));
+    if (files.Count == 0 &&
+        TryGetSubimageFile_(spriteDirectory, spriteName, 0, out var singleFile)) {
+      files.Add(singleFile);
     }
 
     return files.ToArray();
@@ -543,7 +577,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       ISceneArea finArea,
       ISceneFileBundle fileBundle,
       IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
-      IReadOnlyTreeFile textureFile,
+      IReadOnlyImage textureImage,
+      string textureName,
       float y,
       float size,
       float tileSize,
@@ -551,7 +586,9 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       bool animateWater = false) {
     var model = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
     var (material, texture) =
-        model.MaterialManager.AddSimpleTextureMaterialFromFile(textureFile);
+        model.MaterialManager.AddSimpleTextureMaterialFromImage(
+            textureImage,
+            textureName);
     material.CullingMode = CullingMode.SHOW_BOTH;
     texture.WrapModeU = texture.WrapModeV = WrapMode.REPEAT;
     texture.MinFilter = TextureMinFilter.NEAR;
@@ -752,7 +789,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
   private static ModelImpl? BuildProceduralRoadModel_(
       ISceneFileBundle fileBundle,
       IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
-      IReadOnlyTreeFile roadFile,
+      IReadOnlyImage roadImage,
+      string roadTextureName,
       TrackNode[] trackNodes,
       int rally,
       bool isTouge) {
@@ -764,11 +802,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       return null;
     }
 
-    var roadImage = FinImage.FromFile(roadFile);
     var roadModel = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
     var roadMaterial = AddRoadMaterial_(roadModel.MaterialManager,
                                         roadImage,
-                                        roadFile.NameWithoutExtension.ToString());
+                                        roadTextureName);
 
     var wid = ROAD_TILE_SIZE / roadImage.Width;
     var hei = (ROAD_TILE_SIZE / roadImage.Height) * 0.5f;
@@ -968,7 +1005,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
   private static ModelImpl? BuildProceduralWallModel_(
       ISceneFileBundle fileBundle,
       IReadOnlySet<IReadOnlyStandaloneFile> fileSet,
-      IReadOnlyTreeFile railsFile,
+      IReadOnlyImage railsImage,
+      string railsTextureName,
       TrackNode[] trackNodes,
       int rally) {
     const float SEG_HEIGHT_OFFSET = 48f;
@@ -993,11 +1031,10 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       return null;
     }
 
-    var railsImage = FinImage.FromFile(railsFile);
     var wallModel = new ModelImpl { FileBundle = fileBundle, Files = fileSet };
     var wallMaterial = AddRailMaterial_(wallModel.MaterialManager,
                                         railsImage,
-                                        railsFile.NameWithoutExtension.ToString());
+                                        railsTextureName);
 
     var bwid = RAIL_TILE_WIDTH / railsImage.Width;
     var wallSkin = wallModel.Skin;
