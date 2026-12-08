@@ -4,7 +4,6 @@ using System.Numerics;
 using fin.color;
 using fin.math;
 using fin.scene;
-using fin.ui;
 using fin.util.linq;
 using fin.util.sets;
 
@@ -42,16 +41,8 @@ public sealed class VrmlSceneImporter : ISceneImporter<VrmlSceneFileBundle> {
     var hasHeadlight = true;
     if (hasHeadlight) {
       var headlight = finLighting.CreateLight();
-      headlight.IsViewerSpace = true;
       headlight.Strength = .7f;
-
-      var camera = Camera.Instance;
-
-      var lightingOwner = area.AddRootNode();
-      lightingOwner.AddTickComponent(_ => {
-        headlight.SetPosition(camera.Position);
-        headlight.SetNormal(camera.Normal);
-      });
+      headlight.AttachToCameraHeadlight(area.AddRootNode());
     }
 
     if (allVrmlNodes.TryGetWhereIs<INode, IDirectionalLightNode>(
