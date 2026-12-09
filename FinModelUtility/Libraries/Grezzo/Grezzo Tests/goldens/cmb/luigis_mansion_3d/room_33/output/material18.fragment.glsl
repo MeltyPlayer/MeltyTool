@@ -36,8 +36,8 @@ uniform sampler2D texture1;
 uniform sampler2D texture2;
 uniform vec3 color_3dsColor2;
 uniform vec3 color_3dsColor3;
-uniform float scalar_3dsAlpha0;
 uniform float scalar_3dsAlpha1;
+uniform float scalar_3dsAlpha0;
 
 in vec3 vertexPosition;
 in vec3 vertexNormal;

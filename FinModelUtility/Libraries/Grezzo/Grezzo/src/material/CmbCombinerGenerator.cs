@@ -9,6 +9,7 @@ using fin.schema.color;
 using fin.util.enumerables;
 
 using grezzo.schema.cmb;
+using grezzo.schema.cmb.luts;
 using grezzo.schema.cmb.mats;
 
 using mats_Material = grezzo.schema.cmb.mats.Material;
@@ -20,6 +21,8 @@ namespace grezzo.material;
 /// </summary>
 public sealed class CmbCombinerGenerator {
   private readonly mats_Material cmbMaterial_;
+  private readonly Luts? cmbLuts_;
+  private readonly IFixedFunctionMaterial finMaterial_;
   private readonly IFixedFunctionEquations<FixedFunctionSource> equations_;
   private readonly IFixedFunctionRegisters registers_;
   private readonly IColorOps cOps_;
@@ -46,8 +49,11 @@ public sealed class CmbCombinerGenerator {
 
   public CmbCombinerGenerator(mats_Material cmbMaterial,
                               bool hasVertexColors,
-                              IFixedFunctionMaterial finMaterial) {
+                              IFixedFunctionMaterial finMaterial,
+                              Luts? cmbLuts = null) {
       this.cmbMaterial_ = cmbMaterial;
+      this.cmbLuts_ = cmbLuts;
+      this.finMaterial_ = finMaterial;
       this.equations_ = finMaterial.Equations;
       this.registers_ = finMaterial.Registers;
 
@@ -65,21 +71,29 @@ public sealed class CmbCombinerGenerator {
   // TODO: Color is way too bright in OoT, looks like it expects vertex color
   // based lighting. 
   public void AddCombiners(IReadOnlyList<Combiner?> cmbCombiners) {
-      var usesShaderLighting =
+      var activeFragSources = cmbCombiners
+          .Nonnull()
+          .SelectMany(combiner =>
+                          combiner.colorSources
+                                  .Take(GetActiveSourceCount_(combiner.combinerModeColor))
+                                  .Concat(combiner.alphaSources.Take(
+                                              GetActiveSourceCount_(
+                                                  combiner.combinerModeAlpha))))
+          .ToHashSet();
+
+      var usesFragPrimary =
           this.cmbMaterial_.isFragmentLightingEnabled &&
-          cmbCombiners
-              .Nonnull()
-              .SelectMany(combiner
-                              => combiner.colorSources.Concat(
-                                  combiner.alphaSources))
-              .Any(source
-                       => source is TexCombinerSource.FragmentPrimaryColor
-                                    or TexCombinerSource
-                                        .FragmentSecondaryColor);
+          activeFragSources.Contains(TexCombinerSource.FragmentPrimaryColor);
+      var usesFragSecondary =
+          this.cmbMaterial_.isFragmentLightingEnabled &&
+          activeFragSources.Contains(TexCombinerSource.FragmentSecondaryColor);
+      var usesShaderLighting = usesFragPrimary || usesFragSecondary;
       var dependsOnLights =
           this.cmbMaterial_.isVertexLightingEnabled || usesShaderLighting;
       var needsToAddLightingToVertexColor =
           !usesShaderLighting && this.cmbMaterial_.isVertexLightingEnabled;
+
+      this.finMaterial_.Shininess = MaterialConstants.DISABLED_SHININESS;
 
       if (!dependsOnLights) {
         this.ambientAndDiffuseLightColor_
@@ -133,14 +147,46 @@ public sealed class CmbCombinerGenerator {
                     this.equations_.GetMergedLightDiffuseAlpha(),
                     diffuseAlpha));
 
-        this.specularLightColor_ =
-            this.cOps_.Multiply(
-                this.equations_.GetMergedLightSpecularColor(),
-                this.cOps_.Add(specularColor0, specularColor1));
-        this.specularLightAlpha_ =
-            this.sOps_.Multiply(
+        (this.specularLightColor_, var specularShininess) =
+            this.BuildSpecularColor_(
+                specularColor0,
+                specularRgba0,
+                specularColor1,
+                specularRgba1);
+        if (usesFragSecondary || needsToAddLightingToVertexColor) {
+          this.finMaterial_.Shininess = specularShininess;
+        }
+
+        if (this.cmbMaterial_.fresnelSelector != FresnelConfig.No &&
+            this.cmbMaterial_.fresnelSampler.input == LutInput.CosNormalView &&
+            CmbLutEvaluator.TryGetLutSet(this.cmbLuts_,
+                                         this.cmbMaterial_.fresnelSampler,
+                                         out var fresnelLut)) {
+          var (_, fresnelAlphaVal) = CmbLutEvaluator.BuildCosNormalViewCurve(
+              this.equations_,
+              this.cmbMaterial_.fresnelSampler,
+              fresnelLut);
+          if (this.cmbMaterial_.fresnelSelector is FresnelConfig.Pri
+                                                or FresnelConfig.PriSec) {
+            this.ambientAndDiffuseLightAlpha_ =
+                this.sOps_.Multiply(this.ambientAndDiffuseLightAlpha_,
+                                    fresnelAlphaVal);
+          }
+
+          if (this.cmbMaterial_.fresnelSelector is FresnelConfig.Sec
+                                                or FresnelConfig.PriSec) {
+            this.specularLightAlpha_ = fresnelAlphaVal;
+          } else {
+            this.specularLightAlpha_ = this.sOps_.Multiply(
                 this.equations_.GetMergedLightSpecularAlpha(),
                 this.sOps_.Add(specularAlpha0, specularAlpha1));
+          }
+        } else {
+          this.specularLightAlpha_ =
+              this.sOps_.Multiply(
+                  this.equations_.GetMergedLightSpecularAlpha(),
+                  this.sOps_.Add(specularAlpha0, specularAlpha1));
+        }
       }
 
       this.primaryColor_ = this.hasVertexColors_ ? this.equations_.CreateOrGetColorInput(
@@ -177,9 +223,11 @@ public sealed class CmbCombinerGenerator {
           this.cmbMaterial_.constantColors[this.constColorIndex_];
 
       // Combine values
+      var activeColorCount = GetActiveSourceCount_(cmbCombiner.combinerModeColor);
       var colorSources =
           cmbCombiner.colorSources
-                     .Zip(cmbCombiner.colorOperands)
+                     .Take(activeColorCount)
+                     .Zip(cmbCombiner.colorOperands.Take(activeColorCount))
                      .Select(this.GetOppedSourceColor_)
                      .ToArray();
       var newPreviousColor = this.Combine_(
@@ -188,9 +236,11 @@ public sealed class CmbCombinerGenerator {
           cmbCombiner.combinerModeColor,
           cmbCombiner.scaleColor);
 
+      var activeAlphaCount = GetActiveSourceCount_(cmbCombiner.combinerModeAlpha);
       var alphaSources =
           cmbCombiner.alphaSources
-                     .Zip(cmbCombiner.alphaOperands)
+                     .Take(activeAlphaCount)
+                     .Zip(cmbCombiner.alphaOperands.Take(activeAlphaCount))
                      .Select(this.GetOppedSourceAlpha_)
                      .ToArray();
       var newPreviousAlpha = this.Combine_(
@@ -403,4 +453,99 @@ public sealed class CmbCombinerGenerator {
 
       return value;
     }
+
+  private (IColorValue SpecularColor, float Shininess) BuildSpecularColor_(
+      IColorConstant specularColor0,
+      Rgba32 specularRgba0,
+      IColorConstant specularColor1,
+      Rgba32 specularRgba1) {
+    IColorValue? totalSpecular = null;
+    var weightedShininess = 0f;
+    var totalWeight = 0f;
+
+    void AddDistributionLayer(
+        bool enabled,
+        Sampler sampler,
+        IColorConstant specColor,
+        Rgba32 specRgba) {
+      if (!enabled) {
+        return;
+      }
+
+      var specMagnitude = MathF.Max(specRgba.Rf, MathF.Max(specRgba.Gf, specRgba.Bf));
+      if (specMagnitude <= 0f) {
+        return;
+      }
+
+      IColorValue layerColor;
+      if (CmbLutEvaluator.TryGetLutSet(this.cmbLuts_, sampler, out var lutSet)) {
+        if (CmbLutEvaluator.IsDirectionalSpecularInput(sampler.input)) {
+          var fit = CmbLutEvaluator.AnalyzeDirectionalSpecular(lutSet, sampler);
+          if (fit.PeakIntensity <= 0f) {
+            return;
+          }
+
+          layerColor = this.cOps_.MultiplyWithConstant(
+              this.cOps_.Multiply(
+                  this.equations_.GetMergedLightSpecularColor(),
+                  specColor),
+              fit.PeakIntensity);
+          var w = fit.PeakIntensity * specMagnitude;
+          weightedShininess += w * fit.Shininess;
+          totalWeight += w;
+        } else {
+          var (rimColor, _) = CmbLutEvaluator.BuildCosNormalViewCurve(
+              this.equations_,
+              sampler,
+              lutSet);
+          var litEnvColor = this.cOps_.Add(
+              this.equations_.CreateOrGetColorInput(
+                  FixedFunctionSource.LIGHT_AMBIENT_COLOR),
+              this.equations_.GetMergedLightDiffuseColor());
+          layerColor = this.cOps_.Multiply(
+              this.cOps_.Multiply(litEnvColor, specColor),
+              rimColor);
+        }
+      } else {
+        layerColor = this.cOps_.Multiply(
+            this.equations_.GetMergedLightSpecularColor(),
+            specColor);
+        weightedShininess += specMagnitude * MaterialConstants.DEFAULT_SHININESS;
+        totalWeight += specMagnitude;
+      }
+
+      totalSpecular = totalSpecular == null
+          ? layerColor
+          : this.cOps_.Add(totalSpecular, layerColor);
+    }
+
+    AddDistributionLayer(this.cmbMaterial_.isDistribution0Enabled,
+                         this.cmbMaterial_.distibution0Sampler,
+                         specularColor0,
+                         specularRgba0);
+    AddDistributionLayer(this.cmbMaterial_.isDistribution1Enabled,
+                         this.cmbMaterial_.distibution1Sampler,
+                         specularColor1,
+                         specularRgba1);
+
+    var shininess = totalWeight > 0f
+        ? weightedShininess / totalWeight
+        : MaterialConstants.DISABLED_SHININESS;
+    return (totalSpecular ?? this.cOps_.Zero, shininess);
+  }
+
+  private static int GetActiveSourceCount_(TexCombineMode combineMode)
+    => combineMode switch {
+        TexCombineMode.Replace => 1,
+        TexCombineMode.Modulate
+            or TexCombineMode.Add
+            or TexCombineMode.AddSigned
+            or TexCombineMode.Subtract
+            or TexCombineMode.DotProduct3Rgb
+            or TexCombineMode.DotProduct3Rgba => 2,
+        TexCombineMode.Interpolate
+            or TexCombineMode.MultAdd
+            or TexCombineMode.AddMult => 3,
+        _ => 3
+    };
 }

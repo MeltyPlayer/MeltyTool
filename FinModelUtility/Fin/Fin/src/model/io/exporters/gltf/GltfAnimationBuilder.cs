@@ -91,7 +91,7 @@ public sealed class GltfAnimationBuilder {
               var (frame, value) = frameAndValue;
               var (tangentIn, tangentOut) = tangents;
               translationTangentKeyframes[frame / fps] = (
-                  tangentIn, value * modelScale, tangentOut);
+                  tangentIn * modelScale, value * modelScale, tangentOut * modelScale);
             }
 
             gltfAnimation.CreateTranslationChannel(

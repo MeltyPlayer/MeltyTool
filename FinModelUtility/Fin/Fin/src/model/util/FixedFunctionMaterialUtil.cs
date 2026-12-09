@@ -219,7 +219,8 @@ public static class FixedFunctionMaterialUtil {
                           or (>= FixedFunctionSource.LIGHT_DIFFUSE_COLOR_0
                               and <= FixedFunctionSource.LIGHT_DIFFUSE_COLOR_7)
                           or FixedFunctionSource.LIGHT_DIFFUSE_ALPHA_MERGED
-                          or FixedFunctionSource.LIGHT_DIFFUSE_COLOR_MERGED) {
+                          or FixedFunctionSource.LIGHT_DIFFUSE_COLOR_MERGED
+                          or FixedFunctionSource.COS_NORMAL_VIEW) {
           return Vector3.One;
         }
 
@@ -371,7 +372,8 @@ public static class FixedFunctionMaterialUtil {
         var identifier = scalarInput.Identifier;
         if (identifier is (>= FixedFunctionSource.LIGHT_DIFFUSE_ALPHA_0
                            and <= FixedFunctionSource.LIGHT_DIFFUSE_ALPHA_7)
-                          or FixedFunctionSource.LIGHT_DIFFUSE_ALPHA_MERGED) {
+                          or FixedFunctionSource.LIGHT_DIFFUSE_ALPHA_MERGED
+                          or FixedFunctionSource.COS_NORMAL_VIEW) {
           return 1;
         }
 

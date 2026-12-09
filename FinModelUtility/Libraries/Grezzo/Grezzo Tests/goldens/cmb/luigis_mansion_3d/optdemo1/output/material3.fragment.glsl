@@ -131,11 +131,13 @@ void main() {
   // Have to renormalize because the vertex normals can become distorted when interpolated.
   vec3 fragNormal = normalize(vertexNormal);
 
+  float cosNormalView = max(0.0, dot(fragNormal, normalize(cameraPosition - vertexPosition)));
+
   vec4 mergedLightDiffuseColor = vec4(0);
   vec4 mergedLightSpecularColor = vec4(0);
   getMergedLightColors(vertexPosition, fragNormal, shininess, mergedLightDiffuseColor, mergedLightSpecularColor);
 
-  vec3 colorComponent = clamp(color_3dsColor2*mergedLightSpecularColor.rgb*vec3(0.4980392) + clamp((ambientLightColor.rgb*vec3(0.8) + mergedLightDiffuseColor.rgb)*clamp(clamp((color_3dsColor3 + texture(texture0, uv0).rgb), 0.0, 1.0)*texture(texture1, uv0).rgb, 0.0, 1.0), 0.0, 1.0), 0.0, 1.0);
+  vec3 colorComponent = clamp(color_3dsColor2*(ambientLightColor.rgb + mergedLightDiffuseColor.rgb)*vec3(0.4980392)*(cosNormalView > 0.6431373 ? vec3(cosNormalView*0.700303 + -0.4503909) : vec3(0.0)) + clamp((ambientLightColor.rgb*vec3(0.8) + mergedLightDiffuseColor.rgb)*clamp(clamp((color_3dsColor3 + texture(texture0, uv0).rgb), 0.0, 1.0)*texture(texture1, uv0).rgb, 0.0, 1.0), 0.0, 1.0), 0.0, 1.0);
 
   float alphaComponent = texture(texture1, uv0).a*scalar_3dsAlpha1*scalar_3dsAlpha2;
 
