@@ -65,6 +65,7 @@ namespace sm64.scripts {
   }
 
   public interface IGeoCommandWithDisplayList : IGeoCommand {
+    GeoDrawingLayer DrawingLayer { get; }
     uint? DisplayListSegmentedAddress { get; }
   }
 

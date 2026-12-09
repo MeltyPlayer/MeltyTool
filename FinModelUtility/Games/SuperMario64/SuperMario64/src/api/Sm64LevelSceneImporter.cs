@@ -32,20 +32,40 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
         Files = levelModelFileBundle.Sm64Rom.AsFileSet()
     };
 
-    var lazyModelDictionary = new LazyDictionary<ushort, IModel?>(
-        sm64ModelId => {
-          if (sm64Level.ModelIDs.TryGetValue(sm64ModelId,
-                                             out var sm64Model)) {
-            return sm64Model.HighestLod2.Model;
-          }
+    var lazyModelDictionary =
+        new LazyDictionary<(ushort modelId, uint animTable, int animIndex, byte? areaId),
+            IModel?>(
+            key => {
+              var (sm64ModelId, animTable, animIndex, areaId) = key;
+              if (!sm64Level.ModelIDs.TryGetValue(sm64ModelId,
+                                                  out var sm64Model)) {
+                return null;
+              }
 
-          return null;
-        });
+              if (animTable == 0 ||
+                  sm64Model.DefaultAnimSource == (animTable, animIndex)) {
+                return sm64Model.HighestLod2.Model;
+              }
+
+              if (Sm64IdleAnimationReader.TryReadIdlePose(
+                      animTable,
+                      animIndex,
+                      areaId ?? sm64Model.GeoAreaId,
+                      sm64Model.AnimatedPartCount,
+                      out var idlePose) &&
+                  idlePose != null) {
+                return sm64Model.RebuildWithIdlePose(sm64Level, idlePose)
+                                .HighestLod2.Model;
+              }
+
+              return sm64Model.HighestLod2.Model;
+            });
 
     foreach (var sm64Area in sm64Level.Areas) {
       AddAreaToScene_(
           finScene,
           lazyModelDictionary,
+          sm64Level,
           sm64Area);
     }
 
@@ -56,7 +76,9 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
 
   private static void AddAreaToScene_(
       IScene finScene,
-      LazyDictionary<ushort, IModel?> lazyModelDictionary,
+      LazyDictionary<(ushort modelId, uint animTable, int animIndex, byte? areaId), IModel?>
+          lazyModelDictionary,
+      Level sm64Level,
       Area sm64Area) {
     var finArea = finScene.AddArea();
     AddAreaModelToScene_(finArea, sm64Area);
@@ -67,7 +89,7 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
                 .ToArray();
 
     foreach (var obj in objects) {
-      AddAreaObjectToScene_(finArea, lazyModelDictionary, obj);
+      AddAreaObjectToScene_(finArea, lazyModelDictionary, sm64Level, sm64Area, obj);
     }
   }
 
@@ -77,9 +99,25 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
 
   private static void AddAreaObjectToScene_(
       ISceneArea finArea,
-      LazyDictionary<ushort, IModel?> lazyModelDictionary,
+      LazyDictionary<(ushort modelId, uint animTable, int animIndex, byte? areaId), IModel?>
+          lazyModelDictionary,
+      Level sm64Level,
+      Area sm64Area,
       Object3D sm64Object) {
-    var finModel = lazyModelDictionary[sm64Object.ModelID];
+    var animTable = 0u;
+    var animIndex = 0;
+    if (sm64Level.ModelIDs.TryGetValue(sm64Object.ModelID, out var baseModel) &&
+        baseModel.AnimatedPartCount > 0 &&
+        Sm64IdleAnimationReader.TryGetAnimationSource(
+            sm64Object,
+            out var foundAnimTable,
+            out var foundAnimIndex)) {
+      animTable = foundAnimTable;
+      animIndex = foundAnimIndex;
+    }
+
+    var finModel = lazyModelDictionary[
+        (sm64Object.ModelID, animTable, animIndex, (byte?) sm64Area.AreaID)];
     if (finModel == null) {
       return;
     }

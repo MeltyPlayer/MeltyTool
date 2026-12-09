@@ -189,10 +189,35 @@ public sealed class F3dOpcodeParser : IOpcodeParser {
             DmemAddress = commandType, SegmentedAddress = segmentedAddress,
         };
       }
+      case F3dOpcode.G_SETPRIMCOLOR: {
+        br.ReadUInt24();
+        return new SetPrimColorOpcodeCommand {
+            R = br.ReadByte(),
+            G = br.ReadByte(),
+            B = br.ReadByte(),
+            A = br.ReadByte(),
+        };
+      }
+      case F3dOpcode.G_SETOTHERMODE_L: {
+        br.AssertByte(0);
+        var shift = br.ReadByte();
+        var length = br.ReadByte();
+        var data = br.ReadUInt32();
+        return new SetOtherModeLOpcodeCommand {
+            Shift = shift, Length = length, Data = data,
+        };
+      }
+      case F3dOpcode.G_SETOTHERMODE_H: {
+        br.AssertByte(0);
+        var shift = br.ReadByte();
+        var length = br.ReadByte();
+        var data = br.ReadUInt32();
+        return new SetOtherModeHOpcodeCommand {
+            Shift = shift, Length = length, Data = data,
+        };
+      }
       // TODO: Implement these
       case F3dOpcode.G_MOVEWORD:
-      case F3dOpcode.G_SETOTHERMODE_L:
-      case F3dOpcode.G_SETOTHERMODE_H:
         return new NoopOpcodeCommand(opcode.ToString());
       case F3dOpcode.G_RDPLOADSYNC:
       case F3dOpcode.G_RDPPIPESYNC:

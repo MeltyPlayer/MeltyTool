@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Drawing;
 
 using f3dzex2.combiner;
+using f3dzex2.displaylist.opcodes;
 
 using fin.image;
 using fin.model;
@@ -19,6 +21,12 @@ public sealed class MaterialParams : IEquatable<MaterialParams> {
   public CombinerCycleParams? CombinerCycleParams1 { get; set; }
 
   public CullingMode CullingMode { get; set; }
+  public GeometryMode GeometryMode { get; set; }
+  public uint OtherModeH { get; set; }
+  public uint OtherModeL { get; set; }
+  public Color EnvironmentColor { get; set; }
+  public Color PrimColor { get; set; }
+  public float PrimLodFraction { get; set; }
 
   private int? hashCode_;
 
@@ -40,7 +48,13 @@ public sealed class MaterialParams : IEquatable<MaterialParams> {
 
       this.hashCode_ = fluentHash.With(this.CombinerCycleParams0)
                 .With(this.CombinerCycleParams1)
-                .With(this.CullingMode);
+                .With(this.CullingMode)
+                .With(this.GeometryMode)
+                .With(this.OtherModeH)
+                .With(this.OtherModeL)
+                .With(this.EnvironmentColor.ToArgb())
+                .With(this.PrimColor.ToArgb())
+                .With(this.PrimLodFraction);
     }
 
     return this.hashCode_.Value;
@@ -76,6 +90,12 @@ public sealed class MaterialParams : IEquatable<MaterialParams> {
            IEquatable<CombinerCycleParams>.Equals(
                this.CombinerCycleParams1,
                other.CombinerCycleParams1) &&
-           this.CullingMode == other.CullingMode;
+           this.CullingMode == other.CullingMode &&
+           this.GeometryMode == other.GeometryMode &&
+           this.OtherModeH == other.OtherModeH &&
+           this.OtherModeL == other.OtherModeL &&
+           this.EnvironmentColor.ToArgb() == other.EnvironmentColor.ToArgb() &&
+           this.PrimColor.ToArgb() == other.PrimColor.ToArgb() &&
+           this.PrimLodFraction == other.PrimLodFraction;
   }
 }

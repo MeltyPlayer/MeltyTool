@@ -595,7 +595,11 @@ namespace sm64.Scripts {
              off.ToString("X6");
 
       //Console.WriteLine("Size of seg 0x"+seg.ToString("X2")+" = " + rom.getSegment(seg).Length);
-      Model3DLods newModel = new Model3DLods(sm64Hardware);
+      Model3DLods newModel = new Model3DLods(sm64Hardware) {
+          GeoSegment = seg,
+          GeoOffset = off,
+          GeoAreaId = sm64Hardware.Memory.AreaId,
+      };
       if (rom.getSegment(seg, sm64Hardware.Memory.AreaId) != null) {
         try {
           new GeoScriptsWrapper().parse(sm64Hardware.Memory,

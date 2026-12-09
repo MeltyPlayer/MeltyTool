@@ -13,6 +13,21 @@ public static class MaterialTransparencyTypeUtil {
     {
       if (material.ColorSrcFactor is BlendFactor.ONE &&
           material.ColorDstFactor is BlendFactor.ZERO) {
+        if (material is IReadOnlyFixedFunctionMaterial ffMaterial) {
+          var isAlphaCompareAlwaysPass = ffMaterial.AlphaOp switch {
+              AlphaOp.Or =>
+                  ffMaterial.AlphaCompareType0 == AlphaCompareType.Always ||
+                  ffMaterial.AlphaCompareType1 == AlphaCompareType.Always,
+              AlphaOp.And =>
+                  ffMaterial.AlphaCompareType0 == AlphaCompareType.Always &&
+                  ffMaterial.AlphaCompareType1 == AlphaCompareType.Always,
+              _ => false,
+          };
+          if (!isAlphaCompareAlwaysPass) {
+            return TransparencyType.MASK;
+          }
+        }
+
         return TransparencyType.OPAQUE;
       }
 

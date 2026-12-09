@@ -113,4 +113,71 @@ public sealed class Sm64TransformTests {
     Assert.That(forward.Y, Is.EqualTo(0f).Within(1e-4f));
     Assert.That(forward.Z, Is.EqualTo(0f).Within(1e-4f));
   }
+
+  [Test]
+  [TestCase(0, 90, 0)]
+  [TestCase(0, -90, 0)]
+  [TestCase(30, 90, 45)]
+  [TestCase(-40, -90, 120)]
+  [TestCase(90, 90, 180)]
+  public void TestQuaternionUtilToEulerGimbalLockRoundtrip(
+      float xDeg,
+      float yDeg,
+      float zDeg) {
+    var degToRad = MathF.PI / 180f;
+    var expected = QuaternionUtil.CreateZyxRadians(
+        xDeg * degToRad, yDeg * degToRad, zDeg * degToRad);
+
+    var euler = QuaternionUtil.ToEulerRadians(expected);
+    var actual = QuaternionUtil.CreateZyxRadians(euler.X, euler.Y, euler.Z);
+
+    var dot = MathF.Abs(Quaternion.Dot(
+        Quaternion.Normalize(expected),
+        Quaternion.Normalize(actual)));
+    Assert.That(dot, Is.EqualTo(1f).Within(1e-5f));
+  }
+
+  [Test]
+  public void TestGeoSwitchSiblingsShareBoneIndexWhenPosing() {
+    var hardware = new N64Hardware<ISm64Memory>();
+    var mdlLods = new Model3DLods(hardware);
+
+    var anim0 = new GeoAnimatedPartCommand();
+    var animSwitchCase0 = new GeoAnimatedPartCommand();
+    animSwitchCase0.Translation.X = 10;
+    var animSwitchCase1 = new GeoAnimatedPartCommand();
+    animSwitchCase1.Translation.X = 10;
+    var animAfterSwitch = new GeoAnimatedPartCommand();
+    animAfterSwitch.Translation.X = 20;
+
+    var commandList = new TestGeoCommandList([
+        anim0,
+        new GeoOpenNodeCommand(),
+        new GeoSwitchCommand(),
+        new GeoOpenNodeCommand(),
+        animSwitchCase0,
+        animSwitchCase1,
+        new GeoCloseNodeCommand(),
+        animAfterSwitch,
+        new GeoCloseNodeCommand(),
+    ]);
+
+    var idlePose = new Sm64IdlePose(
+        new Vector3(0, 100, 0),
+        [
+            new Vector3(0, 0, 90),  // bone 0: rotates +X -> +Y
+            new Vector3(0, 0, 0),   // bone 1 (switch siblings): should NOT consume bone 2
+            new Vector3(0, 0, 0),   // bone 2 (post-switch)
+        ]);
+
+    var root = new GeoScriptNode(null, fin.math.matrix.four.FinMatrix4x4.IDENTITY);
+    new GeoScriptsV2().Add(mdlLods, null!, commandList, root, idlePose);
+
+    Assert.That(mdlLods.AnimatedPartCount, Is.EqualTo(3));
+    Assert.That(mdlLods.Node, Is.Not.Null);
+    var postSwitchPos = Vector3.Transform(Vector3.Zero, mdlLods.Node!.matrix.Impl);
+    Assert.That(postSwitchPos.X, Is.EqualTo(0f).Within(1e-3f));
+    Assert.That(postSwitchPos.Y, Is.EqualTo(120f).Within(1e-3f));
+    Assert.That(postSwitchPos.Z, Is.EqualTo(0f).Within(1e-3f));
+  }
 }
