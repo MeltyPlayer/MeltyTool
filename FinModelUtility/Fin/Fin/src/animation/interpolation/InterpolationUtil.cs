@@ -7,16 +7,16 @@ namespace fin.animation.interpolation;
 
 public static class InterpolationUtil {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  public static void GetTAndDuration<TKeyframe>(
+  private static void GetNormalizedFrameRange_<TKeyframe>(
       TKeyframe from,
       TKeyframe to,
       float frame,
       ISharedInterpolationConfig sharedInterpolationConfig,
-      out float t,
-      out float duration)
+      out float fromFrame,
+      out float toFrame)
       where TKeyframe : IKeyframe {
-    var fromFrame = from.Frame;
-    var toFrame = to.Frame;
+    fromFrame = from.Frame;
+    toFrame = to.Frame;
 
     if (toFrame < fromFrame) {
       var animationLength = sharedInterpolationConfig.AnimationLength;
@@ -27,6 +27,23 @@ public static class InterpolationUtil {
         fromFrame -= animationLength;
       }
     }
+  }
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public static void GetTAndDuration<TKeyframe>(
+      TKeyframe from,
+      TKeyframe to,
+      float frame,
+      ISharedInterpolationConfig sharedInterpolationConfig,
+      out float t,
+      out float duration)
+      where TKeyframe : IKeyframe {
+    GetNormalizedFrameRange_(from,
+                             to,
+                             frame,
+                             sharedInterpolationConfig,
+                             out var fromFrame,
+                             out var toFrame);
 
     duration = toFrame - fromFrame;
     t = (frame - fromFrame) / duration;
@@ -45,10 +62,16 @@ public static class InterpolationUtil {
     var tangentOut = from.TangentOut;
     var tangentIn = to.TangentIn;
     if (tangentOut != null && tangentIn != null) {
+      GetNormalizedFrameRange_(from,
+                               to,
+                               frame,
+                               sharedInterpolationConfig,
+                               out var fromFrame,
+                               out var toFrame);
       HermiteInterpolationUtil.GetCoefficients(
-          from.Frame,
+          fromFrame,
           tangentOut.Value,
-          to.Frame,
+          toFrame,
           tangentIn.Value,
           frame,
           out fromCoefficient,

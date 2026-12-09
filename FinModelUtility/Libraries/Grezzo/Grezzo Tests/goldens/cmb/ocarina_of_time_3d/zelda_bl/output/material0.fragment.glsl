@@ -132,7 +132,7 @@ void main() {
   vec4 mergedLightSpecularColor = vec4(0);
   getMergedLightColors(vertexPosition, fragNormal, shininess, mergedLightDiffuseColor, mergedLightSpecularColor);
 
-  vec3 colorComponent = clamp(clamp(((ambientLightColor.rgb*vec3(0.4) + mergedLightDiffuseColor.rgb*vec3(0.4980392) + mergedLightSpecularColor.rgb)*texture(texture0, uv0).rgb*vec3(2.0)*vec3(scalar_3dsAlpha5) + color_3dsColor5), 0.0, 1.0)*vec3(scalar_3dsAlpha5) + color_3dsColor5, 0.0, 1.0);
+  vec3 colorComponent = clamp(clamp(((ambientLightColor.rgb*vec3(0.4) + mergedLightDiffuseColor.rgb*vec3(0.4980392))*texture(texture0, uv0).rgb*vec3(2.0)*vec3(scalar_3dsAlpha5) + color_3dsColor5), 0.0, 1.0)*vec3(scalar_3dsAlpha5) + color_3dsColor5, 0.0, 1.0);
 
   float alphaComponent = texture(texture0, uv0).a;
 

@@ -326,6 +326,8 @@ public enum FixedFunctionSource {
   LIGHT_SPECULAR_ALPHA_6,
   LIGHT_SPECULAR_ALPHA_7,
 
+  COS_NORMAL_VIEW,
+
   UNDEFINED,
 }
 

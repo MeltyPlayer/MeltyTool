@@ -2,10 +2,10 @@
 precision mediump float;
 
 uniform sampler2D texture0;
-uniform vec3 color_3dsColor0;
 uniform vec3 color_3dsColor3;
-uniform float scalar_3dsAlpha0;
+uniform vec3 color_3dsColor0;
 uniform float scalar_3dsAlpha1;
+uniform float scalar_3dsAlpha0;
 
 in vec4 vertexColor0;
 in vec2 uv0;

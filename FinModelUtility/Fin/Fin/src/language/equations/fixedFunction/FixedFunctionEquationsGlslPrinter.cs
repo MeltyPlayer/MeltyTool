@@ -75,10 +75,14 @@ public sealed class FixedFunctionEquationsGlslPrinter(
             FixedFunctionSource.LIGHT_SPECULAR_ALPHA_MERGED
         ]);
 
+    var dependsOnCosNormalView =
+        equations.DoOutputsDependOn(FixedFunctionSource.COS_NORMAL_VIEW);
+
     var dependsOnLights = dependsOnMergedLights || dependsOnAnIndividualLight;
     var dependsOnNormals = dependsOnLights ||
                            usesSphericalReflectionMapping ||
-                           usesLinearReflectionMapping;
+                           usesLinearReflectionMapping ||
+                           dependsOnCosNormalView;
 
     var dependsOnAmbientLight = equations.DoOutputsDependOn(
     [
@@ -91,6 +95,10 @@ public sealed class FixedFunctionEquationsGlslPrinter(
       sb.AppendLine(GlslUtil.LIGHT_HEADER);
       sb.AppendLine($"uniform bool {GlslConstants.UNIFORM_HAS_SPECULAR_NAME};");
       sb.AppendLine($"uniform float {GlslConstants.UNIFORM_SHININESS_NAME};");
+    }
+
+    else if (dependsOnCosNormalView) {
+      sb.AppendLine($"uniform vec3 {GlslConstants.UNIFORM_CAMERA_POSITION_NAME};");
     }
 
     GlslUtil.MaybeAppendPrimitiveMetadataHeader(sb, isSelectable);
@@ -269,6 +277,14 @@ public sealed class FixedFunctionEquationsGlslPrinter(
                   $"""
                    vec3 textureNormal = {GlslUtil.ReadColorFromTexture("normalTexture", $"{GlslConstants.IN_UV_NAME}{normalTexture?.UvIndex ?? 0}", normalTexture, this.animations_)}.xyz * 2.0 - 1.0;
                    fragNormal = normalize(TBN * textureNormal);
+
+                   """);
+            }
+
+            if (dependsOnCosNormalView) {
+              sb.AppendLine(
+                  $"""
+                   float cosNormalView = max(0.0, dot(fragNormal, normalize({GlslConstants.UNIFORM_CAMERA_POSITION_NAME} - vertexPosition)));
 
                    """);
             }
@@ -696,6 +712,8 @@ public sealed class FixedFunctionEquationsGlslPrinter(
         FixedFunctionSource.VERTEX_ALPHA_1 =>
             $"{GlslConstants.IN_VERTEX_COLOR_NAME}1.a",
 
+        FixedFunctionSource.COS_NORMAL_VIEW => "cosNormalView",
+
         FixedFunctionSource.UNDEFINED => "1",
         _                             => throw new ArgumentOutOfRangeException()
     };
@@ -961,6 +979,9 @@ public sealed class FixedFunctionEquationsGlslPrinter(
       case FixedFunctionSource.VERTEX_ALPHA_1:
         sb.Append(GlslConstants.IN_VERTEX_COLOR_NAME).Append("1.aaa");
         break;
+      case FixedFunctionSource.COS_NORMAL_VIEW:
+        sb.Append("vec3(cosNormalView)");
+        break;
       case FixedFunctionSource.UNDEFINED:
         sb.Append("vec3(1)");
         break;
@@ -1066,6 +1087,6 @@ public sealed class FixedFunctionEquationsGlslPrinter(
       IReadOnlyList<IReadOnlyTexture> textures) {
     this.PrintColorValue_(sb, swizzle.Source, textures, WrapType.ALWAYS);
     sb.Append('.');
-    sb.Append(swizzle.SwizzleType);
+    sb.Append(char.ToLowerInvariant(swizzle.SwizzleType.ToString()[0]));
   }
 }

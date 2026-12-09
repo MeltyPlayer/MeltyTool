@@ -33,8 +33,8 @@ uniform bool hasSpecular;
 uniform float shininess;
 uniform sampler2D texture0;
 uniform sampler2D texture1;
-uniform vec3 color_3dsColor0;
 uniform vec3 color_3dsColor3;
+uniform vec3 color_3dsColor0;
 uniform float scalar_3dsAlpha1;
 
 in vec3 vertexPosition;

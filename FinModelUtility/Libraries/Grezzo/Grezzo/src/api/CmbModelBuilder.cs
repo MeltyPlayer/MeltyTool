@@ -117,7 +117,9 @@ public sealed class CmbModelBuilder {
         var finAnimation = finModel.AnimationManager.AddAnimation();
         finAnimation.Name = csabName;
 
-        finAnimation.FrameCount = 1 + (int) csab.Duration;
+        finAnimation.FrameCount = HasDuplicateLoopEndpoint_(csab)
+            ? (int) csab.Duration
+            : 1 + (int) csab.Duration;
         finAnimation.FrameRate = fps;
 
         foreach (var (boneIndex, anod) in csab.BoneIndexToAnimationNode) {
@@ -552,4 +554,48 @@ public sealed class CmbModelBuilder {
         TextureWrapMode.Mirror        => WrapMode.MIRROR_REPEAT,
         _                             => throw new ArgumentOutOfRangeException(nameof(cmbMode), cmbMode, null)
     };
+
+  private static bool HasDuplicateLoopEndpoint_(Csab csab) {
+    if (csab.Duration == 0) {
+      return false;
+    }
+
+    var hasAnimatedTrack = false;
+    foreach (var (_, anod) in csab.BoneIndexToAnimationNode) {
+      for (var i = 0; i < 3; ++i) {
+        if (!CheckTrack_(anod.TranslationAxes[i], false, csab.Duration, ref hasAnimatedTrack) ||
+            !CheckTrack_(anod.RotationAxes[i], true, csab.Duration, ref hasAnimatedTrack) ||
+            !CheckTrack_(anod.ScaleAxes[i], false, csab.Duration, ref hasAnimatedTrack)) {
+          return false;
+        }
+      }
+    }
+
+    return hasAnimatedTrack;
+
+    static bool CheckTrack_(
+        CsabTrack track,
+        bool isRotation,
+        uint duration,
+        ref bool hasAnimatedTrack) {
+      var kfs = track.Keyframes;
+      if (kfs.Count <= 1) {
+        return true;
+      }
+
+      hasAnimatedTrack = true;
+      var first = kfs[0];
+      var last = kfs[^1];
+      if (first.Time != 0 || last.Time != duration) {
+        return false;
+      }
+
+      var delta = last.Value - first.Value;
+      if (isRotation) {
+        delta = MathF.IEEERemainder(delta, 2 * MathF.PI);
+      }
+
+      return MathF.Abs(delta) <= 1e-3f;
+    }
+  }
 }

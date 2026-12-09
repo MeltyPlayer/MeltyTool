@@ -70,6 +70,7 @@ public sealed class CmbFixedFunctionMaterial {
             ? (IMaterial) finModel.MaterialManager.AddTextureMaterial(
                 bestTexture)
             : finModel.MaterialManager.AddNullMaterial();
+        finMaterial.Shininess = MaterialConstants.DISABLED_SHININESS;
         this.Material = finMaterial;
       } else {
         var finMaterial = finModel.MaterialManager.AddFixedFunctionMaterial();
@@ -83,7 +84,10 @@ public sealed class CmbFixedFunctionMaterial {
         }
 
         var combinerGenerator =
-            new CmbCombinerGenerator(cmbMaterial, hasVertexColors, finMaterial);
+            new CmbCombinerGenerator(cmbMaterial,
+                                     hasVertexColors,
+                                     finMaterial,
+                                     cmb.luts?.Data);
 
         var combiners = mats.Combiners;
         var texEnvStages =
