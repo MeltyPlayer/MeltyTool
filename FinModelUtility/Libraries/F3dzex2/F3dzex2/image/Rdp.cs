@@ -160,6 +160,25 @@ public sealed class Rdp : IRdp {
   public uint OtherModeH { get; set; }
   public uint OtherModeL { get; set; }
 
-  public CombinerCycleParams CombinerCycleParams0 { get; set; }
-  public CombinerCycleParams CombinerCycleParams1 { get; set; }
+  public CombinerCycleParams CombinerCycleParams0 { get; set; } = new() {
+      ColorMuxA = GenericColorMux.G_CCMUX_0,
+      ColorMuxB = GenericColorMux.G_CCMUX_0,
+      ColorMuxC = GenericColorMux.G_CCMUX_0,
+      ColorMuxD = GenericColorMux.G_CCMUX_SHADE,
+      AlphaMuxA = GenericAlphaMux.G_ACMUX_0,
+      AlphaMuxB = GenericAlphaMux.G_ACMUX_0,
+      AlphaMuxC = GenericAlphaMux.G_ACMUX_0,
+      AlphaMuxD = GenericAlphaMux.G_ACMUX_1,
+  };
+
+  public CombinerCycleParams CombinerCycleParams1 { get; set; } = new() {
+      ColorMuxA = GenericColorMux.G_CCMUX_0,
+      ColorMuxB = GenericColorMux.G_CCMUX_0,
+      ColorMuxC = GenericColorMux.G_CCMUX_0,
+      ColorMuxD = GenericColorMux.G_CCMUX_SHADE,
+      AlphaMuxA = GenericAlphaMux.G_ACMUX_0,
+      AlphaMuxB = GenericAlphaMux.G_ACMUX_0,
+      AlphaMuxC = GenericAlphaMux.G_ACMUX_0,
+      AlphaMuxD = GenericAlphaMux.G_ACMUX_1,
+  };
 }

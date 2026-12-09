@@ -89,4 +89,26 @@ public sealed class QuaternionUtilTests {
     Asserts.IsRoughly(0, v.Y);
     Asserts.IsRoughly(0, v.Z);
   }
+
+  [Test]
+  [TestCase(0, 90, 0)]
+  [TestCase(0, -90, 0)]
+  [TestCase(0, 90, 45)]
+  [TestCase(0, -90, -135)]
+  [TestCase(30, 90, 45)]
+  [TestCase(-40, -90, 120)]
+  [TestCase(90, 90, 180)]
+  public void ToEulerRadiansGimbalLock(float xDeg, float yDeg, float zDeg) {
+    var degToRad = MathF.PI / 180;
+    var expectedQ = QuaternionUtil.CreateZyxRadians(
+        xDeg * degToRad, yDeg * degToRad, zDeg * degToRad);
+
+    var euler = QuaternionUtil.ToEulerRadians(expectedQ);
+    var roundtripQ = QuaternionUtil.CreateZyxRadians(euler.X, euler.Y, euler.Z);
+
+    var dot = MathF.Abs(Quaternion.Dot(
+        Quaternion.Normalize(expectedQ),
+        Quaternion.Normalize(roundtripQ)));
+    Assert.AreEqual(1f, dot, 1e-5f);
+  }
 }

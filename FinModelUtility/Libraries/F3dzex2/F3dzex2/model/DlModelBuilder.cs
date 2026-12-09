@@ -230,8 +230,11 @@ public sealed partial class DlModelBuilder {
         });
 
     var materialByTexturesAndParams
-        = new Dictionary<(IReadOnlyTexture? texture0, IReadOnlyTexture? texture1
-            , GeometryMode geometryMode, uint otherModeH, uint otherModeL),
+        = new Dictionary<(IReadOnlyTexture? texture0, IReadOnlyTexture? texture1,
+            CombinerCycleParams cycleParams0, CombinerCycleParams? cycleParams1,
+            CullingMode cullingMode, GeometryMode geometryMode,
+            uint otherModeH, uint otherModeL,
+            int environmentColorArgb, int primColorArgb, float primLodFraction),
             IReadOnlyMaterial>();
 
     this.lazyMaterialDictionary_ =
@@ -288,27 +291,37 @@ public sealed partial class DlModelBuilder {
               var rsp = this.n64Hardware_.Rsp;
               var rdp = n64Hardware.Rdp;
 
-              var geometryMode = rsp.GeometryMode;
-              var otherModeH = rdp.OtherModeH;
-              var otherModeL = rdp.OtherModeL;
+              var geometryMode = materialParams.GeometryMode;
+              var otherModeH = materialParams.OtherModeH;
+              var otherModeL = materialParams.OtherModeL;
+              var environmentColorArgb = materialParams.EnvironmentColor.ToArgb();
+              var primColorArgb = materialParams.PrimColor.ToArgb();
+              var primLodFraction = materialParams.PrimLodFraction;
+
+              var materialKey = (
+                  texture0,
+                  texture1,
+                  cycleParams0,
+                  cycleParams1,
+                  materialParams.CullingMode,
+                  geometryMode,
+                  otherModeH,
+                  otherModeL,
+                  environmentColorArgb,
+                  primColorArgb,
+                  primLodFraction);
 
               if (DEDUPLICATE_MATERIALS) {
-                if (materialByTexturesAndParams.TryGetValue((
-                          texture0,
-                          texture1,
-                          geometryMode,
-                          otherModeH,
-                          otherModeL),
-                      out var existingMaterial)) {
+                if (materialByTexturesAndParams.TryGetValue(
+                        materialKey,
+                        out var existingMaterial)) {
                   return existingMaterial;
                 }
               }
 
               var finMaterial = this.Model.MaterialManager
                                     .AddFixedFunctionMaterial();
-              materialByTexturesAndParams[(texture0, texture1, geometryMode,
-                                           otherModeH, otherModeL)]
-                  = finMaterial;
+              materialByTexturesAndParams[materialKey] = finMaterial;
 
               finMaterial.Name = (texture0 == null, texture1 == null) switch {
                   (false, false) => $"[{texture0.Name}]/[{texture1.Name}]",
@@ -353,11 +366,14 @@ public sealed partial class DlModelBuilder {
                           rsp.PrimColor.B / 255f);
               var primAlphaConstant = equations.CreateScalarConstant(
                   rsp.PrimColor.A / 255f);
+              var vertexColor = equations.CreateOrGetColorInput(
+                  FixedFunctionSource.VERTEX_COLOR_0);
               var shadeColor =
                   rsp.GeometryMode.CheckFlag(GeometryMode.G_LIGHTING)
-                      ? equations.GetMergedLightDiffuseColor()
-                      : equations.CreateOrGetColorInput(
-                          FixedFunctionSource.VERTEX_COLOR_0);
+                      ? colorOps.Multiply(
+                          equations.GetMergedLightDiffuseColor(),
+                          vertexColor)
+                      : vertexColor;
 
               IColorValue combinedColor = color0;
               IScalarValue combinedAlpha = scalar0;
@@ -538,13 +554,7 @@ public sealed partial class DlModelBuilder {
               ApplyBlendMode_(n64Hardware, finMaterial);
 
               finMaterial.SetDefaultAlphaCompare(
-                  n64Hardware.IgnoreZMode
-                      ? TransparencyType.TRANSPARENT
-                      : rdp.ZMode switch {
-                          ZMode.ZMODE_OPA => TransparencyType.OPAQUE,
-                          ZMode.ZMODE_DEC => TransparencyType.MASK,
-                          _               => TransparencyType.TRANSPARENT,
-                      });
+                  GetTransparencyType_(n64Hardware));
 
               // Shamelessly stolen from:
               // https://github.com/magcius/noclip.website/blob/main/src/zelview/f3dzex.ts#L109
@@ -563,6 +573,31 @@ public sealed partial class DlModelBuilder {
 
               return finMaterial;
             });
+  }
+
+  private static TransparencyType GetTransparencyType_(
+      IN64Hardware n64Hardware) {
+    if (n64Hardware.IgnoreZMode) {
+      return TransparencyType.TRANSPARENT;
+    }
+
+    var rdp = n64Hardware.Rdp;
+    var usesBlendAlpha =
+        rdp.ForceBlending &&
+        (rdp.B0 is BlenderB.G_BL_1MA ||
+         (rdp.CycleType is CycleType.TWO_CYCLE && rdp.B1 is BlenderB.G_BL_1MA));
+
+    if (rdp.ZMode == ZMode.ZMODE_XLU || usesBlendAlpha) {
+      return TransparencyType.TRANSPARENT;
+    }
+
+    if (rdp.ZMode == ZMode.ZMODE_DEC ||
+        rdp.MultiplyCoverageWithAlpha ||
+        rdp.AlphaCompare != AlphaCompare.NONE) {
+      return TransparencyType.MASK;
+    }
+
+    return TransparencyType.OPAQUE;
   }
 
   private static void ApplyBlendMode_(
@@ -604,7 +639,7 @@ public sealed partial class DlModelBuilder {
     if (p is BlenderPm.G_BL_CLR_IN &&
         m is BlenderPm.G_BL_CLR_MEM &&
         a is BlenderA.G_BL_A_IN &&
-        b is BlenderB.G_BL_1MA or BlenderB.G_BL_A_MEM) {
+        b is BlenderB.G_BL_1MA) {
       return true;
     }
 
@@ -886,8 +921,8 @@ public sealed partial class DlModelBuilder {
                                             ushort length,
                                             ushort shift,
                                             uint data) {
-    var mask = ~(((1 << length) - 1) << shift);
-    return (uint) ((otherMode & mask) | data);
+    var mask = (uint) (~(((1UL << length) - 1) << shift));
+    return (otherMode & mask) | (data & ~mask);
   }
 
   private void UpdateGeometryMode_(

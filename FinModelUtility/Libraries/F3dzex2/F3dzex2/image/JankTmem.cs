@@ -179,12 +179,23 @@ public sealed class JankTmem(IN64Hardware n64Hardware) : ITmem {
   }
 
   public MaterialParams GetMaterialParams() {
+    var rdp = n64Hardware.Rdp;
+    var rsp = n64Hardware.Rsp;
+
     return new MaterialParams {
         TextureParams0 = this.GetOrCreateTextureParamsForTile_(0),
         TextureParams1 = this.GetOrCreateTextureParamsForTile_(1),
-        CombinerCycleParams0 = n64Hardware.Rdp.CombinerCycleParams0,
-        CombinerCycleParams1 = n64Hardware.Rdp.CombinerCycleParams1,
-        CullingMode = this.cullingMode_
+        CombinerCycleParams0 = rdp.CombinerCycleParams0,
+        CombinerCycleParams1 = rdp.CombinerCycleParams1,
+        CullingMode = this.cullingMode_,
+        GeometryMode = rsp.GeometryMode,
+        OtherModeH = rdp.OtherModeH,
+        OtherModeL = rdp.OtherModeL,
+        EnvironmentColor = rsp.EnvironmentColor,
+        PrimColor = rsp.UseRegisterForPrimColor
+            ? System.Drawing.Color.Empty
+            : rsp.PrimColor,
+        PrimLodFraction = rsp.PrimLodFraction,
     };
   }
 

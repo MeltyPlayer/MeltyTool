@@ -80,11 +80,16 @@ public static class QuaternionUtil {
 
     // pitch / y
     var sinp = (float) (2 * (q.W * q.Y - q.Z * q.X));
-    if (Math.Abs(sinp) >= 1) {
+    if (Math.Abs(sinp) >= 0.99999f) {
+      angles.X = 0;
       angles.Y = MathF.CopySign(MathF.PI / 2, sinp);
-    } else {
-      angles.Y = FinTrig.Asin(sinp);
+      angles.Z = sinp > 0
+          ? 2 * FinTrig.Atan2(q.Z - q.X, q.W + q.Y)
+          : 2 * FinTrig.Atan2(q.X + q.Z, q.W - q.Y);
+      return angles;
     }
+
+    angles.Y = FinTrig.Asin(sinp);
 
     // yaw / z
     var siny_cosp = 2 * (q.W * q.Z + q.X * q.Y);

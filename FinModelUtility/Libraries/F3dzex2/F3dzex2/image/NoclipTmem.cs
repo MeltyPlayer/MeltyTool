@@ -310,6 +310,9 @@ public sealed class NoclipTmem(IN64Hardware n64Hardware) : ITmem {
     var texel0Index = (int) primitiveTileIndex;
     var texel1Index = texel0Index + 1;
 
+    var rdp = n64Hardware.Rdp;
+    var rsp = n64Hardware.Rsp;
+
     return new MaterialParams {
         TextureParams0
             = this.GetOrCreateTextureParamsForTile_(texel0Index, 0),
@@ -317,11 +320,19 @@ public sealed class NoclipTmem(IN64Hardware n64Hardware) : ITmem {
             = this.GetOrCreateTextureParamsForTile_(texel1Index, 1),
         HardcodedTexture0 = this.HardcodedTexture0,
         HardcodedTexture1 = this.HardcodedTexture1,
-        CombinerCycleParams0 = n64Hardware.Rdp.CombinerCycleParams0,
-        CombinerCycleParams1 = n64Hardware.Rdp.CycleType == CycleType.TWO_CYCLE
-            ? n64Hardware.Rdp.CombinerCycleParams1
+        CombinerCycleParams0 = rdp.CombinerCycleParams0,
+        CombinerCycleParams1 = rdp.CycleType == CycleType.TWO_CYCLE
+            ? rdp.CombinerCycleParams1
             : null,
-        CullingMode = n64Hardware.Rsp.CullingMode,
+        CullingMode = rsp.CullingMode,
+        GeometryMode = rsp.GeometryMode,
+        OtherModeH = rdp.OtherModeH,
+        OtherModeL = rdp.OtherModeL,
+        EnvironmentColor = rsp.EnvironmentColor,
+        PrimColor = rsp.UseRegisterForPrimColor
+            ? System.Drawing.Color.Empty
+            : rsp.PrimColor,
+        PrimLodFraction = rsp.PrimLodFraction,
     };
   }
 
