@@ -60,7 +60,8 @@ public partial class FileIdsDictionary : IFileIdsDictionary {
     => fileIdsFile.Write(
         new FileIds {
             Pairs = this.impl_
-                        .Select(pair => new FileIdsPair {
+                        .Select<(uint Key, ISet<string> Value), FileIdsPair>(
+                            pair => new FileIdsPair {
                             Id = pair.Key,
                             FilePaths = pair.Value
                                             .Select(v => new SizedString

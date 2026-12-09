@@ -1,14 +1,7 @@
-﻿namespace fin.io;
+﻿using readOnly;
 
-using GROSysIoObj =
-    IReadOnlyTreeIoObject<IReadOnlySystemIoObject, IReadOnlySystemDirectory,
-        IReadOnlySystemFile, string>;
-using GROSysDir =
-    IReadOnlyTreeDirectory<IReadOnlySystemIoObject, IReadOnlySystemDirectory,
-        IReadOnlySystemFile, string>;
-using GROSysFile =
-    IReadOnlyTreeFile<IReadOnlySystemIoObject, IReadOnlySystemDirectory,
-        IReadOnlySystemFile, string>;
+namespace fin.io;
+
 using GMSysIoObj =
     IReadOnlyTreeIoObject<ISystemIoObject, ISystemDirectory, ISystemFile,
         string>;
@@ -20,35 +13,18 @@ using GMSysFile =
 using System;
 using fin.util.types;
 
-// ReadOnly
 [UnionCandidate]
-public partial interface IReadOnlySystemIoObject
-    : IReadOnlyTreeIoObject, GROSysIoObj {
+[GenerateReadOnly]
+public partial interface ISystemIoObject : ITreeIoObject, GMSysIoObj {
   bool Exists { get; }
+
+  [Const]
   ReadOnlySpan<char> GetParentFullPath();
 }
 
-public partial interface IReadOnlySystemDirectory
-    : IReadOnlySystemIoObject,
-      IReadOnlyTreeDirectory,
-      GROSysDir;
-
-public partial interface IReadOnlySystemFile
-    : IReadOnlySystemIoObject,
-      IReadOnlyTreeFile,
-      GROSysFile {
-  ISystemFile CloneWithFileType(string newFileType);
-}
-
-
-// Mutable
-
-[UnionCandidate]
-public partial interface ISystemIoObject
-    : IReadOnlySystemIoObject, GMSysIoObj;
-
+[GenerateReadOnly]
 public partial interface ISystemDirectory
-    : ISystemIoObject, IReadOnlySystemDirectory, GMSysDir {
+    : ISystemIoObject, ITreeDirectory, GMSysDir {
   bool Create();
 
   bool Delete(bool recursive = false);
@@ -59,7 +35,10 @@ public partial interface ISystemDirectory
   ISystemDirectory GetOrCreateSubdir(ReadOnlySpan<char> relativePath);
 }
 
-public partial interface ISystemFile
-    : ISystemIoObject, IReadOnlySystemFile, IStandaloneFile, GMSysFile {
+[GenerateReadOnly]
+public partial interface ISystemFile : ISystemIoObject, ITreeFile, GMSysFile, IStandaloneFile {
   bool Delete();
+
+  [Const]
+  ISystemFile CloneWithFileType(string newFileType);
 }
