@@ -21,7 +21,7 @@
     <PackageReference Include="Crayon" Version="2.0.69" />
     <PackageReference Include="Dorssel.Utilities.Debounce" Version="3.0.0" />
     <PackageReference Include="FastBitmapLib" Version="2.1.0" />
-    <PackageReference Include="GenerateReadOnly" Version="0.0.4" />
+    <PackageReference Include="GenerateReadOnly" Version="0.0.5" />
     <PackageReference Include="MeltySynth" Version="2.4.1" />
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
