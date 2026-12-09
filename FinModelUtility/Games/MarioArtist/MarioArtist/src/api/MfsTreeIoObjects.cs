@@ -35,6 +35,29 @@ public abstract class MfsTreeIoObject(IReadOnlyTreeDirectory? parent)
       current = parent;
     }
   }
+
+  public bool Equals(IReadOnlyTreeIoObject other)
+    => this.FullPath == other.FullPath;
+
+  public override bool Equals(object? obj) {
+    if (obj is null) {
+      return false;
+    }
+
+    if (ReferenceEquals(this, obj)) {
+      return true;
+    }
+
+    if (obj.GetType() != this.GetType()) {
+      return false;
+    }
+
+    return this.Equals((MfsTreeIoObject) obj);
+  }
+
+  public override int GetHashCode() {
+    return this.FullPath.GetHashCode();
+  }
 }
 
 public sealed class MfsTreeDirectory(
