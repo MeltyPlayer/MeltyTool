@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="GenerateReadOnly" Version="0.0.2" />
+    <PackageReference Include="GenerateReadOnly" Version="0.0.4" />
   </ItemGroup>
 
   <ItemGroup>

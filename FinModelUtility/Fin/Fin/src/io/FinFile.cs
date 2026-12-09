@@ -31,12 +31,6 @@ public sealed class FinFile(string fullName, FinRootDirectory? root = null)
     return this.Equals(otherSelf);
   }
 
-  public bool Equals(ISystemIoObject? other)
-    => this.Equals(other as IReadOnlyTreeIoObject);
-
-  public bool Equals(IReadOnlySystemIoObject? other)
-    => this.Equals(other as IReadOnlyTreeIoObject);
-
   public bool Equals(IReadOnlyTreeIoObject? other)
     => this.FullPath.Equals(other?.FullPath,
                             StringComparison.OrdinalIgnoreCase);
