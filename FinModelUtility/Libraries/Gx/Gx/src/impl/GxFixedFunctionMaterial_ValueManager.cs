@@ -61,18 +61,19 @@ public partial class GxFixedFunctionMaterial {
     public void UpdateAlphaRegister(
         ColorRegister alphaRegister,
         IScalarValue alphaValue) {
-      var source = alphaRegister switch {
-          ColorRegister.GX_TEVPREV => GxCa.GX_CA_APREV,
-          ColorRegister.GX_TEVREG0 => GxCa.GX_CA_A0,
-          ColorRegister.GX_TEVREG1 => GxCa.GX_CA_A1,
-          ColorRegister.GX_TEVREG2 => GxCa.GX_CA_A2,
+      var (caSource, ccSource) = alphaRegister switch {
+          ColorRegister.GX_TEVPREV => (GxCa.GX_CA_APREV, GxCc.GX_CC_APREV),
+          ColorRegister.GX_TEVREG0 => (GxCa.GX_CA_A0, GxCc.GX_CC_A0),
+          ColorRegister.GX_TEVREG1 => (GxCa.GX_CA_A1, GxCc.GX_CC_A1),
+          ColorRegister.GX_TEVREG2 => (GxCa.GX_CA_A2, GxCc.GX_CC_A2),
           _ => throw new ArgumentOutOfRangeException(
               nameof(alphaRegister),
               alphaRegister,
               null)
       };
 
-      this.alphaValues_[source] = alphaValue;
+      this.alphaValues_[caSource] = alphaValue;
+      this.colorValues_[ccSource] = this.equations_.CreateColor(alphaValue);
     }
 
     private readonly IColorValue?[] textureColors_ = new IColorValue?[8];

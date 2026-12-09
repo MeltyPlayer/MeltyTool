@@ -1,5 +1,6 @@
 ﻿using fin.image;
 using fin.model;
+using fin.util.hash;
 
 namespace gx;
 
@@ -59,7 +60,7 @@ public interface IGxTexture {
   float LodBias => 0;
 }
 
-public record GxTexture2d(
+public sealed record GxTexture2d(
     string Name,
     IReadOnlyImage[] MipmapImages,
     GxWrapMode WrapModeS,
@@ -68,4 +69,45 @@ public record GxTexture2d(
         = GX_MIN_TEXTURE_FILTER.GX_LIN_MIP_LIN,
     GX_MAG_TEXTURE_FILTER MagTextureFilter = GX_MAG_TEXTURE_FILTER.GX_LINEAR,
     ColorType ColorType = ColorType.COLOR,
-    float LodBias = 0) : IGxTexture;
+    float LodBias = 0,
+    float MinLod = -1000,
+    float MaxLod = 1000) : IGxTexture {
+  public bool Equals(GxTexture2d? other) {
+    if (ReferenceEquals(this, other)) {
+      return true;
+    }
+
+    if (other is null) {
+      return false;
+    }
+
+    return string.Equals(this.Name, other.Name) &&
+           this.MipmapImages.SequenceEqual(other.MipmapImages) &&
+           this.WrapModeS == other.WrapModeS &&
+           this.WrapModeT == other.WrapModeT &&
+           this.MinTextureFilter == other.MinTextureFilter &&
+           this.MagTextureFilter == other.MagTextureFilter &&
+           this.ColorType == other.ColorType &&
+           this.LodBias == other.LodBias &&
+           this.MinLod == other.MinLod &&
+           this.MaxLod == other.MaxLod;
+  }
+
+  public override int GetHashCode() {
+    var hash = FluentHash.Start()
+                         .With(this.Name)
+                         .With(this.WrapModeS)
+                         .With(this.WrapModeT)
+                         .With(this.MinTextureFilter)
+                         .With(this.MagTextureFilter)
+                         .With(this.ColorType)
+                         .With(this.LodBias)
+                         .With(this.MinLod)
+                         .With(this.MaxLod);
+    foreach (var image in this.MipmapImages) {
+      hash.With(image);
+    }
+
+    return hash;
+  }
+}

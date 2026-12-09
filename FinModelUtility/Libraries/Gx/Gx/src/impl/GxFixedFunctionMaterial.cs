@@ -1,4 +1,6 @@
-﻿using System.Drawing;
+﻿using System.Collections.Concurrent;
+using System.Drawing;
+using System.Runtime.CompilerServices;
 
 using fin.data.lazy;
 using fin.image;
@@ -19,6 +21,11 @@ namespace gx;
 /// </summary>
 public partial class GxFixedFunctionMaterial {
   private const bool STRICT = false;
+
+  private static readonly ConditionalWeakTable<
+      IReadOnlyImage,
+      ConcurrentDictionary<(WrapMode wrapS, WrapMode wrapT), IReadOnlyImage>>
+      INDIRECT_NORMAL_IMAGE_CACHE_ = new();
 
   public override string ToString() => this.Material.Name ?? "(n/a)";
 
@@ -90,19 +97,14 @@ public partial class GxFixedFunctionMaterial {
       var wrapModeS = wrapModeOverrides?.wrapModeS ?? gxTexture.WrapModeS;
       var wrapModeT = wrapModeOverrides?.wrapModeT ?? gxTexture.WrapModeT;
 
-      gxTexture = new GxTexture2d(
-          gxTexture.Name,
-          gxTexture.MipmapImages
-                   .Select(i => BumpMapUtils.ConvertBumpMapImageToNormalImage(
-                               i,
-                               wrapModeS.ToFinWrapMode(),
-                               wrapModeT.ToFinWrapMode()))
-                   .ToArray<IReadOnlyImage>(),
-          wrapModeS,
-          wrapModeT,
-          gxTexture.MinTextureFilter,
-          gxTexture.MagTextureFilter,
-          gxTexture.ColorType);
+      var normalImages = ConvertIndirectNormalImages_(
+          gxTexture.MipmapImages,
+          wrapModeS.ToFinWrapMode(),
+          wrapModeT.ToFinWrapMode());
+      gxTexture = WrapWithOverrides_(
+          gxTexture,
+          wrapModeOverrides,
+          normalImages);
 
       var finIndirectTexture = lazyTextureDictionary[
           new GxTextureBundle(textureIndex,
@@ -336,14 +338,7 @@ public partial class GxFixedFunctionMaterial {
             : null;
         var wrapModeOverrides
             = populatedMaterial.TextureWrapModeOverrides?[(int) textureIndex];
-        gxTexture = new GxTexture2d(
-            gxTexture.Name,
-            gxTexture.MipmapImages,
-            wrapModeOverrides?.wrapModeS ?? gxTexture.WrapModeS,
-            wrapModeOverrides?.wrapModeT ?? gxTexture.WrapModeT,
-            gxTexture.MinTextureFilter,
-            gxTexture.MagTextureFilter,
-            gxTexture.ColorType);
+        gxTexture = WrapWithOverrides_(gxTexture, wrapModeOverrides);
 
         var texture = lazyTextureDictionary[new GxTextureBundle(textureIndex,
                                               gxTexture,
@@ -566,4 +561,50 @@ public partial class GxFixedFunctionMaterial {
   }
 
   public IMaterial Material { get; }
+
+  private static IReadOnlyImage[] ConvertIndirectNormalImages_(
+      IReadOnlyImage[] sourceImages,
+      WrapMode wrapS,
+      WrapMode wrapT) {
+    var result = new IReadOnlyImage[sourceImages.Length];
+    for (var i = 0; i < sourceImages.Length; ++i) {
+      var sourceImage = sourceImages[i];
+      var byWrap = INDIRECT_NORMAL_IMAGE_CACHE_.GetOrCreateValue(sourceImage);
+      result[i] = byWrap.GetOrAdd(
+          (wrapS, wrapT),
+          static (key, src)
+              => BumpMapUtils.ConvertBumpMapImageToNormalImage(
+                  src,
+                  key.wrapS,
+                  key.wrapT),
+          sourceImage);
+    }
+
+    return result;
+  }
+
+  private static IGxTexture WrapWithOverrides_(
+      IGxTexture gxTexture,
+      (GxWrapMode wrapModeS, GxWrapMode wrapModeT)? wrapModeOverrides,
+      IReadOnlyImage[]? overrideMipmapImages = null) {
+    var wrapModeS = wrapModeOverrides?.wrapModeS ?? gxTexture.WrapModeS;
+    var wrapModeT = wrapModeOverrides?.wrapModeT ?? gxTexture.WrapModeT;
+    if (overrideMipmapImages == null &&
+        wrapModeS == gxTexture.WrapModeS &&
+        wrapModeT == gxTexture.WrapModeT) {
+      return gxTexture;
+    }
+
+    return new GxTexture2d(
+        gxTexture.Name,
+        overrideMipmapImages ?? gxTexture.MipmapImages,
+        wrapModeS,
+        wrapModeT,
+        gxTexture.MinTextureFilter,
+        gxTexture.MagTextureFilter,
+        gxTexture.ColorType,
+        gxTexture.LodBias,
+        gxTexture.MinLod,
+        gxTexture.MaxLod);
+  }
 }
