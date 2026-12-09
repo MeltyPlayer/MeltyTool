@@ -99,13 +99,18 @@
                         Width="64"
                         Margin="0 0 -64 0"
                         VerticalAlignment="Stretch" />
-                <progress:ProgressPanel DataContext="{Binding FileBundleTreeAsyncPanelViewModel}">
-                  <progress:ProgressPanel.DataTemplate>
-                    <DataTemplate x:DataType="progress:ValueFractionProgress">
-                      <treeViews:FilterTreeView DataContext="{Binding Value}" />
-                    </DataTemplate>
-                  </progress:ProgressPanel.DataTemplate>
-                </progress:ProgressPanel>
+                <Panel ClipToBounds="True">
+                  <progress:ProgressPanel DataContext="{Binding FileBundleTreeAsyncPanelViewModel}">
+                    <progress:ProgressPanel.DataTemplate>
+                      <DataTemplate x:DataType="progress:ValueFractionProgress">
+                        <treeViews:FilterTreeView
+                            DataContext="{Binding Value}"
+                            Width="300"
+                            HorizontalAlignment="Left" />
+                      </DataTemplate>
+                    </progress:ProgressPanel.DataTemplate>
+                  </progress:ProgressPanel>
+                </Panel>
               </DockPanel>
             </Border>
           </SplitView.Pane>
