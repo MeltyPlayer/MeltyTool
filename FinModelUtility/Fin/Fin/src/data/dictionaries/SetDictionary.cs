@@ -15,7 +15,7 @@ public partial interface ISetDictionary<TKey, TValue>
   new ISet<TValue> this[TKey key] { get; }
 
   [Const]
-  new bool TryGetSet(TKey key, out ISet<TValue>? list);
+  bool TryGetSet(TKey key, out ISet<TValue>? list);
 
   void Add(TKey key, TValue value);
   void Add(TKey key, IEnumerable<TValue> values);

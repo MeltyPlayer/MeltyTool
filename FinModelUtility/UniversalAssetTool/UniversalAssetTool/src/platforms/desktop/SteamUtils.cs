@@ -21,7 +21,7 @@ internal static class SteamUtils {
   private static IReadOnlySystemFile? LibraryFoldersVdf_ { get; } =
     (InstallDirectory_?.TryToGetExistingFile(
          "config/libraryfolders.vdf",
-         out var libraryFoldersVdf) ??
+         out IReadOnlySystemFile libraryFoldersVdf) ??
      false)
         ? libraryFoldersVdf
         : null;
