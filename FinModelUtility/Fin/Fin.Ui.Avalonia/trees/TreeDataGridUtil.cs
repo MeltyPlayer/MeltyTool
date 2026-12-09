@@ -24,12 +24,12 @@ public static class TreeDataGridUtil {
             new TreeDataGridTemplateColumn {
                 CellTemplate
                     = new FuncDataTemplate<T>((x, _) => prms.Template(x)),
-                Width = GridLength.Star
+                Width = GridLength.Auto
             },
             children: prms.ChildSelector,
             hasChildren: prms.HasChildren,
             options: o => {
-              o.Width = GridLength.Star;
+              o.Width = GridLength.Auto;
             });
 
     source.ShowColumnHeaders = false;
