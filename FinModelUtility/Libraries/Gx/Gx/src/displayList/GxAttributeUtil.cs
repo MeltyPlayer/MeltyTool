@@ -85,7 +85,13 @@ public static class GxAttributeUtil {
       case GxColorComponentType.RGB8: {
         return new Rgba32(br.ReadByte(), br.ReadByte(), br.ReadByte());
       }
-      case GxColorComponentType.RGBX8:
+      case GxColorComponentType.RGBX8: {
+        var r = br.ReadByte();
+        var g = br.ReadByte();
+        var b = br.ReadByte();
+        br.ReadByte();
+        return new Rgba32(r, g, b);
+      }
       case GxColorComponentType.RGBA8: {
         return new Rgba32(br.ReadByte(),
                           br.ReadByte(),

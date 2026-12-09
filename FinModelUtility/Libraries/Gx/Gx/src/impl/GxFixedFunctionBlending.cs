@@ -19,8 +19,8 @@ public sealed class GxFixedFunctionBlending {
         case GxBlendMode.BLEND: {
           material.SetBlending(
               BlendEquation.ADD,
-              this.ConvertGxBlendFactorToFin_(srcFactor),
-              this.ConvertGxBlendFactorToFin_(dstFactor),
+              this.ConvertGxBlendFactorToFin_(srcFactor, isSource: true),
+              this.ConvertGxBlendFactorToFin_(dstFactor, isSource: false),
               LogicOp.UNDEFINED);
           break;
         }
@@ -28,8 +28,8 @@ public sealed class GxFixedFunctionBlending {
           // TODO: Might not be correct?
           material.SetBlending(
               BlendEquation.NONE,
-              this.ConvertGxBlendFactorToFin_(srcFactor),
-              this.ConvertGxBlendFactorToFin_(dstFactor),
+              this.ConvertGxBlendFactorToFin_(srcFactor, isSource: true),
+              this.ConvertGxBlendFactorToFin_(dstFactor, isSource: false),
               this.ConvertGxLogicOpToFin_(logicOp));
           break;
         }
@@ -42,19 +42,21 @@ public sealed class GxFixedFunctionBlending {
     }
 
   private BlendFactor ConvertGxBlendFactorToFin_(
-      GxBlendFactor gxBlendFactor)
+      GxBlendFactor gxBlendFactor,
+      bool isSource)
     => gxBlendFactor switch {
-        GxBlendFactor.ZERO      => BlendFactor.ZERO,
-        GxBlendFactor.ONE       => BlendFactor.ONE,
-        GxBlendFactor.SRC_COLOR => BlendFactor.SRC_COLOR,
-        GxBlendFactor.ONE_MINUS_SRC_COLOR => BlendFactor
-            .ONE_MINUS_SRC_COLOR,
-        GxBlendFactor.SRC_ALPHA => BlendFactor.SRC_ALPHA,
-        GxBlendFactor.ONE_MINUS_SRC_ALPHA => BlendFactor
-            .ONE_MINUS_SRC_ALPHA,
-        GxBlendFactor.DST_ALPHA => BlendFactor.DST_ALPHA,
-        GxBlendFactor.ONE_MINUS_DST_ALPHA => BlendFactor
-            .ONE_MINUS_DST_ALPHA,
+        GxBlendFactor.ZERO => BlendFactor.ZERO,
+        GxBlendFactor.ONE  => BlendFactor.ONE,
+        GxBlendFactor.SRC_COLOR => isSource
+            ? BlendFactor.DST_COLOR
+            : BlendFactor.SRC_COLOR,
+        GxBlendFactor.ONE_MINUS_SRC_COLOR => isSource
+            ? BlendFactor.ONE_MINUS_DST_COLOR
+            : BlendFactor.ONE_MINUS_SRC_COLOR,
+        GxBlendFactor.SRC_ALPHA           => BlendFactor.SRC_ALPHA,
+        GxBlendFactor.ONE_MINUS_SRC_ALPHA => BlendFactor.ONE_MINUS_SRC_ALPHA,
+        GxBlendFactor.DST_ALPHA           => BlendFactor.DST_ALPHA,
+        GxBlendFactor.ONE_MINUS_DST_ALPHA => BlendFactor.ONE_MINUS_DST_ALPHA,
         _ => throw new ArgumentOutOfRangeException(
             nameof(gxBlendFactor),
             gxBlendFactor,
