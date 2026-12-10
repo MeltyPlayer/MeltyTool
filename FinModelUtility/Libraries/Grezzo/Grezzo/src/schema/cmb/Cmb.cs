@@ -18,54 +18,65 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.cmb;
 
-public sealed class Cmb : IBinaryDeserializable {
+[BinarySchema]
+[PositionScope]
+public sealed partial class Cmb : IBinaryDeserializable {
   public readonly CmbHeader header = new();
 
   private const int TWEAK_AUTO_SIZE = -8;
 
+  [Ignore]
+  private bool SupportsQtrs_ => this.header.version.SupportsQtrs();
+
+  [ReadLogic]
+  private void InitSections_(IBinaryReader _) {
+    this.skl = new("skl" + AsciiUtil.GetChar(0x20),
+                   new Skl { Version = this.header.version });
+    this.mats = new("mats", new Mats { Version = this.header.version }) {
+        TweakReadSize = TWEAK_AUTO_SIZE,
+    };
+    this.sklm = new("sklm", new Sklm { Version = this.header.version });
+    this.vatr = new() { Version = this.header.version };
+  }
+
+  [RAtPosition(nameof(header.sklOffset))]
   public PassThruReadOnlyStringMagicJankSizedSection<Skl> skl { get; set; }
-  public readonly AutoStringMagicUInt32SizedSection<Qtrs> qtrs
-      = new("qtrs");
+
+  [Ignore]
+  public readonly AutoStringMagicUInt32SizedSection<Qtrs> qtrs = new("qtrs");
+
+  [ReadLogic]
+  private void ReadQtrs_(IBinaryReader br) {
+    if (this.SupportsQtrs_) {
+      br.ScopedReadAt(this.header.qtrsOffset, () => this.qtrs.Read(br));
+    }
+  }
 
   /// <summary>
   ///   For some reason, the size for this section is wrong? We have to just ignore it.
   /// </summary>
+  [RAtPosition(nameof(header.matsOffset))]
   public PassThruReadOnlyStringMagicJankSizedSection<Mats> mats { get; set; }
 
+  [RAtPosition(nameof(header.texOffset))]
   public readonly AutoStringMagicUInt32SizedSection<Tex> tex
       = new("tex" + AsciiUtil.GetChar(0x20));
 
+  [Ignore]
   public IImage[]? TextureImages { get; set; }
 
+  [RAtPosition(nameof(header.sklmOffset))]
   public PassThruReadOnlyStringMagicJankSizedSection<Sklm> sklm { get; set; }
 
+  [RAtPosition(nameof(header.lutsOffset))]
   public readonly AutoStringMagicUInt32SizedSection<Luts> luts
       = new("luts");
 
+  [RAtPosition(nameof(header.vatrOffset))]
   public Vatr vatr { get; set; }
 
-  public void Read(IBinaryReader br) {
-    br.PushPositionScope();
-    this.header.Read(br);
-
-    br.Position = this.header.sklOffset;
-    this.skl = new("skl" + AsciiUtil.GetChar(0x20), new Skl { Version = this.header.version});
-    this.skl.Read(br);
-
-    if (this.header.version.SupportsQtrs()) {
-      br.Position = this.header.qtrsOffset;
-      this.qtrs.Read(br);
-    }
-
-    br.Position = this.header.matsOffset;
-    this.mats = new("mats", new Mats { Version = this.header.version }) {
-        TweakReadSize = TWEAK_AUTO_SIZE,
-    };
-    this.mats.Read(br);
-
-    br.Position = this.header.texOffset;
-    this.tex.Read(br);
-
+  [ReadLogic]
+  private void ReadTexturesAndFaceIndices_(IBinaryReader br) {
     // TODO: Read this more accurately
     this.TextureImages
         = this.header.textureDataOffset == 0
@@ -75,17 +86,6 @@ public sealed class Cmb : IBinaryDeserializable {
                               this.header.textureDataOffset + t.DataOffset,
                               () => t.GetImageReader().ReadImage(br)))
                   .ToArray();
-
-    br.Position = this.header.sklmOffset;
-    this.sklm = new("sklm", new Sklm { Version = this.header.version });
-    this.sklm.Read(br);
-
-    br.Position = this.header.lutsOffset;
-    this.luts.Read(br);
-
-    br.Position = this.header.vatrOffset;
-    this.vatr = new() { Version = this.header.version };
-    this.vatr.Read(br);
 
     // Add face indices to primitive sets
     var sklm = this.sklm.Data;
@@ -114,8 +114,6 @@ public sealed class Cmb : IBinaryDeserializable {
         }
       }
     }
-
-    br.PopPositionScope();
   }
 }
 

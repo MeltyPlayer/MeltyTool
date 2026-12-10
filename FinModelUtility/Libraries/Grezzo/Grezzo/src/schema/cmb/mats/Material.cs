@@ -1,6 +1,4 @@
-﻿using System;
-
-using fin.schema;
+﻿using fin.schema;
 using fin.schema.color;
 
 using schema.binary;
@@ -8,192 +6,225 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.mats;
 
-public sealed class Material : IBinaryConvertible, IChildOf<Mats> {
+[BinarySchema]
+public sealed partial class Material : IBinaryDeserializable, IChildOf<Mats> {
   public Mats Parent { get; set; }
 
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isFragmentLightingEnabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isVertexLightingEnabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool IsFogEnabled { get; set; }
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public RenderLayer RenderLayer { get; set; }
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public CullMode faceCulling;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isPolygonOffsetEnabled;
-  public float polygonOffset;
+
+  private short rawPolygonOffset_;
+
+  [Ignore]
+  public float polygonOffset => this.rawPolygonOffset_ / 65534f;
+
+  [Ignore]
+  private bool IsPastMm3d_ => this.Parent.Version > Version.MAJORAS_MASK_3D;
+
+  [Ignore]
+  private bool IsMm3dOrEarlier_ => !this.IsPastMm3d_;
 
   [Unknown]
-  public uint unk0;
+  [RIf(nameof(IsPastMm3d_))]
+  public uint? unk0;
 
-  public uint textureMappersUsed;
-  public uint textureCoordsUsed;
-  public readonly TexMapper[] texMappers = new TexMapper[3];
-  public readonly TexCoords[] texCoords = new TexCoords[3];
+  [RIf(nameof(IsPastMm3d_))]
+  private short? textureMappersUsed16_;
 
-  public Rgba32 emissionColor { get; private set; }
-  public Rgba32 ambientColor { get; private set; }
-  public Rgba32 diffuseRgba { get; private set; }
-  public Rgba32 specular0Color { get; private set; }
-  public Rgba32 specular1Color { get; private set; }
+  [RIf(nameof(IsPastMm3d_))]
+  private short? textureCoordsUsed16_;
 
-  public Rgba32[] constantColors { get; } = new Rgba32[6];
+  [RIf(nameof(IsMm3dOrEarlier_))]
+  private uint? textureMappersUsed32_;
+
+  [RIf(nameof(IsMm3dOrEarlier_))]
+  private uint? textureCoordsUsed32_;
+
+  [Ignore]
+  public uint textureMappersUsed => this.IsPastMm3d_
+      ? (uint) (this.textureMappersUsed16_ ?? 0)
+      : (this.textureMappersUsed32_ ?? 0);
+
+  [Ignore]
+  public uint textureCoordsUsed => this.IsPastMm3d_
+      ? (uint) (this.textureCoordsUsed16_ ?? 0)
+      : (this.textureCoordsUsed32_ ?? 0);
+
+  [SequenceLength(3)]
+  public TexMapper[] texMappers { get; private set; }
+
+  [SequenceLength(3)]
+  public TexCoords[] texCoords { get; private set; }
+
+  public Rgba32 emissionColor { get; private set; } = new();
+  public Rgba32 ambientColor { get; private set; } = new();
+  public Rgba32 diffuseRgba { get; private set; } = new();
+  public Rgba32 specular0Color { get; private set; } = new();
+  public Rgba32 specular1Color { get; private set; } = new();
+
+  [SequenceLength(6)]
+  public Rgba32[] constantColors { get; private set; }
 
   public readonly float[] bufferColor = new float[4];
 
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public BumpTexture bumpTexture;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public BumpMode bumpMode;
+
+  [IntegerFormat(SchemaIntegerType.UINT32)]
   public bool isBumpRenormalized;
 
   public LayerConfig layerConfig;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public FresnelConfig fresnelSelector;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isClampHighlight;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isDistribution0Enabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isDistribution1Enabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isGeometricFactor0Enabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isGeometricFactor1Enabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isReflectionEnabled;
 
+  public readonly Sampler distibution0Sampler = new();
+  public readonly Sampler distibution1Sampler = new();
   public readonly Sampler reflectanceRSampler = new();
   public readonly Sampler reflectanceGSampler = new();
   public readonly Sampler reflectanceBSampler = new();
-  public readonly Sampler distibution0Sampler = new();
-  public readonly Sampler distibution1Sampler = new();
   public readonly Sampler fresnelSampler = new();
 
   public uint texEnvStageCount;
+
+  [SequenceLength(6)]
   public short[] texEnvStagesIndices = new short[6];
 
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool alphaTestEnabled;
-  public float alphaTestReferenceValue;
+
+  private byte rawAlphaTestReferenceValue_;
+
+  [Ignore]
+  public float alphaTestReferenceValue => this.rawAlphaTestReferenceValue_ / 255f;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public TestFunc alphaTestFunction;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool depthTestEnabled;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool depthWriteEnabled;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public TestFunc depthTestFunction;
+
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public BlendMode blendMode;
 
+  [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool LogicOpEnabled { get; set; }
+
   public ushort LogicOp { get; set; }
 
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public BlendFactor colorSrcFunc;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public BlendFactor colorDstFunc;
+
   public BlendEquation colorEquation;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public BlendFactor alphaSrcFunc;
+
+  [IntegerFormat(SchemaIntegerType.UINT16)]
   public BlendFactor alphaDstFunc;
+
   public BlendEquation alphaEquation;
+
   public readonly float[] blendColor = new float[4];
 
-  public bool stencilEnabled;
-  public byte stencilReferenceValue;
-  public byte stencilBufferMask;
-  public byte stencilBuffer;
-  public TestFunc stencilFunc;
-  public StencilTestOp stencilFailOp;
-  public StencilTestOp stencilZFailOp;
-  public StencilTestOp stencilZPassOp;
+  [Ignore]
+  private bool SupportsStencilBuffer_
+    => this.Parent.Version.SupportsStencilBuffer();
 
+  [RIf(nameof(SupportsStencilBuffer_))]
+  [IntegerFormat(SchemaIntegerType.BYTE)]
+  private bool? stencilEnabled_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  private byte? stencilReferenceValue_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  private byte? stencilBufferMask_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  private byte? stencilBuffer_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  [IntegerFormat(SchemaIntegerType.UINT16)]
+  private TestFunc? stencilFunc_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  [IntegerFormat(SchemaIntegerType.UINT16)]
+  private StencilTestOp? stencilFailOp_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  [IntegerFormat(SchemaIntegerType.UINT16)]
+  private StencilTestOp? stencilZFailOp_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  [IntegerFormat(SchemaIntegerType.UINT16)]
+  private StencilTestOp? stencilZPassOp_;
+
+  [RIf(nameof(SupportsStencilBuffer_))]
+  private uint? stenilUnk1_; // CRC32 of something
+
+  [Ignore]
+  public bool stencilEnabled => this.stencilEnabled_ ?? false;
+  [Ignore]
+  public byte stencilReferenceValue => this.stencilReferenceValue_ ?? 0;
+  [Ignore]
+  public byte stencilBufferMask => this.stencilBufferMask_ ?? 0;
+  [Ignore]
+  public byte stencilBuffer => this.stencilBuffer_ ?? 0;
+  [Ignore]
+  public TestFunc stencilFunc => this.stencilFunc_ ?? default;
+  [Ignore]
+  public StencilTestOp stencilFailOp => this.stencilFailOp_ ?? default;
+  [Ignore]
+  public StencilTestOp stencilZFailOp => this.stencilZFailOp_ ?? default;
+  [Ignore]
+  public StencilTestOp stencilZPassOp => this.stencilZPassOp_ ?? default;
   [Unknown]
-  public uint stenilUnk1; // CRC32 of something
-
-  public void Read(IBinaryReader br) {
-      this.isFragmentLightingEnabled = br.ReadByte() != 0;
-      this.isVertexLightingEnabled = br.ReadByte() != 0;
-      this.IsFogEnabled = br.ReadByte() != 0;
-      this.RenderLayer = (RenderLayer) br.ReadByte();
-
-      this.faceCulling = (CullMode) br.ReadByte();
-
-      this.isPolygonOffsetEnabled = br.ReadByte() != 0;
-      this.polygonOffset = br.ReadInt16() / 65534f;
-
-      if (this.Parent.Version > Version.MAJORAS_MASK_3D) {
-        this.unk0 = br.ReadUInt32();
-        this.textureMappersUsed = (uint) br.ReadInt16();
-        this.textureCoordsUsed = (uint) br.ReadInt16();
-      } else {
-        this.textureMappersUsed = br.ReadUInt32();
-        this.textureCoordsUsed = br.ReadUInt32();
-      }
-
-      for (var i = 0; i < 3; ++i) {
-        var texMapper = new TexMapper();
-        texMapper.Read(br);
-        this.texMappers[i] = texMapper;
-      }
-
-      for (var i = 0; i < 3; ++i) {
-        var texCoord = new TexCoords();
-        texCoord.Read(br);
-        this.texCoords[i] = texCoord;
-      }
-
-      this.emissionColor = br.ReadNew<Rgba32>();
-      this.ambientColor = br.ReadNew<Rgba32>();
-      this.diffuseRgba = br.ReadNew<Rgba32>();
-      this.specular0Color = br.ReadNew<Rgba32>();
-      this.specular1Color = br.ReadNew<Rgba32>();
-
-      for (var i = 0; i < this.constantColors.Length; ++i) {
-        this.constantColors[i] = br.ReadNew<Rgba32>();
-      }
-
-      br.ReadSingles(this.bufferColor);
-
-      this.bumpTexture = (BumpTexture) br.ReadUInt16();
-      this.bumpMode = (BumpMode) br.ReadUInt16();
-      this.isBumpRenormalized = br.ReadUInt32() != 0;
-
-      this.layerConfig = (LayerConfig) br.ReadUInt32();
-      this.fresnelSelector = (FresnelConfig) br.ReadUInt16();
-      this.isClampHighlight = br.ReadByte() != 0;
-      this.isDistribution0Enabled = br.ReadByte() != 0;
-      this.isDistribution1Enabled = br.ReadByte() != 0;
-      this.isGeometricFactor0Enabled = br.ReadByte() != 0;
-      this.isGeometricFactor1Enabled = br.ReadByte() != 0;
-      this.isReflectionEnabled = br.ReadByte() != 0;
-
-      this.distibution0Sampler.Read(br);
-      this.distibution1Sampler.Read(br);
-      this.reflectanceRSampler.Read(br);
-      this.reflectanceGSampler.Read(br);
-      this.reflectanceBSampler.Read(br);
-      this.fresnelSampler.Read(br);
-
-      this.texEnvStageCount = br.ReadUInt32();
-      for (var i = 0; i < 6; ++i) {
-        this.texEnvStagesIndices[i] = br.ReadInt16();
-      }
-
-      this.alphaTestEnabled = br.ReadByte() != 0;
-      this.alphaTestReferenceValue = br.ReadByte() / 255f;
-      this.alphaTestFunction = (TestFunc) br.ReadUInt16();
-      this.depthTestEnabled = br.ReadByte() != 0;
-      this.depthWriteEnabled = br.ReadByte() != 0;
-      this.depthTestFunction = (TestFunc) br.ReadUInt16();
-
-      this.blendMode = (BlendMode) (br.ReadByte());
-
-      this.LogicOpEnabled = br.ReadByte() != 0;
-      this.LogicOp = br.ReadUInt16();
-
-      this.colorSrcFunc = (BlendFactor) (br.ReadUInt16());
-      this.colorDstFunc = (BlendFactor) (br.ReadUInt16());
-      this.colorEquation = (BlendEquation) (br.ReadUInt32());
-      this.alphaSrcFunc = (BlendFactor) (br.ReadUInt16());
-      this.alphaDstFunc = (BlendFactor) (br.ReadUInt16());
-      this.alphaEquation = (BlendEquation) (br.ReadUInt32());
-      br.ReadSingles(this.blendColor);
-
-      if (this.Parent.Version.SupportsStencilBuffer()) {
-        this.stencilEnabled = br.ReadByte() != 0;
-        this.stencilReferenceValue = br.ReadByte();
-        this.stencilBufferMask = br.ReadByte();
-        this.stencilBuffer = br.ReadByte();
-        this.stencilFunc = (TestFunc) br.ReadUInt16();
-        this.stencilFailOp = (StencilTestOp) br.ReadUInt16();
-        this.stencilZFailOp = (StencilTestOp) br.ReadUInt16();
-        this.stencilZPassOp = (StencilTestOp) br.ReadUInt16();
-        this.stenilUnk1 = br.ReadUInt32();
-      }
-    }
-
-  public void Write(IBinaryWriter bw) {
-      throw new NotImplementedException();
-    }
+  [Ignore]
+  public uint stenilUnk1 => this.stenilUnk1_ ?? 0;
 }

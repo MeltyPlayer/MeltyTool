@@ -10,6 +10,7 @@ using jsystem.G3D_Binary_File_Format;
 using jsystem.schema.j3dgraph.bmd.shp1;
 
 using schema.binary;
+using schema.binary.attributes;
 
 #pragma warning disable CS8604
 
@@ -17,54 +18,35 @@ using schema.binary;
 namespace jsystem.GCN;
 
 public partial class BMD {
-  public partial class SHP1Section {
+  [BinarySchema]
+  [PositionScope]
+  public partial class SHP1Section : IBinaryDeserializable {
     public const string Signature = "SHP1";
-    public DataBlockHeader Header;
-    public ushort NrBatch;
+    private readonly string magic_ = Signature;
+    private uint size_;
+
+    public ushort NrBatch { get; private set; }
     public ushort Padding;
     public uint BatchesOffset;
     public uint ShapeRemapTableOffset;
-    public short[] ShapeRemapTable;
     public uint Zero;
     public uint BatchAttribsOffset;
     public uint MatrixTableOffset;
     public uint DataOffset;
     public uint MatrixDataOffset;
     public uint PacketLocationsOffset;
+
+    [RAtPosition(nameof(BatchesOffset))]
+    [RSequenceLength(nameof(NrBatch))]
     public Batch[] Batches;
 
-    public SHP1Section(IBinaryReader br, out bool OK) {
-      long position1 = br.Position;
-      bool OK1;
-      this.Header = new DataBlockHeader(br, "SHP1", out OK1);
-      if (!OK1) {
-        OK = false;
-      } else {
-        this.NrBatch = br.ReadUInt16();
-        this.Padding = br.ReadUInt16();
-        this.BatchesOffset = br.ReadUInt32();
-        this.ShapeRemapTableOffset = br.ReadUInt32();
-        this.Zero = br.ReadUInt32();
-        this.BatchAttribsOffset = br.ReadUInt32();
-        this.MatrixTableOffset = br.ReadUInt32();
-        this.DataOffset = br.ReadUInt32();
-        this.MatrixDataOffset = br.ReadUInt32();
-        this.PacketLocationsOffset = br.ReadUInt32();
-        long position2 = br.Position;
-        {
-          br.Position = position1 + (long) this.BatchesOffset;
-          this.Batches = new Batch[(int) this.NrBatch];
-          for (int index = 0; index < (int) this.NrBatch; ++index) {
-            this.Batches[index] = new Batch(br, position1, this);
-          }
-        }
-        {
-          br.Position = position1 + (long) this.ShapeRemapTableOffset;
-          this.ShapeRemapTable = br.ReadInt16s(this.NrBatch);
-        }
-        br.Position = position1 + (long) this.Header.size;
-        OK = true;
-      }
+    [RAtPosition(nameof(ShapeRemapTableOffset))]
+    [RSequenceLength(nameof(NrBatch))]
+    public short[] ShapeRemapTable;
+
+    [ReadLogic]
+    private void SeekToEnd_(IBinaryReader br) {
+      br.Position = (long) this.size_;
     }
 
     public enum MatrixType : byte {
@@ -74,7 +56,10 @@ public partial class BMD {
       Multi = 3,
     }
 
-    public partial class Batch {
+    [BinarySchema]
+    public partial class Batch : IBinaryDeserializable, IChildOf<SHP1Section> {
+      public SHP1Section Parent { get; set; }
+
       public MatrixType MatrixType;
 
       [Unknown]
@@ -89,63 +74,53 @@ public partial class BMD {
       public ushort Unknown2;
 
       public float BoundingSphereReadius;
-      public float[] BoundingBoxMin;
-      public float[] BoundingBoxMax;
+      public readonly float[] BoundingBoxMin = new float[3];
+      public readonly float[] BoundingBoxMax = new float[3];
+
+      [Ignore]
+      private uint FullAttribsOffset_
+        => this.Parent.BatchAttribsOffset + this.AttribsOffset;
+
+      [RAtPosition(nameof(FullAttribsOffset_))]
+      private readonly BatchAttributes batchAttributes_ = new();
+
+      [Ignore]
       public PacketLocation[] PacketLocations;
+
+      [Ignore]
       public Packet[] Packets;
 
-      public Batch(
-          IBinaryReader br,
-          long baseoffset,
-          SHP1Section Parent) {
-        this.MatrixType = (MatrixType) br.ReadByte();
-        this.Unknown1 = br.ReadByte();
-        this.NrPacket = br.ReadUInt16();
-        this.AttribsOffset = br.ReadUInt16();
-        this.FirstMatrixData = br.ReadUInt16();
-        this.FirstPacketLocation = br.ReadUInt16();
-        this.Unknown2 = br.ReadUInt16();
-        this.BoundingSphereReadius = br.ReadSingle();
-        this.BoundingBoxMin = br.ReadSingles(3);
-        this.BoundingBoxMax = br.ReadSingles(3);
-        long position = br.Position;
-        br.Position = baseoffset +
-                      (long) Parent.BatchAttribsOffset +
-                      (long) this.AttribsOffset;
-
-        var batchAttributes = br.ReadNew<BatchAttributes>();
-
+      [ReadLogic]
+      private void ReadPackets_(IBinaryReader br) {
+        var tmpPos = br.Position;
         this.Packets = new Packet[(int) this.NrPacket];
         this.PacketLocations = new PacketLocation[(int) this.NrPacket];
         for (int index = 0; index < (int) this.NrPacket; ++index) {
-          br.Position = baseoffset +
-                        (long) Parent.PacketLocationsOffset +
-                        (long) (((int) this.FirstPacketLocation + index) * 8);
-          var packetLocation = new PacketLocation();
-          packetLocation.Read(br);
-          this.PacketLocations[index] = packetLocation;
+          br.Position =
+              (long) this.Parent.PacketLocationsOffset +
+              (long) (((int) this.FirstPacketLocation + index) * 8);
+          this.PacketLocations[index] = br.ReadNew<PacketLocation>();
 
-          br.Position = baseoffset +
-                        (long) Parent.DataOffset +
-                        (long) this.PacketLocations[index].Offset;
+          br.Position =
+              (long) this.Parent.DataOffset +
+              (long) this.PacketLocations[index].Offset;
           this.Packets[index] = new Packet(br,
                                            (int) this.PacketLocations[index]
                                                .Size,
-                                           batchAttributes);
-          br.Position = baseoffset +
-                        (long) Parent.MatrixDataOffset +
-                        (long) (((int) this.FirstMatrixData + index) * 8);
+                                           this.batchAttributes_);
+          br.Position =
+              (long) this.Parent.MatrixDataOffset +
+              (long) (((int) this.FirstMatrixData + index) * 8);
           this.Packets[index].MatrixData = br.ReadNew<MatrixData>();
-          br.Position = baseoffset +
-                        (long) Parent.MatrixTableOffset +
-                        (long) (2U *
-                                this.Packets[index].MatrixData
-                                    .FirstIndex);
+          br.Position =
+              (long) this.Parent.MatrixTableOffset +
+              (long) (2U *
+                      this.Packets[index].MatrixData
+                          .FirstIndex);
           this.Packets[index].MatrixTable =
               br.ReadUInt16s((int) this.Packets[index].MatrixData.Count);
         }
-
-        br.Position = position;
+        br.Position = tmpPos;
       }
 
       public sealed class Packet {

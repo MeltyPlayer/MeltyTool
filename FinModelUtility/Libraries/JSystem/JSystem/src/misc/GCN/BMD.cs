@@ -33,7 +33,6 @@ public partial class BMD {
                                Endianness.BigEndian);
     this.Header = br.ReadNew<BmdHeader>();
 
-    bool OK;
     while (!br.Eof) {
       switch (br.ReadString(4)) {
         case nameof(this.INF1):
@@ -42,13 +41,8 @@ public partial class BMD {
           break;
         case nameof(this.VTX1):
           br.Position -= 4L;
-          this.VTX1 = new VTX1Section(br, out OK);
-          if (!OK) {
-            // TODO: Message box
-            //int num2 = (int) System.Windows.Forms.MessageBox.Show("Error 4");
-            return;
-          } else
-            break;
+          this.VTX1 = br.ReadNew<VTX1Section>();
+          break;
         case nameof(this.EVP1):
           br.Position -= 4L;
           this.EVP1 = br.ReadNew<Evp1>();
@@ -63,22 +57,12 @@ public partial class BMD {
           break;
         case nameof(this.SHP1):
           br.Position -= 4L;
-          this.SHP1 = new SHP1Section(br, out OK);
-          if (!OK) {
-            // TODO: Message box
-            //int num2 = (int) System.Windows.Forms.MessageBox.Show("Error 7");
-            return;
-          } else
-            break;
+          this.SHP1 = br.ReadNew<SHP1Section>();
+          break;
         case "MAT1" or "MAT2" or nameof(this.MAT3):
           br.Position -= 4L;
-          this.MAT3 = new MAT3Section(br, out OK);
-          if (!OK) {
-            // TODO: Message box
-            //int num2 = (int) System.Windows.Forms.MessageBox.Show("Error 8");
-            return;
-          } else
-            break;
+          this.MAT3 = br.ReadNew<MAT3Section>();
+          break;
         case nameof(this.TEX1):
           br.Position -= 4L;
           this.TEX1 = br.ReadNew<Tex1>();

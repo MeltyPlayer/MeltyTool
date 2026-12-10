@@ -23,18 +23,22 @@ namespace jsystem.schema.j3dgraph.bcx;
 ///
 ///   https://wiki.cloudmodding.com/tww/BCK
 /// </summary>
-public partial class Bck : IBcx {
-  public BckHeader Header;
-  public ANK1Section ANK1;
+[BinarySchema]
+[Endianness(Endianness.BigEndian)]
+public partial class Bck : IBinaryDeserializable, IBcx {
+  public BckHeader Header { get; } = new();
+  public ANK1Section ANK1 { get; } = new();
+
+  public Bck() { }
 
   public Bck(byte[] file) {
     using var br =
         new SchemaBinaryReader((Stream) new MemoryStream(file),
                                Endianness.BigEndian);
-    this.Header = br.ReadNew<BckHeader>();
-    this.ANK1 = new ANK1Section(br, out _);
+    this.Read(br);
   }
 
+  [Ignore]
   public IAnx1 Anx1 => this.ANK1;
 
   [BinarySchema]
@@ -58,76 +62,64 @@ public partial class Bck : IBcx {
     MIRRORED_LOOP = 4,
   }
 
-  public partial class ANK1Section : IAnx1 {
+  [BinarySchema]
+  [PositionScope]
+  public partial class ANK1Section : IBinaryDeserializable, IAnx1 {
     public const string Signature = "ANK1";
-    public DataBlockHeader Header;
+    private readonly string magic_ = Signature;
+    private uint sectionSize_;
+
     public LoopMode LoopMode;
     public byte AngleMultiplier;
     public ushort AnimLength;
-    public ushort NrJoints;
-    public ushort NrScale;
-    public ushort NrRot;
-    public ushort NrTrans;
+    public ushort NrJoints { get; private set; }
+    public ushort NrScale { get; private set; }
+    public ushort NrRot { get; private set; }
+    public ushort NrTrans { get; private set; }
     public uint JointOffset;
     public uint ScaleOffset;
     public uint RotOffset;
     public uint TransOffset;
+
+    [RAtPosition(nameof(ScaleOffset))]
+    [RSequenceLength(nameof(NrScale))]
     public float[] Scale;
+
+    [RAtPosition(nameof(RotOffset))]
+    [RSequenceLength(nameof(NrRot))]
     public short[] Rotation;
+
+    [RAtPosition(nameof(TransOffset))]
+    [RSequenceLength(nameof(NrTrans))]
     public float[] Translation;
 
-    public ANK1Section(IBinaryReader br, out bool OK) {
-      bool OK1;
-      this.Header = new DataBlockHeader(br, "ANK1", out OK1);
-      if (!OK1) {
-        OK = false;
-      } else {
-        this.LoopMode = (LoopMode) br.ReadByte();
-        this.AngleMultiplier = br.ReadByte();
-        this.AnimLength = br.ReadUInt16();
-        this.NrJoints = br.ReadUInt16();
-        this.NrScale = br.ReadUInt16();
-        this.NrRot = br.ReadUInt16();
-        this.NrTrans = br.ReadUInt16();
-        this.JointOffset = br.ReadUInt32();
-        this.ScaleOffset = br.ReadUInt32();
-        this.RotOffset = br.ReadUInt32();
-        this.TransOffset = br.ReadUInt32();
-        br.Position = (long) (32U + this.ScaleOffset);
-        this.Scale = br.ReadSingles((int) this.NrScale);
-        br.Position = (long) (32U + this.RotOffset);
-        this.Rotation = br.ReadInt16s((int) this.NrRot);
-        br.Position = (long) (32U + this.TransOffset);
-        this.Translation = br.ReadSingles((int) this.NrTrans);
-        var rotScale = MathF.Pow(2, this.AngleMultiplier - 15) * MathF.PI;
-        br.Position = (long) (32U + this.JointOffset);
-        this.Joints = new AnimatedJoint[(int) this.NrJoints];
-        for (int index = 0; index < (int) this.NrJoints; ++index) {
-          var animatedJoint = new AnimatedJoint(br);
-          animatedJoint.SetValues(this.Scale,
-                                  this.Rotation,
-                                  this.Translation,
-                                  rotScale);
-          this.Joints[index] = animatedJoint;
-        }
-        OK = true;
+    [RAtPosition(nameof(JointOffset))]
+    [RSequenceLength(nameof(NrJoints))]
+    private AnimatedJoint[] joints_;
+
+    [Ignore]
+    public int FrameCount => this.AnimLength;
+
+    [Ignore]
+    public IAnimatedJoint[] Joints => this.joints_;
+
+    [ReadLogic]
+    private void SetJointValues_(IBinaryReader _) {
+      var rotScale = MathF.Pow(2, this.AngleMultiplier - 15) * MathF.PI;
+      foreach (var joint in this.joints_) {
+        joint.SetValues(this.Scale,
+                        this.Rotation,
+                        this.Translation,
+                        rotScale);
       }
     }
 
-    public int FrameCount => this.AnimLength;
-    public IAnimatedJoint[] Joints { get; }
+    [BinarySchema]
+    public partial class AnimatedJoint : IBinaryDeserializable, IAnimatedJoint {
+      [SequenceLength(3)]
+      public AnimComponent[] axes { get; private set; }
 
-
-    public partial class AnimatedJoint : IAnimatedJoint {
-      public AnimComponent[] axes;
-
-      public AnimatedJoint(IBinaryReader br) {
-        this.axes = new AnimComponent[3];
-        for (var i = 0; i < this.axes.Length; ++i) {
-          this.axes[i] = br.ReadNew<AnimComponent>();
-        }
-      }
-
+      [Ignore]
       public IJointAnim Values { get; private set; }
 
       public void SetValues(

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace grezzo.schema.csab;
 
@@ -12,8 +13,12 @@ public enum TrackType {
   ROTATION
 }
 
-public sealed class CsabTrack : IBinaryDeserializable {
+[BinarySchema]
+[AlignEnd(4)]
+public sealed partial class CsabTrack : IBinaryDeserializable {
+  [Ignore]
   private readonly Csab parent_;
+  [Ignore]
   private readonly int axisIndex_;
 
   public CsabTrack(Csab parent,
@@ -24,20 +29,27 @@ public sealed class CsabTrack : IBinaryDeserializable {
       this.axisIndex_ = axisIndex;
     }
 
+  [Ignore]
   public TrackType ValueType { get; }
 
+  [Ignore]
   public AnimationTrackType Type { get; set; }
 
+  [Ignore]
   public IList<CsabKeyframe> Keyframes { get; set; } =
     new List<CsabKeyframe>();
 
+  [Ignore]
   public uint Duration { get; set; }
 
+  [Ignore]
   public bool IsShort { get; set; }
 
+  [Ignore]
   public bool IsPastVersion4 => this.parent_.IsPastVersion4;
 
-  public void Read(IBinaryReader br) {
+  [ReadLogic]
+  private void ReadTrack_(IBinaryReader br) {
       if (this.IsPastVersion4) {
         if (this.IsShort) {
           this.ReadQuantizedV5_(br);
@@ -45,7 +57,6 @@ public sealed class CsabTrack : IBinaryDeserializable {
           this.ReadUnquantizedV5_(br);
         }
 
-        br.Align(4);
         return;
       }
 
@@ -67,8 +78,6 @@ public sealed class CsabTrack : IBinaryDeserializable {
             _ => throw new ArgumentOutOfRangeException()
         };
       }
-
-      br.Align(4);
     }
 
   private void ReadQuantizedV5_(IBinaryReader br) {

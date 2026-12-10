@@ -5,14 +5,18 @@ using gx;
 using gx.displayList;
 
 using schema.binary;
+using schema.binary.attributes;
 
 
 namespace jsystem.schema.j3dgraph.bmd.shp1;
 
-public sealed class BatchAttributes : IVertexDescriptor, IBinaryDeserializable {
+[BinarySchema]
+public sealed partial class BatchAttributes : IVertexDescriptor, IBinaryDeserializable {
+  [Ignore]
   private readonly LinkedList<(GxVertexAttribute, GxAttributeType?, GxColorComponentType?)> impl_
       = [];
 
+  [Ignore]
   public uint Value { get; set; }
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
@@ -20,7 +24,8 @@ public sealed class BatchAttributes : IVertexDescriptor, IBinaryDeserializable {
   public IEnumerator<(GxVertexAttribute, GxAttributeType?, GxColorComponentType?)> GetEnumerator()
     => this.impl_.GetEnumerator();
 
-  public void Read(IBinaryReader br) {
+  [ReadLogic]
+  private void ReadImpl_(IBinaryReader br) {
     this.impl_.Clear();
 
     GxVertexAttribute attribute;
