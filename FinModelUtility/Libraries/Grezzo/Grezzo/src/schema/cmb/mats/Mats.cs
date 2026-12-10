@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
-public sealed partial class Mats : IBinaryConvertible {
+public sealed partial class Mats : IBinaryDeserializable {
   [Ignore]
   public required Version Version { get; init; }
 

@@ -8,77 +8,75 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.csab;
 
-public sealed class Csab : IBinaryDeserializable {
+[BinarySchema]
+[PositionScope]
+public sealed partial class Csab : IBinaryDeserializable {
+  private readonly string magic_ = "csab";
+  private uint size_;
+
+  // Subversion?
   public uint Version { get; set; }
+
+  [Ignore]
   public bool IsPastVersion4 => this.Version > 4;
+
+  private readonly uint unk0_ = 0x00;
+
+  [RIf(nameof(IsPastVersion4))]
+  [SequenceLength(3)]
+  public float[]? TranslationScale { get; private set; }
+
+  // Num animations?
+  private readonly uint numAnimations_ = 0x01;
+
+  // Location?
+  private uint animationOffset_;
+
+  private readonly uint[] paddingZeros_ = [0, 0, 0, 0];
 
   public uint Duration { get; set; }
 
-  public float[]? TranslationScale { get; private set; }
+  // Jasper and M-1 believe this is loop mode, where 0 is a non-looping and
+  // 1 is looping. But this doesn't seem to actually correlate with the
+  // animations you'd expect to be looping vs. non-looping?
+  private uint loopMode_;
 
+  private uint anodCount_;
+  private uint boneCount_;
+
+  // Jasper: This appears to be an inverse of the bone index in each array,
+  // probably for fast binding?
+  [RSequenceLength(nameof(boneCount_))]
+  private short[] boneToAnimationTable_;
+
+  // TODO(jstpierre): This doesn't seem like a Grezzo thing to do.
+  [AlignStart(0x04)]
+  [RSequenceLength(nameof(anodCount_))]
+  private uint[] anodOffsets_;
+
+  [Ignore]
   public Dictionary<int, AnimationNode>
       BoneIndexToAnimationNode { get; set; } = new();
 
   [Unknown]
-  public void Read(IBinaryReader br) {
-      var basePosition = br.Position;
+  [ReadLogic]
+  private void ReadAnimationNodes_(IBinaryReader br) {
+    Asserts.True(this.anodCount_ <= this.boneCount_);
 
-      br.AssertString("csab");
-      var size = br.ReadUInt32();
+    var animationNodes = new AnimationNode[this.anodCount_];
+    for (var i = 0; i < this.anodCount_; ++i) {
+      var anod = new AnimationNode(this);
+      br.ScopedReadAt(this.animationOffset_ + this.anodOffsets_[i],
+                      () => anod.Read(br));
+      animationNodes[i] = anod;
+    }
 
-      // Subversion?
-      this.Version = br.ReadUInt32();
-
-      br.AssertUInt32(0x00);
-
-      if (this.IsPastVersion4) {
-        this.TranslationScale = br.ReadSingles(3);
-      }
-
-      // Num animations?
-      br.AssertUInt32(0x01);
-      // Location?
-      var animationOffset = br.ReadUInt32();
-
-      br.AssertUInt32(0x00);
-      br.AssertUInt32(0x00);
-      br.AssertUInt32(0x00);
-      br.AssertUInt32(0x00);
-
-      this.Duration = br.ReadUInt32();
-
-      // Jasper and M-1 believe this is loop mode, where 0 is a non-looping and
-      // 1 is looping. But this doesn't seem to actually correlate with the
-      // animations you'd expect to be looping vs. non-looping?
-      var loopMode = br.ReadUInt32();
-
-      var anodCount = br.ReadUInt32();
-      var boneCount = br.ReadUInt32();
-      Asserts.True(anodCount <= boneCount);
-
-      // Jasper: This appears to be an inverse of the bone index in each array,
-      // probably for fast binding?
-      var boneToAnimationTable = br.ReadInt16s(boneCount);
-
-      // TODO(jstpierre): This doesn't seem like a Grezzo thing to do.
-      br.Align(0x04);
-
-      var animationNodes = new AnimationNode[anodCount];
-      for (var i = 0; i < anodCount; ++i) {
-        var anod = new AnimationNode(this);
-
-        var offset = br.ReadUInt32();
-        br.ScopedReadAt(basePosition + animationOffset + offset, () => anod.Read(br));
-
-        animationNodes[i] = anod;
-      }
-
-      for (var b = 0; b < boneCount; ++b) {
-        var anodIndex = boneToAnimationTable[b];
-        if (anodIndex != -1) {
-          var anod = animationNodes[anodIndex];
-          this.BoneIndexToAnimationNode[b] = anod;
-        }
+    this.BoneIndexToAnimationNode.Clear();
+    for (var b = 0; b < this.boneCount_; ++b) {
+      var anodIndex = this.boneToAnimationTable_[b];
+      if (anodIndex != -1) {
+        this.BoneIndexToAnimationNode[b] = animationNodes[anodIndex];
       }
     }
+  }
 }

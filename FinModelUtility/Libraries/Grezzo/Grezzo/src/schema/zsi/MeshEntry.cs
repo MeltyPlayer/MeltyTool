@@ -1,10 +1,12 @@
 ﻿using grezzo.schema.cmb;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace grezzo.schema.zsi;
 
-public sealed class MeshEntry : IZsiSection, IBinaryDeserializable {
+[BinarySchema]
+public sealed partial class MeshEntry : IZsiSection, IBinaryDeserializable {
   public short XMax { get; set; }
   public short ZMax { get; set; }
   public short XMin { get; set; }
@@ -12,26 +14,9 @@ public sealed class MeshEntry : IZsiSection, IBinaryDeserializable {
   public int OpaqueMeshOffset { get; set; }
   public int TranslucentMeshOffset { get; set; }
 
+  [RAtPositionOrNull(nameof(OpaqueMeshOffset))]
   public Cmb? OpaqueMesh { get; set; }
+
+  [RAtPositionOrNull(nameof(TranslucentMeshOffset))]
   public Cmb? TranslucentMesh { get; set; }
-
-  public void Read(IBinaryReader br) {
-      this.XMax = br.ReadInt16();
-      this.ZMax = br.ReadInt16();
-      this.XMin = br.ReadInt16();
-      this.ZMin = br.ReadInt16();
-
-      this.OpaqueMeshOffset = br.ReadInt32();
-      this.TranslucentMeshOffset = br.ReadInt32();
-
-      if (this.OpaqueMeshOffset != 0) {
-        this.OpaqueMesh
-            = br.ScopedReadAt(this.OpaqueMeshOffset, () => br.ReadNew<Cmb>());
-      }
-
-      if (this.TranslucentMeshOffset != 0) {
-        this.TranslucentMesh
-            = br.ScopedReadAt(this.TranslucentMeshOffset, () => br.ReadNew<Cmb>());
-      }
-    }
 }

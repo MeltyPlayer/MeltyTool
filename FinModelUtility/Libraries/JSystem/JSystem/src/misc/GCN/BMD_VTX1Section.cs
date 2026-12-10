@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Numerics;
 
 using fin.color;
@@ -11,6 +12,7 @@ using jsystem.G3D_Binary_File_Format;
 using jsystem.schema.j3dgraph.bmd.vtx1;
 
 using schema.binary;
+using schema.binary.attributes;
 
 #pragma warning disable CS8604
 
@@ -18,58 +20,62 @@ using schema.binary;
 namespace jsystem.GCN;
 
 public partial class BMD {
-  public partial class VTX1Section {
-    public IColor[][] Colors = new IColor[2][];
-    public Vector2[][] TexCoords = new Vector2[8][];
+  [BinarySchema]
+  [PositionScope]
+  public partial class VTX1Section : IBinaryDeserializable {
     public const string Signature = "VTX1";
-    public DataBlockHeader Header;
+
+    private readonly string magic_ = Signature;
+    private uint size_;
+
+    [Ignore]
+    public IColor[][] Colors = new IColor[2][];
+
+    [Ignore]
+    public Vector2[][] TexCoords = new Vector2[8][];
+
     public uint ArrayFormatOffset;
-    public uint[] Offsets;
+    public readonly uint[] Offsets = new uint[13];
+
+    [Ignore]
+    private int ArrayFormatCount_ => this.Offsets.Count(o => o != 0U);
+
+    [RAtPosition(nameof(ArrayFormatOffset))]
+    [RSequenceLength(nameof(ArrayFormatCount_))]
     public ArrayFormat[] ArrayFormats;
+
+    [Ignore]
     public Vector3[] Positions;
+
+    [Ignore]
     public Vector3[] Normals;
+
+    [Ignore]
     public Vector3[] Tangents;
+
+    [Ignore]
     public Vector3[] Binormals;
 
-    public VTX1Section(IBinaryReader br, out bool OK) {
-      long position1 = br.Position;
-      bool OK1;
-      this.Header = new DataBlockHeader(br, "VTX1", out OK1);
-      if (!OK1) {
-        OK = false;
-      } else {
-        this.ArrayFormatOffset = br.ReadUInt32();
-        this.Offsets = br.ReadUInt32s(13);
-        long position2 = br.Position;
-        int length1 = 0;
-        foreach (uint offset in this.Offsets) {
-          if (offset != 0U)
-            ++length1;
-        }
-
-        br.Position = position1 + (long) this.ArrayFormatOffset;
-        this.ArrayFormats = br.ReadNews<ArrayFormat>(length1);
-
-        int index1 = 0;
-        for (int k = 0; k < 13; ++k) {
-          if (this.Offsets[k] != 0U) {
-            ArrayFormat arrayFormat = this.ArrayFormats[index1];
-            int length2 = this.GetLength(k);
-            br.Position = position1 + (long) this.Offsets[k];
-            if (arrayFormat.ArrayType is GxVertexAttribute.Color0
-                                         or GxVertexAttribute.Color1) {
-              this.ReadColorArray(arrayFormat, length2, br);
-            } else {
-              this.ReadVertexArray(arrayFormat, length2, br);
-            }
-
-            ++index1;
+    [ReadLogic]
+    private void ReadVertexAndColorArrays_(IBinaryReader br) {
+      int index1 = 0;
+      for (int k = 0; k < 13; ++k) {
+        if (this.Offsets[k] != 0U) {
+          ArrayFormat arrayFormat = this.ArrayFormats[index1];
+          int length2 = this.GetLength(k);
+          br.Position = (long) this.Offsets[k];
+          if (arrayFormat.ArrayType is GxVertexAttribute.Color0
+                                       or GxVertexAttribute.Color1) {
+            this.ReadColorArray(arrayFormat, length2, br);
+          } else {
+            this.ReadVertexArray(arrayFormat, length2, br);
           }
-        }
 
-        br.Position = position1 + (long) this.Header.size;
-        OK = true;
+          ++index1;
+        }
       }
+
+      br.Position = (long) this.size_;
     }
 
     private int GetLength(int k) {
@@ -79,7 +85,7 @@ public partial class BMD {
           return (int) this.Offsets[index] - offset;
       }
 
-      return (int) this.Header.size - offset;
+      return (int) this.size_ - offset;
     }
 
     private void ReadVertexArray(

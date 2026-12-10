@@ -2,63 +2,68 @@
 using System.Linq;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace grezzo.schema.csab;
 
-public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
+[BinarySchema]
+[PositionScope]
+public sealed partial class AnimationNode(Csab parent) : IBinaryDeserializable {
+  private readonly string magic_ = "anod";
+
   public ushort BoneIndex { get; set; }
 
+  [PadStart(1)]
+  [IntegerFormat(SchemaIntegerType.BYTE)]
+  private bool isShort_;
+
+  [SequenceLength(3)]
+  private ushort[] translationOffsets_;
+
+  [SequenceLength(3)]
+  private ushort[] rotationOffsets_;
+
+  [SequenceLength(3)]
+  private ushort[] scaleOffsets_;
+
+  private readonly ushort endMarker_ = 0x00;
+
+  [Ignore]
   public IReadOnlyList<CsabTrack> TranslationAxes { get; } = Enumerable.Range(0, 3)
       .Select(axisIndex => new CsabTrack(parent, TrackType.POSITION, axisIndex))
       .ToArray();
 
+  [Ignore]
   public IReadOnlyList<CsabTrack> RotationAxes { get; } = Enumerable.Range(0, 3)
       .Select(axisIndex => new CsabTrack(parent, TrackType.ROTATION, axisIndex))
       .ToArray();
 
+  [Ignore]
   public IReadOnlyList<CsabTrack> ScaleAxes { get; } = Enumerable.Range(0, 3)
       .Select(axisIndex => new CsabTrack(parent, TrackType.SCALE, axisIndex))
       .ToArray();
 
+  [Ignore]
   public bool IsPastVersion4 => parent.IsPastVersion4;
 
-  public void Read(IBinaryReader br) {
-      var basePosition = br.Position;
+  [ReadLogic]
+  private void ReadTracks_(IBinaryReader br) {
+    ReadAxes_(br, this.TranslationAxes, this.translationOffsets_);
+    ReadAxes_(br, this.RotationAxes, this.rotationOffsets_);
+    ReadAxes_(br, this.ScaleAxes, this.scaleOffsets_);
+  }
 
-      br.AssertString("anod");
+  private void ReadAxes_(IBinaryReader br,
+                         IReadOnlyList<CsabTrack> axes,
+                         ushort[] offsets) {
+    for (var i = 0; i < axes.Count; ++i) {
+      var axis = axes[i];
+      axis.IsShort = this.isShort_;
 
-      this.BoneIndex = br.ReadUInt16();
-
-      br.ReadByte();
-      var isShort = br.ReadByte() != 0;
-
-      foreach (var translationAxis in this.TranslationAxes) {
-        translationAxis.IsShort = isShort;
-
-        var offset = br.ReadUInt16();
-        if (offset != 0) {
-          br.ScopedReadAt(basePosition + offset, () => translationAxis.Read(br));
-        }
+      var offset = offsets[i];
+      if (offset != 0) {
+        br.ScopedReadAt(offset, () => axis.Read(br));
       }
-
-      foreach (var rotationAxis in this.RotationAxes) {
-        rotationAxis.IsShort = isShort;
-
-        var offset = br.ReadUInt16();
-        if (offset != 0) {
-          br.ScopedReadAt(basePosition + offset, () => rotationAxis.Read(br));
-        }
-      }
-
-      foreach (var scaleAxis in this.ScaleAxes) {
-        scaleAxis.IsShort = isShort;
-
-        var offset = br.ReadUInt16();
-        if (offset != 0) {
-          br.ScopedReadAt(basePosition + offset, () => scaleAxis.Read(br));
-        }
-      }
-
-      br.AssertUInt16(0x00);
     }
+  }
 }
