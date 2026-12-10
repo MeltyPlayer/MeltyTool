@@ -4,6 +4,7 @@ using fin.compression;
 using level5.decompression;
 
 using schema.binary;
+using schema.binary.attributes;
 
 using LzssDecompressor = level5.decompression.LzssDecompressor;
 
@@ -11,55 +12,94 @@ namespace level5.schema;
 
 public record XcFile(string Name, byte[] Data);
 
-public sealed class Xc : IBinaryDeserializable {
+[BinarySchema]
+[PositionScope]
+public sealed partial class Xc : IBinaryDeserializable {
+  private readonly string magic_ = "XPCK";
+
+  private ushort rawFileCount_;
+  private ushort rawFileInfoOffset_;
+  private ushort rawFileTableOffset_;
+  private ushort rawDataOffset_;
+  private ushort unk_;
+  private ushort rawFilenameTableSize_;
+
+  [Ignore]
+  private int FileCount_ => this.rawFileCount_ & 0xfff;
+
+  [Ignore]
+  private int FileInfoOffset_ => this.rawFileInfoOffset_ * 4;
+
+  [Ignore]
+  private int FileTableOffset_ => this.rawFileTableOffset_ * 4;
+
+  [Ignore]
+  public int DataOffset => this.rawDataOffset_ * 4;
+
+  [Ignore]
+  private int FilenameTableSize_ => this.rawFilenameTableSize_ * 4;
+
+  [RAtPosition(nameof(FileInfoOffset_))]
+  [RSequenceLength(nameof(FileCount_))]
+  private XcFileInfoEntry[] fileInfoEntries_;
+
+  [RAtPosition(nameof(FileTableOffset_))]
+  [RSequenceLength(nameof(FilenameTableSize_))]
+  private byte[] rawNameTable_;
+
+  [Ignore]
   public ListDictionary<string, XcFile> FilesByExtension { get; } = new();
 
-  public void Read(IBinaryReader br) {
-    br.AssertString("XPCK");
-
-    var fileCount = br.ReadUInt16() & 0xfff;
-
-    var fileInfoOffset = br.ReadUInt16() * 4;
-    var fileTableOffset = br.ReadUInt16() * 4;
-    var dataOffset = br.ReadUInt16() * 4;
-
-    br.ReadUInt16();
-    var filenameTableSize = br.ReadUInt16() * 4;
-
+  [ReadLogic]
+  private void ReadNameTable_(IBinaryReader br) {
     var hashToData = new Dictionary<uint, byte[]>();
-    br.Position = fileInfoOffset;
-    for (int i = 0; i < fileCount; i++) {
-      var nameCrc = br.ReadUInt32();
-      br.ReadInt16();
-      var offset = (uint)br.ReadUInt16();
-      var size = (uint)br.ReadUInt16();
-      var offsetExt = (uint)br.ReadByte();
-      var sizeExt = (uint)br.ReadByte();
-
-      offset |= offsetExt << 16;
-      size |= sizeExt << 16;
-      offset = (uint)(offset * 4 + dataOffset);
-
-      hashToData.Add(nameCrc, br.ScopedReadAt(offset, () => br.ReadBytes((int) size)));
+    foreach (var entry in this.fileInfoEntries_) {
+      hashToData.Add(entry.NameCrc, entry.Data);
     }
 
-    var inNameTable = br.ScopedReadAt(fileTableOffset, () => br.ReadBytes(filenameTableSize));
-    if (!new ZlibArrayToArrayDecompressor().TryDecompress(inNameTable, out var nameTable)) {
-      nameTable = new LzssDecompressor().Decompress(inNameTable);
+    if (!new ZlibArrayToArrayDecompressor().TryDecompress(this.rawNameTable_,
+                                                         out var nameTable)) {
+      nameTable = new LzssDecompressor().Decompress(this.rawNameTable_);
     }
 
     this.FilesByExtension.Clear();
-    using (var nt = new SchemaBinaryReader(new MemoryStream(nameTable), br.Endianness)) {
-      for (int i = 0; i < fileCount; i++) {
-        var name = nt.ReadStringNT();
+    using var nt = new SchemaBinaryReader(new MemoryStream(nameTable),
+                                          br.Endianness);
+    for (int i = 0; i < this.FileCount_; i++) {
+      var name = nt.ReadStringNT();
 
-        var crc = Crc32.Crc32C(name);
-        if (hashToData.ContainsKey(crc)) {
-          this.FilesByExtension.Add(Path.GetExtension(name), new XcFile(name, hashToData[crc]));
-        } else {
-          Console.WriteLine("Couldn't find " + name + " " + crc.ToString("X"));
-        }
+      var crc = Crc32.Crc32C(name);
+      if (hashToData.TryGetValue(crc, out var data)) {
+        this.FilesByExtension.Add(Path.GetExtension(name),
+                                  new XcFile(name, data));
+      } else {
+        Console.WriteLine("Couldn't find " + name + " " + crc.ToString("X"));
       }
     }
   }
+}
+
+[BinarySchema]
+public sealed partial class XcFileInfoEntry : IBinaryDeserializable, IChildOf<Xc> {
+  public Xc Parent { get; set; }
+
+  public uint NameCrc { get; set; }
+  private short unk_;
+  private ushort rawOffset_;
+  private ushort rawSize_;
+  private byte offsetExt_;
+  private byte sizeExt_;
+
+  [Ignore]
+  private uint FileDataOffset_
+    => ((this.rawOffset_ | ((uint) this.offsetExt_ << 16)) * 4) +
+       (uint) this.Parent.DataOffset;
+
+  [Ignore]
+  private int FileDataSize_
+    => (int) (this.rawSize_ | ((uint) this.sizeExt_ << 16));
+
+  [RAtPosition(nameof(FileDataOffset_))]
+  [RSequenceLength(nameof(FileDataSize_))]
+  public byte[] Data { get; set; }
 }
