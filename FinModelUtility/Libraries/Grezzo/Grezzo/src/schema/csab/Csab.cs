@@ -52,7 +52,8 @@ public sealed partial class Csab : IBinaryDeserializable {
   // TODO(jstpierre): This doesn't seem like a Grezzo thing to do.
   [AlignStart(0x04)]
   [RSequenceLength(nameof(anodCount_))]
-  private uint[] anodOffsets_;
+  [RPointersToElements(SchemaIntegerType.UINT32, Base = nameof(animationOffset_))]
+  private AnimationNode[] animationNodes_;
 
   [Ignore]
   public Dictionary<int, AnimationNode>
@@ -60,22 +61,14 @@ public sealed partial class Csab : IBinaryDeserializable {
 
   [Unknown]
   [ReadLogic]
-  private void ReadAnimationNodes_(IBinaryReader br) {
+  private void MapAnimationNodes_(IBinaryReader _) {
     Asserts.True(this.anodCount_ <= this.boneCount_);
-
-    var animationNodes = new AnimationNode[this.anodCount_];
-    for (var i = 0; i < this.anodCount_; ++i) {
-      var anod = new AnimationNode(this);
-      br.ScopedReadAt(this.animationOffset_ + this.anodOffsets_[i],
-                      () => anod.Read(br));
-      animationNodes[i] = anod;
-    }
 
     this.BoneIndexToAnimationNode.Clear();
     for (var b = 0; b < this.boneCount_; ++b) {
       var anodIndex = this.boneToAnimationTable_[b];
       if (anodIndex != -1) {
-        this.BoneIndexToAnimationNode[b] = animationNodes[anodIndex];
+        this.BoneIndexToAnimationNode[b] = this.animationNodes_[anodIndex];
       }
     }
   }

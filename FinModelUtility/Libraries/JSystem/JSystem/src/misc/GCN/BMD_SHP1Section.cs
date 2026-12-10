@@ -77,11 +77,7 @@ public partial class BMD {
       public readonly float[] BoundingBoxMin = new float[3];
       public readonly float[] BoundingBoxMax = new float[3];
 
-      [Ignore]
-      private uint FullAttribsOffset_
-        => this.Parent.BatchAttribsOffset + this.AttribsOffset;
-
-      [RAtPosition(nameof(FullAttribsOffset_))]
+      [RAtPosition(nameof(AttribsOffset), Base = nameof(Parent.BatchAttribsOffset))]
       private readonly BatchAttributes batchAttributes_ = new();
 
       [Ignore]

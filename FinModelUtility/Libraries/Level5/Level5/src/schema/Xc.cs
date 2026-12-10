@@ -92,14 +92,13 @@ public sealed partial class XcFileInfoEntry : IBinaryDeserializable, IChildOf<Xc
 
   [Ignore]
   private uint FileDataOffset_
-    => ((this.rawOffset_ | ((uint) this.offsetExt_ << 16)) * 4) +
-       (uint) this.Parent.DataOffset;
+    => (this.rawOffset_ | ((uint) this.offsetExt_ << 16)) * 4;
 
   [Ignore]
   private int FileDataSize_
     => (int) (this.rawSize_ | ((uint) this.sizeExt_ << 16));
 
-  [RAtPosition(nameof(FileDataOffset_))]
+  [RAtPosition(nameof(FileDataOffset_), Base = nameof(Parent.DataOffset))]
   [RSequenceLength(nameof(FileDataSize_))]
   public byte[] Data { get; set; }
 }

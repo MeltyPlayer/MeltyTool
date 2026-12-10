@@ -16,9 +16,6 @@ public sealed partial class MeshHeader : IBinaryDeserializable {
   [RSequenceLength(nameof(EntryCount))]
   public MeshEntry[] MeshEntries { get; set; }
 
-  [Ignore]
-  private uint UnkValueOffset_ => this.UnkOffset + 16;
-
-  [RAtPosition(nameof(UnkValueOffset_))]
+  [RAtPosition(16, Base = nameof(UnkOffset))]
   public ushort UnkValue { get; set; }
 }

@@ -8,7 +8,10 @@ namespace grezzo.schema.csab;
 
 [BinarySchema]
 [PositionScope]
-public sealed partial class AnimationNode(Csab parent) : IBinaryDeserializable {
+public sealed partial class AnimationNode
+    : IBinaryDeserializable, IChildOf<Csab> {
+  public Csab Parent { get; set; }
+
   private readonly string magic_ = "anod";
 
   public ushort BoneIndex { get; set; }
@@ -29,41 +32,39 @@ public sealed partial class AnimationNode(Csab parent) : IBinaryDeserializable {
   private readonly ushort endMarker_ = 0x00;
 
   [Ignore]
-  public IReadOnlyList<CsabTrack> TranslationAxes { get; } = Enumerable.Range(0, 3)
-      .Select(axisIndex => new CsabTrack(parent, TrackType.POSITION, axisIndex))
-      .ToArray();
+  public IReadOnlyList<CsabTrack> TranslationAxes { get; private set; }
 
   [Ignore]
-  public IReadOnlyList<CsabTrack> RotationAxes { get; } = Enumerable.Range(0, 3)
-      .Select(axisIndex => new CsabTrack(parent, TrackType.ROTATION, axisIndex))
-      .ToArray();
+  public IReadOnlyList<CsabTrack> RotationAxes { get; private set; }
 
   [Ignore]
-  public IReadOnlyList<CsabTrack> ScaleAxes { get; } = Enumerable.Range(0, 3)
-      .Select(axisIndex => new CsabTrack(parent, TrackType.SCALE, axisIndex))
-      .ToArray();
+  public IReadOnlyList<CsabTrack> ScaleAxes { get; private set; }
 
   [Ignore]
-  public bool IsPastVersion4 => parent.IsPastVersion4;
+  public bool IsPastVersion4 => this.Parent.IsPastVersion4;
 
   [ReadLogic]
   private void ReadTracks_(IBinaryReader br) {
-    ReadAxes_(br, this.TranslationAxes, this.translationOffsets_);
-    ReadAxes_(br, this.RotationAxes, this.rotationOffsets_);
-    ReadAxes_(br, this.ScaleAxes, this.scaleOffsets_);
+    this.TranslationAxes = ReadAxes_(br, TrackType.POSITION, this.translationOffsets_);
+    this.RotationAxes = ReadAxes_(br, TrackType.ROTATION, this.rotationOffsets_);
+    this.ScaleAxes = ReadAxes_(br, TrackType.SCALE, this.scaleOffsets_);
   }
 
-  private void ReadAxes_(IBinaryReader br,
-                         IReadOnlyList<CsabTrack> axes,
-                         ushort[] offsets) {
-    for (var i = 0; i < axes.Count; ++i) {
-      var axis = axes[i];
-      axis.IsShort = this.isShort_;
+  private CsabTrack[] ReadAxes_(IBinaryReader br,
+                                TrackType trackType,
+                                ushort[] offsets) {
+    var axes = new CsabTrack[offsets.Length];
+    for (var i = 0; i < offsets.Length; ++i) {
+      var axis = new CsabTrack(this.Parent, trackType, i) {
+          IsShort = this.isShort_,
+      };
+      axes[i] = axis;
 
       var offset = offsets[i];
       if (offset != 0) {
         br.ScopedReadAt(offset, () => axis.Read(br));
       }
     }
+    return axes;
   }
 }
