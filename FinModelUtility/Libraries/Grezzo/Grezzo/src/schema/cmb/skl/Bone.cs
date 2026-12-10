@@ -9,8 +9,9 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
-public sealed partial class Bone : IBinaryDeserializable, IChildOf<Skl> {
-  public Skl Parent { get; set; }
+public sealed partial class Bone : IBinaryDeserializable {
+  [Inject]
+  private Version version_ { get; set; }
 
   // Because only 12 bits are used, 4095 is the max bone count. (In
   // versions > OoT3D anyway)
@@ -35,7 +36,7 @@ public sealed partial class Bone : IBinaryDeserializable, IChildOf<Skl> {
   public Vector3 translation { get; set; }
 
   [Ignore]
-  private bool HasUnk => this.Parent.Version > Version.OCARINA_OF_TIME_3D;
+  private bool HasUnk => this.version_ > Version.OCARINA_OF_TIME_3D;
 
   [Unknown]
   [RIf(nameof(HasUnk))]

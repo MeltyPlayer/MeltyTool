@@ -7,8 +7,9 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
-public sealed partial class Material : IBinaryDeserializable, IChildOf<Mats> {
-  public Mats Parent { get; set; }
+public sealed partial class Material : IBinaryDeserializable {
+  [Inject]
+  private Version version_ { get; set; }
 
   [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool isFragmentLightingEnabled;
@@ -34,7 +35,7 @@ public sealed partial class Material : IBinaryDeserializable, IChildOf<Mats> {
   public float polygonOffset => this.rawPolygonOffset_ / 65534f;
 
   [Ignore]
-  private bool IsPastMm3d_ => this.Parent.Version > Version.MAJORAS_MASK_3D;
+  private bool IsPastMm3d_ => this.version_ > Version.MAJORAS_MASK_3D;
 
   [Ignore]
   private bool IsMm3dOrEarlier_ => !this.IsPastMm3d_;
@@ -174,7 +175,7 @@ public sealed partial class Material : IBinaryDeserializable, IChildOf<Mats> {
 
   [Ignore]
   private bool SupportsStencilBuffer_
-    => this.Parent.Version.SupportsStencilBuffer();
+    => this.version_.SupportsStencilBuffer();
 
   [RIf(nameof(SupportsStencilBuffer_))]
   [IntegerFormat(SchemaIntegerType.BYTE)]

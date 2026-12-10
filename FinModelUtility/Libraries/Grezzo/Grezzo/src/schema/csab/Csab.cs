@@ -10,6 +10,7 @@ namespace grezzo.schema.csab;
 
 [BinarySchema]
 [PositionScope]
+[Provide]
 public sealed partial class Csab : IBinaryDeserializable {
   private readonly string magic_ = "csab";
   private uint size_;

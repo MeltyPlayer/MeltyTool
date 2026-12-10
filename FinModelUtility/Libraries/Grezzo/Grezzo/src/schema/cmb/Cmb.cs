@@ -26,21 +26,15 @@ public sealed partial class Cmb : IBinaryDeserializable {
   private const int TWEAK_AUTO_SIZE = -8;
 
   [Ignore]
+  [Provide]
+  private Version Version_ => this.header.version;
+
+  [Ignore]
   private bool SupportsQtrs_ => this.header.version.SupportsQtrs();
 
-  [ReadLogic]
-  private void InitSections_(IBinaryReader _) {
-    this.skl = new("skl" + AsciiUtil.GetChar(0x20),
-                   new Skl { Version = this.header.version });
-    this.mats = new("mats", new Mats { Version = this.header.version }) {
-        TweakReadSize = TWEAK_AUTO_SIZE,
-    };
-    this.sklm = new("sklm", new Sklm { Version = this.header.version });
-    this.vatr = new() { Version = this.header.version };
-  }
-
   [RAtPosition(nameof(header.sklOffset))]
-  public PassThruReadOnlyStringMagicJankSizedSection<Skl> skl { get; set; }
+  public readonly PassThruReadOnlyStringMagicJankSizedSection<Skl> skl
+      = new("skl" + AsciiUtil.GetChar(0x20), new Skl());
 
   [Ignore]
   public readonly AutoStringMagicUInt32SizedSection<Qtrs> qtrs = new("qtrs");
@@ -56,7 +50,8 @@ public sealed partial class Cmb : IBinaryDeserializable {
   ///   For some reason, the size for this section is wrong? We have to just ignore it.
   /// </summary>
   [RAtPosition(nameof(header.matsOffset))]
-  public PassThruReadOnlyStringMagicJankSizedSection<Mats> mats { get; set; }
+  public readonly PassThruReadOnlyStringMagicJankSizedSection<Mats> mats
+      = new("mats", new Mats()) { TweakReadSize = TWEAK_AUTO_SIZE };
 
   [RAtPosition(nameof(header.texOffset))]
   public readonly AutoStringMagicUInt32SizedSection<Tex> tex
@@ -66,14 +61,15 @@ public sealed partial class Cmb : IBinaryDeserializable {
   public IImage[]? TextureImages { get; set; }
 
   [RAtPosition(nameof(header.sklmOffset))]
-  public PassThruReadOnlyStringMagicJankSizedSection<Sklm> sklm { get; set; }
+  public readonly PassThruReadOnlyStringMagicJankSizedSection<Sklm> sklm
+      = new("sklm", new Sklm());
 
   [RAtPosition(nameof(header.lutsOffset))]
   public readonly AutoStringMagicUInt32SizedSection<Luts> luts
       = new("luts");
 
   [RAtPosition(nameof(header.vatrOffset))]
-  public Vatr vatr { get; set; }
+  public readonly Vatr vatr = new();
 
   [ReadLogic]
   private void ReadTexturesAndFaceIndices_(IBinaryReader br) {

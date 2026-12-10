@@ -8,15 +8,16 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Mesh : IBinaryDeserializable, IChildOf<Mshs> {
-  public Mshs Parent { get; set; }
+public sealed partial class Mesh : IBinaryDeserializable {
+  [Inject]
+  private Version version_ { get; set; }
 
   public ushort shapeIndex;
   public byte materialIndex;
   public byte id;
 
   [Ignore]
-  private int unknownLength_ => this.Parent.Parent.Version switch {
+  private int unknownLength_ => this.version_ switch {
       Version.OCARINA_OF_TIME_3D => 0,
       Version.MAJORAS_MASK_3D    => 0x8,
       Version.EVER_OASIS         => 0xC,

@@ -15,6 +15,7 @@ namespace hm64.schema;
 public partial class Map : IBinaryDeserializable {
   public Offsets Offsets { get; } = new();
 
+  [Provide]
   [RAtPosition(nameof(Offsets.GridOffset))]
   public Grid Grid { get; } = new();
 

@@ -8,9 +8,9 @@ namespace grezzo.schema.csab;
 
 [BinarySchema]
 [PositionScope]
-public sealed partial class AnimationNode
-    : IBinaryDeserializable, IChildOf<Csab> {
-  public Csab Parent { get; set; }
+public sealed partial class AnimationNode : IBinaryDeserializable {
+  [Inject]
+  private Csab parent_ { get; set; }
 
   private readonly string magic_ = "anod";
 
@@ -41,7 +41,7 @@ public sealed partial class AnimationNode
   public IReadOnlyList<CsabTrack> ScaleAxes { get; private set; }
 
   [Ignore]
-  public bool IsPastVersion4 => this.Parent.IsPastVersion4;
+  public bool IsPastVersion4 => this.parent_.IsPastVersion4;
 
   [ReadLogic]
   private void ReadTracks_(IBinaryReader br) {
@@ -55,7 +55,7 @@ public sealed partial class AnimationNode
                                 ushort[] offsets) {
     var axes = new CsabTrack[offsets.Length];
     for (var i = 0; i < offsets.Length; ++i) {
-      var axis = new CsabTrack(this.Parent, trackType, i) {
+      var axis = new CsabTrack(this.parent_, trackType, i) {
           IsShort = this.isShort_,
       };
       axes[i] = axis;

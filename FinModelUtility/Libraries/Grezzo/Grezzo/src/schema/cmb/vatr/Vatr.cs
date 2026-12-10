@@ -6,8 +6,8 @@ namespace grezzo.schema.cmb.vatr;
 [BinarySchema]
 [PositionScope]
 public partial class Vatr : IBinaryDeserializable {
-  [Ignore]
-  public required Version Version { get; init; }
+  [Inject]
+  private Version version_ { get; set; }
 
   private readonly string magic_ = "vatr";
 
@@ -21,7 +21,7 @@ public partial class Vatr : IBinaryDeserializable {
   public readonly AttributeSlice normal = new();
 
   [Ignore]
-  private bool hasTangent_ => this.Version > Version.OCARINA_OF_TIME_3D;
+  private bool hasTangent_ => this.version_ > Version.OCARINA_OF_TIME_3D;
 
   [RIf(nameof(hasTangent_))]
   public AttributeSlice? tangent;

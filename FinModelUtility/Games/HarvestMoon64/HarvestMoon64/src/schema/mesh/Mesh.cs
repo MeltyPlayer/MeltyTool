@@ -5,11 +5,12 @@ namespace hm64.schema.mesh;
 
 [BinarySchema]
 [PositionScope]
-public partial class Mesh : IBinaryDeserializable, IChildOf<Map> {
-  public Map Parent { get; set; }
+public partial class Mesh : IBinaryDeserializable {
+  [Inject]
+  private Grid grid_ { get; set; }
 
   [Ignore]
-  private int MaxTileIndex_ => this.Parent.Grid.TileIndices.Max(t => t.Value);
+  private int MaxTileIndex_ => this.grid_.TileIndices.Max(t => t.Value);
 
   [RPointersToElements(SchemaIntegerType.UINT32)]
   [RSequenceLength(nameof(MaxTileIndex_))]
