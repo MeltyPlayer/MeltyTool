@@ -4,9 +4,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Mshs : IBinaryDeserializable, IChildOf<Sklm> {
-  public Sklm Parent { get; set; }
-
+public sealed partial class Mshs : IBinaryDeserializable {
   public readonly string magic = "mshs";
   public uint chunkSize;
 

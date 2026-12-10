@@ -10,6 +10,7 @@ namespace grezzo.schema.ctxb;
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
 public partial class Ctxb : IBinaryConvertible {
+  [Provide]
   [Ignore]
   public required Version Version { get; init; }
 
@@ -37,10 +38,7 @@ public sealed partial class CtxbHeader : IChildOf<Ctxb>, IBinaryConvertible {
 }
 
 [BinarySchema]
-public sealed partial class CtxbTexChunk
-    : IBinaryConvertible, IChildOf<Ctxb> {
-  public Ctxb Parent { get; set; }
-
+public sealed partial class CtxbTexChunk : IBinaryConvertible {
   private readonly string magic_ = "tex" + AsciiUtil.GetChar(0x20);
   private readonly int chunkSize_ = 0x30;
 
@@ -50,9 +48,9 @@ public sealed partial class CtxbTexChunk
 }
 
 [BinarySchema]
-public sealed partial class CtxbTexEntry
-    : IBinaryConvertible, IChildOf<CtxbTexChunk> {
-  public CtxbTexChunk Parent { get; set; }
+public sealed partial class CtxbTexEntry : IBinaryConvertible {
+  [Inject]
+  private Version version_ { get; set; }
 
   [WLengthOfSequence(nameof(Data))]
   private uint dataLength_;
@@ -75,7 +73,7 @@ public sealed partial class CtxbTexEntry
 
   [Ignore]
   private bool includeExtraPadding_
-    => this.Parent.Parent.Version >= Version.LUIGIS_MANSION_3D;
+    => this.version_ >= Version.LUIGIS_MANSION_3D;
 
   [RIf(nameof(includeExtraPadding_))]
   [SequenceLength(56)]

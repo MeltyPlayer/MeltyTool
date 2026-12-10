@@ -14,6 +14,7 @@ public record XcFile(string Name, byte[] Data);
 
 [BinarySchema]
 [PositionScope]
+[Provide]
 public sealed partial class Xc : IBinaryDeserializable {
   private readonly string magic_ = "XPCK";
 
@@ -80,8 +81,9 @@ public sealed partial class Xc : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class XcFileInfoEntry : IBinaryDeserializable, IChildOf<Xc> {
-  public Xc Parent { get; set; }
+public sealed partial class XcFileInfoEntry : IBinaryDeserializable {
+  [Inject]
+  private Xc parent_ { get; set; }
 
   public uint NameCrc { get; set; }
   private short unk_;
@@ -98,7 +100,7 @@ public sealed partial class XcFileInfoEntry : IBinaryDeserializable, IChildOf<Xc
   private int FileDataSize_
     => (int) (this.rawSize_ | ((uint) this.sizeExt_ << 16));
 
-  [RAtPosition(nameof(FileDataOffset_), Base = nameof(Parent.DataOffset))]
+  [RAtPosition(nameof(FileDataOffset_), Base = nameof(parent_.DataOffset))]
   [RSequenceLength(nameof(FileDataSize_))]
   public byte[] Data { get; set; }
 }

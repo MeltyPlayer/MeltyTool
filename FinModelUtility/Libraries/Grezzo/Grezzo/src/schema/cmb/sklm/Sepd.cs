@@ -4,8 +4,9 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Sepd : IBinaryDeserializable, IChildOf<Shp> {
-  public Shp Parent { get; set; }
+public sealed partial class Sepd : IBinaryDeserializable {
+  [Inject]
+  private Version version_ { get; set; }
 
   private readonly string magic_ = "sepd";
 
@@ -33,7 +34,7 @@ public sealed partial class Sepd : IBinaryDeserializable, IChildOf<Shp> {
   public float[] positionOffset { get; } = new float[3];
 
   [Ignore]
-  private bool hasMinAndMax_ => this.Parent.Parent.Version.SupportsMinAndMaxInSepd();
+  private bool hasMinAndMax_ => this.version_.SupportsMinAndMaxInSepd();
 
   // Min coordinate of the shape
   [RIf(nameof(hasMinAndMax_))]
@@ -49,7 +50,7 @@ public sealed partial class Sepd : IBinaryDeserializable, IChildOf<Shp> {
   public readonly VertexAttribute normal = new();
 
   [Ignore]
-  private bool hasTangents_ => this.Parent.Parent.Version.SupportsInSepd();
+  private bool hasTangents_ => this.version_.SupportsInSepd();
 
   [RIf(nameof(hasTangents_))]
   public VertexAttribute? tangents;

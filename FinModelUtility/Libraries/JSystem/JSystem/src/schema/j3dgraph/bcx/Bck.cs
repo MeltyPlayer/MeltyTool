@@ -64,6 +64,7 @@ public partial class Bck : IBinaryDeserializable, IBcx {
 
   [BinarySchema]
   [PositionScope]
+  [Provide]
   public partial class ANK1Section : IBinaryDeserializable, IAnx1 {
     public const string Signature = "ANK1";
     private readonly string magic_ = Signature;
@@ -103,37 +104,27 @@ public partial class Bck : IBinaryDeserializable, IBcx {
     [Ignore]
     public IAnimatedJoint[] Joints => this.joints_;
 
-    [ReadLogic]
-    private void SetJointValues_(IBinaryReader _) {
-      var rotScale = MathF.Pow(2, this.AngleMultiplier - 15) * MathF.PI;
-      foreach (var joint in this.joints_) {
-        joint.SetValues(this.Scale,
-                        this.Rotation,
-                        this.Translation,
-                        rotScale);
-      }
-    }
-
     [BinarySchema]
     public partial class AnimatedJoint : IBinaryDeserializable, IAnimatedJoint {
+      [Inject]
+      private ANK1Section parent_ { get; set; }
+
       [SequenceLength(3)]
       public AnimComponent[] axes { get; private set; }
 
       [Ignore]
       public IJointAnim Values { get; private set; }
 
-      public void SetValues(
-          float[] Scales,
-          short[] Rotations,
-          float[] Translations,
-          float RotScale) {
+      [ReadLogic]
+      private void SetValues_(IBinaryReader _) {
+        var rotScale = MathF.Pow(2, this.parent_.AngleMultiplier - 15) * MathF.PI;
         this.Values =
             new JointAnim(
                 this,
-                Scales,
-                Rotations,
-                Translations,
-                RotScale);
+                this.parent_.Scale,
+                this.parent_.Rotation,
+                this.parent_.Translation,
+                rotScale);
       }
 
       [BinarySchema]
