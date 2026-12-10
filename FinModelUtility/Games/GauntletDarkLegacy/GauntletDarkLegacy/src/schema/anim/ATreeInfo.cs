@@ -9,7 +9,7 @@ namespace gdl.schema.anim;
 /// </summary>
 [BinarySchema]
 public sealed partial class ATreeInfo : IBinaryDeserializable {
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string Name { get; set; }
 
   public uint Offset { get; set; }

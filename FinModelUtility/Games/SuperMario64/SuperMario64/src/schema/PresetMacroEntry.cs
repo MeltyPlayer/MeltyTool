@@ -7,7 +7,7 @@ namespace sm64.schema {
   [Endianness(SchemaConstants.SM64_ENDIANNESS)]
   [BinarySchema]
   public sealed partial class PresetMacroEntry : IBinaryConvertible {
-    [Skip]
+    [Ignore]
     public ushort PresetId { get; set; }
 
     public uint Behavior { get; set; }

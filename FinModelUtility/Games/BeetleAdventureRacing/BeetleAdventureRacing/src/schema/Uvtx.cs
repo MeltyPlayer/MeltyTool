@@ -20,13 +20,13 @@ public sealed partial class Uvtx : IBinaryDeserializable {
   public Vector2 TexScrollAnim1Velocity { get; set; }
   public Vector2 TexScrollAnim1Offset { get; set; }
 
-  [RSequenceLengthSource(nameof(TexelDataSize))]
+  [RSequenceLength(nameof(TexelDataSize))]
   public byte[] TexelData { get; private set; }
 
-  [Skip]
+  [Ignore]
   public int DlCommandSize => this.DlCommandCount * 8;
 
-  [RSequenceLengthSource(nameof(DlCommandSize))]
+  [RSequenceLength(nameof(DlCommandSize))]
   public byte[] DlCommandsData { get; private set; }
 
   public ushort Width { get; set; }
@@ -49,7 +49,7 @@ public sealed partial class Uvtx : IBinaryDeserializable {
   public byte BlendAlpha { get; set; }
   public byte LevelCount { get; set; }
 
-  [Skip]
+  [Ignore]
   public byte[][]? PalettesData { get; set; }
 
   [ReadLogic]

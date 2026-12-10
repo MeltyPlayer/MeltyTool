@@ -11,6 +11,6 @@ public partial class Expression : IBinaryDeserializable {
   public const int WIDTH = 9;
   public const int HEIGHT = 13;
 
-  [SequenceLengthSource(WIDTH * HEIGHT)]
+  [SequenceLength(WIDTH * HEIGHT)]
   public Vector2[] Pins { get; set; }
 }

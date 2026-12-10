@@ -15,7 +15,7 @@ public sealed partial class LutSet : IBinaryConvertible {
   public short Start;
   public short End;
 
-  [RSequenceLengthSource(nameof(keyframeCount_))]
+  [RSequenceLength(nameof(keyframeCount_))]
   public LutKeyframe[] Keyframes;
 
   [Unknown]

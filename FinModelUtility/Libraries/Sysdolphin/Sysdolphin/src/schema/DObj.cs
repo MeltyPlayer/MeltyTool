@@ -17,7 +17,7 @@ public sealed partial class DObj : IDatLinkedListNode<DObj>, IBinaryDeserializab
   public uint FirstPObjOffset { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public string? Name { get; set; }
 
   [RAtPositionOrNull(nameof(NextDObjOffset))]
@@ -30,6 +30,6 @@ public sealed partial class DObj : IDatLinkedListNode<DObj>, IBinaryDeserializab
   public PObj? FirstPObj { get; private set; }
 
 
-  [Skip]
+  [Ignore]
   public IEnumerable<PObj> PObjs => this.FirstPObj.GetSelfAndSiblings();
 }

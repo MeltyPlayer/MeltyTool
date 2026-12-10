@@ -26,19 +26,19 @@ public sealed partial class Uvct : IBinaryDeserializable {
   [WLengthOfSequence(nameof(MaterialMeshes))]
   private ushort materialMeshCount_;
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public float[] Unk0 { get; set; }
 
-  [RSequenceLengthSource(nameof(triangleCount_))]
+  [RSequenceLength(nameof(triangleCount_))]
   public UvctTriangle[] Triangles { get; set; }
 
-  [RSequenceLengthSource(nameof(modelCount_))]
+  [RSequenceLength(nameof(modelCount_))]
   public UvctModel[] Models { get; set; }
 
-  [RSequenceLengthSource(nameof(materialMeshCount_))]
+  [RSequenceLength(nameof(materialMeshCount_))]
   public UvctMaterialMesh[] MaterialMeshes { get; set; }
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public int[] Unk1 { get; set; }
 }
 
@@ -52,7 +52,7 @@ public sealed partial class UvctTriangle : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class UvctModel : IBinaryDeserializable {
-  [SequenceLengthSource(SchemaIntegerType.BYTE)]
+  [SequenceLength(SchemaIntegerType.BYTE)]
   public RdpMatrix4x4[] RdpMatrices { get; set; }
 
   public short ModelIndex { get; set; }
@@ -67,9 +67,9 @@ public sealed partial class UvctModel : IBinaryDeserializable {
 public sealed partial class UvctMaterialMesh : IBinaryDeserializable {
   public UvmdMaterialMesh Impl { get; } = new();
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public ushort[] Unk0 { get; set; }
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public uint[] Unk1 { get; set; }
 }

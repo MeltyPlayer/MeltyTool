@@ -49,13 +49,13 @@ public sealed partial class FileInfo : IContent {
 
   public uint TotalSize { get; set; }
 
-  [NullTerminatedString]
+  [NullTerminated]
   public string BaseName { get; set; }
 
-  [NullTerminatedString]
+  [NullTerminated]
   public string FileName { get; set; }
 
-  [NullTerminatedString]
+  [NullTerminated]
   public string TypeName { get; set; }
 
   public override string ToString() => this.FileName;

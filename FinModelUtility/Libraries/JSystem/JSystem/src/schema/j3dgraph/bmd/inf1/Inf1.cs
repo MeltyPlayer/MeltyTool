@@ -8,13 +8,13 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.inf1;
 
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Inf1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Inf1Data> impl_ =
       new("INF1") {TweakReadSize = -8};
 
-  [Skip]
+  [Ignore]
   public Inf1Data Data => this.impl_.Data;
 }
 
@@ -31,7 +31,7 @@ public sealed partial class Inf1Data : IBinaryConvertible {
   [WPointerTo(nameof(Entries))]
   private uint entryoffset_;
 
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   [RAtPosition(nameof(entryoffset_))]
   public Inf1Entry[] Entries { get; set; }
 }

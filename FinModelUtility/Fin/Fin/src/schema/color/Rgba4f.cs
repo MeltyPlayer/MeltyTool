@@ -12,16 +12,16 @@ public sealed partial class Rgba4f : IColor, IBinaryConvertible {
   public float Bf { get; set; }
   public float Af { get; set; }
 
-  [Skip]
+  [Ignore]
   public byte Rb => (byte) (this.Rf * 255);
 
-  [Skip]
+  [Ignore]
   public byte Gb => (byte) (this.Gf * 255);
 
-  [Skip]
+  [Ignore]
   public byte Bb => (byte) (this.Bf * 255);
 
-  [Skip]
+  [Ignore]
   public byte Ab => (byte) (this.Af * 255);
 
   public override int GetHashCode() => this.ToBgraInt();

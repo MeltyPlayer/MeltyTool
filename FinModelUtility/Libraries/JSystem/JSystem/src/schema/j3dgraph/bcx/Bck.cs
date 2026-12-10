@@ -23,7 +23,6 @@ namespace jsystem.schema.j3dgraph.bcx;
 ///
 ///   https://wiki.cloudmodding.com/tww/BCK
 /// </summary>
-[Endianness(Endianness.BigEndian)]
 public partial class Bck : IBcx {
   public BckHeader Header;
   public ANK1Section ANK1;
@@ -42,12 +41,12 @@ public partial class Bck : IBcx {
   public sealed partial class BckHeader : IBinaryConvertible {
     private readonly string magic_ = "J3D1bck1";
 
-    [WSizeOfStreamInBytes]
+    [WSizeOfStream]
     private uint fileSize_;
 
     private readonly uint sectionCount_ = 1;
 
-    [SequenceLengthSource(16)]
+    [SequenceLength(16)]
     private byte[] padding_;
   }
 

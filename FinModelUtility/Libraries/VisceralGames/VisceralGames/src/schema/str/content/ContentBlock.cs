@@ -17,7 +17,7 @@ public sealed partial class ContentBlock : IBlock {
               _                          => throw new ArgumentOutOfRangeException(nameof(magic), magic, null)
           });
 
-  [Skip]
+  [Ignore]
   public BlockType Type => BlockType.Content;
 
   public override string ToString() => this.Impl.ToString();

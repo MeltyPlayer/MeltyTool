@@ -16,7 +16,7 @@ public sealed partial class Form : IBinaryDeserializable {
 
   private uint fileSize_;
 
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public FormChunk[] Chunks { get; set; }
 }
 
@@ -49,8 +49,8 @@ public sealed partial class FormChunk : IBinaryDeserializable {
     });
   }
 
-  public PassThruUInt32SizedSection<IFormChunkData> Impl { get; private set; }
+  public PassThruReadOnlyUInt32SizedSection<IFormChunkData> Impl { get; private set; }
 }
 
 [UnionCandidate]
-public interface IFormChunkData : IBinaryConvertible;
+public interface IFormChunkData : IBinaryDeserializable;

@@ -14,7 +14,7 @@ public sealed partial class DspChannel : IBinaryDeserializable, IChildOf<Dsp> {
   public uint LoopEndOffset { get; set; }
   public uint CurrentAddress { get; set; }
 
-  [SequenceLengthSource(0x10)]
+  [SequenceLength(0x10)]
   public short[] Coefficients { get; set; }
 
   public short Gain { get; set; }
@@ -26,20 +26,20 @@ public sealed partial class DspChannel : IBinaryDeserializable, IChildOf<Dsp> {
   public short LoopSampleHistory2 { get; set; }
   private ushort padding_;
 
-  [Skip]
+  [Ignore]
   public uint DataOffset
     => this.Parent.Parent.HeaderLengthMinus16 +
        0x10 +
        (this.CurrentAddress >> 1) -
        1;
 
-  [Skip]
+  [Ignore]
   public uint NibbleCount => this.LoopEndOffset - this.CurrentAddress;
 
-  [Skip]
+  [Ignore]
   public uint DataLength => (this.NibbleCount >> 1) + 1;
 
   [RAtPosition(nameof(DataOffset))]
-  [RSequenceLengthSource(nameof(DataLength))]
+  [RSequenceLength(nameof(DataLength))]
   public byte[] Bytes { get; set; }
 }

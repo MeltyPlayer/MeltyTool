@@ -20,7 +20,7 @@ public sealed partial class Uvts : IBinaryConvertible {
   [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool LoadUvtxesImmediately { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.BYTE)]
+  [SequenceLength(SchemaIntegerType.BYTE)]
   public UvtsFrame[] Frames { get; private set; }
 
   public UvtsAnimationMode AnimationMode { get; set; }

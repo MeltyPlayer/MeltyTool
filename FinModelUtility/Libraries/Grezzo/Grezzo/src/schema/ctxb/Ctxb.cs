@@ -10,7 +10,7 @@ namespace grezzo.schema.ctxb;
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
 public partial class Ctxb : IBinaryConvertible {
-  [Skip]
+  [Ignore]
   public required Version Version { get; init; }
 
   public CtxbHeader Header { get; } = new();
@@ -23,7 +23,7 @@ public sealed partial class CtxbHeader : IChildOf<Ctxb>, IBinaryConvertible {
 
   private readonly string magic_ = "ctxb";
 
-  [WSizeOfStreamInBytes]
+  [WSizeOfStream]
   public int CtxbSize { get; private set; }
 
   private readonly uint texCount_ = 1;
@@ -70,17 +70,17 @@ public sealed partial class CtxbTexEntry
   public GlTextureFormat ImageFormat { get; private set; }
   public uint DataOffset { get; set; }
 
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Name { get; private set; }
 
-  [Skip]
+  [Ignore]
   private bool includeExtraPadding_
     => this.Parent.Parent.Version >= Version.LUIGIS_MANSION_3D;
 
-  [RIfBoolean(nameof(includeExtraPadding_))]
-  [SequenceLengthSource(56)]
+  [RIf(nameof(includeExtraPadding_))]
+  [SequenceLength(56)]
   private byte[]? extraPadding_;
 
-  [RSequenceLengthSource(nameof(dataLength_))]
+  [RSequenceLength(nameof(dataLength_))]
   public byte[] Data { get; private set; }
 }

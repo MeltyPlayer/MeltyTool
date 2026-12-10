@@ -30,7 +30,7 @@ public sealed class Zsi : IBinaryDeserializable {
 
     this.Name = br.ReadString(12);
 
-    br.PushLocalSpace();
+    br.PushPositionScope();
     {
       var commands
           = new List<(ZsiSectionType cmdType, uint cmd0, uint cmd1)>();
@@ -86,6 +86,6 @@ public sealed class Zsi : IBinaryDeserializable {
         }
       }
     }
-    br.PopLocalSpace();
+    br.PopPositionScope();
   }
 }

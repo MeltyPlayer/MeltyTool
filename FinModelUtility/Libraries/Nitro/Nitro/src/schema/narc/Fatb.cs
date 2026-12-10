@@ -17,7 +17,7 @@ public sealed partial class Fatb : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class FatbData : IBinaryConvertible {
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public FatbEntry[] Entries { get; set; }
 }
 

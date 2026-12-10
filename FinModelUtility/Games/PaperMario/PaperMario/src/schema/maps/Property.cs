@@ -27,34 +27,34 @@ public sealed partial class Property : IBinaryDeserializable {
   public PropertyId Id { get; set; }
   public uint Value0 { get; set; }
 
-  [Skip]
+  [Ignore]
   public PropertyType PropertyType
     => this.Id == PropertyId.TEXTURE_SETTINGS
         ? PropertyType.INT
         : (PropertyType) (this.Value0 & 0xFF);
 
-  [Skip]
+  [Ignore]
   public IPropertyValue? Value
     => (IPropertyValue?) this.intProperty_ ??
        (IPropertyValue?) this.floatProperty_ ??
        (IPropertyValue?) this.stringProperty_;
 
-  [Skip]
+  [Ignore]
   private bool IsInt_ => this.PropertyType is PropertyType.INT;
 
-  [RIfBoolean(nameof(IsInt_))]
+  [RIf(nameof(IsInt_))]
   private IntProperty? intProperty_;
 
-  [Skip]
+  [Ignore]
   private bool IsFloat_ => this.PropertyType is PropertyType.FLOAT;
 
-  [RIfBoolean(nameof(IsFloat_))]
+  [RIf(nameof(IsFloat_))]
   private FloatProperty? floatProperty_;
 
-  [Skip]
+  [Ignore]
   private bool IsString_ => this.PropertyType is PropertyType.STRING;
 
-  [RIfBoolean(nameof(IsString_))]
+  [RIf(nameof(IsString_))]
   private StringProperty? stringProperty_;
 
   public override string ToString() => $"{this.Id}: {this.Value}";
@@ -79,11 +79,11 @@ public sealed partial class FloatProperty : IPropertyValue {
 public sealed partial class StringProperty : IPropertyValue {
   public uint StringRamAddress { get; set; }
 
-  [Skip]
+  [Ignore]
   private uint StringOffset => Shape.ConvertRamAddressToOffset(this.StringRamAddress);
 
   [RAtPositionOrNull(nameof(StringOffset))]
-  [StringLengthSource(0x30)]
+  [StringLength(0x30)]
   public string? Value { get; set; }
 
   public override string ToString() => $"{this.Value}";

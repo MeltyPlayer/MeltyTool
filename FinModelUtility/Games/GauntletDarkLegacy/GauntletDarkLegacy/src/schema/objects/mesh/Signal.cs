@@ -40,7 +40,7 @@ public sealed partial class Signal : IBinaryDeserializable {
   public override string ToString()
     => $"Signal[{Index}]: {Mode}, {DataCount}, {Constant}";
 
-  [Skip]
+  [Ignore]
   public bool IsValid
     => this.Index switch {
         SignalIndex.GEOM => this.Mode is SignalMode.NULL

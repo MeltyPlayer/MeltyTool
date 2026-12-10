@@ -25,14 +25,14 @@ public enum CullMode : int {
 
 [BinarySchema]
 public sealed partial class SceneGraphObject : IBinaryDeserializable {
-  [StringLengthSource(64)]
+  [StringLength(64)]
   public string Name { get; set; }
 
   public VertexDataTuple VertexPosition { get; } = new();
   public VertexDataTuple VertexNormal { get; } = new();
   public VertexDataTuple VertexColor { get; } = new();
 
-  [SequenceLengthSource(8)]
+  [SequenceLength(8)]
   public VertexDataTuple[] TexCoords { get; private set; }
 
   public int MeshBaseIndex { get; set; }

@@ -13,7 +13,7 @@ namespace gdl.schema.worlds;
 /// </summary>
 [BinarySchema]
 public sealed partial class WorldObject : IBinaryDeserializable {
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Name { get; set; }
 
   public uint Flags { get; set; }

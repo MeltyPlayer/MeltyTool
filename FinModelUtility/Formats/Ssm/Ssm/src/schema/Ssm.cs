@@ -11,6 +11,6 @@ public partial class Ssm : IBinaryDeserializable {
   private uint DspCount { get; set; }
   public uint StartIndex { get; set; }
 
-  [RSequenceLengthSource(nameof(DspCount))]
+  [RSequenceLength(nameof(DspCount))]
   public Dsp[] Dsps { get; set; }
 }

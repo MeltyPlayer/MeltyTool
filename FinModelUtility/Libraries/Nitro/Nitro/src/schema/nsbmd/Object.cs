@@ -26,7 +26,7 @@ namespace nitro.schema.nsbmd {
     public float M0 { get; set; }
 
 
-    [RIfBoolean(nameof(HasTranslation))]
+    [RIf(nameof(HasTranslation))]
     public Vector3f? Translation { get; set; }
 
     [ReadLogic]
@@ -48,19 +48,19 @@ namespace nitro.schema.nsbmd {
       }
     }
 
-    [RIfBoolean(nameof(HasScale))]
+    [RIf(nameof(HasScale))]
     public Vector3f? Scale { get; set; }
 
 
-    [Skip]
+    [Ignore]
     public Matrix3x3f? Rotation { get; set; }
 
 
-    [Skip]
+    [Ignore]
     public bool HasTranslation
       => !this.Flags.CheckFlag(ObjectFlags.NO_TRANSLATION);
 
-    [Skip]
+    [Ignore]
     public bool HasScale
       => !this.Flags.CheckFlag(ObjectFlags.NO_SCALE);
   }

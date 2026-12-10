@@ -105,7 +105,7 @@ public partial class PObj : IDatLinkedListNode<PObj>, IBinaryDeserializable {
       if (hasEnvelope) {
         int offset = 0;
         while ((offset = br.ReadInt32()) != 0) {
-          br.SubreadAt(
+          br.ScopedReadAt(
               offset,
               () => {
                 var weights = new List<PObjWeight>();
@@ -176,7 +176,7 @@ public partial class PObj : IDatLinkedListNode<PObj>, IBinaryDeserializable {
 
               var nbtIndex = v.NbtIndex;
               if (nbtIndex != null) {
-                br.SubreadAt(
+                br.ScopedReadAt(
                     nbtAttr!.GetOffset(nbtIndex.Value),
                     () => {
                       datVertex.Normal

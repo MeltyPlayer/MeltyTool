@@ -27,7 +27,7 @@ public static class KeyedPointerUtil {
     }
 
     var instance = T.New(keyedPointer, key);
-    br.SubreadAt(pointer, () => instance.Read(br));
+    br.ScopedReadAt(pointer, () => instance.Read(br));
 
     return instance;
   }
@@ -45,6 +45,6 @@ public static class KeyedPointerUtil {
       return default;
     }
 
-    return br.SubreadAt(pointer, handler);
+    return br.ScopedReadAt(pointer, handler);
   }
 }

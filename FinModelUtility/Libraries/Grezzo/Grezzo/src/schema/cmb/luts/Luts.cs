@@ -17,9 +17,9 @@ public sealed partial class Luts : IBinaryConvertible {
   [Unknown]
   public uint unk;
 
-  [RSequenceLengthSource(nameof(lutSetCount_))]
+  [RSequenceLength(nameof(lutSetCount_))]
   public uint[] Offset { get; set; }
 
-  [RSequenceLengthSource(nameof(lutSetCount_))]
+  [RSequenceLength(nameof(lutSetCount_))]
   public LutSet[] luts { get; set; }
 }

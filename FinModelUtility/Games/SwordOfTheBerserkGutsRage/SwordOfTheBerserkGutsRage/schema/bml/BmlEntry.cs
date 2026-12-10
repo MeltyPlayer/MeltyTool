@@ -7,7 +7,7 @@ namespace berserkDc.schema.bml;
 
 [BinarySchema]
 public sealed partial class BmlEntry : IBinaryDeserializable {
-  [StringLengthSource(20)]
+  [StringLength(20)]
   public string Name { get; set; }
 
   public uint CompressedSize { get; set; }

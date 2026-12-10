@@ -5,6 +5,6 @@ namespace visceral.schema.str;
 
 [BinarySchema]
 public sealed partial class NoopBlock(BlockType type) : IBlock {
-  [Skip]
+  [Ignore]
   public BlockType Type { get; } = type;
 }

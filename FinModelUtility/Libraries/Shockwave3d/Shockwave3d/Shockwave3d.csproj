@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="schema" Version="0.7.5" />
+    <PackageReference Include="schema" Version="0.8.0" />
   </ItemGroup>
 
   <ItemGroup>

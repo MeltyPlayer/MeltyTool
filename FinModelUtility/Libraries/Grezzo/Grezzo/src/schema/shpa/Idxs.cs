@@ -12,6 +12,6 @@ public partial class Idxs : IBinaryConvertible, IChildOf<Shpa> {
   /// <summary>
   ///   The corresponding indices in the original model to update?
   /// </summary>
-  [RSequenceLengthSource(nameof(Parent.IdxsCount))]
+  [RSequenceLength(nameof(Parent.IdxsCount))]
   public ushort[] Indices { get; private set; }
 }

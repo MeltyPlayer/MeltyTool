@@ -14,7 +14,7 @@ namespace pm.schema.maps;
 /// </summary>
 [BinarySchema]
 public sealed partial class TextureArchive : IBinaryDeserializable {
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public TextureEnvironment[] TextureEnvironments { get; set; }
 }
 
@@ -27,7 +27,7 @@ public enum ImageStorageType : byte {
 
 [BinarySchema]
 public sealed partial class TextureEnvironment : IBinaryDeserializable {
-  [StringLengthSource(0x20)]
+  [StringLength(0x20)]
   public string Name { get; set; }
 
   public uint Attr0 { get; set; }
@@ -35,17 +35,17 @@ public sealed partial class TextureEnvironment : IBinaryDeserializable {
   public uint Attr2 { get; set; }
   public uint Attr3 { get; set; }
 
-  [Skip]
+  [Ignore]
   public ImageStorageType ImageStorageType
     => (ImageStorageType) ((this.Attr2 >>> 16) & 0xF);
 
-  [Skip]
+  [Ignore]
   public byte CombineMode => (byte) ((this.Attr2 >>> 8) & 0xFF);
 
-  [Skip]
+  [Ignore]
   public byte TexFilter => (byte) (this.Attr3 & 0xF);
 
-  [Skip]
+  [Ignore]
   public (Image, Image?) Images { get; set; }
 
   [ReadLogic]

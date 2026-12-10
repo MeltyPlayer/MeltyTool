@@ -97,7 +97,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
       var rootNode = new RootNode();
       rootNode.Data.Read(br);
 
-      br.SubreadAt(this.stringTableOffset_ + rootNode.Data.StringOffset,
+      br.ScopedReadAt(this.stringTableOffset_ + rootNode.Data.StringOffset,
                    () => rootNode.Name = br.ReadStringNT());
 
       this.rootNodes_.Add(rootNode);
@@ -112,7 +112,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
 
   private void ReadRootNodeObjects_(IBinaryReader br) {
     br.Position = this.dataBlockOffset_;
-    br.PushLocalSpace();
+    br.PushPositionScope();
 
     var jObjQueue = new FinTuple2Queue<uint, JObj>();
 
@@ -179,7 +179,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
       }
     }
 
-    br.PopLocalSpace();
+    br.PopPositionScope();
 
     while (jObjQueue.TryDequeue(out var jObjOffset, out var jObj)) {
       this.jObjByOffset_[jObjOffset] = jObj;
@@ -196,7 +196,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
 
   private void ReadNames_(IBinaryReader br) {
     br.Position = this.stringTableOffset_;
-    br.PushLocalSpace();
+    br.PushPositionScope();
 
     foreach (var jObj in this.JObjs) {
       var jObjStringOffset = jObj.StringOffset;
@@ -231,7 +231,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
       }
     }
 
-    br.PopLocalSpace();
+    br.PopPositionScope();
   }
 }
 
@@ -244,29 +244,29 @@ public sealed partial class FileHeader : IBinaryConvertible {
   public uint RootNodeCount { get; set; }
   public uint ReferenceNodeCount { get; set; }
 
-  [StringLengthSource(4)]
+  [StringLength(4)]
   public string Version { get; set; }
 
   public uint Padding1 { get; set; }
   public uint Padding2 { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public uint DataBlockOffset => 0x20;
 
-  [Skip]
+  [Ignore]
   public uint RelocationTableOffset
     => this.DataBlockOffset + this.DataBlockSize;
 
-  [Skip]
+  [Ignore]
   public uint RootNodeOffset
     => this.RelocationTableOffset + 4 * this.RelocationTableCount;
 
-  [Skip]
+  [Ignore]
   public uint ReferenceNodeOffset
     => this.RootNodeOffset + 8 * this.RootNodeCount;
 
-  [Skip]
+  [Ignore]
   public uint StringTableOffset
     => this.ReferenceNodeOffset + 8 * this.ReferenceNodeCount;
 }

@@ -18,13 +18,13 @@ public partial class BinaryResource : IBinaryDeserializable {
   [WLengthOfSequence(nameof(Chunks))]
   private ushort NumChunks { get; set; }
 
-  [Skip]
+  [Ignore]
   private uint LengthOfUnk3_ => this.HeaderSize - 18;
 
-  [RSequenceLengthSource(nameof(LengthOfUnk3_))]
+  [RSequenceLength(nameof(LengthOfUnk3_))]
   private byte[] unk3;
 
-  [RSequenceLengthSource(nameof(NumChunks))]
+  [RSequenceLength(nameof(NumChunks))]
   public BinaryResourceChunk[] Chunks { get; private set; }
 
   public BinaryResourceChunk[] GetAllChunksOfType(

@@ -8,7 +8,7 @@ public sealed partial class MainFsFile : IBinaryDeserializable {
   public uint DecompressedSize { get; set; }
   public uint CompressionType { get; set; }
 
-  [Skip]
+  [Ignore]
   public byte[] DecompressedBytes { get; private set; }
 
   [ReadLogic]

@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace gdl.schema.anim;
 
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 public sealed partial class ObjectAnimationHeader
     : IBinaryDeserializable, IChildOf<ATreeHeader> {
   public ATreeHeader Parent { get; set; }
@@ -14,10 +14,10 @@ public sealed partial class ObjectAnimationHeader
   private uint objAnimPointer_;
   private uint objAnimCount_;
 
-  [Skip]
+  [Ignore]
   public ObjectAnimation[] ObjectAnimations { get; private set; }
 
-  [Skip]
+  [Ignore]
   public ListDictionary<ANodeInfo, ObjectAnimation>
       ObjectAnimationSequencesByBone { get; } = new();
 
@@ -33,7 +33,7 @@ public sealed partial class ObjectAnimationHeader
       }
     }
 
-    br.SubreadAt(
+    br.ScopedReadAt(
         this.objAnimPointer_,
         () => {
           ANodeInfo? currentBone = null;

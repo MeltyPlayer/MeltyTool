@@ -10,13 +10,13 @@ namespace sm64ds.schema.bmd;
 ///   https://kuribo64.net/get.php?id=KBNyhM0kmNiuUBb3
 /// </summary>
 [BinarySchema]
-public sealed partial class Bone : IBinaryConvertible {
+public sealed partial class Bone : IBinaryDeserializable {
   public uint Id { get; set; }
 
   private uint nameOffset_;
 
   [RAtPosition(nameof(nameOffset_))]
-  [NullTerminatedString]
+  [NullTerminated]
   public string Name { get; set; }
 
   public short OffsetToParentBone { get; set; }
@@ -39,14 +39,14 @@ public sealed partial class Bone : IBinaryConvertible {
 
   public uint Parameters { get; set; }
 
-  [Skip]
+  [Ignore]
   public bool Billboard => this.Parameters.GetBit(0);
 
-  [RSequenceLengthSource(nameof(displayListMaterialPairCount_))]
+  [RSequenceLength(nameof(displayListMaterialPairCount_))]
   [RAtPosition(nameof(materialIdsOffset_))]
   public byte[] MaterialIds { get; set; }
 
-  [RSequenceLengthSource(nameof(displayListMaterialPairCount_))]
+  [RSequenceLength(nameof(displayListMaterialPairCount_))]
   [RAtPosition(nameof(displayListIdsOffset_))]
   public byte[] DisplayListIds { get; set; }
 }

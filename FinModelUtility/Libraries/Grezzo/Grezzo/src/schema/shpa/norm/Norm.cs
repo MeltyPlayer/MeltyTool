@@ -5,6 +5,6 @@ namespace grezzo.schema.shpa.norm;
 
 [BinarySchema]
 public sealed partial class Norm : IBinaryConvertible {
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public ShpaNormal[] Values { get; private set; }
 }

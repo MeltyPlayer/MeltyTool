@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Mshs : IBinaryConvertible, IChildOf<Sklm> {
+public sealed partial class Mshs : IBinaryDeserializable, IChildOf<Sklm> {
   public Sklm Parent { get; set; }
 
   public readonly string magic = "mshs";
@@ -18,6 +18,6 @@ public sealed partial class Mshs : IBinaryConvertible, IChildOf<Sklm> {
   public ushort idCount;
     
   // Note: Mesh order = draw order
-  [RSequenceLengthSource(nameof(meshCount_))]
+  [RSequenceLength(nameof(meshCount_))]
   public Mesh[] Meshes { get; set; }
 }

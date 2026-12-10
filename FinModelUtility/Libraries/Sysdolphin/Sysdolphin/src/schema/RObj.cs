@@ -44,9 +44,9 @@ public sealed partial class RObj : IDatLinkedListNode<RObj>, IBinaryDeserializab
   [RAtPositionOrNull(nameof(NextRObjOffset))]
   public RObj? NextSibling { get; set; }
 
-  [Skip]
+  [Ignore]
   public RObjRefType RefType => (RObjRefType) (this.Flags >> 28);
 
-  [Skip]
+  [Ignore]
   public RObjLimitType LimitType => (RObjLimitType) (this.Flags & 0xFFFFFF);
 }

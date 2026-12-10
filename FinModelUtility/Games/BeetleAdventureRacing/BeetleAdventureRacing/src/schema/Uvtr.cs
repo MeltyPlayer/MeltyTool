@@ -15,7 +15,7 @@ namespace bar.schema;
 public sealed partial class Uvtr : IBinaryDeserializable {
   public Vector2 MinXy { get; set; }
 
-  [SequenceLengthSource(0x10)]
+  [SequenceLength(0x10)]
   public byte[] Unk0 { get; set; }
 
   public byte GridWidth { get; set; }
@@ -24,10 +24,10 @@ public sealed partial class Uvtr : IBinaryDeserializable {
   public Vector2 CellXy { get; set; }
   public float Unk1 { get; set; }
 
-  [Skip]
+  [Ignore]
   public int UvctCount => this.GridWidth * this.GridHeight;
 
-  [RSequenceLengthSource(nameof(UvctCount))]
+  [RSequenceLength(nameof(UvctCount))]
   public UvtrCell[] Cells { get; set; }
 }
 
@@ -35,10 +35,10 @@ public sealed partial class Uvtr : IBinaryDeserializable {
 public sealed partial class UvtrCell : IBinaryDeserializable {
   public byte Flag { get; set; }
 
-  [Skip]
+  [Ignore]
   public bool HasData => this.Flag != 0;
 
-  [RIfBoolean(nameof(HasData))]
+  [RIf(nameof(HasData))]
   public UvtrCellData? Data { get; set; }
 }
 

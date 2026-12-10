@@ -17,7 +17,7 @@ public sealed partial class W3d : IBinaryDeserializable {
   public uint Field3 { get; set; }
   public uint Size { get; set; }
 
-  [Skip]
+  [Ignore]
   public IReadOnlyList<W3dBlock> Blocks { get; set; }
 
   [ReadLogic]

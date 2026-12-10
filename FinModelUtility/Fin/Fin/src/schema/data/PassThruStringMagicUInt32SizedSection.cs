@@ -10,21 +10,21 @@ public sealed partial class PassThruStringMagicUInt32SizedSection<T>(
     where T : IBinaryConvertible {
   private string MagicAsserter_ => this.Magic;
 
-  [Skip]
+  [Ignore]
   public string Magic { get; set; } = magic;
 
   private readonly PassThruUInt32SizedSection<T> impl_ = new(data);
 
-  [Skip]
+  [Ignore]
   public int TweakReadSize {
     get => this.impl_.TweakReadSize;
     set => this.impl_.TweakReadSize = value;
   }
 
-  [Skip]
+  [Ignore]
   public uint Size => this.impl_.Size;
 
-  [Skip]
+  [Ignore]
   public T Data {
     get => this.impl_.Data;
     set => this.impl_.Data = value;

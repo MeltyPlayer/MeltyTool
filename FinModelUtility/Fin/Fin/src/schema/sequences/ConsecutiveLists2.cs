@@ -15,10 +15,10 @@ public sealed partial class ConsecutiveLists2<T1, T2>
     : ISequence<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>
     where T1 : IBinaryConvertible, new()
     where T2 : IBinaryConvertible, new() {
-  [RSequenceLengthSource(nameof(Count))]
+  [RSequenceLength(nameof(Count))]
   private readonly List<T1> list1_;
 
-  [RSequenceLengthSource(nameof(Count))]
+  [RSequenceLength(nameof(Count))]
   private readonly List<T2> list2_;
 
   public ConsecutiveLists2() : this([], []) { }
@@ -30,7 +30,7 @@ public sealed partial class ConsecutiveLists2<T1, T2>
 
   public (T1, T2) GetDefault() => (new(), new());
 
-  [Skip]
+  [Ignore]
   public int Count => this.list1_.Count;
 
   public void Clear() {
@@ -55,7 +55,7 @@ public sealed partial class ConsecutiveLists2<T1, T2>
                    .ToList());
   }
 
-  [Skip]
+  [Ignore]
   public (T1 First, T2 Second) this[int index] {
     get => (this.list1_[index], this.list2_[index]);
     set => (this.list1_[index], this.list2_[index]) = value;

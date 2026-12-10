@@ -15,10 +15,10 @@ public partial class TileDefinition : IBinaryDeserializable {
   public byte FallbackH { get; set; }
   public byte RawTexIndex { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.BYTE)]
+  [SequenceLength(SchemaIntegerType.BYTE)]
   public Vertex[] Vertices { get; set; }
 
-  [Skip]
+  [Ignore]
   public Face[] Faces { get; set; }
 
   /// <summary>

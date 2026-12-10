@@ -19,10 +19,10 @@ public partial class Grid : IBinaryDeserializable {
 
   private uint unk0_;
 
-  [Skip]
+  [Ignore]
   private int TileCount_ => this.MapWidth * this.MapHeight;
 
-  [RSequenceLengthSource(nameof(TileCount_))]
+  [RSequenceLength(nameof(TileCount_))]
   public TileIndex[] TileIndices { get; set; }
 }
 

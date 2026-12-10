@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Shp : IBinaryConvertible, IChildOf<Sklm> {
+public sealed partial class Shp : IBinaryDeserializable, IChildOf<Sklm> {
   public Sklm Parent { get; set; }
 
   private readonly string magic_ = "shp" + AsciiUtil.GetChar(0x20);
@@ -19,10 +19,10 @@ public sealed partial class Shp : IBinaryConvertible, IChildOf<Sklm> {
   // Set to 0x58 on "link_v2.cmb"
   public uint flags;
 
-  [RSequenceLengthSource(nameof(shapeCount_))]
+  [RSequenceLength(nameof(shapeCount_))]
   private ushort[] shapeOffsets_;
     
   [AlignStart(4)]
-  [RSequenceLengthSource(nameof(shapeCount_))]
+  [RSequenceLength(nameof(shapeCount_))]
   public Sepd[] shapes { get; set; }
 }

@@ -7,18 +7,18 @@ namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial class Mats : IBinaryConvertible {
-  [Skip]
+  [Ignore]
   public required Version Version { get; init; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public Material[] Materials { get; set; }
 
-  [Skip]
+  [Ignore]
   private uint TotalCombinerCount_
     => (uint) this.Materials
                   .SelectMany(material => material.texEnvStagesIndices)
                   .Max() + 1;
 
-  [RSequenceLengthSource(nameof(TotalCombinerCount_))]
+  [RSequenceLength(nameof(TotalCombinerCount_))]
   public Combiner[] Combiners { get; set; }
 }

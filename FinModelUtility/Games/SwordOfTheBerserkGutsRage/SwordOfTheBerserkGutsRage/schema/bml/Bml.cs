@@ -13,6 +13,6 @@ public sealed partial class Bml : IBinaryDeserializable {
   [Unknown]
   private readonly byte[] unknown_ = new byte[0x40 - 4];
 
-  [RSequenceLengthSource(nameof(entryCount_))]
+  [RSequenceLength(nameof(entryCount_))]
   public BmlEntry[] Entries { get; set; }
 }

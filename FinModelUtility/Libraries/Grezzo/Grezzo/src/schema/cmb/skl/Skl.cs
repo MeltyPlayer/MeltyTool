@@ -6,8 +6,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
-public sealed partial class Skl : IBinaryConvertible {
-  [Skip]
+public sealed partial class Skl : IBinaryDeserializable {
+  [Ignore]
   public required Version Version { get; init; }
 
   private uint boneCount_;
@@ -17,6 +17,6 @@ public sealed partial class Skl : IBinaryConvertible {
   [Unknown]
   public uint unkFlags;
 
-  [RSequenceLengthSource(nameof(boneCount_))]
+  [RSequenceLength(nameof(boneCount_))]
   public Bone[] bones { get; set; }
 }

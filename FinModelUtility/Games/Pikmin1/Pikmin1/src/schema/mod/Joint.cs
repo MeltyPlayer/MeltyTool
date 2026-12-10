@@ -22,6 +22,6 @@ public sealed partial class Joint : IBinaryConvertible {
   public Vector3 rotation { get; set; }
   public Vector3 position { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public JointMatPoly[] matpolys;
 }

@@ -11,13 +11,13 @@ namespace ttyd.schema.model;
 public sealed partial class Header : IBinaryDeserializable {
   public uint AnimationOffset { get; set; }
 
-  [StringLengthSource(64)]
+  [StringLength(64)]
   public string ModelFileName { get; set; }
 
-  [StringLengthSource(64)]
+  [StringLength(64)]
   public string TextureFileName { get; set; }
 
-  [StringLengthSource(64)]
+  [StringLength(64)]
   public string CreationDate { get; set; }
 
   public uint DisplayModeMask { get; set; }
@@ -27,10 +27,10 @@ public sealed partial class Header : IBinaryDeserializable {
   public Vector3 BoundingBoxMin { get; set; }
   public Vector3 BoundingBoxMax { get; set;}
 
-  [SequenceLengthSource(25)]
+  [SequenceLength(25)]
   public int[] BlockTypeCounts { get; set; }
 
-  [SequenceLengthSource(25)]
+  [SequenceLength(25)]
   public uint[] BlockTypeOffsets { get; set; }
 
   public int GetCount(BlockType blockType)

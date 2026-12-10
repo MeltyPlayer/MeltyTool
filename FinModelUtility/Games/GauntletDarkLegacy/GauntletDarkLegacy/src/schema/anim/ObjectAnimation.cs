@@ -5,7 +5,7 @@ namespace gdl.schema.anim;
 
 [BinarySchema]
 public sealed partial class ObjectAnimation : IBinaryDeserializable {
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string Name { get; set; }
 
   private readonly int mbIndex_ = -1;

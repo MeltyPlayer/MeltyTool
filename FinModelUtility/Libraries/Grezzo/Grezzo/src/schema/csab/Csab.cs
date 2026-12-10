@@ -8,7 +8,6 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.csab;
 
-[Endianness(Endianness.LittleEndian)]
 public sealed class Csab : IBinaryDeserializable {
   public uint Version { get; set; }
   public bool IsPastVersion4 => this.Version > 4;
@@ -69,7 +68,7 @@ public sealed class Csab : IBinaryDeserializable {
         var anod = new AnimationNode(this);
 
         var offset = br.ReadUInt32();
-        br.SubreadAt(basePosition + animationOffset + offset, () => anod.Read(br));
+        br.ScopedReadAt(basePosition + animationOffset + offset, () => anod.Read(br));
 
         animationNodes[i] = anod;
       }

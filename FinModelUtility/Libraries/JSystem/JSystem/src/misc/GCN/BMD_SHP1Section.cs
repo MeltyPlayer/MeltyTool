@@ -159,7 +159,7 @@ public partial class BMD {
             IVertexDescriptor vertexDescriptor) {
           List<Primitive> primitiveList = [];
           var gxDisplayListReader = new GxDisplayListReader();
-          br.Subread(
+          br.ScopedRead(
               Length,
               () => {
                 while (!br.Eof) {

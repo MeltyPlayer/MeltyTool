@@ -5,7 +5,7 @@ namespace pm.schema.fileTable;
 
 [BinarySchema]
 public sealed partial class Asset : IBinaryConvertible {
-  [StringLengthSource(0x10)]
+  [StringLength(0x10)]
   public string Name { get; set; }
 
   public uint CompressedDataOffset { get; set; }

@@ -17,7 +17,7 @@ public sealed partial class StringTable : IBinaryConvertible {
 
   private readonly ushort padding_ = ushort.MaxValue;
 
-  [RSequenceLengthSource(nameof(entryCount_))]
+  [RSequenceLength(nameof(entryCount_))]
   public ConsecutiveLists2<StringTableEntry, StringTableString>
       EntriesAndStrings { get; } = new();
 
@@ -39,6 +39,6 @@ public sealed partial class StringTableEntry : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class StringTableString : IBinaryConvertible {
-  [NullTerminatedString]
+  [NullTerminated]
   public string String { get; set; }
 }

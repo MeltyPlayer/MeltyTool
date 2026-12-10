@@ -12,7 +12,7 @@ public sealed partial class MeleeLookupEntry : IBinaryDeserializable {
   public uint Count { get; private set; }
   public uint ByteEntriesOffset { get; set; }
 
-  [RSequenceLengthSource(nameof(Count))]
+  [RSequenceLength(nameof(Count))]
   [RAtPositionOrNull(nameof(ByteEntriesOffset))]
   public byte[] ByteEntries { get; set; }
 }

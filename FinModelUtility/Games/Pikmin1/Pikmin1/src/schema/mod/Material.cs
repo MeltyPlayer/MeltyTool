@@ -101,11 +101,11 @@ public sealed partial class PolygonColorInfo
   public float AnimationSpeed = 0;
 
   [Unknown]
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public ColorAnimationInfo[] ColorAnimationInfo;
 
   [Unknown]
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public AlphaAnimationInfo[] AlphaAnimationInfo;
 
   public bool Equals(PolygonColorInfo? other) {
@@ -151,43 +151,43 @@ public sealed partial class PolygonColorInfo
 public sealed partial record LightingInfo : IBinaryConvertible {
   public uint lightingInfoFlags;
 
-  [Skip]
+  [Ignore]
   public bool LightingEnabledForColor0
     => this.lightingInfoFlags.GetBit(0);
 
-  [Skip]
+  [Ignore]
   public bool LightingEnabledForColor1
     => this.lightingInfoFlags.GetBit(1);
 
-  [Skip]
+  [Ignore]
   public bool LightingEnabledForAlpha0
     => this.lightingInfoFlags.GetBit(2);
 
-  [Skip]
+  [Ignore]
   public GxDiffuseFunction DiffuseFunctionForColor0
     => (GxDiffuseFunction) this.lightingInfoFlags.ExtractFromRight(3, 2);
 
-  [Skip]
+  [Ignore]
   public GxDiffuseFunction DiffuseFunctionForAlpha0
     => (GxDiffuseFunction) this.lightingInfoFlags.ExtractFromRight(5, 2);
 
-  [Skip]
+  [Ignore]
   public GxDiffuseFunction DiffuseFunctionForColor1
     => (GxDiffuseFunction) this.lightingInfoFlags.ExtractFromRight(7, 2);
 
-  [Skip]
+  [Ignore]
   public GxColorSrc AmbientColorSrcForColor0
     => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(9, 1);
 
-  [Skip]
+  [Ignore]
   public GxColorSrc AmbientColorSrcForAlpha0
     => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(10, 1);
 
-  [Skip]
+  [Ignore]
   public GxColorSrc MaterialColorSrcForColor0
     => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(11, 1);
 
-  [Skip]
+  [Ignore]
   public GxColorSrc MaterialColorSrcForAlpha0
     => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(12, 1);
 
@@ -206,54 +206,54 @@ public sealed partial record PeInfo : IBinaryConvertible {
 
   public int AlphaCompareFunctionBits { get; set; }
 
-  [Skip]
+  [Ignore]
   public GxCompareType CompareType0
     => (GxCompareType) ((this.AlphaCompareFunctionBits >> 0) & 0xF);
 
-  [Skip]
+  [Ignore]
   public float Reference0
     => ((this.AlphaCompareFunctionBits >> 4) & 0xFF) / 255f;
 
-  [Skip]
+  [Ignore]
   public GxAlphaOp AlphaCompareOp
     => (GxAlphaOp) ((this.AlphaCompareFunctionBits >> 16) & 0xF);
 
-  [Skip]
+  [Ignore]
   public GxCompareType CompareType1
     => (GxCompareType) ((this.AlphaCompareFunctionBits >> 20) & 0xF);
 
-  [Skip]
+  [Ignore]
   public float Reference1
     => ((this.AlphaCompareFunctionBits >> 24) & 0xFF) / 255f;
 
 
   public int ZModeBits = 0;
 
-  [Skip]
+  [Ignore]
   public bool Enable => ((this.ZModeBits >> 0) & 0x1) == 0x1;
 
-  [Skip]
+  [Ignore]
   public bool WriteNewIntoBuffer => ((this.ZModeBits >> 1) & 0x1) == 0x1;
 
-  [Skip]
+  [Ignore]
   public GxCompareType DepthCompareType
     => (GxCompareType) ((this.ZModeBits >> 8) & 0xFF);
 
   public int BlendModeBits { get; set; }
 
-  [Skip]
+  [Ignore]
   public GxBlendMode BlendMode =>
       (GxBlendMode) ((this.BlendModeBits >> 0) & 0xF);
 
-  [Skip]
+  [Ignore]
   public GxBlendFactor SrcFactor =>
       (GxBlendFactor) ((this.BlendModeBits >> 4) & 0xF);
 
-  [Skip]
+  [Ignore]
   public GxBlendFactor DstFactor =>
       (GxBlendFactor) ((this.BlendModeBits >> 8) & 0xF);
 
-  [Skip]
+  [Ignore]
   public GxLogicOp LogicOp =>
       (GxLogicOp) ((this.BlendModeBits >> 12) & 0xF);
 };
@@ -300,13 +300,13 @@ public sealed partial class TextureData
   public Vector2 Translation { get; private set; }
   public Vector2 Center { get; private set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TextureAnimationData[] ScaleAnimationData;
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TextureAnimationData[] RotationAnimationData;
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TextureAnimationData[] TranslationAnimationData;
 
   public bool Equals(TextureData? other) {
@@ -431,10 +431,10 @@ public sealed partial class TextureInfo : IBinaryConvertible, IEquatable<Texture
   public Vector3 unknown2;
 
   [Unknown]
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TexGenData[] TexGenData = [];
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TextureData[] TexturesInMaterial = [];
 
   public bool Equals(TextureInfo? other) {
@@ -487,13 +487,13 @@ public sealed partial record TexGenData : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class TEVInfo : IBinaryConvertible {
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public TEVColReg[] ColorRegisters { get; set; }
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public Rgba32[] KonstColors { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TEVStage[] TevStages;
 }
 
@@ -509,11 +509,11 @@ public sealed partial class TEVColReg : IBinaryConvertible {
   public float unknown3 = 0;
 
   [Unknown]
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TCR_Unk1[] unknown4;
 
   [Unknown]
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public TCR_Unk2[] unknown5;
 
   public override string ToString() => $"TEVColReg({this.Color})";

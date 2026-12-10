@@ -40,7 +40,7 @@ public sealed class Dk64FileTableImporter
       var offset = POINTER_TABLE_OFFSET_ + (mapDataPointer & 0x7FFFFFFF);
       if ((mapDataPointer & 0x80000000) != 0) {
         // Indirect reference to another map.
-        var otherMap = romBr.SubreadAt(offset, () => romBr.ReadUInt16());
+        var otherMap = romBr.ScopedReadAt(offset, () => romBr.ReadUInt16());
         // TODO: What to do with this?
       } else {
         romBr.Position = offset;

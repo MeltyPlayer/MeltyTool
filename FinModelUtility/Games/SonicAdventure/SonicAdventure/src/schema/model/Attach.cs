@@ -28,16 +28,16 @@ public sealed partial class Attach(uint keyedPointer, uint key)
   public float Radius { get; set; }
   private uint null_;
 
-  [Skip]
+  [Ignore]
   public Vector3[] Vertices { get; set; }
 
-  [Skip]
+  [Ignore]
   public Vector3[]? Normals { get; set; }
 
-  [Skip]
+  [Ignore]
   public Mesh[] Meshes { get; set; }
 
-  [Skip]
+  [Ignore]
   public Material[] Materials { get; set; }
 
   [ReadLogic]

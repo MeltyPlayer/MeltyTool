@@ -4,8 +4,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Sklm : IBinaryConvertible {
-  [Skip]
+public sealed partial class Sklm : IBinaryDeserializable {
+  [Ignore]
   public Version Version { get; init; }
 
   public uint mshOffset;

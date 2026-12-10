@@ -12,6 +12,6 @@ public sealed partial class GrMapHead : IDatNode, IBinaryDeserializable {
   private uint ModelGroupsCount { get; set; }
 
   [RAtPositionOrNull(nameof(ModelGroupsOffset))]
-  [RSequenceLengthSource(nameof(ModelGroupsCount))]
+  [RSequenceLength(nameof(ModelGroupsCount))]
   public GrMapGObj[]? ModelGroups { get; set; }
 }

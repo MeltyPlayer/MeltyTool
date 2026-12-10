@@ -16,19 +16,19 @@ namespace MariosPicross;
 [BinarySchema]
 public sealed partial class GameBoyPicrossDefinition 
     : IPicrossDefinition, IBinaryConvertible {
-  [Skip]
+  [Ignore]
   public string Name { get; set; }
 
-  [SequenceLengthSource(15)]
+  [SequenceLength(15)]
   public ushort[] Rows { get; set; }
 
   private byte width_;
   private byte height_;
 
-  [Skip]
+  [Ignore]
   public int Width => this.width_;
 
-  [Skip]
+  [Ignore]
   public int Height => this.height_;
 
   public bool this[int x, int y] {

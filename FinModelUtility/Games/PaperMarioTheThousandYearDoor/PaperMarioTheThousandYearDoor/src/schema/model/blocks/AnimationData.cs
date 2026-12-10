@@ -10,8 +10,8 @@ namespace ttyd.schema.model.blocks;
 ///   https://github.com/PistonMiner/ttyd-tools/blob/master/ttyd-tools/docs/MarioSt_AnimGroupBase.bt#L377
 /// </summary>
 [BinarySchema]
-[LocalPositions]
-public partial class AnimationData : IBinaryConvertible {
+[PositionScope]
+public partial class AnimationData : IBinaryDeserializable {
   private uint DataSize { get; set; }
 
   private uint BaseInfoCount { get; set; }
@@ -32,42 +32,42 @@ public partial class AnimationData : IBinaryConvertible {
   private uint GroupTransformDataDeltaOffset { get; set; }
   private uint wAnimDataType8Offset { get; set; }
 
-  [SequenceLengthSource(6)]
+  [SequenceLength(6)]
   private float[] unk_;
 
-  [RSequenceLengthSource(nameof(BaseInfoCount))]
+  [RSequenceLength(nameof(BaseInfoCount))]
   [RAtPositionOrNull(nameof(BaseInfoOffset))]
   public AnimationModelFileAnimationBaseInfo[] BaseInfos { get; set; }
 
-  [RSequenceLengthSource(nameof(KeyframeCount))]
+  [RSequenceLength(nameof(KeyframeCount))]
   [RAtPositionOrNull(nameof(KeyframeOffset))]
   public AnimationModelFileAnimationKeyframe[] Keyframes { get; set; }
 
-  [RSequenceLengthSource(nameof(VertexPositionDeltaCount))]
+  [RSequenceLength(nameof(VertexPositionDeltaCount))]
   [RAtPositionOrNull(nameof(VertexPositionDeltaOffset))]
   public AnimationModelFileAnimationVectorDelta[] VertexPositionDeltas {
     get;
     set;
   }
 
-  [RSequenceLengthSource(nameof(VertexNormalDeltaCount))]
+  [RSequenceLength(nameof(VertexNormalDeltaCount))]
   [RAtPositionOrNull(nameof(VertexNormalDeltaOffset))]
   public AnimationModelFileAnimationVectorDelta[] VertexNormalDeltas {
     get;
     set;
   }
 
-  [RSequenceLengthSource(nameof(TextureCoordinateTransformDeltaCount))]
+  [RSequenceLength(nameof(TextureCoordinateTransformDeltaCount))]
   [RAtPositionOrNull(nameof(TextureCoordinateTransformDeltaOffset))]
   public AnimationModelFileAnimationTextureCoordinateTransformDelta[]
       TextureCoordinateTransformDeltas { get; set; }
 
-  [RSequenceLengthSource(nameof(VisibilityGroupDeltaCount))]
+  [RSequenceLength(nameof(VisibilityGroupDeltaCount))]
   [RAtPositionOrNull(nameof(VisibilityGroupDeltaOffset))]
   public AnimationModelFileAnimationVisibilityGroupStatus[]
       VisibilityGroupDeltas { get; set; }
 
-  [RSequenceLengthSource(nameof(GroupTransformDataDeltaCount))]
+  [RSequenceLength(nameof(GroupTransformDataDeltaCount))]
   [RAtPositionOrNull(nameof(GroupTransformDataDeltaOffset))]
   public GroupTransformDelta[]
       GroupTransformDataDeltas { get; set; }

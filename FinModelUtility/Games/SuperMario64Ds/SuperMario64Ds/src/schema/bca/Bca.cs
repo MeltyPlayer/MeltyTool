@@ -22,6 +22,6 @@ public sealed partial class Bca : IBinaryDeserializable {
   public uint AnimationOffset { get; set; }
 
   [RAtPosition(nameof(AnimationOffset))]
-  [RSequenceLengthSource(nameof(NumBones))]
+  [RSequenceLength(nameof(NumBones))]
   public BoneAnimationData[] BoneAnimationData { get; set; }
 }

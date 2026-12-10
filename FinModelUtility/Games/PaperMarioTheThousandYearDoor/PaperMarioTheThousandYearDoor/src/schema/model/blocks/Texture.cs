@@ -9,6 +9,6 @@ public sealed partial class Texture : IBinaryDeserializable {
   public int TplTextureIndex { get; set; }
   public uint Unk2 { get; set; }
 
-  [StringLengthSource(52)]
+  [StringLength(52)]
   public string Name { get; set; }
 }

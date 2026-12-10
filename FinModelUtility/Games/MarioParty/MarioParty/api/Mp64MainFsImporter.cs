@@ -73,8 +73,8 @@ public sealed class Mp64MainFsImporter
       (uint, uint)[] mainFsOffsets) {
     var (upper, lower) = mainFsOffsets[0];
 
-    upper = br.SubreadUInt16At(upper);
-    lower = br.SubreadUInt16At(lower);
+    upper = br.ScopedReadUInt16At(upper);
+    lower = br.ScopedReadUInt16At(lower);
 
     var offset = (upper << 16) | lower;
 

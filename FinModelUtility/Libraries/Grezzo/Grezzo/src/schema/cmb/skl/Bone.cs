@@ -9,14 +9,14 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
-public sealed partial class Bone : IBinaryConvertible, IChildOf<Skl> {
+public sealed partial class Bone : IBinaryDeserializable, IChildOf<Skl> {
   public Skl Parent { get; set; }
 
   // Because only 12 bits are used, 4095 is the max bone count. (In
   // versions > OoT3D anyway)
   private ushort flags;
 
-  [Skip]
+  [Ignore]
   public ushort id => (ushort) (this.flags & 0xFFF); // Get boneID
 
   // M-1:
@@ -25,7 +25,7 @@ public sealed partial class Bone : IBinaryConvertible, IChildOf<Skl> {
   // Though I probably missed a few compressed files. It's most likely
   // these flags below:
   // IsSegmentScaleCompensate, IsCompressible, IsNeededRendering, HasSkinningMatrix
-  [Skip]
+  [Ignore]
   public bool hasSkinningMatrix => this.flags.GetBit(4);
 
   public short parentId;
@@ -34,10 +34,10 @@ public sealed partial class Bone : IBinaryConvertible, IChildOf<Skl> {
   public Vector3 rotation { get; set; }
   public Vector3 translation { get; set; }
 
-  [Skip]
+  [Ignore]
   private bool HasUnk => this.Parent.Version > Version.OCARINA_OF_TIME_3D;
 
   [Unknown]
-  [RIfBoolean(nameof(HasUnk))]
+  [RIf(nameof(HasUnk))]
   public uint? unk0;
 }

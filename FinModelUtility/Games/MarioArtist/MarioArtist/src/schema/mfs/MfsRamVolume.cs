@@ -25,7 +25,7 @@ public sealed partial class MfsRamVolume : IBinaryDeserializable {
   public byte DiskType { get; set; }
 
   [StringEncoding(StringEncodingType.UTF8)]
-  [StringLengthSource(20)]
+  [StringLength(20)]
   public string Name { get; set; }
 
   public MfsDate Date { get; } = new();
@@ -39,10 +39,10 @@ public sealed partial class MfsRamVolume : IBinaryDeserializable {
   public uint Unk7 { get; set; }
   public uint Unk8 { get; set; }
 
-  [SequenceLengthSource(Mfs.FAT_MAX)]
+  [SequenceLength(Mfs.FAT_MAX)]
   public ushort[] FatEntries { get; set; }
 
-  [Skip]
+  [Ignore]
   public IMfsEntry[] MfsEntries { get; private set; }
 
   [ReadLogic]

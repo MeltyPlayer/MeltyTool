@@ -32,7 +32,7 @@ public sealed class Mtlb : IBinaryDeserializable {
       var valuesOffset = br.ReadUInt32();
       var stringsOffset = br.ReadUInt32();
 
-      this.Name = br.SubreadAt(stringsOffset + stringsLength,
+      this.Name = br.ScopedReadAt(stringsOffset + stringsLength,
                                () => br.ReadStringNT());
 
       br.Position = 0x50;
@@ -42,7 +42,7 @@ public sealed class Mtlb : IBinaryDeserializable {
             var id = br.ReadUInt32();
             var category = (MtlbChannelCategory) br.ReadUInt32();
 
-            var typeString = br.SubreadAt(stringsOffset + br.ReadUInt32(),
+            var typeString = br.ScopedReadAt(stringsOffset + br.ReadUInt32(),
                                           () => br.ReadStringNT());
             var type = typeString.ToMtlbChannelType();
 
@@ -54,12 +54,12 @@ public sealed class Mtlb : IBinaryDeserializable {
             Vector2i? idValues = null;
             if (category == MtlbChannelCategory.Sampler || type.IsSampler()) {
               idValues
-                  = br.SubreadAt(valueOffset, () => br.ReadNew<Vector2i>());
+                  = br.ScopedReadAt(valueOffset, () => br.ReadNew<Vector2i>());
             } else {
-              colorValues = br.SubreadAt(valueOffset, br.ReadVector4);
+              colorValues = br.ScopedReadAt(valueOffset, br.ReadVector4);
             }
 
-            var path = br.SubreadAt(stringsOffset + br.ReadUInt32(),
+            var path = br.ScopedReadAt(stringsOffset + br.ReadUInt32(),
                                     br.ReadStringNT);
 
             return new MtlbChannel {

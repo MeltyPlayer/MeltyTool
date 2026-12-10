@@ -25,9 +25,9 @@ public sealed partial class JointSection : ISection {
   [WLengthOfString(nameof(Name))]
   private uint length0_;
 
-  [RStringLengthSource(nameof(length0_))]
+  [RStringLength(nameof(length0_))]
   public string Name { get; set; }
 
-  [RStringLengthSource(nameof(length1_))]
+  [RStringLength(nameof(length1_))]
   public string ParentName { get; set; }
 }

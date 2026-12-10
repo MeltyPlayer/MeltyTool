@@ -16,7 +16,7 @@ public enum InternalType : uint {
 /// </summary>
 [BinarySchema]
 public sealed partial class ModelTreeNode : IBinaryDeserializable {
-  [Skip]
+  [Ignore]
   public string Name { get; set; }
 
   public InternalType Type { get; set; }
@@ -25,26 +25,26 @@ public sealed partial class ModelTreeNode : IBinaryDeserializable {
   public uint PropertyTableRamAddress { get; set; }
   public uint GroupDataRamAddress { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint DisplayDataOffset
     => Shape.ConvertRamAddressToOffset(this.DisplayDataRamAddress);
 
   [RAtPosition(nameof(DisplayDataOffset))]
   public uint DisplayListRamAddress { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint DisplayListOffset
     => Shape.ConvertRamAddressToOffset(this.DisplayListRamAddress);
 
-  [Skip]
+  [Ignore]
   public uint PropertyTableOffset
     => Shape.ConvertRamAddressToOffset(this.PropertyTableRamAddress);
 
   [RAtPosition(nameof(PropertyTableOffset))]
-  [RSequenceLengthSource(nameof(NumProperties))]
+  [RSequenceLength(nameof(NumProperties))]
   public Property[] Properties { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint GroupDataOffset
     => Shape.ConvertRamAddressToOffset(this.GroupDataRamAddress);
 

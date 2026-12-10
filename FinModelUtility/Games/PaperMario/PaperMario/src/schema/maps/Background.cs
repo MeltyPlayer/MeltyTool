@@ -17,9 +17,9 @@ public sealed partial class Background : IBinaryConvertible {
   public ushort Width { get; set; }
   public ushort Height { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint ImageOffset => this.ImageRamAddress - BASE_RAM_ADDRESS_;
 
-  [Skip]
+  [Ignore]
   public uint PaletteOffset => this.PaletteRamAddress - BASE_RAM_ADDRESS_;
 }

@@ -23,11 +23,11 @@ public enum Gender : ushort {
 public sealed partial class Header : IBinaryDeserializable {
   public uint Checksum { get; set; }
   public uint Unk0 { get; set; }
-  [NullTerminatedString]
+  [NullTerminated]
   private readonly string magic_ = "TSTLT01";
 
   public uint Unk1 { get; set; }
-  [WSizeOfStreamInBytes]
+  [WSizeOfStream]
   public uint FileSize { get; set; }
   public uint Unk2 { get; set; }
   public uint HeadSectionLength { get; set; }

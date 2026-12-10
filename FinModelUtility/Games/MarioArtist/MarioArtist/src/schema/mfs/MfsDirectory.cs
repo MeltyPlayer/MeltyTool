@@ -12,10 +12,10 @@ public sealed partial class MfsDirectory : IBinaryDeserializable, IMfsEntry {
   public MfsEntryFlags Flags { get; set; }
   public ushort ParentDirectoryIndex { get; set; }
 
-  [Skip]
+  [Ignore]
   public string CompanyCode { get; set; }
 
-  [Skip]
+  [Ignore]
   public string GameCode { get; set; }
 
   [ReadLogic]
@@ -28,7 +28,7 @@ public sealed partial class MfsDirectory : IBinaryDeserializable, IMfsEntry {
 
   public uint Unk0 { get; set; }
 
-  [Skip]
+  [Ignore]
   public string Name { get; set; }
 
   [ReadLogic]

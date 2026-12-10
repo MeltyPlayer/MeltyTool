@@ -17,16 +17,16 @@ public partial struct Rgba32(byte r, byte g, byte b, byte a)
   public byte Bb { get; private set; } = b;
   public byte Ab { get; private set; } = a;
 
-  [Skip]
+  [Ignore]
   public float Rf => this.Rb / 255f;
 
-  [Skip]
+  [Ignore]
   public float Gf => this.Gb / 255f;
 
-  [Skip]
+  [Ignore]
   public float Bf => this.Bb / 255f;
 
-  [Skip]
+  [Ignore]
   public float Af => this.Ab / 255f;
 
   public override string ToString()

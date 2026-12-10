@@ -26,13 +26,13 @@ public sealed partial class Mesh : IBinaryDeserializable {
   public uint EdgeCount { get; set; }
 
   [RAtPositionOrNull(nameof(VertexDefinitionsOffset), -1)]
-  [RSequenceLengthSource(nameof(VertexCount))]
+  [RSequenceLength(nameof(VertexCount))]
   public Vertex[]? Vertices { get; set; }
 
   [RAtPositionOrNull(nameof(TriangleDefinitionsOffset), -1)]
-  [RSequenceLengthSource(nameof(TriangleCount))]
+  [RSequenceLength(nameof(TriangleCount))]
   public Triangle[]? Triangles { get; set; }
 
-  [Skip]
+  [Ignore]
   public Argb1555Image Texture { get; set; }
 }

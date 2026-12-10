@@ -7,6 +7,6 @@ namespace grezzo.schema.shpa.posi;
 
 [BinarySchema]
 public sealed partial class Posi : IBinaryConvertible {
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public Vector3[] Values { get; private set; }
 }

@@ -44,7 +44,7 @@ public sealed class BighExtractor {
       dstDir.Create();
       
       using var fs = dstFile.OpenWrite();
-      bighBr.SubreadAt(
+      bighBr.ScopedReadAt(
           entryInfo.Offset,
           (int) entryInfo.Size,
           () => bighBr.CopyTo(fs));

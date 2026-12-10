@@ -15,7 +15,7 @@ public interface IOpcode : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class NoopOpcode : IOpcode {
-  [Skip]
+  [Ignore]
   public OpcodeType Type => OpcodeType.NOOP;
 }
 
@@ -196,17 +196,17 @@ public sealed class Vertex0x28Opcode : IOpcode {
 
 [BinarySchema]
 public sealed partial class BeginVertexListOpcode : IOpcode {
-  [Skip]
+  [Ignore]
   public OpcodeType Type => OpcodeType.BEGIN_VERTEX_LIST;
 
   private uint flags_;
 
-  [Skip]
+  [Ignore]
   public PolygonType PolygonType => (PolygonType) (this.flags_ & 0x3);
 }
 
 [BinarySchema]
 public sealed partial class EndVertexListOpcode : IOpcode {
-  [Skip]
+  [Ignore]
   public OpcodeType Type => OpcodeType.END_VERTEX_LIST;
 }

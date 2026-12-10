@@ -7,7 +7,7 @@ namespace ttyd.schema.world;
 
 [BinarySchema]
 public sealed partial class World : IBinaryDeserializable {
-  [WSizeOfStreamInBytes]
+  [WSizeOfStream]
   private uint fileSize_;
 
   private uint mainDataSize_;
@@ -15,14 +15,14 @@ public sealed partial class World : IBinaryDeserializable {
   
   public uint NamedChunkTableCount { get; private set; }
 
-  [Skip]
+  [Ignore]
   public uint MainDataOffset => 0x20;
 
-  [Skip]
+  [Ignore]
   public uint PointerFixupTableOffset
     => this.MainDataOffset + this.mainDataSize_;
 
-  [Skip]
+  [Ignore]
   public uint NamedChunkTableOffset
     => this.PointerFixupTableOffset + 4 * this.pointerFixupTableCount_;
 

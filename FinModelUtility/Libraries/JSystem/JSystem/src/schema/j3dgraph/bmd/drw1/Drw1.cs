@@ -7,13 +7,13 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.drw1;
 
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Drw1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Drw1Data> impl_ =
       new("DRW1") {TweakReadSize = -8};
 
-  [Skip]
+  [Ignore]
   public Drw1Data Data => this.impl_.Data;
 }
 
@@ -32,11 +32,11 @@ public sealed partial class Drw1Data : IBinaryConvertible {
   private uint dataOffset_;
 
   [IntegerFormat(SchemaIntegerType.BYTE)]
-  [RSequenceLengthSource(nameof(count_))]
+  [RSequenceLength(nameof(count_))]
   [RAtPosition(nameof(isWeightedOffset_))]
   public bool[] IsWeighted { get; set; }
 
-  [RSequenceLengthSource(nameof(count_))]
+  [RSequenceLength(nameof(count_))]
   [RAtPosition(nameof(dataOffset_))]
   public ushort[] Data { get; set; }
 }

@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Sepd : IBinaryConvertible, IChildOf<Shp> {
+public sealed partial class Sepd : IBinaryDeserializable, IChildOf<Shp> {
   public Shp Parent { get; set; }
 
   private readonly string magic_ = "sepd";
@@ -32,26 +32,26 @@ public sealed partial class Sepd : IBinaryConvertible, IChildOf<Shp> {
   public float[] meshCenter { get; } = new float[3];
   public float[] positionOffset { get; } = new float[3];
 
-  [Skip]
+  [Ignore]
   private bool hasMinAndMax_ => this.Parent.Parent.Version.SupportsMinAndMaxInSepd();
 
   // Min coordinate of the shape
-  [RIfBoolean(nameof(hasMinAndMax_))]
-  [SequenceLengthSource(3)]
+  [RIf(nameof(hasMinAndMax_))]
+  [SequenceLength(3)]
   public float[]? min { get; private set; }
 
   // Max coordinate of the shape
-  [RIfBoolean(nameof(hasMinAndMax_))]
-  [SequenceLengthSource(3)]
+  [RIf(nameof(hasMinAndMax_))]
+  [SequenceLength(3)]
   public float[]? max { get; private set; }
 
   public readonly VertexAttribute position = new();
   public readonly VertexAttribute normal = new();
 
-  [Skip]
+  [Ignore]
   private bool hasTangents_ => this.Parent.Parent.Version.SupportsInSepd();
 
-  [RIfBoolean(nameof(hasTangents_))]
+  [RIf(nameof(hasTangents_))]
   public VertexAttribute? tangents;
 
   public VertexAttribute color { get; set; } = new();
@@ -79,10 +79,10 @@ public sealed partial class Sepd : IBinaryConvertible, IChildOf<Shp> {
   */
   public ushort constantFlags;
 
-  [RSequenceLengthSource(nameof(primSetCount_))]
+  [RSequenceLength(nameof(primSetCount_))]
   private short[] primitiveSetOffsets_;
 
   [AlignStart(4)]
-  [RSequenceLengthSource(nameof(primSetCount_))]
+  [RSequenceLength(nameof(primSetCount_))]
   public PrimitiveSet[] primitiveSets { get; set; }
 }

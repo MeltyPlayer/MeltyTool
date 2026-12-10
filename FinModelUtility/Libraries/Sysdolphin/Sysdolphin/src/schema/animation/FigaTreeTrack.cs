@@ -25,16 +25,16 @@ public sealed partial class FigaTreeTrack : IDatKeyframes, IBinaryDeserializable
   public uint DataOffset { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public JointTrackType JointTrackType => (JointTrackType) this.TrackType;
 
-  [Skip]
+  [Ignore]
   public byte MatTrackType => this.TrackType;
 
-  [Skip]
+  [Ignore]
   public byte TexTrackType => this.TrackType;
 
-  [Skip]
+  [Ignore]
   public LinkedList<DatKeyframe> Keyframes { get; } = [];
 
   [ReadLogic]

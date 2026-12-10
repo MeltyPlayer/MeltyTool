@@ -65,7 +65,7 @@ public sealed class BnkReader {
 
       var animationNameOffset = bnkBr.ReadUInt32();
       var animationName =
-          bnkBr.SubreadAt(animationNameOffset, () => bnkBr.ReadStringNT());
+          bnkBr.ScopedReadAt(animationNameOffset, () => bnkBr.ReadStringNT());
       var rootOffset = bnkBr.ReadUInt32();
 
       var animationDataOffsets = CollectAnimationDataOffsets_(bnkBr, rootOffset);

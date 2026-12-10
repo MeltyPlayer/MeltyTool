@@ -17,25 +17,25 @@ public sealed partial class SwitchMagicStringUInt32SizedSection<T>(
     Func<string, T> createTypeHandler)
     : IMagicSection<T>
     where T : IBinaryConvertible {
-  [Skip]
+  [Ignore]
   private readonly int magicLength_ = magicLength;
 
-  [Skip]
+  [Ignore]
   private readonly Func<string, T> createTypeHandler_ = createTypeHandler;
 
   private readonly PassThruStringMagicUInt32SizedSection<T> impl_ =
       new(null, default!);
 
-  [Skip]
+  [Ignore]
   public int TweakReadSize {
     get => this.impl_.TweakReadSize;
     set => this.impl_.TweakReadSize = value;
   }
 
-  [Skip]
+  [Ignore]
   public string Magic => this.impl_.Magic;
 
-  [Skip]
+  [Ignore]
   public T Data => this.impl_.Data;
 
   public void Read(IBinaryReader br) {

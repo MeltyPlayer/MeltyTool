@@ -56,7 +56,7 @@ public sealed class BarFileTableImporter
           fileLength = 0;
         } else {
           currentFilePosition = (uint) (fileDataOffset + entryOffset);
-          fileLength = romBr.SubreadAt(
+          fileLength = romBr.ScopedReadAt(
               currentFilePosition,
               () => {
                 var str = romBr.ReadString(4);

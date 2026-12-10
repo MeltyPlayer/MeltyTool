@@ -4,10 +4,10 @@ using schema.binary.attributes;
 namespace pikmin1.schema.anm {
   [BinarySchema]
   public sealed partial class Dca : IDcx {
-    [WSizeOfMemberInBytes(nameof(AnimationData))]
+    [WSizeOfMember(nameof(AnimationData))]
     private uint animationLength_;
 
-    [StringLengthSource(SchemaIntegerType.INT32)]
+    [StringLength(SchemaIntegerType.INT32)]
     public string Name { get; set; }
     
     public IDcxAnimationData AnimationData { get; } = new DcaAnimationData();
@@ -22,19 +22,19 @@ namespace pikmin1.schema.anm {
     public uint jointCount_ { get; private set; }
     public uint FrameCount { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.INT32)]
+    [SequenceLength(SchemaIntegerType.INT32)]
     public float[] ScaleValues { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.INT32)]
+    [SequenceLength(SchemaIntegerType.INT32)]
     public float[] RotationValues { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.INT32)]
+    [SequenceLength(SchemaIntegerType.INT32)]
     public float[] PositionValues { get; set; }
 
-    [RSequenceLengthSource(nameof(jointCount_))]
+    [RSequenceLength(nameof(jointCount_))]
     public DcaJointData[] JointDataList { get; set; }
 
-    [Skip]
+    [Ignore]
     IDcxJointData[] IDcxAnimationData.JointDataList {
       get => this.JointDataList;
       set => this.JointDataList = value as DcaJointData[];
@@ -65,7 +65,7 @@ namespace pikmin1.schema.anm {
     public int FrameCount { get; set; }
     public int FrameOffset { get; set; }
 
-    [Skip]
+    [Ignore]
     public int Unknown => 0;
   }
 }

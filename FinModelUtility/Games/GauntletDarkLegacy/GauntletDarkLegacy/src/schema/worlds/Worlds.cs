@@ -16,7 +16,7 @@ public sealed partial class Worlds : IBinaryDeserializable {
   private uint worldObjectPointer_;
 
   [RAtPosition(nameof(worldObjectPointer_))]
-  [RSequenceLengthSource(nameof(worldObjectCount_))]
+  [RSequenceLength(nameof(worldObjectCount_))]
   public WorldObject[] WorldObjects { get; private set; }
 
   private uint collisionTriangleCount_;
@@ -41,13 +41,13 @@ public sealed partial class Worlds : IBinaryDeserializable {
   private uint itemInstanceInfoPointer_;
 
   [RAtPosition(nameof(itemInstanceInfoPointer_))]
-  [RSequenceLengthSource(nameof(itemInstanceInfoCount_))]
+  [RSequenceLength(nameof(itemInstanceInfoCount_))]
   public ItemInstanceInfo[] ItemInstanceInfos { get; private set; }
 
   private uint itemInstanceCount_;
   private uint itemInstancePointer_;
 
   [RAtPosition(nameof(itemInstancePointer_))]
-  [RSequenceLengthSource(nameof(itemInstanceCount_))]
+  [RSequenceLength(nameof(itemInstanceCount_))]
   public ItemInstance[] ItemInstances { get; private set; }
 }

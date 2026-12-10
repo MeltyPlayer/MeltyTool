@@ -37,7 +37,7 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
 
         var offset = br.ReadUInt16();
         if (offset != 0) {
-          br.SubreadAt(basePosition + offset, () => translationAxis.Read(br));
+          br.ScopedReadAt(basePosition + offset, () => translationAxis.Read(br));
         }
       }
 
@@ -46,7 +46,7 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
 
         var offset = br.ReadUInt16();
         if (offset != 0) {
-          br.SubreadAt(basePosition + offset, () => rotationAxis.Read(br));
+          br.ScopedReadAt(basePosition + offset, () => rotationAxis.Read(br));
         }
       }
 
@@ -55,7 +55,7 @@ public sealed class AnimationNode(Csab parent) : IBinaryDeserializable {
 
         var offset = br.ReadUInt16();
         if (offset != 0) {
-          br.SubreadAt(basePosition + offset, () => scaleAxis.Read(br));
+          br.ScopedReadAt(basePosition + offset, () => scaleAxis.Read(br));
         }
       }
 

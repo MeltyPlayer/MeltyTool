@@ -26,12 +26,12 @@ public sealed class MeshEntry : IZsiSection, IBinaryDeserializable {
 
       if (this.OpaqueMeshOffset != 0) {
         this.OpaqueMesh
-            = br.SubreadAt(this.OpaqueMeshOffset, () => br.ReadNew<Cmb>());
+            = br.ScopedReadAt(this.OpaqueMeshOffset, () => br.ReadNew<Cmb>());
       }
 
       if (this.TranslucentMeshOffset != 0) {
         this.TranslucentMesh
-            = br.SubreadAt(this.TranslucentMeshOffset, () => br.ReadNew<Cmb>());
+            = br.ScopedReadAt(this.TranslucentMeshOffset, () => br.ReadNew<Cmb>());
       }
     }
 }

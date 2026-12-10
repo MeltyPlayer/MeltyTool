@@ -28,6 +28,6 @@ public sealed class MeshHeader : IBinaryDeserializable {
       }
       br.Position = tmp;
 
-      this.UnkValue = br.SubreadUInt16At(this.UnkOffset + 16);
+      this.UnkValue = br.ScopedReadUInt16At(this.UnkOffset + 16);
     }
 }

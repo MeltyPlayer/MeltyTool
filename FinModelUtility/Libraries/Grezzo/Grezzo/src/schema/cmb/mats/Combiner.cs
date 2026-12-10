@@ -13,17 +13,17 @@ public sealed partial class Combiner : IBinaryConvertible {
   public TexBufferSource bufferAlpha;
 
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public TexCombinerSource[] colorSources;
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public TexCombinerColorOp[] colorOperands;
 
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public TexCombinerSource[] alphaSources;
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public TexCombinerAlphaOp[] alphaOperands;
 
 

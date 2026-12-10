@@ -70,16 +70,16 @@ public sealed partial class JObj : IDatTreeNode<JObj>, IBinaryDeserializable {
   public uint FirstRObjOffset { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public string? Name { get; set; }
 
-  [Skip]
+  [Ignore]
   public bool HasSpline => this.Flags.CheckFlag(JObjFlags.SPLINE);
 
-  [Skip]
+  [Ignore]
   public bool HasParticleJoint => this.Flags.CheckFlag(JObjFlags.PTCL);
 
-  [Skip]
+  [Ignore]
   public bool HasDObj => !this.HasSpline && !this.HasParticleJoint;
 
   [RAtPositionOrNull(nameof(FirstChildBoneOffset))]
@@ -88,19 +88,19 @@ public sealed partial class JObj : IDatTreeNode<JObj>, IBinaryDeserializable {
   [RAtPositionOrNull(nameof(NextSiblingBoneOffset))]
   public JObj? NextSibling { get; set; }
 
-  [RIfBoolean(nameof(HasDObj))]
+  [RIf(nameof(HasDObj))]
   [RAtPositionOrNull(nameof(RenderObjOffset))]
   public DObj? FirstDObj { get; set; }
 
   [RAtPositionOrNull(nameof(InverseBindMatrixOffset))]
-  [SequenceLengthSource(4 * 3)]
+  [SequenceLength(4 * 3)]
   public float[]? InverseBindMatrixValues { get; set; }
 
   [RAtPositionOrNull(nameof(FirstRObjOffset))]
   public RObj? FirstRObj { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public IEnumerable<DObj> DObjs => this.FirstDObj.GetSelfAndSiblings();
 
   public override string? ToString() => this.Name;

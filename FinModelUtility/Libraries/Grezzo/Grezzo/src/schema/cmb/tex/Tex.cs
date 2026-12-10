@@ -5,6 +5,6 @@ namespace grezzo.schema.cmb.tex;
 
 [BinarySchema]
 public sealed partial class Tex : IBinaryConvertible {
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public Texture[] textures { get; private set; }
 }

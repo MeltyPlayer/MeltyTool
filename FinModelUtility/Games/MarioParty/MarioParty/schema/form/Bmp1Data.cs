@@ -16,7 +16,7 @@ namespace mp64.schema.form;
 [BinarySchema]
 public sealed partial class Bmp1Data : IFormChunkData {
   public ushort GlobalIndex { get; set; }
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public byte[] Data { get; set; }
 
   public IImage ToImage(IDictionary<ushort, Pal1Data> pal1ByGlobalIndex) {

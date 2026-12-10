@@ -28,6 +28,6 @@ public sealed partial class Joint : IBinaryDeserializable {
 
   public Matrix4x4 matrix;
 
-  [SequenceLengthSource(12)]
+  [SequenceLength(12)]
   public byte[] unk4;
 }

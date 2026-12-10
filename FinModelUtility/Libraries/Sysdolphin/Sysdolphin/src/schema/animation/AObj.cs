@@ -29,6 +29,6 @@ public sealed partial class AObj : IBinaryDeserializable {
   [RAtPositionOrNull(nameof(FObjOffset))]
   public FObj? FirstFObj { get; set; }
 
-  [Skip]
+  [Ignore]
   public IEnumerable<FObj> FObjs => this.FirstFObj.GetSelfAndSiblings();
 }

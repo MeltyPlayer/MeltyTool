@@ -5,6 +5,6 @@ namespace nitro.schema.nsbmd;
 
 [BinarySchema]
 public sealed partial class Tex : IBinaryDeserializable {
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public byte[] Stamp { get; set; }
 }

@@ -12,7 +12,7 @@ namespace bar.schema;
 public sealed partial class Uvft : IBinaryConvertible {
   private readonly string magic_ = "UVFT";
 
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public UvtfFileType[] FileTypes { get; set; }
 }
 
@@ -24,10 +24,10 @@ public sealed partial class UvtfFileType : IBinaryConvertible {
   private readonly AutoThruUnknownStringMagicUInt32SizedSection<UvtfOffsets>
       impl_ = new();
 
-  [Skip]
+  [Ignore]
   public string Type => this.impl_.Magic;
 
-  [Skip]
+  [Ignore]
   public int[] Offsets => this.impl_.Data.Offsets;
 }
 
@@ -36,6 +36,6 @@ public sealed partial class UvtfFileType : IBinaryConvertible {
 /// </summary>
 [BinarySchema]
 public sealed partial class UvtfOffsets : IBinaryConvertible {
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public int[] Offsets { get; set; }
 }

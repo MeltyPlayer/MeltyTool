@@ -26,11 +26,11 @@ public sealed partial class Mesh(uint keyedPointer, uint key) : IKeyedInstance<M
 
   public ushort PolyTypeAndMaterialId { get; set; }
 
-  [Skip]
+  [Ignore]
   public ushort MaterialId
     => this.PolyTypeAndMaterialId.ExtractFromRight(0, 14);
 
-  [Skip]
+  [Ignore]
   public PolyType PolyType
     => (PolyType) this.PolyTypeAndMaterialId.ExtractFromRight(14, 2);
 
@@ -43,13 +43,13 @@ public sealed partial class Mesh(uint keyedPointer, uint key) : IKeyedInstance<M
   private uint uvsOffset_;
   private uint unused_;
 
-  [Skip]
+  [Ignore]
   public IPoly[] Polys { get; private set; }
 
-  [Skip]
+  [Ignore]
   public Argb32[]? VertexColors { get; private set; }
 
-  [Skip]
+  [Ignore]
   public Vector2s[]? Uvs { get; private set; }
 
   [ReadLogic]

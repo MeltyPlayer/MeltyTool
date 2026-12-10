@@ -33,9 +33,9 @@ public sealed partial class MaterialSection : ISection {
   [WLengthOfString(nameof(TextureName))]
   private uint length1_;
 
-  [RStringLengthSource(nameof(length0_))]
+  [RStringLength(nameof(length0_))]
   public string Name { get; set; }
 
-  [RStringLengthSource(nameof(length1_))]
+  [RStringLength(nameof(length1_))]
   public string TextureName { get; set; }
 }

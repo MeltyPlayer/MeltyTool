@@ -25,10 +25,10 @@ public sealed partial class Texture : IBinaryConvertible {
     RGBA32 = 7,
   }
 
-  [Skip]
+  [Ignore]
   public int index;
 
-  [Skip]
+  [Ignore]
   public string Name => "texture" + this.index + "_" + this.format;
 
   public ushort width = 0;
@@ -40,7 +40,7 @@ public sealed partial class Texture : IBinaryConvertible {
   [Unknown]
   public readonly uint[] unknowns = new uint[4];
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public byte[] imageData { get; set; }
 
   public IImage[] ToMipmapImages() {

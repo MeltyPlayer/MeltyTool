@@ -230,7 +230,7 @@ public sealed partial class A3dModelImporter
 
   [BinarySchema]
   private partial class FileHeader : IBinaryConvertible {
-    [NullTerminatedString]
+    [NullTerminated]
     public string Name { get; set; }
 
     public uint Size { get; set; }

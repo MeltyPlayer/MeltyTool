@@ -14,12 +14,12 @@ public sealed partial class AutoUInt32SizedSection<T> : ISizedSection<T>
     where T : IBinaryConvertible, new() {
   private readonly PassThruUInt32SizedSection<T> impl_ = new(new T());
 
-  [Skip]
+  [Ignore]
   public int TweakReadSize {
     get => this.impl_.TweakReadSize;
     set => this.impl_.TweakReadSize = value;
   }
 
-  [Skip]
+  [Ignore]
   public T Data => this.impl_.Data;
 }

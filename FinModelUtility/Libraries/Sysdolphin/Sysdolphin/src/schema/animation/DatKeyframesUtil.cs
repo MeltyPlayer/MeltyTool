@@ -203,7 +203,7 @@ public static class DatKeyframesUtil {
     var tangentFormat = (GXAnimDataFormat) (datKeyframes.TangentFlag & 0xE0);
 
     var keys = new List<FObjKey>();
-    br.SubreadAt(
+    br.ScopedReadAt(
         datKeyframes.DataOffset,
         (int) datKeyframes.DataLength,
         () => {

@@ -18,10 +18,10 @@ public sealed partial class MeshSection : ISection {
   [WLengthOfSequence(nameof(Faces))]
   private uint faceCount_;
 
-  [RSequenceLengthSource(nameof(vertexCount_))]
+  [RSequenceLength(nameof(vertexCount_))]
   public Vertex[] Vertices { get; set; }
 
-  [RSequenceLengthSource(nameof(faceCount_))]
+  [RSequenceLength(nameof(faceCount_))]
   public Face[] Faces { get; set; }
 }
 

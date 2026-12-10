@@ -13,19 +13,19 @@ namespace pikmin1.schema.anm {
   public sealed partial class DcxWrapper : IBinaryConvertible {
     public AnimationFormat AnimationFormat { get; set; }
 
-    [Skip]
+    [Ignore]
     private bool IsDca => this.AnimationFormat == AnimationFormat.DCA;
 
-    [RIfBoolean(nameof(IsDca))]
+    [RIf(nameof(IsDca))]
     public Dca? Dca { get; set; }
 
-    [Skip]
+    [Ignore]
     private bool IsDck => this.AnimationFormat == AnimationFormat.DCK;
 
-    [RIfBoolean(nameof(IsDck))]
+    [RIf(nameof(IsDck))]
     public Dck? Dck { get; set; }
 
-    [Skip]
+    [Ignore]
     public IDcx Dcx
       => this.IsDca ? this.Dca! :
           this.IsDck ? this.Dck! :
