@@ -6,6 +6,8 @@ using NUnit.Framework;
 
 using schema.binary;
 
+using Assert = NUnit.Framework.Assert;
+
 namespace f3dzex2.displaylist.opcodes.f3d;
 
 public sealed class F3dOpcodeParserTests {

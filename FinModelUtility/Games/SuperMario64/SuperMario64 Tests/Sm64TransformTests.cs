@@ -17,6 +17,8 @@ using sm64.scripts;
 using sm64.Scripts;
 using sm64.scripts.geo;
 
+using Assert = NUnit.Framework.Assert;
+
 namespace sm64;
 
 public sealed class Sm64TransformTests {

@@ -122,7 +122,7 @@ void main() {
 
   float alphaComponent = vertexColor0.a;
 
-  fragColor = vec4(colorComponent, alphaComponent);
+  fragColor = vec4(colorComponent, 1);
 
   if (!(alphaComponent > 0.01)) {
     discard;

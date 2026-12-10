@@ -122,7 +122,7 @@ void main() {
 
   float alphaComponent = texture_3point(texture0, uv0).a*vertexColor0.a;
 
-  fragColor = vec4(colorComponent, alphaComponent);
+  fragColor = vec4(colorComponent, 1);
 
   if (!(alphaComponent > 0.01)) {
     discard;
