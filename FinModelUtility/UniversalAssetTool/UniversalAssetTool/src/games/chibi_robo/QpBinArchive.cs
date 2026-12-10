@@ -23,7 +23,7 @@ public sealed class QpBinArchiveExtractor {
     long stringTableOffset = 0;
 
     br.Position = header.FileStringTableOffset;
-    br.Subread(
+    br.ScopedRead(
         (int) header.FileStringTableSize,
         () => {
           br.AssertByte(1); // isDirectory
@@ -74,7 +74,7 @@ public sealed class QpBinArchiveExtractor {
 
         var file = new FinFile(Path.Join(rootDirectory.FullPath, currentName));
         using var fs = file.OpenWrite();
-        br.SubreadAt(dataOffset,
+        br.ScopedReadAt(dataOffset,
                      (int) dataSize,
                      () => br.CopyTo(fs));
         break;

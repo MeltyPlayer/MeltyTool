@@ -6,10 +6,10 @@ using schema.binary.attributes;
 namespace pikmin1.schema.anm {
   [BinarySchema]
   public sealed partial class Dck : IDcx {
-    [WSizeOfMemberInBytes(nameof(AnimationData))]
+    [WSizeOfMember(nameof(AnimationData))]
     private uint animationLength_;
 
-    [StringLengthSource(SchemaIntegerType.INT32)]
+    [StringLength(SchemaIntegerType.INT32)]
     public string Name { get; set; }
 
     public IDcxAnimationData AnimationData { get; } = new DckAnimationData();
@@ -25,19 +25,19 @@ namespace pikmin1.schema.anm {
 
     public uint FrameCount { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.INT32)]
+    [SequenceLength(SchemaIntegerType.INT32)]
     public float[] ScaleValues { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.INT32)]
+    [SequenceLength(SchemaIntegerType.INT32)]
     public float[] RotationValues { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.INT32)]
+    [SequenceLength(SchemaIntegerType.INT32)]
     public float[] PositionValues { get; set; }
 
-    [RSequenceLengthSource(nameof(jointCount_))]
+    [RSequenceLength(nameof(jointCount_))]
     public DckJointData[] JointDataList { get; set; }
 
-    [Skip]
+    [Ignore]
     IDcxJointData[] IDcxAnimationData.JointDataList {
       get => this.JointDataList;
       set => this.JointDataList = value as DckJointData[];

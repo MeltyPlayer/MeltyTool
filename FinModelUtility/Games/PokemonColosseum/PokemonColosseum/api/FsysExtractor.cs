@@ -80,13 +80,13 @@ public sealed partial class FsysExtractor {
       br.Position = fsysFile.Offset;
 
       if (fsysFile.Flags.CheckFlag(FsysFileFlags.COMPRESSED)) {
-        br.Subread(fsysFile.Size,
+        br.ScopedRead(fsysFile.Size,
                    () => {
                      var decompressedData = DecodeLzss_(br);
                      fs.Write(decompressedData);
                    });
       } else {
-        br.Subread(fsysFile.Size, () => br.CopyTo(fs));
+        br.ScopedRead(fsysFile.Size, () => br.CopyTo(fs));
       }
     }
 

@@ -43,7 +43,7 @@ public sealed partial class AnimationSection : ISection {
 
   public AnimationExtrapType ExtrapPost { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public ScbKeyframe[] Keyframes { get; set; }
 }
 

@@ -15,7 +15,7 @@ public sealed partial class Animation(uint keyedPointer, uint key)
 
   private uint dataOffset_;
 
-  [Skip]
+  [Ignore]
   public AnimationData Data { get; private set; }
 
   [ReadLogic]

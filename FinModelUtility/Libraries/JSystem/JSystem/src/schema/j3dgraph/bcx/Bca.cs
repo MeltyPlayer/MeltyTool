@@ -19,7 +19,6 @@ namespace jsystem.schema.j3dgraph.bcx;
 /// <summary>
 ///   BCA files define joint animations where each frame is defined.
 /// </summary>
-[Endianness(Endianness.BigEndian)]
 public partial class Bca : IBcx {
   public BcaHeader Header;
   public ANF1Section ANF1;
@@ -37,12 +36,12 @@ public partial class Bca : IBcx {
   public sealed partial class BcaHeader : IBinaryConvertible {
     private readonly string magic_ = "J3D1bca1";
 
-    [WSizeOfStreamInBytes]
+    [WSizeOfStream]
     private uint fileSize_;
 
     private readonly uint sectionCount_ = 1;
 
-    [SequenceLengthSource(16)]
+    [SequenceLength(16)]
     private byte[] padding_;
   }
 

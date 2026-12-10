@@ -18,23 +18,23 @@ public sealed partial class IndirectTexture : IIndirectTexture, IBinaryConvertib
 
   private readonly ushort padding_ = ushort.MaxValue;
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public IndTexOrder[] IndTexOrder { get; set; }
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public IndTexMatrix[] IndTexMatrix { get; set; }
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public IndTexCoordScale[] IndTexCoordScale { get; set; }
 
-  [SequenceLengthSource(16)]
+  [SequenceLength(16)]
   public TevIndirect[] TevIndirect { get; set; }
 
   // TODO: Super incorrect...
-  [Skip]
+  [Ignore]
   public GxTexCoord TexCoord => this.IndTexOrder[0].TexCoord;
 
-  [Skip]
+  [Ignore]
   public GxTexMap TexMap => this.IndTexOrder[0].TexMap;
 }
 

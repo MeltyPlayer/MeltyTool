@@ -10,7 +10,7 @@ namespace granny3d {
         return;
       }
 
-      br.SubreadAt((long) offset, () => subread(br));
+      br.ScopedReadAt((long) offset, () => subread(br));
     }
 
     public static void SubreadRefToArray(
@@ -22,7 +22,7 @@ namespace granny3d {
         return;
       }
 
-      br.SubreadAt((long)offset, () => subread(br, count));
+      br.ScopedReadAt((long)offset, () => subread(br, count));
     }
   }
 }

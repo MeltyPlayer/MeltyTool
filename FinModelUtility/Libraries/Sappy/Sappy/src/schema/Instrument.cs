@@ -13,15 +13,15 @@ public partial class InstrumentData : IBinaryConvertible {
 
   // TODO: Only for some instruments
 
-  [Skip]
+  [Ignore]
   public byte Attack => (byte) this.word2_.ExtractFromRight(0, 8);
 
-  [Skip]
+  [Ignore]
   public byte Decay => (byte) this.word2_.ExtractFromRight(8, 8);
 
-  [Skip]
+  [Ignore]
   public byte Sustain => (byte) this.word2_.ExtractFromRight(16, 8);
 
-  [Skip]
+  [Ignore]
   public byte Release => (byte) this.word2_.ExtractFromRight(24, 8);
 }

@@ -82,12 +82,12 @@ namespace sm64.scripts {
     [IntegerFormat(SchemaIntegerType.UINT24)]
     private readonly uint padding_ = 0;
 
-    [Skip]
+    [Ignore]
     public bool StoreReturnAddress => true;
 
     public uint GeoCommandSegmentedAddress { get; set; }
 
-    [Skip]
+    [Ignore]
     public IGeoCommandList? GeoCommandList { get; set; }
   }
 
@@ -112,7 +112,7 @@ namespace sm64.scripts {
 
     public uint GeoCommandSegmentedAddress { get; set; }
 
-    [Skip]
+    [Ignore]
     public IGeoCommandList? GeoCommandList { get; set; }
   }
 
@@ -175,7 +175,7 @@ namespace sm64.scripts {
     public short Near { get; set; }
     public short Far { get; set; }
 
-    [RIfBoolean(nameof(EnableFrustumFunc))]
+    [RIf(nameof(EnableFrustumFunc))]
     public uint? FrustumFuncSegmentedAddress { get; set; }
   }
 
@@ -269,17 +269,17 @@ namespace sm64.scripts {
     /// </summary>
     public byte Params { get; set; }
 
-    [Skip]
+    [Ignore]
     public GeoDrawingLayer DrawingLayer
       => GeoUtils.GetDrawingLayerFromParams(this.Params);
 
     public Vector3s Translation { get; } = new();
 
-    [Skip]
+    [Ignore]
     public bool HasDisplayList
       => GeoUtils.IsDisplayListAndDrawingLayerEnabled(this.Params);
 
-    [RIfBoolean(nameof(HasDisplayList))]
+    [RIf(nameof(HasDisplayList))]
     public uint? DisplayListSegmentedAddress { get; set; }
   }
 
@@ -293,17 +293,17 @@ namespace sm64.scripts {
     /// </summary>
     public byte Params { get; set; }
 
-    [Skip]
+    [Ignore]
     public GeoDrawingLayer DrawingLayer
       => GeoUtils.GetDrawingLayerFromParams(this.Params);
 
     public Vector3s Rotation { get; } = new();
 
-    [Skip]
+    [Ignore]
     public bool HasDisplayList
       => GeoUtils.IsDisplayListAndDrawingLayerEnabled(this.Params);
 
-    [RIfBoolean(nameof(HasDisplayList))]
+    [RIf(nameof(HasDisplayList))]
     public uint? DisplayListSegmentedAddress { get; set; }
   }
 
@@ -329,17 +329,17 @@ namespace sm64.scripts {
     /// </summary>
     public byte Params { get; set; }
 
-    [Skip]
+    [Ignore]
     public GeoDrawingLayer DrawingLayer
       => GeoUtils.GetDrawingLayerFromParams(this.Params);
 
     public Vector3s Translation { get; } = new();
 
-    [Skip]
+    [Ignore]
     public bool HasDisplayList
       => GeoUtils.IsDisplayListAndDrawingLayerEnabled(this.Params);
 
-    [RIfBoolean(nameof(HasDisplayList))]
+    [RIf(nameof(HasDisplayList))]
     public uint? DisplayListSegmentedAddress { get; set; }
   }
 
@@ -428,7 +428,7 @@ namespace sm64.scripts {
     /// </summary>
     public byte Params { get; set; }
 
-    [Skip]
+    [Ignore]
     public GeoDrawingLayer DrawingLayer
       => GeoUtils.GetDrawingLayerFromParams(this.Params);
 
@@ -436,11 +436,11 @@ namespace sm64.scripts {
 
     public uint Scale { get; set; }
 
-    [Skip]
+    [Ignore]
     public bool HasDisplayList
       => GeoUtils.IsDisplayListAndDrawingLayerEnabled(this.Params);
 
-    [RIfBoolean(nameof(HasDisplayList))]
+    [RIf(nameof(HasDisplayList))]
     public uint? DisplayListSegmentedAddress { get; set; }
   }
 

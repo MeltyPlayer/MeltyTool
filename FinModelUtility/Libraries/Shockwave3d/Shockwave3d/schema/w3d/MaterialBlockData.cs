@@ -7,10 +7,10 @@ namespace shockwave3d.schema.w3d;
 
 [BinarySchema]
 public sealed partial class MaterialBlockData : INamedBlockData {
-  [Skip]
+  [Ignore]
   public BlockType Type => BlockType.MATERIAL;
 
-  [StringLengthSource(SchemaIntegerType.UINT16)]
+  [StringLength(SchemaIntegerType.UINT16)]
   public string Name { get; set; }
 
   public uint Attributes { get; set; }

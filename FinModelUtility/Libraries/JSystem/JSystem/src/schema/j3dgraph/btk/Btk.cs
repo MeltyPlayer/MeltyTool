@@ -15,7 +15,7 @@ namespace jsystem.schema.j3dgraph.btk;
 public sealed partial class Btk : IBinaryConvertible {
   private readonly string magic1_ = "J3D1btk1";
 
-  [WSizeOfStreamInBytes]
+  [WSizeOfStream]
   private uint fileSize_;
 
   private readonly uint padding1_ = 1;

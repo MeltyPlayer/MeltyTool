@@ -20,10 +20,10 @@ public enum TextureType {
 ///   https://kuribo64.net/get.php?id=KBNyhM0kmNiuUBb3
 /// </summary>
 [BinarySchema]
-public sealed partial class Texture : IBinaryConvertible {
+public sealed partial class Texture : IBinaryDeserializable {
   private uint nameOffset_;
 
-  [NullTerminatedString]
+  [NullTerminated]
   [RAtPosition(nameof(nameOffset_))]
   public string Name { get; set; }
 
@@ -35,14 +35,14 @@ public sealed partial class Texture : IBinaryConvertible {
 
   public uint Parameters { get; set; }
 
-  [Skip]
+  [Ignore]
   public TextureType TextureType
     => (TextureType) this.Parameters.ExtractFromRight(26, 3);
 
-  [Skip]
+  [Ignore]
   public bool UseTransparentColor0 => this.Parameters.GetBit(29);
 
-  [Skip]
+  [Ignore]
   private uint TrueDataLength_ {
     get {
       if (this.TextureType == TextureType.TEX_4X4) {
@@ -55,6 +55,6 @@ public sealed partial class Texture : IBinaryConvertible {
   }
 
   [RAtPosition(nameof(dataOffset_))]
-  [RSequenceLengthSource(nameof(TrueDataLength_))]
+  [RSequenceLength(nameof(TrueDataLength_))]
   public byte[] Data { get; set; }
 }

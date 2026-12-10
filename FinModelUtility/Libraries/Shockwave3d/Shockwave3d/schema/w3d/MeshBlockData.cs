@@ -5,14 +5,14 @@ namespace shockwave3d.schema.w3d;
 
 [BinarySchema]
 public sealed partial class MeshBlockData : INamedBlockData {
-  [Skip]
+  [Ignore]
   public BlockType Type => BlockType.MESH;
 
-  [StringLengthSource(SchemaIntegerType.UINT16)]
+  [StringLength(SchemaIntegerType.UINT16)]
   public string Name { get; set; }
 
   public uint ResolutionCount { get; set; }
 
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public byte[] MeshBytes { get; set; }
 }

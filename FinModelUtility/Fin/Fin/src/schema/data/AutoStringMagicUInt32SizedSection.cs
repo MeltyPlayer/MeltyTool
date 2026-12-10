@@ -15,18 +15,18 @@ public sealed partial class AutoStringMagicUInt32SizedSection<T>(string magic)
     where T : IBinaryConvertible, new() {
   private readonly PassThruStringMagicUInt32SizedSection<T> impl_ = new(magic, new T());
 
-  [Skip]
+  [Ignore]
   public int TweakReadSize {
     get => this.impl_.TweakReadSize;
     set => this.impl_.TweakReadSize = value;
   }
 
-  [Skip]
+  [Ignore]
   public string Magic => this.impl_.Magic;
 
-  [Skip]
+  [Ignore]
   public uint Size => this.impl_.Size;
 
-  [Skip]
+  [Ignore]
   public T Data => this.impl_.Data;
 }

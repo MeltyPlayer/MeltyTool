@@ -8,7 +8,7 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L79
 /// </summary>
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 public sealed partial class ATreeHeader : IBinaryDeserializable {
   private uint aTreeSequencesPointer_;
   private uint skeletalAnimationHeaderPointer_;
@@ -17,15 +17,15 @@ public sealed partial class ATreeHeader : IBinaryDeserializable {
   private uint aNodeCount_;
   private uint aTreeSequenceCount_;
 
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string Name { get; set; }
 
   [RAtPosition(nameof(aNodeInfoPointer_))]
-  [RSequenceLengthSource(nameof(aNodeCount_))]
+  [RSequenceLength(nameof(aNodeCount_))]
   public ANodeInfo[] ANodeInfos { get; set; }
 
   [RAtPosition(nameof(aTreeSequencesPointer_))]
-  [RSequenceLengthSource(nameof(aTreeSequenceCount_))]
+  [RSequenceLength(nameof(aTreeSequenceCount_))]
   public ATreeSequence[] ATreeSequences { get; set; }
 
   [RAtPosition(nameof(skeletalAnimationHeaderPointer_))]

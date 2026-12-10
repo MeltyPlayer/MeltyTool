@@ -49,7 +49,7 @@ public enum JutTransparency : byte {
 ///   dummy textures.
 /// </summary>
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 public partial class Bti : IBinaryConvertible {
   [IntegerFormat(SchemaIntegerType.BYTE)]
   public GxTextureFormat Format;
@@ -90,11 +90,11 @@ public partial class Bti : IBinaryConvertible {
   public uint DataOffset;
 
   [RAtPosition(nameof(DataOffset))]
-  [RSequenceLengthSource(nameof(CompressedBufferSize_))]
+  [RSequenceLength(nameof(CompressedBufferSize_))]
   public byte[] Data;
 
-  [RAtPosition(nameof(PaletteOffset))]
-  [RSequenceLengthSource(nameof(NrPaletteEntries))]
+  [RAtPositionOrNull(nameof(PaletteOffset))]
+  [RSequenceLength(nameof(NrPaletteEntries))]
   public ushort[]? PaletteEntries { get; set; }
 
   public IReadOnlyImage[] ToMipmapImages() {
@@ -208,7 +208,7 @@ public partial class Bti : IBinaryConvertible {
     return mipmapImages;
   }
 
-  [Skip]
+  [Ignore]
   private int CompressedBufferSize_ {
     get {
       int num1 = (int) this.Width + (8 - (int) this.Width % 8) % 8;

@@ -349,7 +349,7 @@ public sealed class TstltModelImporter
     if (INCLUDE_FACE) {
       var n64ImageReader = new N64ImageParser(n64Hardware);
       var faceTextures
-          = br.SubreadAt(
+          = br.ScopedReadAt(
               0x4b0,
               () => Enumerable.Range(0, 3)
                               .Select(i => {

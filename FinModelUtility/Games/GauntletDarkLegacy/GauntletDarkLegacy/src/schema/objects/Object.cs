@@ -26,20 +26,20 @@ public sealed partial class Object : IBinaryDeserializable {
   public uint Index { get; set; }
   public uint ObjectDefPointer { get; set; }
 
-  [SequenceLengthSource(4)]
+  [SequenceLength(4)]
   public uint[] Unk0 { get; set; }
 
-  [Skip]
+  [Ignore]
   public SubObjectModels? SubObjectModels { get; set; }
 
-  [Skip]
+  [Ignore]
   private int TrueSubObjCount_ => ((int) this.SubObjectCount) - 1;
 
   [RAtPosition(nameof(SubObjectPointer))]
-  [RSequenceLengthSource(nameof(TrueSubObjCount_))]
+  [RSequenceLength(nameof(TrueSubObjCount_))]
   public SubObject[] SubObjectsPast0 { get; set; }
 
-  [Skip]
+  [Ignore]
   public IEnumerable<SubObject> SubObjects
     => this.SubObject0.Yield().Concat(this.SubObjectsPast0);
   
@@ -50,7 +50,7 @@ public sealed partial class Object : IBinaryDeserializable {
       return;
     }
 
-    br.SubreadAt(this.SubObjectModelsPointer,
+    br.ScopedReadAt(this.SubObjectModelsPointer,
                  () => {
                    this.SubObjectModels ??= new SubObjectModels {
                        Parent = this,

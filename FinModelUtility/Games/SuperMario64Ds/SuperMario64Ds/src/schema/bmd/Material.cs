@@ -11,10 +11,10 @@ namespace sm64ds.schema.bmd;
 ///   https://kuribo64.net/get.php?id=KBNyhM0kmNiuUBb3
 /// </summary>
 [BinarySchema]
-public sealed partial class Material : IBinaryConvertible {
+public sealed partial class Material : IBinaryDeserializable {
   private uint nameOffset_;
 
-  [NullTerminatedString]
+  [NullTerminated]
   [RAtPosition(nameof(nameOffset_))]
   public string Name { get; set; }
 
@@ -29,7 +29,7 @@ public sealed partial class Material : IBinaryConvertible {
 
   public uint PolygonAttributes { get; set; }
 
-  [Skip]
+  [Ignore]
   public CullingMode CullMode
     => (this.PolygonAttributes & 0xC0) switch {
         0x00 => CullingMode.SHOW_NEITHER,
@@ -38,7 +38,7 @@ public sealed partial class Material : IBinaryConvertible {
         0xC0 => CullingMode.SHOW_BOTH,
     };
 
-  [Skip]
+  [Ignore]
   public float Alpha {
     get {
       byte alpha = (byte) ((this.PolygonAttributes >> 13) & 0xF8);
@@ -50,21 +50,21 @@ public sealed partial class Material : IBinaryConvertible {
   private uint diffuseAmbientColors_;
   private uint specularEmissionColors_;
 
-  [Skip]
+  [Ignore]
   public IColor DiffuseColor
     => ColorUtil.ParseBgr5A1((ushort) this.diffuseAmbientColors_);
 
-  [Skip]
+  [Ignore]
   public IColor AmbientColor
     => ColorUtil.ParseBgr5A1((ushort) (this.diffuseAmbientColors_ >> 16));
 
 
-  [Skip]
+  [Ignore]
   public IColor SpecularColor
     => ColorUtil.ParseBgr5A1((ushort) this.specularEmissionColors_);
 
 
-  [Skip]
+  [Ignore]
   public IColor EmissionColor
     => ColorUtil.ParseBgr5A1((ushort) (this.specularEmissionColors_ >> 16));
 }

@@ -9,14 +9,14 @@ public class Mesh : IBinaryDeserializable, IChildOf<Map> {
   public TileDefinition[] TileDefinitions { get; set; }
 
   public void Read(IBinaryReader br) {
-    br.PushLocalSpace();
+    br.PushPositionScope();
 
     var maxTileIndex = this.Parent.Grid.TileIndices.Max(t => t.Value);
     this.TileDefinitions = new TileDefinition[maxTileIndex];
     for (var i = 0; i < this.TileDefinitions.Length; ++i) {
-      this.TileDefinitions[i] = br.SubreadAt(br.ReadUInt32(), br.ReadNew<TileDefinition>);
+      this.TileDefinitions[i] = br.ScopedReadAt(br.ReadUInt32(), br.ReadNew<TileDefinition>);
     }
 
-    br.PopLocalSpace();
+    br.PopPositionScope();
   }
 }

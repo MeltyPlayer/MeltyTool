@@ -16,21 +16,21 @@ public sealed partial class Uven : IBinaryDeserializable {
   public Rgb24 ClearColor { get; set; }
   public Rgb24 FogColor { get; set; }
 
-  [SequenceLengthSource(40)]
+  [SequenceLength(40)]
   public byte[] Unk0 { get; set; }
 
   [IntegerFormat(SchemaIntegerType.BYTE)]
   public bool ShouldClearScreen { get; set; }
 
-  [SequenceLengthSource(5)]
+  [SequenceLength(5)]
   public byte[] Unk1 { get; set; }
 
   private byte UvmdCount { get; set; }
 
-  [SequenceLengthSource(43)]
+  [SequenceLength(43)]
   public byte[] Unk2 { get; set; }
 
-  [RSequenceLengthSource(nameof(UvmdCount))]
+  [RSequenceLength(nameof(UvmdCount))]
   public UvmdTuple[] Uvmds { get; set; }
 }
 

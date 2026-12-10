@@ -17,6 +17,6 @@ public sealed partial class Fimg : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class FimgData : IBinaryConvertible {
-  [RPositionRelativeToStream]
+  [RPosition]
   public long Offset { get; private set; }
 }

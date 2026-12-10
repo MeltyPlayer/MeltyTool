@@ -8,11 +8,11 @@ namespace ttyd.schema.model.blocks;
 ///   https://github.com/PistonMiner/ttyd-tools/blob/master/ttyd-tools/docs/MarioSt_AnimGroupBase.bt#L395
 /// </summary>
 [BinarySchema]
-public sealed partial class Animation : IBinaryConvertible {
-  [StringLengthSource(16)]
+public sealed partial class Animation : IBinaryDeserializable {
+  [StringLength(16)]
   public string Name { get; set; }
 
-  [SequenceLengthSource(0x40 - 16 - 4)]
+  [SequenceLength(0x40 - 16 - 4)]
   public byte[] Padding { get; set; }
 
   private uint dataOffset_;

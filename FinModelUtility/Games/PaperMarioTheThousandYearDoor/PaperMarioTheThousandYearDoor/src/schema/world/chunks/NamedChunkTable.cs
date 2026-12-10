@@ -8,7 +8,7 @@ public sealed partial class NamedChunkTable
     : IChildOf<World>, IBinaryDeserializable {
   public World Parent { get; set; }
 
-  [RSequenceLengthSource(nameof(Parent.NamedChunkTableCount))]
+  [RSequenceLength(nameof(Parent.NamedChunkTableCount))]
   public NamedChunkEntry[] Entries { get; set; }
 }
 
@@ -20,12 +20,12 @@ public sealed partial class NamedChunkEntry
   private uint chunkOffsetRelativeToMainData_;
   private uint chunkNameOffsetRelativeToTable_;
 
-  [Skip]
+  [Ignore]
   public INamedChunkData? Data { get; set; }
 
   [ReadLogic]
   private void SwitchDataType_(IBinaryReader br) {
-    var chunkName = br.SubreadAt(
+    var chunkName = br.ScopedReadAt(
         this.Parent.Parent.NamedChunkTableOffset +
         this.chunkNameOffsetRelativeToTable_,
         br.ReadStringNT);

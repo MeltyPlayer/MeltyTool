@@ -49,7 +49,7 @@ public partial class FileIdDictionary : IFileIdDictionary {
 
   [BinarySchema]
   private sealed partial class FileIds : IBinaryConvertible {
-    [RSequenceUntilEndOfStream]
+    [RUntilEof]
     public FileIdPair[] Pairs { get; set; }
   }
 
@@ -57,7 +57,7 @@ public partial class FileIdDictionary : IFileIdDictionary {
   private sealed partial class FileIdPair : IBinaryConvertible {
     public uint Id { get; set; }
 
-    [StringLengthSource(SchemaIntegerType.UINT16)]
+    [StringLength(SchemaIntegerType.UINT16)]
     public string FilePath { get; set; }
   }
 }

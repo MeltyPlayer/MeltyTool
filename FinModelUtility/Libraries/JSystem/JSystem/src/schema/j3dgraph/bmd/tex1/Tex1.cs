@@ -9,12 +9,12 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.tex1;
 
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 public partial class Tex1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Tex1Data> impl_ =
       new("TEX1") {TweakReadSize = -8};
 
-  [Skip]
+  [Ignore]
   public Tex1Data Data => this.impl_.Data;
 }
 
@@ -31,7 +31,7 @@ public sealed partial class Tex1Data : IBinaryConvertible {
   [WPointerTo(nameof(StringTable))]
   private uint stringTableOffset_;
 
-  [RSequenceLengthSource(nameof(textureCount_))]
+  [RSequenceLength(nameof(textureCount_))]
   [RAtPosition(nameof(textureHeaderOffset_))]
   public Bti[] TextureHeaders;
 

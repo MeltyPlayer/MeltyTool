@@ -9,7 +9,7 @@ namespace gdl.schema.anim;
 /// </summary>
 [BinarySchema]
 public sealed partial class ATreeSequence : IBinaryDeserializable {
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string Name { get; set; }
 
   public ushort FrameCount { get; set; }

@@ -58,7 +58,7 @@ public sealed partial class FObj : IDatLinkedListNode<FObj>,
   [RAtPositionOrNull(nameof(NextSiblingOffset))]
   public FObj? NextSibling { get; set; }
 
-  [Skip]
+  [Ignore]
   public LinkedList<DatKeyframe> Keyframes { get; } = [];
 
 

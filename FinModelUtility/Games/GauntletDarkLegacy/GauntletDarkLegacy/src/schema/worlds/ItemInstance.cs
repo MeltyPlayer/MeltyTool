@@ -17,7 +17,7 @@ public sealed partial class ItemInstance : IBinaryDeserializable {
   public short CollisionTriangleIndex { get; set; }
   public short CollisionTriangleCount { get; set; }
 
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Description { get; set; }
 
   public Vector3 Position { get; set; }

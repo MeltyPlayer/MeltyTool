@@ -35,29 +35,29 @@ public sealed partial class Uvmd : IBinaryDeserializable {
   public ushort MaterialCount { get; set; }
   public ushort CommandCount { get; set; }
 
-  [Skip]
+  [Ignore]
   private bool HasUnk0 => (this.B3 & 0x80) != 0;
 
-  [RIfBoolean(nameof(HasUnk0))]
+  [RIf(nameof(HasUnk0))]
   public UvmdUnk0? Unk0 { get; set; }
 
   public float Float1 { get; set; }
   public float Float2 { get; set; }
   public float Float3 { get; set; }
 
-  [RSequenceLengthSource(nameof(lodCount_))]
+  [RSequenceLength(nameof(lodCount_))]
   public UvmdLod[] Lods { get; set; }
 
-  [RSequenceLengthSource(nameof(transformCount_))]
+  [RSequenceLength(nameof(transformCount_))]
   public Matrix4x4[] Transforms { get; set; }
 }
 
 [BinarySchema]
 public sealed partial class UvmdUnk0 : IBinaryDeserializable {
-  [SequenceLengthSource(10)]
+  [SequenceLength(10)]
   public float[] UnkFloats { get; set; }
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public short[] UnkShorts { get; set; }
 
   public byte UnkByte { get; set; }
@@ -73,7 +73,7 @@ public sealed partial class UvmdLod : IBinaryDeserializable {
 
   public float F { get; set; }
 
-  [RSequenceLengthSource(nameof(modelPartCount_))]
+  [RSequenceLength(nameof(modelPartCount_))]
   public UvmdModelPart[] ModelParts { get; set; }
 }
 
@@ -89,7 +89,7 @@ public sealed partial class UvmdModelPart : IBinaryDeserializable {
   public byte StackByte1 { get; set; }
   public byte StackByte2 { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.BYTE)]
+  [SequenceLength(SchemaIntegerType.BYTE)]
   public UvmdMaterialMesh[] MaterialMeshes { get; set; }
 }
 
@@ -116,7 +116,7 @@ public enum RenderOptions : uint {
 public sealed partial class UvmdMaterialMesh : IBinaryDeserializable {
   public RenderOptions RenderOptions { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint UvtxIndex => ((uint) this.RenderOptions).ExtractFromRight(0, 12);
 
   public uint LightPackedColor1 { get; set; }
@@ -134,13 +134,13 @@ public sealed partial class UvmdMaterialMesh : IBinaryDeserializable {
   public ushort ShortCount { get; set; }
   public ushort CommandCount { get; set; }
 
-  [RSequenceLengthSource(nameof(vertexCount_))]
+  [RSequenceLength(nameof(vertexCount_))]
   public UvmdVertex[] Vertices { get; set; }
 
-  [Skip]
+  [Ignore]
   public (ushort, ushort, ushort)[] Triangles { get; set; }
 
-  [Skip]
+  [Ignore]
   public IDisplayList DisplayList { get; set; }
 
   [ReadLogic]

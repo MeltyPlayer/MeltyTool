@@ -11,10 +11,10 @@ namespace f3dzex2.rdp;
 
 [BinarySchema]
 public sealed partial class RdpMatrix4x4 : IBinaryConvertible {
-  [SequenceLengthSource(16)]
+  [SequenceLength(16)]
   public short[] HighValues { get; set; }
  
-  [SequenceLengthSource(16)]
+  [SequenceLength(16)]
   public ushort[] LowValues { get; set; }
 
   public Matrix4x4 ToMatrix4x4() {

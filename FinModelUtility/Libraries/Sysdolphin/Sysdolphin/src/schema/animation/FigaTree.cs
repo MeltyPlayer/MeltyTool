@@ -16,10 +16,10 @@ public sealed partial class FigaTree : IDatNode, IBinaryDeserializable {
   public int TrackDataOffset { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public LinkedList<byte> TrackCounts { get; } = [];
 
-  [Skip]
+  [Ignore]
   public LinkedList<LinkedList<FigaTreeTrack>> TrackNodes { get; } = [];
 
 
@@ -28,7 +28,7 @@ public sealed partial class FigaTree : IDatNode, IBinaryDeserializable {
       this.TrackCounts.Clear();
       this.TrackNodes.Clear();
 
-      br.SubreadAt(
+      br.ScopedReadAt(
           this.TrackCountsOffset,
           () => {
             byte trackCount;
@@ -37,7 +37,7 @@ public sealed partial class FigaTree : IDatNode, IBinaryDeserializable {
             }
           });
 
-      br.SubreadAt(
+      br.ScopedReadAt(
           this.TrackDataOffset,
           () => {
             foreach (var trackCount in this.TrackCounts) {

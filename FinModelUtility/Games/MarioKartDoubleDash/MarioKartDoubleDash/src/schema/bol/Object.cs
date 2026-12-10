@@ -18,6 +18,6 @@ public sealed partial class Object : IBinaryDeserializable {
   public byte Unk1 { get; set; }
   public byte PresenceFlag { get; set; }
 
-  [SequenceLengthSource(9)]
+  [SequenceLength(9)]
   public ushort[] Unk2 { get; set; }
 }

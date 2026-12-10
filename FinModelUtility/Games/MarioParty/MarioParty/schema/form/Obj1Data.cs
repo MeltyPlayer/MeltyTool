@@ -17,7 +17,7 @@ public sealed partial class Obj1Data : IFormChunkData {
   [Unknown]
   public ushort Unk0 { get; set; }
 
-  [Skip]
+  [Ignore]
   public IObject[] Objects { get; set; }
 
   [ReadLogic]

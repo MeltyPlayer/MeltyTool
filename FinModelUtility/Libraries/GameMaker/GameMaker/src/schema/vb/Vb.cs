@@ -8,7 +8,7 @@ namespace gm.schema.vb;
 
 [BinarySchema]
 public sealed partial class Vb : IBinaryConvertible {
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public VbVertex[] Vertices { get; set; }
 }
 

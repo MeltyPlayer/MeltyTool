@@ -22,10 +22,11 @@ public partial class Shpa : IBinaryConvertible {
 
   private readonly uint animationCount_ = 1;
 
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Name { get; set; }
 
   [Unknown]
+  [WLengthOfSequence(nameof(IdxsSection.Data.Indices))]
   public uint IdxsCount { get; private set; }
 
 

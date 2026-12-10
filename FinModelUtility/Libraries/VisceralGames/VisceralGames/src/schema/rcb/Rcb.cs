@@ -50,14 +50,14 @@ public partial class Rcb : IBinaryDeserializable {
       this.BnkId = br.ReadUInt32();
 
       this.SkeletonName =
-          br.SubreadAt(br.ReadUInt32(), () => br.ReadStringNT());
+          br.ScopedReadAt(br.ReadUInt32(), () => br.ReadStringNT());
       var boneCount = br.ReadUInt32();
       var boneIdTableOffset = br.ReadUInt32();
       var boneStart = br.ReadUInt32();
       var ukwTableOffset = br.ReadUInt32();
 
       // Get bone parent table
-      br.SubreadAt(
+      br.ScopedReadAt(
           boneIdTableOffset,
           () => {
             br.Position = boneIdTableOffset;
@@ -72,7 +72,7 @@ public partial class Rcb : IBinaryDeserializable {
           });
 
       // Read bone matrices
-      this.Bones = br.SubreadAt(
+      this.Bones = br.ScopedReadAt(
           boneStart,
           () => br.ReadNews<Bone>((int) boneCount));
     }

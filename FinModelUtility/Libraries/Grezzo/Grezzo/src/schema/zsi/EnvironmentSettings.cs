@@ -45,18 +45,18 @@ public sealed partial class EnvironmentSettingsOot3d
 
   public short Flags { get; set; }
 
-  [Skip]
+  [Ignore]
   public float FogStart => this.Flags & 0x03FF;
 
-  [Skip]
+  [Ignore]
   public float BlendRate => (this.Flags >> 10) * 4;
 
   public Rgb24 AmbientColor { get; set; }
 
-  [Skip]
+  [Ignore]
   public Rgb24 SceneAmbientColor => this.AmbientColor;
 
-  [Skip]
+  [Ignore]
   public Rgb24 ActorAmbientColor => this.AmbientColor;
 
   public Rgb24 LightColor0 { get; set; }
@@ -86,10 +86,10 @@ public sealed partial class EnvironmentSettingsMm3d
 
   public short Flags { get; set; }
 
-  [Skip]
+  [Ignore]
   public float FogStart => this.Flags & 0x03FF;
 
-  [Skip]
+  [Ignore]
   public float BlendRate => (this.Flags >> 10) * 4;
 
   public float FogEnd { get; set; }

@@ -10,6 +10,6 @@ public sealed partial class Dsp : IBinaryDeserializable, IChildOf<Ssm> {
   public uint ChannelCount { get; private set; }
   public uint Frequency { get; set; }
 
-  [RSequenceLengthSource(nameof(ChannelCount))]
+  [RSequenceLength(nameof(ChannelCount))]
   public DspChannel[] Channels { get; set; }
 }

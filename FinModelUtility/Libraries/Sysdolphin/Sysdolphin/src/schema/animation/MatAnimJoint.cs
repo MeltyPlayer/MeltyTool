@@ -25,6 +25,6 @@ public sealed partial class MatAnimJoint : IDatTreeNode<MatAnimJoint>,
   public MatAnim? FirstMatAnim { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public IEnumerable<MatAnim> MatAnims => this.FirstMatAnim.GetSelfAndSiblings();
 }

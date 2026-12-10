@@ -40,10 +40,10 @@ public sealed class Xc : IBinaryDeserializable {
       size |= sizeExt << 16;
       offset = (uint)(offset * 4 + dataOffset);
 
-      hashToData.Add(nameCrc, br.SubreadAt(offset, () => br.ReadBytes((int) size)));
+      hashToData.Add(nameCrc, br.ScopedReadAt(offset, () => br.ReadBytes((int) size)));
     }
 
-    var inNameTable = br.SubreadAt(fileTableOffset, () => br.ReadBytes(filenameTableSize));
+    var inNameTable = br.ScopedReadAt(fileTableOffset, () => br.ReadBytes(filenameTableSize));
     if (!new ZlibArrayToArrayDecompressor().TryDecompress(inNameTable, out var nameTable)) {
       nameTable = new LzssDecompressor().Decompress(inNameTable);
     }

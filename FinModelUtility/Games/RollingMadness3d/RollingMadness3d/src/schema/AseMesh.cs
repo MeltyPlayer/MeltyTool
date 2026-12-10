@@ -8,22 +8,22 @@ namespace rollingMadness.schema;
 
 [BinarySchema]
 public sealed partial class AseMesh : IBinaryConvertible {
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public AseString[] ImageNames { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public AseString[] LightmapNames { get; set; }
 
   public uint Unk0 { get; set; }
   public uint Unk1 { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public Vertex[] Vertices { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public UvData[] UvDatas { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public Triangle[] Triangles { get; set; }
 }
 

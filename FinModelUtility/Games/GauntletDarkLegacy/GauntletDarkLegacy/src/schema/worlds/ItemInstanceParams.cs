@@ -32,7 +32,7 @@ public sealed partial class EnemyItemInstanceParams : IItemInstanceParams {
 public sealed partial class ExitItemInstanceParams : IItemInstanceParams {
   public uint Next { get; set; }
 
-  [StringLengthSource(4)]
+  [StringLength(4)]
   public string Description { get; set; }
 
   private readonly byte[] padding_ = new byte[4];

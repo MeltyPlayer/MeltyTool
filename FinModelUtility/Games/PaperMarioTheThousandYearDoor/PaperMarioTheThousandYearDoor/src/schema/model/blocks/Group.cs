@@ -5,7 +5,7 @@ namespace ttyd.schema.model.blocks;
 
 [BinarySchema]
 public sealed partial class Group : IBinaryDeserializable {
-  [StringLengthSource(64)]
+  [StringLength(64)]
   public string Name { get; set; }
 
   public int NextGroupIndex { get; set; }

@@ -52,7 +52,7 @@ public sealed partial class MObj : IBinaryDeserializable {
   public uint PeDescOffset { get; set; }
 
 
-  [Skip]
+  [Ignore]
   public string? Name { get; set; }
 
   [RAtPositionOrNull(nameof(FirstTObjOffset))]
@@ -64,7 +64,7 @@ public sealed partial class MObj : IBinaryDeserializable {
   [RAtPositionOrNull(nameof(PeDescOffset))]
   public PeDesc? PeDesc { get; set; }
 
-  [Skip]
+  [Ignore]
   public IEnumerable<(uint, TObj)> TObjsAndOffsets {
     get {
         var tObjOffset = this.FirstTObjOffset;

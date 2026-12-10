@@ -26,7 +26,7 @@ public sealed partial class Texture : IBinaryConvertible {
 
   public uint DataOffset { get; private set; }
 
-  [StringLengthSource(0x10)]
+  [StringLength(0x10)]
   public string name { get; private set; }
 
   public IImageReader GetImageReader()

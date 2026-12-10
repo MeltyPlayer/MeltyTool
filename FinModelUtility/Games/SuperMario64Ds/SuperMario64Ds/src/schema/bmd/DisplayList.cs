@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace sm64ds.schema.bmd;
 
 [BinarySchema]
-public sealed partial class DisplayList : IBinaryConvertible {
+public sealed partial class DisplayList : IBinaryDeserializable {
   [Unknown]
   public uint Unknown { get; set; }
 
@@ -17,7 +17,7 @@ public sealed partial class DisplayList : IBinaryConvertible {
 }
 
 [BinarySchema]
-public sealed partial class DisplayListData : IBinaryConvertible {
+public sealed partial class DisplayListData : IBinaryDeserializable {
   private uint TransformCount { get; set; }
   public uint TransformsOffset { get; set; }
 
@@ -25,10 +25,10 @@ public sealed partial class DisplayListData : IBinaryConvertible {
   public uint OpcodesOffset { get; set; }
 
   [RAtPosition(nameof(TransformsOffset))]
-  [RSequenceLengthSource(nameof(TransformCount))]
+  [RSequenceLength(nameof(TransformCount))]
   public byte[] TransformIds { get; set; }
 
   [RAtPosition(nameof(OpcodesOffset))]
-  [RSequenceLengthSource(nameof(OpcodesByteLength))]
+  [RSequenceLength(nameof(OpcodesByteLength))]
   public byte[] OpcodeBytes { get; set; }
 }

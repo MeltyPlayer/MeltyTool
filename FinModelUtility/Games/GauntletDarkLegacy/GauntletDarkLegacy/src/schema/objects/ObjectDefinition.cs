@@ -9,7 +9,7 @@ namespace gdl.schema.objects;
 /// </summary>
 [BinarySchema]
 public sealed partial class ObjectDefinition : IBinaryDeserializable {
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Name { get; set; }
 
   public float BndRad { get; set; }

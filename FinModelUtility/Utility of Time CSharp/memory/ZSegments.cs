@@ -36,7 +36,7 @@ namespace UoT.memory {
           new SchemaBinaryReader(romFile.OpenRead(), Endianness.BigEndian);
 
       for (long i = 0; i < br.Length; i += 16) {
-        var romId = br.SubreadAt(i, () => br.ReadString(6));
+        var romId = br.ScopedReadAt(i, () => br.ReadString(6));
         if (romId != "zelda@") {
           continue;
         }
@@ -50,7 +50,7 @@ namespace UoT.memory {
 
         i = (br.Position -= 1);
 
-        var buildDate = br.SubreadAt(i, () => br.ReadString(17));
+        var buildDate = br.ScopedReadAt(i, () => br.ReadString(17));
         var segmentOffset = (int) (i + 0x20);
 
         int nameOffset;
@@ -133,7 +133,7 @@ namespace UoT.memory {
         long nameOffset) {
       var segments = new LinkedList<ZSegment>();
 
-      br.SubreadAt(
+      br.ScopedReadAt(
           segmentOffset,
           () => {
             while (true) {

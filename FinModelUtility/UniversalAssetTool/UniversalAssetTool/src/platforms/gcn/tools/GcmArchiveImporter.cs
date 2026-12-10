@@ -111,20 +111,20 @@ public partial class GcmArchiveImporter
     public byte StreamBufferSize { get; set; }
 
     [Unknown]
-    [SequenceLengthSource(0x12)]
+    [SequenceLength(0x12)]
     public byte[] Unused { get; set; }
 
-    [StringLengthSource(4)]
+    [StringLength(4)]
     public string DvdMagicWord { get; set; }
 
-    [StringLengthSource(0x3e0)]
+    [StringLength(0x3e0)]
     public string GameName { get; set; }
 
     public uint DebugMonitorOffset { get; set; }
     public uint DebugLoadAddress { get; set; }
 
     [Unknown]
-    [SequenceLengthSource(0x18)]
+    [SequenceLength(0x18)]
     public byte[] Unused2 { get; set; }
 
     public uint DolOffset { get; set; }

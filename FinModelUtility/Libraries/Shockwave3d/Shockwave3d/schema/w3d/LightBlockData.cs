@@ -5,6 +5,6 @@ namespace shockwave3d.schema.w3d;
 
 [BinarySchema]
 public sealed partial class LightBlockData : IBlockData {
-  [Skip]
+  [Ignore]
   public BlockType Type => BlockType.LIGHT;
 }

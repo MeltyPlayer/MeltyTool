@@ -5,6 +5,6 @@ namespace shockwave3d.schema.w3d;
 
 [BinarySchema]
 public sealed partial class UnknownBlockData(BlockType type) : IBlockData {
-  [Skip]
+  [Ignore]
   public BlockType Type => type;
 }

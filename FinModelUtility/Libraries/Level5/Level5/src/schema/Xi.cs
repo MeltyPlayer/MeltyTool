@@ -51,7 +51,7 @@ public sealed class Xi {
     var level5Decompressor = new Level5Decompressor();
     byte[] tileBytes =
         level5Decompressor.Decompress(
-            r.SubreadAt((uint) someTable, () => r.ReadBytes(someTableSize)));
+            r.ScopedReadAt((uint) someTable, () => r.ReadBytes(someTableSize)));
 
     if (tileBytes.Length > 2 && tileBytes[0] == 0x53 &&
         tileBytes[1] == 0x04)
@@ -96,7 +96,7 @@ public sealed class Xi {
 
     var len = r.Length;
     this.ImageData = level5Decompressor.Decompress(
-        r.SubreadAt((uint) imageDataOffset,
+        r.ScopedReadAt((uint) imageDataOffset,
                     () => r.ReadBytes((int) (len - imageDataOffset))));
   }
     

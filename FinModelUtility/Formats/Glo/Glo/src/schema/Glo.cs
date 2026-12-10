@@ -10,6 +10,6 @@ public sealed partial class Glo : IBinaryConvertible {
 
   public ushort Version { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public GloObject[] Objects { get; set; }
 }

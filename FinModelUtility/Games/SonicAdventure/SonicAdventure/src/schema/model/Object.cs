@@ -40,13 +40,13 @@ public partial class Object(uint keyedPointer, uint key) : IKeyedInstance<Object
   private uint childPointer_;
   private uint relatePointer_;
 
-  [Skip]
+  [Ignore]
   public Attach? Attach { get; set; }
 
-  [Skip]
+  [Ignore]
   public Object? FirstChild { get; set; }
 
-  [Skip]
+  [Ignore]
   public Object? NextSibling { get; set; }
 
   [ReadLogic]

@@ -21,7 +21,7 @@ public sealed partial class Fac1Data : IFormChunkData {
   [Unknown]
   public uint Unk1 { get; set; }
 
-  [RSequenceLengthSource(nameof(faceCount_))]
+  [RSequenceLength(nameof(faceCount_))]
   public Face[] Faces { get; set; }
 }
 

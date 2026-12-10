@@ -5,6 +5,6 @@ namespace visceral.schema.str.content;
 
 [BinarySchema]
 public sealed partial class UncompressedData : IContent {
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public byte[] Bytes { get; set; }
 }

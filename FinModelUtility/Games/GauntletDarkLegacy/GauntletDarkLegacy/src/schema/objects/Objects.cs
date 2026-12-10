@@ -10,10 +10,10 @@ namespace gdl.schema.objects;
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
 public sealed partial class Objects : IBinaryDeserializable {
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string DirectoryName { get; set; }
 
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string Name { get; set; }
 
   public uint Version { get; set; }
@@ -40,18 +40,18 @@ public sealed partial class Objects : IBinaryDeserializable {
   public uint TextureInfo { get; set; }
 
   [RAtPosition(nameof(objectPointer_))]
-  [RSequenceLengthSource(nameof(objectCount_))]
+  [RSequenceLength(nameof(objectCount_))]
   public Object[] RootObjects { get; set; }
 
   [RAtPosition(nameof(texturePointer_))]
-  [RSequenceLengthSource(nameof(textureCount_))]
+  [RSequenceLength(nameof(textureCount_))]
   public Texture[] Textures { get; set; }
 
   [RAtPosition(nameof(objectDefinitionPointer_))]
-  [RSequenceLengthSource(nameof(objectDefinitionCount_))]
+  [RSequenceLength(nameof(objectDefinitionCount_))]
   public ObjectDefinition[] ObjectDefinitions { get; set; }
 
   [RAtPosition(nameof(textureDefinitionPointer_))]
-  [RSequenceLengthSource(nameof(textureDefinitionCount_))]
+  [RSequenceLength(nameof(textureDefinitionCount_))]
   public TextureDefinition[] TextureDefinitions { get; set; }
 }

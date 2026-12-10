@@ -60,7 +60,7 @@ public sealed class Mtn2 {
     this.Anim.Name = r.ReadStringNT(StringEncodingType.SHIFT_JIS);
 
     var data = new Level5Decompressor().Decompress(
-        r.SubreadAt(compDataOffset,
+        r.ScopedReadAt(compDataOffset,
                     () => r.ReadBytes(
                         (int) (r.Length - compDataOffset))));
 

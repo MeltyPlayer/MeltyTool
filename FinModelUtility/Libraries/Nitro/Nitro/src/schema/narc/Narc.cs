@@ -15,7 +15,7 @@ public partial class Narc : IBinaryDeserializable {
   private readonly string magic0_ = "NARC";
   private readonly uint magic1_ = 0x0100fffe;
 
-  [WSizeOfStreamInBytes]
+  [WSizeOfStream]
   private uint fileSize_;
 
   // TODO: This is an assumption, is this ever anything else?
@@ -24,7 +24,7 @@ public partial class Narc : IBinaryDeserializable {
   // TODO: What is this?
   private readonly ushort unk0_ = 3;
 
-  [Skip]
+  [Ignore]
   public IReadOnlyList<UncompressedArchiveSubFile> FileEntries {
     get;
     private set;

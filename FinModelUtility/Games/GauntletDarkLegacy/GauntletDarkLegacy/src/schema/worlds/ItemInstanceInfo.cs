@@ -83,7 +83,7 @@ public sealed partial class ItemInstanceInfo : IBinaryDeserializable {
   public float ZDim { get; set; }
   public Vector3 CollisionOffset { get; set; }
 
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Description { get; set; }
 
   public uint MbFlags { get; set; }

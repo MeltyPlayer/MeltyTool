@@ -42,11 +42,11 @@ public sealed partial class CollTriInfo : IBinaryConvertible {
   [WLengthOfSequence(nameof(roominfo))]
   private uint roomInfoCount_;
 
-  [RSequenceLengthSource(nameof(roomInfoCount_))]
+  [RSequenceLength(nameof(roomInfoCount_))]
   [AlignStart(0x20)]
   public readonly List<BaseRoomInfo> roominfo = [];
 
-  [RSequenceLengthSource(nameof(colInfoCount_))]
+  [RSequenceLength(nameof(colInfoCount_))]
   [AlignStart(0x20)]
   public readonly List<BaseCollTriInfo> collinfo = [];
 
@@ -65,11 +65,11 @@ public sealed partial class CollGroup : IBinaryConvertible {
   private ushort NumUnknown2 { get; set; }
 
   [Unknown]
-  [RSequenceLengthSource(nameof(NumUnknown2))]
+  [RSequenceLength(nameof(NumUnknown2))]
   public uint[] unknown2 = [];
 
   [Unknown]
-  [RSequenceLengthSource(nameof(NumUnknown1))]
+  [RSequenceLength(nameof(NumUnknown1))]
   public byte[] unknown1 = [];
 }
 
@@ -86,14 +86,14 @@ public sealed partial class CollGrid : IBinaryConvertible {
   public uint gridX = 0;
   public uint gridY = 0;
 
-  [SequenceLengthSource(SchemaIntegerType.UINT32)]
+  [SequenceLength(SchemaIntegerType.UINT32)]
   public readonly List<CollGroup> groups = [];
 
-  [Skip]
+  [Ignore]
   private uint gridSize_ => this.gridX * this.gridY;
 
   [Unknown]
-  [RSequenceLengthSource(nameof(gridSize_))]
+  [RSequenceLength(nameof(gridSize_))]
   public readonly List<int> unknown2 = [];
 
   [AlignStart(0x20)]

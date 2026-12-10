@@ -93,6 +93,6 @@ public sealed partial class Texture : IBinaryDeserializable {
   public ushort Size { get; set; }
   public uint TextureDefinitionPointer { get; set; }
 
-  [SequenceLengthSource(8)]
+  [SequenceLength(8)]
   public uint[] Unk0 { get; set; }
 }

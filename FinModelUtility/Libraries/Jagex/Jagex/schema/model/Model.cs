@@ -27,45 +27,45 @@ public enum VertexFlags : byte {
 ///   https://github.com/Ddemon26/2006Scape/blob/678f456faefe24aa7bbfe977c47518cd0919708e/2006Scape%20Client/src/main/java/Model.java#L142
 /// </summary>
 [BinarySchema]
-public sealed partial class Model : IBinaryConvertible {
+public sealed partial class Model : IBinaryDeserializable {
   public ModelHeader Header { get; } = new();
 
-  [RSequenceLengthSource(nameof(Header.VertexCount))]
+  [RSequenceLength(nameof(Header.VertexCount))]
   public VertexFlags[] VertexFlags { get; set; }
 
-  [RSequenceLengthSource(nameof(Header.FaceCount))]
+  [RSequenceLength(nameof(Header.FaceCount))]
   public FacePriority[] FacePriorities { get; set; }
 
-  [RIfBoolean(nameof(Header.HasFaceAlphas))]
-  [RSequenceLengthSource(nameof(Header.FaceCount))]
+  [RIf(nameof(Header.HasFaceAlphas))]
+  [RSequenceLength(nameof(Header.FaceCount))]
   public byte[]? FaceAlphas { get; set; }
 
-  [RIfBoolean(nameof(Header.HasVertexLabels))]
-  [RSequenceLengthSource(nameof(Header.FaceCount))]
+  [RIf(nameof(Header.HasVertexLabels))]
+  [RSequenceLength(nameof(Header.FaceCount))]
   public byte[]? VertexLabels { get; set; }
 
-  [RIfBoolean(nameof(Header.HasFaceLabels))]
-  [RSequenceLengthSource(nameof(Header.FaceCount))]
+  [RIf(nameof(Header.HasFaceLabels))]
+  [RSequenceLength(nameof(Header.FaceCount))]
   public byte[]? FaceLabels { get; set; }
 
-  [RIfBoolean(nameof(Header.HasVertexSkins))]
-  [RSequenceLengthSource(nameof(Header.VertexCount))]
+  [RIf(nameof(Header.HasVertexSkins))]
+  [RSequenceLength(nameof(Header.VertexCount))]
   public byte[]? VertexSkins { get; set; }
 
-  [RIfBoolean(nameof(Header.HasFaceTextures))]
-  [RSequenceLengthSource(nameof(Header.FaceCount))]
+  [RIf(nameof(Header.HasFaceTextures))]
+  [RSequenceLength(nameof(Header.FaceCount))]
   public byte[]? FaceTextures { get; set; }
 
-  [RSequenceLengthSource(nameof(Header.FaceTypeLength))]
+  [RSequenceLength(nameof(Header.FaceTypeLength))]
   public byte[] FaceTypes { get; set; }
 
-  [RSequenceLengthSource(nameof(Header.FaceCount))]
+  [RSequenceLength(nameof(Header.FaceCount))]
   public ushort[] FaceSkins { get; set; }
 
-  [RSequenceLengthSource(nameof(Header.TexturedTriangleCount))]
+  [RSequenceLength(nameof(Header.TexturedTriangleCount))]
   public Vector2s[] FaceIndices { get; set; }
 
-  [Skip]
+  [Ignore]
   public Vector3[] Vertices { get; set; }
 
   [ReadLogic]

@@ -9,7 +9,7 @@ namespace gdl.schema.objects;
 /// </summary>
 [BinarySchema]
 public sealed partial class TextureDefinition : IBinaryDeserializable {
-  [StringLengthSource(30)]
+  [StringLength(30)]
   public string Name { get; set; }
 
   public ushort Index { get; set; }

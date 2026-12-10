@@ -21,16 +21,16 @@ public sealed partial class Mtnx : IBinaryDeserializable {
   private ushort trackCount_;
   public ushort FrameCount { get; private set; }
 
-  [Skip]
+  [Ignore]
   public uint DsOffset { get; private set; }
 
-  [Skip]
+  [Ignore]
   public uint KeyframesOffset { get; private set; }
 
-  [Skip]
+  [Ignore]
   public uint DataOffset { get; private set; }
 
-  [Skip]
+  [Ignore]
   public MtnxTrack[] Tracks { get; private set; } = [];
 
   [ReadLogic]
@@ -106,14 +106,14 @@ public sealed partial class MtnxTrackData
 
   private ushort keyframeCount_;
 
-  [Skip]
+  [Ignore]
   public (ushort frame, float value, float? tangentIn, float? tangentOut)[]
       Keyframes { get; private set; } = [];
 
   [ReadLogic]
   private void ReadData_(IBinaryReader br) {
     var keyframeTimes
-        = br.SubreadAt(
+        = br.ScopedReadAt(
             this.Parent.Parent.KeyframesOffset + 2 * this.keyframesIndex_,
             () => br.ReadUInt16s(this.keyframeCount_));
 
@@ -123,7 +123,7 @@ public sealed partial class MtnxTrackData
 
     switch (this.InterpolationType) {
       case MtnxInterpolationType.LINEAR: {
-        var values = br.SubreadAt(
+        var values = br.ScopedReadAt(
             this.Parent.Parent.DataOffset + 4 * this.dataIndex_,
             () => br.ReadSingles(this.keyframeCount_));
         for (var i = 0; i < this.keyframeCount_; ++i) {
@@ -132,7 +132,7 @@ public sealed partial class MtnxTrackData
         break;
       }
       case MtnxInterpolationType.CUBIC: {
-        var values = br.SubreadAt(
+        var values = br.ScopedReadAt(
             this.Parent.Parent.DataOffset + 4 * this.dataIndex_,
             () => br.ReadVector3s(this.keyframeCount_));
         // Per-segment tangents in MTNX: keyframes[k - 1].Y = out-tangent at k - 1,

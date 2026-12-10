@@ -23,10 +23,10 @@ internal class Yay1Decompressor {
         iVar4 = 0x20;
       }
       if (in_t0_lo < 0) {
-        dst[dstI++] = br.SubreadAt(pbVar9++, () => br.ReadByte());
+        dst[dstI++] = br.ScopedReadAt(pbVar9++, () => br.ReadByte());
       }
       else {
-        br.SubreadAt(
+        br.ScopedReadAt(
             puVar5,
             () => {
               var uVar2 = br.ReadUInt16();
@@ -36,7 +36,7 @@ internal class Yay1Decompressor {
 
               int iVar8 = 0;
               if (uVar7 == 0) {
-                br.SubreadAt(
+                br.ScopedReadAt(
                     pbVar9++,
                     () => {
                       var bVar1 = br.ReadByte();

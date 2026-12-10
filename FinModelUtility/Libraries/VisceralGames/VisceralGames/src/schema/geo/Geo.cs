@@ -23,7 +23,7 @@ public sealed class Geo : IBinaryDeserializable {
 
     br.Position += 0x10;
 
-    this.ModelName = br.SubreadStringNTAt(br.ReadUInt32());
+    this.ModelName = br.ScopedReadStringNTAt(br.ReadUInt32());
 
     br.Position += 0x10;
     var meshCount = br.ReadUInt32();
@@ -67,12 +67,12 @@ public sealed class Geo : IBinaryDeserializable {
     br.Position = boneDataOffset;
     var bones = new List<Bone>();
     for (var i = 0; i < boneCount; ++i) {
-      var boneName = br.SubreadStringNTAt(br.ReadUInt32());
+      var boneName = br.ScopedReadStringNTAt(br.ReadUInt32());
       br.Position += 8;
       var someId = br.ReadUInt32();
 
       var matrix
-          = br.SubreadAt(boneOffset + 64L * i, br.ReadMatrix4x4);
+          = br.ScopedReadAt(boneOffset + 64L * i, br.ReadMatrix4x4);
 
       bones.Add(new Bone { Name = boneName, Matrix = matrix, Id = someId, });
     }
@@ -84,7 +84,7 @@ public sealed class Geo : IBinaryDeserializable {
     for (var i = 0; i < meshCount; i++) {
       br.Position = tableOffset + 0xA0 * i;
 
-      var meshName = br.SubreadStringNTAt(br.ReadUInt32());
+      var meshName = br.ScopedReadStringNTAt(br.ReadUInt32());
 
       br.Position += 8;
 
@@ -117,7 +117,7 @@ public sealed class Geo : IBinaryDeserializable {
       var vertexCount = br.ReadUInt16();
 
       var allBoneIds
-          = br.SubreadAt(boneIdMappingOffset,
+          = br.ScopedReadAt(boneIdMappingOffset,
                          () => br.ReadBytes(2 * boneCount));
 
       br.Position = vertOffset;

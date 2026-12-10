@@ -73,7 +73,7 @@ public partial class FileIdsDictionary : IFileIdsDictionary {
 
   [BinarySchema]
   private sealed partial class FileIds : IBinaryConvertible {
-    [RSequenceUntilEndOfStream]
+    [RUntilEof]
     public FileIdsPair[] Pairs { get; set; }
   }
 
@@ -81,13 +81,13 @@ public partial class FileIdsDictionary : IFileIdsDictionary {
   private sealed partial class FileIdsPair : IBinaryConvertible {
     public uint Id { get; set; }
 
-    [SequenceLengthSource(SchemaIntegerType.UINT16)]
+    [SequenceLength(SchemaIntegerType.UINT16)]
     public SizedString[] FilePaths { get; set; }
   }
 
   [BinarySchema]
   private sealed partial class SizedString : IBinaryConvertible {
-    [StringLengthSource(SchemaIntegerType.UINT16)]
+    [StringLength(SchemaIntegerType.UINT16)]
     public string FilePath { get; set; }
   }
 }

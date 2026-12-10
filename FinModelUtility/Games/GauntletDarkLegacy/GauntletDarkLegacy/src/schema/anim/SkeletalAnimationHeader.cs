@@ -10,7 +10,7 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L193
 /// </summary>
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 public sealed partial class SkeletalAnimationHeader
     : IBinaryDeserializable, IChildOf<ATreeHeader> {
   public ATreeHeader Parent { get; set; }
@@ -26,18 +26,18 @@ public sealed partial class SkeletalAnimationHeader
   public uint ObjectCount { get; set; }
 
   [RAtPositionOrNull(nameof(CompressAngPointer))]
-  [SequenceLengthSource(256)]
+  [SequenceLength(256)]
   public float[] CompressedAngles { get; set; }
 
   [RAtPositionOrNull(nameof(CompressPosPointer))]
-  [SequenceLengthSource(256)]
+  [SequenceLength(256)]
   public float[] CompressedPositions { get; set; }
 
   [RAtPositionOrNull(nameof(CompressScalePointer))]
-  [SequenceLengthSource(256)]
+  [SequenceLength(256)]
   public float[] CompressedScales { get; set; }
 
-  [Skip]
+  [Ignore]
   public ListDictionary<ANodeInfo, SkeletalAnimationSequence>
       SkeletalSequencesByBone { get; } = new();
 
@@ -46,7 +46,7 @@ public sealed partial class SkeletalAnimationHeader
     this.SkeletalSequencesByBone.Clear();
     foreach (var bone in this.Parent.ANodeInfos) {
       if (bone.Type is AnimType.SKEL_ANIM) {
-        br.SubreadAt(
+        br.ScopedReadAt(
             bone.SequenceOffset,
             () => {
               for (var i = 0; i < this.sequenceCount_; ++i) {

@@ -11,13 +11,13 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.evp1;
 
 [BinarySchema]
-[LocalPositions]
+[PositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Evp1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Evp1Data> impl_ =
       new("EVP1") {TweakReadSize = -8};
 
-  [Skip]
+  [Ignore]
   public Evp1Data Data => this.impl_.Data;
 }
 
@@ -39,31 +39,31 @@ public sealed partial class Evp1Data : IBinaryConvertible {
   [WPointerTo(nameof(InverseBindMatrices))]
   private uint inverseBindMatricesOffset_;
 
-  [RSequenceLengthSource(nameof(envelopeCount_))]
+  [RSequenceLength(nameof(envelopeCount_))]
   [RAtPositionOrNull(nameof(envelopeSizeOffset_))]
   private byte[]? envelopeSizes_;
 
-  [Skip]
+  [Ignore]
   private int TotalEnvelopeSize => this.envelopeSizes_?.Sum(i => i) ?? 0;
 
   [RAtPosition(nameof(envelopeIndicesOffset_))]
-  [RSequenceLengthSource(nameof(TotalEnvelopeSize))]
+  [RSequenceLength(nameof(TotalEnvelopeSize))]
   private ushort[] envelopeIndices_;
 
   [RAtPosition(nameof(envelopeWeightsOffset_))]
-  [RSequenceLengthSource(nameof(TotalEnvelopeSize))]
+  [RSequenceLength(nameof(TotalEnvelopeSize))]
   private float[] envelopeWeights_;
 
-  [Skip]
+  [Ignore]
   private int MaxInverseBindMatrixIndex => this.envelopeIndices_.Length > 0
       ? this.envelopeIndices_.Max() + 1
       : 0;
 
   [RAtPosition(nameof(inverseBindMatricesOffset_))]
-  [RSequenceLengthSource(nameof(MaxInverseBindMatrixIndex))]
+  [RSequenceLength(nameof(MaxInverseBindMatrixIndex))]
   public Matrix3x4f[] InverseBindMatrices { get; set; }
 
-  [Skip]
+  [Ignore]
   public MultiMatrix[] WeightedIndices { get; private set; }
 
   [ReadLogic]

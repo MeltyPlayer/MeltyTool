@@ -15,10 +15,10 @@ public sealed partial class Pal1Data : IFormChunkData {
   public ushort GlobalIndex { get; set; }
   private ushort colorCount_;
 
-  [Skip]
+  [Ignore]
   public PixelFormat Format { get; set; }
 
-  [Skip]
+  [Ignore]
   public IColor[] Colors { get; private set; }
 
   [ReadLogic]

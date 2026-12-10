@@ -54,7 +54,7 @@ public sealed partial class StreamSetFile : IBinaryConvertible {
   [Unknown]
   public ushort Unknown02 { get; set; }
 
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public List<BlockWrapper> Contents { get; } = [];
 
   [BinarySchema]

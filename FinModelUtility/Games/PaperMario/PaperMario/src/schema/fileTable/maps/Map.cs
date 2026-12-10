@@ -18,11 +18,11 @@ public sealed partial class Map : IBinaryConvertible {
   public uint InitCodeRamAddress { get; set; }
   public uint MapFlags { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint MapNameOffset
     => MapTableUtil.ConvertRamAddressToRomOffset(this.MapNameRamAddress);
 
-  [Skip]
+  [Ignore]
   public uint BackgroundNameOffset
     => this.BackgroundNameRamAddress != 0
         ? MapTableUtil.ConvertRamAddressToRomOffset(
@@ -30,11 +30,11 @@ public sealed partial class Map : IBinaryConvertible {
         : 0;
 
   [RAtPosition(nameof(MapNameOffset))]
-  [StringLengthSource(0x20)]
+  [StringLength(0x20)]
   public string MapName { get; set; }
 
   [RAtPositionOrNull(nameof(BackgroundNameOffset))]
-  [StringLengthSource(0x10)]
+  [StringLength(0x10)]
   public string? BackgroundName { get; set; }
 
   public override string ToString() => $"{this.MapName}";

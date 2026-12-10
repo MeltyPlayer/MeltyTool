@@ -35,7 +35,7 @@ public sealed partial class W3dBlock : IBinaryConvertible {
   private SwitchMagicUInt32SizedSection<byte, IBlockData> impl_
       = new(new ConfigImpl());
 
-  [Skip]
+  [Ignore]
   public IBlockData Data => this.impl_.Data;
 
   private class ConfigImpl : ISwitchMagicConfig<byte, IBlockData> {

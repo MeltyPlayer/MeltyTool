@@ -11,10 +11,10 @@ public record BwSection(string Name, int Size, long Offset);
 
 [BinarySchema]
 public sealed partial class BwHeightmapMaterial : IBinaryConvertible {
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Texture1 { get; private set; }
 
-  [StringLengthSource(16)]
+  [StringLength(16)]
   public string Texture2 { get; private set; }
 
   [Unknown]

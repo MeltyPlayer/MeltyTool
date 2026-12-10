@@ -133,10 +133,10 @@ public static class PoseAnimationsUtil {
       IoUtils.SplitSegmentedAddress(segmentedAddress2, out _, out var offset2);
       IoUtils.SplitSegmentedAddress(segmentedAddress3, out _, out var offset3);
 
-      var keyframeTimes = br.SubreadAt(SEGMENT_4_OFFSET_ + offset0,
+      var keyframeTimes = br.ScopedReadAt(SEGMENT_4_OFFSET_ + offset0,
                                        () => br.ReadUInt16s(keyframeCount));
 
-      var p1Keyframes = br.SubreadAt(SEGMENT_4_OFFSET_ + offset1, () => {
+      var p1Keyframes = br.ScopedReadAt(SEGMENT_4_OFFSET_ + offset1, () => {
         var arr = new float[keyframeCount][];
         for (var k = 0; k < keyframeCount; ++k) {
           var kf = new float[11];
@@ -148,7 +148,7 @@ public static class PoseAnimationsUtil {
         return arr;
       });
 
-      var p2Keyframes = br.SubreadAt(SEGMENT_4_OFFSET_ + offset2, () => {
+      var p2Keyframes = br.ScopedReadAt(SEGMENT_4_OFFSET_ + offset2, () => {
         var arr = new Vector3[keyframeCount][];
         for (var k = 0; k < keyframeCount; ++k) {
           var kf = new Vector3[14];
@@ -161,7 +161,7 @@ public static class PoseAnimationsUtil {
       });
 
       // Read 3 Vector3s per keyframe (0x12 bytes) matching ROM table layout.
-      var p3Keyframes = br.SubreadAt(SEGMENT_4_OFFSET_ + offset3, () => {
+      var p3Keyframes = br.ScopedReadAt(SEGMENT_4_OFFSET_ + offset3, () => {
         var arr = new Vector3[keyframeCount][];
         for (var k = 0; k < keyframeCount; ++k) {
           var kf = new Vector3[3];

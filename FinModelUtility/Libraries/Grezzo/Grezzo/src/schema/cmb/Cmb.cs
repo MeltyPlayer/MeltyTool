@@ -18,27 +18,26 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.cmb;
 
-[Endianness(Endianness.LittleEndian)]
 public sealed class Cmb : IBinaryDeserializable {
   public readonly CmbHeader header = new();
 
   private const int TWEAK_AUTO_SIZE = -8;
 
-  public PassThruStringMagicJankSizedSection<Skl> skl { get; set; }
+  public PassThruReadOnlyStringMagicJankSizedSection<Skl> skl { get; set; }
   public readonly AutoStringMagicUInt32SizedSection<Qtrs> qtrs
       = new("qtrs");
 
   /// <summary>
   ///   For some reason, the size for this section is wrong? We have to just ignore it.
   /// </summary>
-  public PassThruStringMagicJankSizedSection<Mats> mats { get; set; }
+  public PassThruReadOnlyStringMagicJankSizedSection<Mats> mats { get; set; }
 
   public readonly AutoStringMagicUInt32SizedSection<Tex> tex
       = new("tex" + AsciiUtil.GetChar(0x20));
 
   public IImage[]? TextureImages { get; set; }
 
-  public PassThruStringMagicJankSizedSection<Sklm> sklm { get; set; }
+  public PassThruReadOnlyStringMagicJankSizedSection<Sklm> sklm { get; set; }
 
   public readonly AutoStringMagicUInt32SizedSection<Luts> luts
       = new("luts");
@@ -46,7 +45,7 @@ public sealed class Cmb : IBinaryDeserializable {
   public Vatr vatr { get; set; }
 
   public void Read(IBinaryReader br) {
-    br.PushLocalSpace();
+    br.PushPositionScope();
     this.header.Read(br);
 
     br.Position = this.header.sklOffset;
@@ -72,7 +71,7 @@ public sealed class Cmb : IBinaryDeserializable {
         = this.header.textureDataOffset == 0
             ? null
             : this.tex.Data.textures
-                  .Select(t => br.SubreadAt(
+                  .Select(t => br.ScopedReadAt(
                               this.header.textureDataOffset + t.DataOffset,
                               () => t.GetImageReader().ReadImage(br)))
                   .ToArray();
@@ -116,7 +115,7 @@ public sealed class Cmb : IBinaryDeserializable {
       }
     }
 
-    br.PopLocalSpace();
+    br.PopPositionScope();
   }
 }
 

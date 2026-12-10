@@ -9,7 +9,7 @@ namespace gm.schema.dataWin.chunk.sprt;
 public sealed partial class Sprite : IBinaryDeserializable {
   private uint nameOffset_;
 
-  [NullTerminatedString]
+  [NullTerminated]
   [RAtPosition(nameof(nameOffset_))]
   public string Name { get; set; }
 
@@ -17,10 +17,10 @@ public sealed partial class Sprite : IBinaryDeserializable {
   public uint Height { get; set; }
 
   [Unknown]
-  [SequenceLengthSource(18)]
+  [SequenceLength(18)]
   public uint[] Unk0 { get; set; }
 
-  [Skip]
+  [Ignore]
   public Frame[] Frames { get; set; }
 
   [ReadLogic]

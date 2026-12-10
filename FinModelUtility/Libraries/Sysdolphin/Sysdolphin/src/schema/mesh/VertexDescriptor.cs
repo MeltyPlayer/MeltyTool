@@ -16,18 +16,18 @@ public sealed partial class VertexDescriptor : IBinaryConvertible {
   [IntegerFormat(SchemaIntegerType.UINT32)]
   public GxComponentCountType ComponentCountType { get; set; }
 
-  [Skip]
+  [Ignore]
   public int ComponentCount
     => GxAttributeUtil.GetComponentCount(this.Attribute,
                                          this.ComponentCountType);
 
   public GxComponentType RawComponentType { get; set; }
 
-  [Skip]
+  [Ignore]
   public GxAxisComponentType AxesComponentType
     => (GxAxisComponentType) this.RawComponentType;
 
-  [Skip]
+  [Ignore]
   public GxColorComponentType ColorComponentType
     => (GxColorComponentType) this.RawComponentType;
 

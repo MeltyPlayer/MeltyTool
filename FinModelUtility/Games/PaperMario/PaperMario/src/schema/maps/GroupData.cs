@@ -17,22 +17,22 @@ public sealed partial class GroupData : IBinaryDeserializable {
   private uint NumChildren { get; set; }
   public uint ChildrenTableRamAddress { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint ModelMatrixOffset
     => Shape.ConvertRamAddressToOffset(this.ModelMatrixRamAddress);
 
   [RAtPositionOrNull(nameof(ModelMatrixOffset))]
   public RdpMatrix4x4? ModelMatrix { get; set; }
 
-  [Skip]
+  [Ignore]
   public uint ChildrenTableOffset
     => Shape.ConvertRamAddressToOffset(this.ChildrenTableRamAddress);
 
   [RAtPosition(nameof(ChildrenTableOffset))]
-  [RSequenceLengthSource(nameof(NumChildren))]
+  [RSequenceLength(nameof(NumChildren))]
   public uint[] ChildRamAddresses { get; set; }
 
-  [Skip]
+  [Ignore]
   public ModelTreeNode[] Children { get; set; }
 
   [ReadLogic]
@@ -41,7 +41,7 @@ public sealed partial class GroupData : IBinaryDeserializable {
         = this
           .ChildRamAddresses
           .Select(Shape.ConvertRamAddressToOffset)
-          .Select(childOffset => br.SubreadAt(
+          .Select(childOffset => br.ScopedReadAt(
                       childOffset,
                       () => br.ReadNew<ModelTreeNode>()))
           .ToArray();

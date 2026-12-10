@@ -40,14 +40,14 @@ public sealed partial class Nsbmd : IBinaryDeserializable {
   public uint PiecesOffset { get; set; }
   public uint InverseBindsOffset { get; set; }
 
-  [SequenceLengthSource(3)]
+  [SequenceLength(3)]
   public byte[] Unknown1 { get; set; }
 
   public byte NumObjects { get; set; }
   public byte NumMaterials { get; set; }
   public byte NumPieces { get; set; }
 
-  [SequenceLengthSource(2)]
+  [SequenceLength(2)]
   public byte[] Unknown2 { get; set; }
 
   // TODO: Fixed-point float
@@ -69,6 +69,6 @@ public sealed partial class Nsbmd : IBinaryDeserializable {
   public ushort BoundingBoxYMax { get; set; }
   public ushort BoundingBoxZMax { get; set; }
 
-  [SequenceLengthSource(8)]
+  [SequenceLength(8)]
   public byte[] Unknown3 { get; set; }
 }

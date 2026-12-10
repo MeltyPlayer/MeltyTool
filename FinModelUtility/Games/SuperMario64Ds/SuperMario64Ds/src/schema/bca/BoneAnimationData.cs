@@ -24,31 +24,31 @@ public sealed partial class BoneAnimationData : IBinaryDeserializable, IChildOf<
   public AnimationDescriptor TranslationY { get; } = new();
   public AnimationDescriptor TranslationZ { get; } = new();
 
-  [Skip]
+  [Ignore]
   public (int, float)[] ScaleXValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] ScaleYValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] ScaleZValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] RotationXValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] RotationYValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] RotationZValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] TranslationXValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] TranslationYValues { get; set; }
 
-  [Skip]
+  [Ignore]
   public (int, float)[] TranslationZValues { get; set; }
 
   [ReadLogic]
@@ -98,7 +98,7 @@ public sealed partial class BoneAnimationData : IBinaryDeserializable, IChildOf<
       uint offset,
       AnimationDescriptor descriptor) {
     this.GetLengthOfChannel_(descriptor, out var length, out var increment);
-    return br.SubreadAt(offset + descriptor.FirstIndex * 4,
+    return br.ScopedReadAt(offset + descriptor.FirstIndex * 4,
                         () => {
                           var values = new (int, float)[length];
                           for (int i = 0; i < length; i++) {
@@ -115,7 +115,7 @@ public sealed partial class BoneAnimationData : IBinaryDeserializable, IChildOf<
       uint offset,
       AnimationDescriptor descriptor) {
     this.GetLengthOfChannel_(descriptor, out var length, out var increment);
-    return br.SubreadAt(
+    return br.ScopedReadAt(
         offset + descriptor.FirstIndex * 2,
         () => {
           var values = new (int, float)[length];

@@ -56,10 +56,10 @@ public partial class Bol : IBinaryDeserializable {
   private uint lightParamsOffset_;
   private uint mgParamsOffset_;
 
-  [SequenceLengthSource(12)]
+  [SequenceLength(12)]
   private byte[] padding1_;
 
   [RAtPosition(nameof(objectsOffset_))]
-  [RSequenceLengthSource(nameof(objectEntryCount_))]
+  [RSequenceLength(nameof(objectEntryCount_))]
   public Object[] Objects { get; set; }
 }

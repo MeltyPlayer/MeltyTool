@@ -10,10 +10,10 @@ namespace sm64ds.schema.bmd;
 ///   https://kuribo64.net/get.php?id=KBNyhM0kmNiuUBb3
 /// </summary>
 [BinarySchema]
-public sealed partial class Palette : IBinaryConvertible {
+public sealed partial class Palette : IBinaryDeserializable {
   private uint nameOffset_;
 
-  [NullTerminatedString]
+  [NullTerminated]
   [RAtPosition(nameof(nameOffset_))]
   public string Name { get; set; }
 
@@ -21,7 +21,7 @@ public sealed partial class Palette : IBinaryConvertible {
   private uint dataLength_;
 
   [RAtPosition(nameof(dataOffset_))]
-  [RSequenceLengthSource(nameof(dataLength_))]
+  [RSequenceLength(nameof(dataLength_))]
   public byte[] Data { get; set; }
 
   [Unknown]

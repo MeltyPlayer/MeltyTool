@@ -7,25 +7,25 @@ namespace glo.schema;
 
 [BinarySchema]
 public sealed partial class GloMesh : IBinaryConvertible {
-  [StringLengthSource(24)]
+  [StringLength(24)]
   public string Name { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public GloXyzKey[] MoveKeys { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public GloScaleKey[] ScaleKeys { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public GloQuaternionKey[] RotateKeys { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public Vector3[] Vertices { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public GloFace[] Faces { get; set; }
 
-  [SequenceLengthSource(SchemaIntegerType.UINT16)]
+  [SequenceLength(SchemaIntegerType.UINT16)]
   public GloSprite[] Sprites { get; set; }
 
   [NumberFormat(SchemaNumberType.UN8)]

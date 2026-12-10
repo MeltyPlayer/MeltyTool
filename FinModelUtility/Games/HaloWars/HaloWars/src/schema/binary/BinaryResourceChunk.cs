@@ -37,11 +37,11 @@ public sealed partial class BinaryResourceChunk : IBinaryDeserializable {
   public uint Offset { get; set; }
   private uint Size { get; set;}
 
-  [SequenceLengthSource(2)]
+  [SequenceLength(2)]
   private uint[] unk0;
 
   [RAtPosition(nameof(Offset))]
-  [RSequenceLengthSource(nameof(Size))]
+  [RSequenceLength(nameof(Size))]
   public byte[] Data { get; set; }
 
   public IBinaryReader GetBinaryReader()

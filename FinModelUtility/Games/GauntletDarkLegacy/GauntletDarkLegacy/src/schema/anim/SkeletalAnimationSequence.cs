@@ -39,43 +39,43 @@ public sealed partial class SkeletalAnimationSequence
     : IBinaryDeserializable, IChildOf<SkeletalAnimationHeader> {
   public SkeletalAnimationHeader Parent { get; set; }
 
-  [Skip]
+  [Ignore]
   public ATreeSequence Header { get; set; }
 
   public SequenceType Type { get; set; }
   public ushort Size { get; set; }
   public uint DataPointer { get; set; }
 
-  [Skip]
+  [Ignore]
   public int FrameCount => this.Type.CheckFlag(SequenceType.FIRST_FRAME_ONLY)
       ? 1
       : this.Header.FrameCount;
 
-  [Skip]
+  [Ignore]
   public float?[] RotationXs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] RotationYs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] RotationZs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] PositionXs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] PositionYs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] PositionZs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] ScaleXs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] ScaleYs { get; set; }
 
-  [Skip]
+  [Ignore]
   public float?[] ScaleZs { get; set; }
 
   [ReadLogic]
@@ -96,7 +96,7 @@ public sealed partial class SkeletalAnimationSequence
       return;
     }
 
-    br.SubreadAt(
+    br.ScopedReadAt(
         this.Parent.BlockPointer + this.DataPointer,
         () => {
           BitArray hasFrames;

@@ -31,7 +31,7 @@ public enum MbFlags : uint {
 /// </summary>
 [BinarySchema]
 public sealed partial class ANodeInfo : IBinaryDeserializable {
-  [StringLengthSource(32)]
+  [StringLength(32)]
   public string MbDesc { get; set; }
 
   public Vector3 InitialPosition { get; set; }

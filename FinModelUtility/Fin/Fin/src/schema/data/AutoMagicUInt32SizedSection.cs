@@ -16,18 +16,18 @@ public sealed partial class AutoMagicUInt32SizedSection<TMagic, TData>
     this.impl_ = new(config, data);
   }
 
-  [Skip]
+  [Ignore]
   public int TweakReadSize {
     get => this.impl_.TweakReadSize;
     set => this.impl_.TweakReadSize = value;
   }
 
-  [Skip]
+  [Ignore]
   public TMagic Magic => this.impl_.Magic;
 
-  [Skip]
+  [Ignore]
   public uint Size => this.impl_.Size;
 
-  [Skip]
+  [Ignore]
   public TData Data => this.impl_.Data;
 }

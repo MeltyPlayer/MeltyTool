@@ -12,7 +12,7 @@ public sealed partial class GrMapGObj : IBinaryDeserializable {
   public uint MaterialAnimationsOffset { get; set; }
   public uint ShapeAnimationsOffset { get; set; }
 
-  [SequenceLengthSource(0x24)]
+  [SequenceLength(0x24)]
   public byte[] Unk { get; set; }
 
   [RAtPositionOrNull(nameof(RootJObjOffset))]

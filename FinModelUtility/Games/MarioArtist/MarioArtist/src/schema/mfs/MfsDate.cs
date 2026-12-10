@@ -7,22 +7,22 @@ namespace marioartist.schema.mfs;
 public sealed partial class MfsDate : IBinaryDeserializable {
   private uint data_;
 
-  [Skip]
+  [Ignore]
   public uint Year => (this.data_ >> 25) + 1996;
 
-  [Skip]
+  [Ignore]
   public uint Month => (this.data_ >> 21) & 0xF;
 
-  [Skip]
+  [Ignore]
   public uint Day => (this.data_ >> 16) & 0x1F;
 
-  [Skip]
+  [Ignore]
   public uint Hour => (this.data_ >> 11) & 0x1F;
 
-  [Skip]
+  [Ignore]
   public uint Minute => (this.data_ >> 5) & 0x3F;
 
-  [Skip]
+  [Ignore]
   public uint Second => ((this.data_ >> 0) & 0x1F) * 2;
 
   public DateTime AsDateTime() => new((int) this.Year,

@@ -22,7 +22,7 @@ public sealed partial class Scb : IBinaryConvertible {
   [Unknown]
   private Vector3 unkVec3_;
 
-  [Skip]
+  [Ignore]
   public ISection[] Sections { get; set; }
 
   [ReadLogic]

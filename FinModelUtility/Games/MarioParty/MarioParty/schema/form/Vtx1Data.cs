@@ -19,7 +19,7 @@ public sealed partial class Vtx1Data : IFormChunkData {
 
   public float Scale { get; set; }
 
-  [RSequenceLengthSource(nameof(vertexCount_))]
+  [RSequenceLength(nameof(vertexCount_))]
   public Vertex[] Vertices { get; set; }
 }
 

@@ -5,7 +5,7 @@ namespace glo.schema;
 
 [BinarySchema]
 public sealed partial class GloAnimSeg : IBinaryConvertible {
-  [StringLengthSource(24)]
+  [StringLength(24)]
   public string Name { get; set; }
 
   public uint StartFrame { get; set; }

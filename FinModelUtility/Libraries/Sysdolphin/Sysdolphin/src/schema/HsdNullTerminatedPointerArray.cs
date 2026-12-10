@@ -16,7 +16,7 @@ public sealed class HsdNullTerminatedPointerArray<T> : IBinaryDeserializable
         return;
       }
 
-      this.values_.Add(br.SubreadAt(pointer, br.ReadNew<T>));
+      this.values_.Add(br.ScopedReadAt(pointer, br.ReadNew<T>));
     }
   }
 }

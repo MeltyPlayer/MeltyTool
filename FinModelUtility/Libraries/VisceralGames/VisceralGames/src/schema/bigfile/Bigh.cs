@@ -12,13 +12,13 @@ namespace visceral.schema.bigfile;
 public partial class Bigh : IBinaryDeserializable {
   private readonly string magic_ = "BIGH";
 
-  [WSizeOfStreamInBytes]
+  [WSizeOfStream]
   public uint TotalFileSize { get; set; }
 
   private uint entryCount_;
   public uint HeaderSize { get; set; }
 
-  [RSequenceLengthSource(nameof(entryCount_))]
+  [RSequenceLength(nameof(entryCount_))]
   public BighEntryInfo[] EntryInfos { get; set; }
 }
 

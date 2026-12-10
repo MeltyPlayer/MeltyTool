@@ -5,14 +5,14 @@ namespace shockwave3d.schema.w3d;
 
 [BinarySchema]
 public sealed partial class TextureDataBlockData : INamedBlockData {
-  [Skip]
+  [Ignore]
   public BlockType Type => BlockType.TEXTURE_DATA;
 
-  [StringLengthSource(SchemaIntegerType.UINT16)]
+  [StringLength(SchemaIntegerType.UINT16)]
   public string Name { get; set; }
 
   public byte ImageType { get; set; }
 
-  [RSequenceUntilEndOfStream]
+  [RUntilEof]
   public byte[] Bytes { get; set; }
 }

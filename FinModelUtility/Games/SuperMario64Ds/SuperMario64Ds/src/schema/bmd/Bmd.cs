@@ -8,7 +8,7 @@ namespace sm64ds.schema.bmd;
 ///   https://kuribo64.net/get.php?id=KBNyhM0kmNiuUBb3
 /// </summary>
 [BinarySchema]
-public sealed partial class Bmd : IBinaryConvertible {
+public sealed partial class Bmd : IBinaryDeserializable {
   public int ScaleFactor { get; set; }
 
   private uint BoneCount { get; set; }
@@ -30,26 +30,26 @@ public sealed partial class Bmd : IBinaryConvertible {
   public uint TextureAndPaletteDataBlock { get; set; }
 
   [RAtPosition(nameof(BonesOffset))]
-  [RSequenceLengthSource(nameof(BoneCount))]
+  [RSequenceLength(nameof(BoneCount))]
   public Bone[] Bones { get; set; }
 
   [RAtPosition(nameof(DisplayListsOffset))]
-  [RSequenceLengthSource(nameof(DisplayListCount))]
+  [RSequenceLength(nameof(DisplayListCount))]
   public DisplayList[] DisplayLists { get; set; }
 
   [RAtPosition(nameof(TexturesOffset))]
-  [RSequenceLengthSource(nameof(TextureCount))]
+  [RSequenceLength(nameof(TextureCount))]
   public Texture[] Textures { get; set; }
 
   [RAtPosition(nameof(TexturePalettesOffset))]
-  [RSequenceLengthSource(nameof(TexturePaletteCount))]
+  [RSequenceLength(nameof(TexturePaletteCount))]
   public Palette[] Palettes { get; set; }
 
   [RAtPosition(nameof(MaterialsOffset))]
-  [RSequenceLengthSource(nameof(MaterialCount))]
+  [RSequenceLength(nameof(MaterialCount))]
   public Material[] Materials { get; set; }
 
   [RAtPosition(nameof(boneMapOffset_))]
-  [RSequenceLengthSource(nameof(BoneCount))]
+  [RSequenceLength(nameof(BoneCount))]
   public short[] TransformToBoneMap { get; set; }
 }
