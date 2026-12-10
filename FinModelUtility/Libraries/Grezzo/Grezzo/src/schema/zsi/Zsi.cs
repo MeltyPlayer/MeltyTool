@@ -31,6 +31,15 @@ public sealed class Zsi : IBinaryDeserializable {
 }
 
 [BinarySchema]
+public partial struct ZsiCommand : IBinaryDeserializable {
+  public uint Cmd0 { get; set; }
+  public uint Cmd1 { get; set; }
+
+  [Ignore]
+  public ZsiSectionType SectionType => (ZsiSectionType) (this.Cmd0 & 0xFF);
+}
+
+[BinarySchema]
 [PositionScope]
 public sealed partial class ZsiBody : IBinaryDeserializable {
   private readonly string magic_ = "ZSI";
@@ -38,6 +47,12 @@ public sealed partial class ZsiBody : IBinaryDeserializable {
 
   [StringLength(12)]
   public string Name { get; set; }
+
+  [Until(nameof(IsEndCommand_))]
+  private ZsiCommand[] commands_;
+
+  private static bool IsEndCommand_(ZsiCommand cmd)
+    => cmd.SectionType == ZsiSectionType.END;
 
   [Ignore]
   public List<MeshHeader> MeshHeaders { get; } = [];
@@ -52,24 +67,13 @@ public sealed partial class ZsiBody : IBinaryDeserializable {
   private void ReadSections_(IBinaryReader br) {
     var isMm3d = this.Version > 1;
 
-    var commands = new List<(ZsiSectionType cmdType, uint cmd0, uint cmd1)>();
-    while (true) {
-      var cmd0 = br.ReadUInt32();
-      var cmd1 = br.ReadUInt32();
-      var cmdType = (ZsiSectionType) (cmd0 & 0xFF);
-
-      commands.Add((cmdType, cmd0, cmd1));
-
-      if (cmdType == ZsiSectionType.END) {
-        break;
-      }
-    }
-
     this.MeshHeaders.Clear();
     this.EnvironmentSettings.Clear();
     this.RoomFileNames.Clear();
-    foreach (var (cmdType, cmd0, cmd1) in commands) {
-      switch (cmdType) {
+    foreach (var cmd in this.commands_) {
+      var cmd0 = cmd.Cmd0;
+      var cmd1 = cmd.Cmd1;
+      switch (cmd.SectionType) {
         case ZsiSectionType.MESH_HEADER: {
           this.MeshHeaders.Add(br.ScopedReadAt(cmd1, br.ReadNew<MeshHeader>));
           break;

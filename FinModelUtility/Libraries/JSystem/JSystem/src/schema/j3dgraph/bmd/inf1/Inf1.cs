@@ -31,7 +31,10 @@ public sealed partial class Inf1Data : IBinaryConvertible {
   [WPointerTo(nameof(Entries))]
   private uint entryoffset_;
 
-  [RUntilEof]
+  private static bool IsTerminator_(Inf1Entry entry)
+    => entry.Type == Inf1EntryType.TERMINATOR;
+
+  [Until(nameof(IsTerminator_), IncludeTerminator = true)]
   [RAtPosition(nameof(entryoffset_))]
   public Inf1Entry[] Entries { get; set; }
 }

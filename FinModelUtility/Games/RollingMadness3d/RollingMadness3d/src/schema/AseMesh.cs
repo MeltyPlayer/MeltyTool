@@ -1,5 +1,4 @@
 ﻿using System.Numerics;
-using System.Text;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -31,29 +30,8 @@ public sealed partial class AseMesh : IBinaryConvertible {
 public sealed partial class AseString : IBinaryConvertible {
   private readonly char openQuote_ = '"';
 
-  [Ignore]
+  [TerminatedBy('"')]
   public string Value { get; set; }
-
-  [ReadLogic]
-  private void ReadValue_(IBinaryReader br) {
-    var sb = new StringBuilder();
-    while (!br.Eof) {
-      var c = br.ReadChar();
-      if (c == '"') {
-        break;
-      }
-
-      sb.Append(c);
-    }
-
-    this.Value = sb.ToString();
-  }
-
-  [WriteLogic]
-  private void WriteValue_(IBinaryWriter bw) {
-    bw.WriteString(this.Value);
-    bw.WriteChar('"');
-  }
 }
 
 [BinarySchema]

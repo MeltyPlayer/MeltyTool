@@ -11,31 +11,27 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.shp1;
 
 [BinarySchema]
+public partial struct BatchAttributeEntry : IBinaryDeserializable {
+  public GxVertexAttribute Attribute { get; set; }
+  public GxAttributeType DataType { get; set; }
+}
+
+[BinarySchema]
 public sealed partial class BatchAttributes : IVertexDescriptor, IBinaryDeserializable {
-  [Ignore]
-  private readonly LinkedList<(GxVertexAttribute, GxAttributeType?, GxColorComponentType?)> impl_
-      = [];
+  [Until(nameof(IsNullAttribute_))]
+  private BatchAttributeEntry[] entries_;
 
   [Ignore]
   public uint Value { get; set; }
 
+  private static bool IsNullAttribute_(BatchAttributeEntry entry)
+    => entry.Attribute == GxVertexAttribute.NULL;
+
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
-  public IEnumerator<(GxVertexAttribute, GxAttributeType?, GxColorComponentType?)> GetEnumerator()
-    => this.impl_.GetEnumerator();
-
-  [ReadLogic]
-  private void ReadImpl_(IBinaryReader br) {
-    this.impl_.Clear();
-
-    GxVertexAttribute attribute;
-    do {
-      attribute = (GxVertexAttribute) br.ReadUInt32();
-      var dataType = (GxAttributeType) br.ReadUInt32();
-
-      this.impl_.AddLast((attribute, dataType, null));
-    } while (attribute != GxVertexAttribute.NULL);
-
-    this.impl_.RemoveLast();
+  public IEnumerator<(GxVertexAttribute, GxAttributeType?, GxColorComponentType?)> GetEnumerator() {
+    foreach (var entry in this.entries_) {
+      yield return (entry.Attribute, entry.DataType, null);
+    }
   }
 }
