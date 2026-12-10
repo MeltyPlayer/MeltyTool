@@ -27,16 +27,18 @@ public sealed partial class AseMesh : IBinaryConvertible {
   public Triangle[] Triangles { get; set; }
 }
 
+[BinarySchema]
 public sealed partial class AseString : IBinaryConvertible {
+  private readonly char openQuote_ = '"';
+
+  [Ignore]
   public string Value { get; set; }
 
-  public void Read(IBinaryReader br) {
-    br.AssertChar('"');
-
+  [ReadLogic]
+  private void ReadValue_(IBinaryReader br) {
     var sb = new StringBuilder();
-    char c;
     while (!br.Eof) {
-      c = br.ReadChar();
+      var c = br.ReadChar();
       if (c == '"') {
         break;
       }
@@ -47,8 +49,8 @@ public sealed partial class AseString : IBinaryConvertible {
     this.Value = sb.ToString();
   }
 
-  public void Write(IBinaryWriter bw) {
-    bw.WriteChar('"');
+  [WriteLogic]
+  private void WriteValue_(IBinaryWriter bw) {
     bw.WriteString(this.Value);
     bw.WriteChar('"');
   }
