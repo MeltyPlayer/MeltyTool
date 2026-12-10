@@ -144,6 +144,7 @@ uniform sampler2D texture0;
 
 in vec3 vertexPosition;
 in vec3 vertexNormal;
+in vec4 vertexColor0;
 in vec2 uv0;
 
 out vec4 fragColor;
@@ -239,7 +240,7 @@ void main() {
   vec4 mergedLightSpecularColor = vec4(0);
   getMergedLightColors(vertexPosition, fragNormal, shininess, mergedLightDiffuseColor, mergedLightSpecularColor);
 
-  vec3 colorComponent = (vec3(0.5333334,0.0745098,0.0745098)*vec3(-1.0)*vec3(0.8235294) + texture_3point(texture0, uv0).rgb)*mergedLightDiffuseColor.rgb;
+  vec3 colorComponent = (vec3(0.5333334,0.0745098,0.0745098)*vec3(-1.0)*vec3(0.8235294) + texture_3point(texture0, uv0).rgb)*mergedLightDiffuseColor.rgb*vertexColor0.rgb;
 
   float alphaComponent = texture_3point(texture0, uv0).a;
 
