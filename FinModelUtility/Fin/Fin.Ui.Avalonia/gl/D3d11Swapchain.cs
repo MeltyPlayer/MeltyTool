@@ -152,8 +152,8 @@ public sealed class D3D11SwapchainImage {
 
   private readonly IntPtr hDevice_;
   private readonly int fboId_;
-  private readonly uint colorTextureId_;
-  private readonly uint depthTextureId_;
+  private readonly int colorTextureId_;
+  private readonly int depthRboId_; 
 
   public D3D11SwapchainImage(
       IntPtr hDevice,
@@ -197,13 +197,13 @@ public sealed class D3D11SwapchainImage {
 
     this.hDevice_ = hDevice;
     this.fboId_ = GL.GenFramebuffer();
-    this.colorTextureId_ = (uint) GL.GenTexture();
-    this.depthTextureId_ = (uint) GL.GenTexture();
+    this.colorTextureId_ = GL.GenTexture();
+    this.depthRboId_ = GL.GenRenderbuffer();
 
     var hCfb = Wgl.DXRegisterObjectNV(
         hDevice,
         this.Texture.NativePointer, // wrong?
-        this.colorTextureId_,
+        (uint) this.colorTextureId_,
         (int) TextureTarget2d.Texture2D,
         WGL_NV_DX_interop.AccessReadWrite
     );
@@ -219,29 +219,15 @@ public sealed class D3D11SwapchainImage {
       throw new Exception($"DXLockObjectsNV failed {GetLastError()}");
     }
 
-    GL.BindTexture(TextureTarget.Texture2D, this.depthTextureId_);
-    GL.TexImage2D(TextureTarget.Texture2D,
-                  0,
-                  PixelInternalFormat.DepthComponent32f,
-                  size.Width,
-                  size.Height,
-                  0,
-                  OpenTK.Graphics.OpenGL4.PixelFormat.DepthComponent,
-                  PixelType.Float,
-                  IntPtr.Zero);
-    // things go horribly wrong if DepthComponent's Bitcount does not match the main Framebuffer's Depth
-    GL.TexParameter(TextureTarget.Texture2D,
-                    TextureParameterName.TextureMinFilter,
-                    (int) TextureMinFilter.Linear);
-    GL.TexParameter(TextureTarget.Texture2D,
-                    TextureParameterName.TextureMagFilter,
-                    (int) TextureMagFilter.Linear);
-    GL.TexParameter(TextureTarget.Texture2D,
-                    TextureParameterName.TextureWrapS,
-                    (int) TextureWrapMode.ClampToBorder);
-    GL.TexParameter(TextureTarget.Texture2D,
-                    TextureParameterName.TextureWrapT,
-                    (int) TextureWrapMode.ClampToBorder);
+    GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, this.depthRboId_);
+    GL.RenderbufferStorage(
+        RenderbufferTarget.Renderbuffer,
+        RenderbufferStorage.DepthComponent32f, // Or Depth24Stencil8 if you need stencil
+        size.Width,
+        size.Height
+    );
+    GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, 0);
+
     GL.BindFramebuffer(FramebufferTarget.Framebuffer, this.fboId_);
     GL.FramebufferTexture2D(
         FramebufferTarget.Framebuffer,
@@ -250,12 +236,12 @@ public sealed class D3D11SwapchainImage {
         this.colorTextureId_,
         0
     );
-    GL.FramebufferTexture2D(
+    GL.FramebufferRenderbuffer(
         FramebufferTarget.Framebuffer,
         FramebufferAttachment.DepthAttachment,
-        TextureTarget.Texture2D,
-        this.depthTextureId_,
-        0);
+        RenderbufferTarget.Renderbuffer,
+        this.depthRboId_
+    );
 
     var fbStatus = GL.CheckFramebufferStatus(FramebufferTarget.Framebuffer);
     if (fbStatus != FramebufferErrorCode.FramebufferComplete) {
@@ -337,10 +323,9 @@ public sealed class D3D11SwapchainImage {
       Wgl.DXUnregisterObjectNV(this.hDevice_, this.hCfbs_[0]);
     }
 
-    GL.DeleteFramebuffers(1, [this.fboId_]);
-    GL.DeleteTextures(1, [this.colorTextureId_]);
-    GL.DeleteTextures(1, [this.depthTextureId_]);
-
+    GL.DeleteFramebuffer(this.fboId_);
+    GL.DeleteTexture(this.colorTextureId_);
+    GL.DeleteRenderbuffer(this.depthRboId_);
   }
 
   [DllImport("Kernel32.dll")]
