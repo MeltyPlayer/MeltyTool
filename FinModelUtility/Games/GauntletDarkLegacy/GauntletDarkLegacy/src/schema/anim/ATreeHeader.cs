@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.anim;
@@ -8,7 +8,7 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L79
 /// </summary>
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class ATreeHeader : IBinaryDeserializable {
   private uint aTreeSequencesPointer_;
   private uint skeletalAnimationHeaderPointer_;
@@ -17,20 +17,20 @@ public sealed partial class ATreeHeader : IBinaryDeserializable {
   private uint aNodeCount_;
   private uint aTreeSequenceCount_;
 
-  [StringLength(32)]
+  [CharCount(32)]
   public string Name { get; set; }
 
-  [RAtPosition(nameof(aNodeInfoPointer_))]
-  [RSequenceLength(nameof(aNodeCount_))]
+  [RAtPointer(nameof(aNodeInfoPointer_))]
+  [RElementCount(nameof(aNodeCount_))]
   public ANodeInfo[] ANodeInfos { get; set; }
 
-  [RAtPosition(nameof(aTreeSequencesPointer_))]
-  [RSequenceLength(nameof(aTreeSequenceCount_))]
+  [RAtPointer(nameof(aTreeSequencesPointer_))]
+  [RElementCount(nameof(aTreeSequenceCount_))]
   public ATreeSequence[] ATreeSequences { get; set; }
 
-  [RAtPosition(nameof(skeletalAnimationHeaderPointer_))]
+  [RAtPointer(nameof(skeletalAnimationHeaderPointer_))]
   public SkeletalAnimationHeader SkeletalAnimationHeader { get; } = new();
 
-  [RAtPosition(nameof(objectAnimationHeaderPointer_))]
+  [RAtPointer(nameof(objectAnimationHeaderPointer_))]
   public ObjectAnimationHeader ObjectAnimationHeader { get; } = new();
 }

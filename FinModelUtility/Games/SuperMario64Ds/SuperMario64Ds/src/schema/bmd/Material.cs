@@ -1,4 +1,4 @@
-﻿using fin.color;
+using fin.color;
 using fin.model;
 
 using schema.binary;
@@ -15,7 +15,7 @@ public sealed partial class Material : IBinaryDeserializable {
   private uint nameOffset_;
 
   [NullTerminated]
-  [RAtPosition(nameof(nameOffset_))]
+  [RAtPointer(nameof(nameOffset_))]
   public string Name { get; set; }
 
   public int TextureId { get; set; }

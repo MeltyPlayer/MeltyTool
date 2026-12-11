@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using fin.image;
 using fin.schema;
@@ -40,7 +40,7 @@ public sealed partial class Texture : IBinaryConvertible {
   [Unknown]
   public readonly uint[] unknowns = new uint[4];
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public byte[] imageData { get; set; }
 
   public IImage[] ToMipmapImages() {

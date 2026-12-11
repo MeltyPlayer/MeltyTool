@@ -1,4 +1,4 @@
-﻿using fin.data.queues;
+using fin.data.queues;
 using fin.util.linq;
 
 using schema.binary;
@@ -98,7 +98,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
       rootNode.Data.Read(br);
 
       br.ScopedReadAt(this.stringTableOffset_ + rootNode.Data.StringOffset,
-                   () => rootNode.Name = br.ReadStringNT());
+                   () => rootNode.Name = br.ReadNullTerminatedString());
 
       this.rootNodes_.Add(rootNode);
     }
@@ -202,14 +202,14 @@ public sealed class DatSubfile : IBinaryDeserializable {
       var jObjStringOffset = jObj.StringOffset;
       if (jObjStringOffset != 0) {
         br.Position = jObjStringOffset;
-        jObj.Name = br.ReadStringNT();
+        jObj.Name = br.ReadNullTerminatedString();
       }
 
       foreach (var dObj in jObj.DObjs) {
         var dObjStringOffset = dObj.StringOffset;
         if (dObjStringOffset != 0) {
           br.Position = dObjStringOffset;
-          dObj.Name = br.ReadStringNT();
+          dObj.Name = br.ReadNullTerminatedString();
         }
 
         var mObj = dObj.MObj;
@@ -217,14 +217,14 @@ public sealed class DatSubfile : IBinaryDeserializable {
           var mObjStringOffset = mObj.StringOffset;
           if (mObjStringOffset != 0) {
             br.Position = mObjStringOffset;
-            mObj.Name = br.ReadStringNT();
+            mObj.Name = br.ReadNullTerminatedString();
           }
 
           foreach (var (_, tObj) in mObj.TObjsAndOffsets) {
             var tObjStringOffset = tObj.StringOffset;
             if (tObjStringOffset != 0) {
               br.Position = tObj.StringOffset;
-              tObj.Name = br.ReadStringNT();
+              tObj.Name = br.ReadNullTerminatedString();
             }
           }
         }
@@ -244,7 +244,7 @@ public sealed partial class FileHeader : IBinaryConvertible {
   public uint RootNodeCount { get; set; }
   public uint ReferenceNodeCount { get; set; }
 
-  [StringLength(4)]
+  [CharCount(4)]
   public string Version { get; set; }
 
   public uint Padding1 { get; set; }

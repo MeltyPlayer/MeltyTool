@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.melee;
@@ -11,7 +11,7 @@ public sealed partial class GrMapHead : IDatNode, IBinaryDeserializable {
   public uint ModelGroupsOffset { get; set; }
   private uint ModelGroupsCount { get; set; }
 
-  [RAtPositionOrNull(nameof(ModelGroupsOffset))]
-  [RSequenceLength(nameof(ModelGroupsCount))]
+  [RAtPointerOrNull(nameof(ModelGroupsOffset))]
+  [RElementCount(nameof(ModelGroupsCount))]
   public GrMapGObj[]? ModelGroups { get; set; }
 }

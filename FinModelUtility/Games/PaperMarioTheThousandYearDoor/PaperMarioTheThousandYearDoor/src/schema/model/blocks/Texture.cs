@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ttyd.schema.model.blocks;
@@ -9,6 +9,6 @@ public sealed partial class Texture : IBinaryDeserializable {
   public int TplTextureIndex { get; set; }
   public uint Unk2 { get; set; }
 
-  [StringLength(52)]
+  [CharCount(52)]
   public string Name { get; set; }
 }

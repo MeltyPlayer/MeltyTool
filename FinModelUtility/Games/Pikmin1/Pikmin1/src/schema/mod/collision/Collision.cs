@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Numerics;
 
 using fin.schema;
@@ -36,17 +36,17 @@ public sealed partial class BaseCollTriInfo : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class CollTriInfo : IBinaryConvertible {
-  [WLengthOfSequence(nameof(collinfo))]
+  [WElementCountOf(nameof(collinfo))]
   private uint colInfoCount_;
 
-  [WLengthOfSequence(nameof(roominfo))]
+  [WElementCountOf(nameof(roominfo))]
   private uint roomInfoCount_;
 
-  [RSequenceLength(nameof(roomInfoCount_))]
+  [RElementCount(nameof(roomInfoCount_))]
   [AlignStart(0x20)]
   public readonly List<BaseRoomInfo> roominfo = [];
 
-  [RSequenceLength(nameof(colInfoCount_))]
+  [RElementCount(nameof(colInfoCount_))]
   [AlignStart(0x20)]
   public readonly List<BaseCollTriInfo> collinfo = [];
 
@@ -57,19 +57,19 @@ public sealed partial class CollTriInfo : IBinaryConvertible {
 [BinarySchema]
 public sealed partial class CollGroup : IBinaryConvertible {
   [Unknown]
-  [WLengthOfSequence(nameof(unknown1))]
+  [WElementCountOf(nameof(unknown1))]
   private ushort NumUnknown1 { get; set; }
 
   [Unknown]
-  [WLengthOfSequence(nameof(unknown2))]
+  [WElementCountOf(nameof(unknown2))]
   private ushort NumUnknown2 { get; set; }
 
   [Unknown]
-  [RSequenceLength(nameof(NumUnknown2))]
+  [RElementCount(nameof(NumUnknown2))]
   public uint[] unknown2 = [];
 
   [Unknown]
-  [RSequenceLength(nameof(NumUnknown1))]
+  [RElementCount(nameof(NumUnknown1))]
   public byte[] unknown1 = [];
 }
 
@@ -86,14 +86,14 @@ public sealed partial class CollGrid : IBinaryConvertible {
   public uint gridX = 0;
   public uint gridY = 0;
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public readonly List<CollGroup> groups = [];
 
   [Ignore]
   private uint gridSize_ => this.gridX * this.gridY;
 
   [Unknown]
-  [RSequenceLength(nameof(gridSize_))]
+  [RElementCount(nameof(gridSize_))]
   public readonly List<int> unknown2 = [];
 
   [AlignStart(0x20)]

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 using sysdolphin.schema.texture;
@@ -55,13 +55,13 @@ public sealed partial class MObj : IBinaryDeserializable {
   [Ignore]
   public string? Name { get; set; }
 
-  [RAtPositionOrNull(nameof(FirstTObjOffset))]
+  [RAtPointerOrNull(nameof(FirstTObjOffset))]
   public TObj? FirstTObj { get; set; }
 
-  [RAtPositionOrNull(nameof(MaterialOffset))]
+  [RAtPointerOrNull(nameof(MaterialOffset))]
   public DatMaterial? Material { get; set; }
 
-  [RAtPositionOrNull(nameof(PeDescOffset))]
+  [RAtPointerOrNull(nameof(PeDescOffset))]
   public PeDesc? PeDesc { get; set; }
 
   [Ignore]

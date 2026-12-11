@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -20,7 +20,7 @@ public sealed partial class W3d : IBinaryDeserializable {
   [Ignore]
   public IReadOnlyList<W3dBlock> Blocks { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadBlocks_(IBinaryReader br) {
     var blocks = new List<W3dBlock>();
 

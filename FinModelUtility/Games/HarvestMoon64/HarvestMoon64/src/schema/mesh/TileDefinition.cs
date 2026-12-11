@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 using fin.util.enums;
 
@@ -15,7 +15,7 @@ public partial class TileDefinition : IBinaryDeserializable {
   public byte FallbackH { get; set; }
   public byte RawTexIndex { get; set; }
 
-  [SequenceLength(SchemaIntegerType.BYTE)]
+  [ElementCount(SchemaIntegerType.Byte)]
   public Vertex[] Vertices { get; set; }
 
   [Ignore]
@@ -25,7 +25,7 @@ public partial class TileDefinition : IBinaryDeserializable {
   ///   Shamelessly stolen from:
   ///   https://github.com/harvestwhisperer/hm64-decomp/blob/master/tools/modding/map/blender_import.py#L574
   /// </summary>
-  [ReadLogic]
+  [RLogic]
   public void ReadFaces_(IBinaryReader br) {
     var faces = new LinkedList<Face>();
 

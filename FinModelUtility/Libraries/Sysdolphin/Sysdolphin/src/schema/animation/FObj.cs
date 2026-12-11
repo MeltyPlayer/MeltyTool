@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -55,14 +55,14 @@ public sealed partial class FObj : IDatLinkedListNode<FObj>,
   public uint DataOffset { get; set; }
 
 
-  [RAtPositionOrNull(nameof(NextSiblingOffset))]
+  [RAtPointerOrNull(nameof(NextSiblingOffset))]
   public FObj? NextSibling { get; set; }
 
   [Ignore]
   public LinkedList<DatKeyframe> Keyframes { get; } = [];
 
 
-  [ReadLogic]
+  [RLogic]
   private void ReadKeyframes_(IBinaryReader br) {
       DatKeyframesUtil.ReadKeyframes(br, this, this.Keyframes);
     }

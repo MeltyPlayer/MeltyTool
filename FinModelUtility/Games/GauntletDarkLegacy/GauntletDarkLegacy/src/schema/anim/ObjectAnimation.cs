@@ -1,11 +1,11 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.anim;
 
 [BinarySchema]
 public sealed partial class ObjectAnimation : IBinaryDeserializable {
-  [StringLength(32)]
+  [CharCount(32)]
   public string Name { get; set; }
 
   private readonly int mbIndex_ = -1;

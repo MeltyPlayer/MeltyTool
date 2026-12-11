@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.anim;
@@ -9,11 +9,11 @@ namespace gdl.schema.anim;
 /// </summary>
 [BinarySchema]
 public sealed partial class ATreeInfo : IBinaryDeserializable {
-  [StringLength(32)]
+  [CharCount(32)]
   public string Name { get; set; }
 
   public uint Offset { get; set; }
 
-  [RAtPosition(nameof(Offset))]
+  [RAtPointer(nameof(Offset))]
   public ATreeHeader Data { get; } = new();
 }

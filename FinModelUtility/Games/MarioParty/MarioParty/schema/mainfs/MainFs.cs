@@ -6,8 +6,8 @@ using schema.binary.attributes;
 namespace mp64.schema.mainfs;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class MainFs : IBinaryDeserializable {
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public RPointer<MainFsDirectory>[] Directories { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 using schema.binary;
@@ -76,10 +76,10 @@ public static class Chunk {
 
 [BinarySchema]
 public sealed partial class ChunkData : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public ChunkId Id { get; private set; }
 
-  [SequenceLength(SchemaIntegerType.INT32)]
+  [ElementCount(SchemaIntegerType.Int32)]
   public byte[] Data { get; private set; }
 }
 

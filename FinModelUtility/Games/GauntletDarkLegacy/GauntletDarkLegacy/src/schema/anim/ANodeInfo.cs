@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -31,7 +31,7 @@ public enum MbFlags : uint {
 /// </summary>
 [BinarySchema]
 public sealed partial class ANodeInfo : IBinaryDeserializable {
-  [StringLength(32)]
+  [CharCount(32)]
   public string MbDesc { get; set; }
 
   public Vector3 InitialPosition { get; set; }

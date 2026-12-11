@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,22 +7,22 @@ namespace rollingMadness.schema;
 
 [BinarySchema]
 public sealed partial class AseMesh : IBinaryConvertible {
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public AseString[] ImageNames { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public AseString[] LightmapNames { get; set; }
 
   public uint Unk0 { get; set; }
   public uint Unk1 { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public Vertex[] Vertices { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public UvData[] UvDatas { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public Triangle[] Triangles { get; set; }
 }
 

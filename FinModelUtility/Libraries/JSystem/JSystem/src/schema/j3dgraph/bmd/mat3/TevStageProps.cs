@@ -1,4 +1,4 @@
-﻿using gx;
+using gx;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -18,7 +18,7 @@ public sealed partial class TevStageProps : ITevStageProps, IBinaryConvertible {
   public TevBias color_bias { get; set; }
   public TevScale color_scale { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool color_clamp { get; set; }
 
   public ColorRegister color_regid { get; set; }
@@ -31,7 +31,7 @@ public sealed partial class TevStageProps : ITevStageProps, IBinaryConvertible {
   public TevBias alpha_bias { get; set; }
   public TevScale alpha_scale { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool alpha_clamp { get; set; }
 
   public ColorRegister alpha_regid { get; set; }

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.anim;
@@ -9,13 +9,13 @@ namespace gdl.schema.anim;
 /// </summary>
 [BinarySchema]
 public sealed partial class ATreeSequence : IBinaryDeserializable {
-  [StringLength(32)]
+  [CharCount(32)]
   public string Name { get; set; }
 
   public ushort FrameCount { get; set; }
   public ushort FrameRate { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public bool Loop { get; set; }
 
   public ushort FixPos { get; set; }

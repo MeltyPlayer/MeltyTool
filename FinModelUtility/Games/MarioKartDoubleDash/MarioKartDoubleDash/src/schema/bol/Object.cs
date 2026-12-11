@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.vector;
 
@@ -18,6 +18,6 @@ public sealed partial class Object : IBinaryDeserializable {
   public byte Unk1 { get; set; }
   public byte PresenceFlag { get; set; }
 
-  [SequenceLength(9)]
+  [ElementCount(9)]
   public ushort[] Unk2 { get; set; }
 }

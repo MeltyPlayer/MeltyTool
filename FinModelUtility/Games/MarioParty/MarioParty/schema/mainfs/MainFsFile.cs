@@ -11,7 +11,7 @@ public sealed partial class MainFsFile : IBinaryDeserializable {
   [Ignore]
   public byte[] DecompressedBytes { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   private void Decompress_(IBinaryReader br) {
     switch (this.CompressionType) {
       case 0: {

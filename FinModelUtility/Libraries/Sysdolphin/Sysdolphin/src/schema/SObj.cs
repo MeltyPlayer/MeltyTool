@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema;
@@ -16,7 +16,7 @@ public sealed partial class SObj : IDatNode, IBinaryDeserializable {
   public uint LObjOffset { get; set; }
   public uint FogAdjOffset { get; set; }
 
-  [RAtPositionOrNull(nameof(JObjDescOffset))]
+  [RAtPointerOrNull(nameof(JObjDescOffset))]
   public HsdNullTerminatedPointerArray<JObjDesc>? JObjDescs {
     get;
     private set;

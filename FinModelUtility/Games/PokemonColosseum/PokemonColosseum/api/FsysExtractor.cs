@@ -1,4 +1,4 @@
-﻿using fin.io;
+using fin.io;
 using fin.math;
 using fin.schema;
 using fin.util.enums;
@@ -69,7 +69,7 @@ public sealed partial class FsysExtractor {
       fsysFiles[i] = fsysFile;
 
       br.Position = fsysFile.NameOffset;
-      var fileName = br.ReadStringNT();
+      var fileName = br.ReadNullTerminatedString();
       fsysFileNames[i] = $"{fileName}.{FILE_TYPE_BY_ID[fsysFile.Type]}";
     }
 

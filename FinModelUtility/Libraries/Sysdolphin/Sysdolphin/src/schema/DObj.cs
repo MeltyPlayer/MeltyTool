@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 using sysdolphin.schema.material;
@@ -20,13 +20,13 @@ public sealed partial class DObj : IDatLinkedListNode<DObj>, IBinaryDeserializab
   [Ignore]
   public string? Name { get; set; }
 
-  [RAtPositionOrNull(nameof(NextDObjOffset))]
+  [RAtPointerOrNull(nameof(NextDObjOffset))]
   public DObj? NextSibling { get; private set; }
 
-  [RAtPositionOrNull(nameof(MObjOffset))]
+  [RAtPointerOrNull(nameof(MObjOffset))]
   public MObj? MObj { get; private set; }
 
-  [RAtPositionOrNull(nameof(FirstPObjOffset))]
+  [RAtPointerOrNull(nameof(FirstPObjOffset))]
   public PObj? FirstPObj { get; private set; }
 
 

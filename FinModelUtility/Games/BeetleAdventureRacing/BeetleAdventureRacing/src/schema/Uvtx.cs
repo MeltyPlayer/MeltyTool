@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -20,13 +20,13 @@ public sealed partial class Uvtx : IBinaryDeserializable {
   public Vector2 TexScrollAnim1Velocity { get; set; }
   public Vector2 TexScrollAnim1Offset { get; set; }
 
-  [RSequenceLength(nameof(TexelDataSize))]
+  [RElementCount(nameof(TexelDataSize))]
   public byte[] TexelData { get; private set; }
 
   [Ignore]
   public int DlCommandSize => this.DlCommandCount * 8;
 
-  [RSequenceLength(nameof(DlCommandSize))]
+  [RElementCount(nameof(DlCommandSize))]
   public byte[] DlCommandsData { get; private set; }
 
   public ushort Width { get; set; }
@@ -52,7 +52,7 @@ public sealed partial class Uvtx : IBinaryDeserializable {
   [Ignore]
   public byte[][]? PalettesData { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadPalettes_(IBinaryReader br) {
     if (this.Unk1 != 0) {
       this.PalettesData = null;

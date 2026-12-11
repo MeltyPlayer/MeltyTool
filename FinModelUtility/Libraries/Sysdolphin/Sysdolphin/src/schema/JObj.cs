@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.util.enums;
 
@@ -82,21 +82,21 @@ public sealed partial class JObj : IDatTreeNode<JObj>, IBinaryDeserializable {
   [Ignore]
   public bool HasDObj => !this.HasSpline && !this.HasParticleJoint;
 
-  [RAtPositionOrNull(nameof(FirstChildBoneOffset))]
+  [RAtPointerOrNull(nameof(FirstChildBoneOffset))]
   public JObj? FirstChild { get; set; }
 
-  [RAtPositionOrNull(nameof(NextSiblingBoneOffset))]
+  [RAtPointerOrNull(nameof(NextSiblingBoneOffset))]
   public JObj? NextSibling { get; set; }
 
   [RIf(nameof(HasDObj))]
-  [RAtPositionOrNull(nameof(RenderObjOffset))]
+  [RAtPointerOrNull(nameof(RenderObjOffset))]
   public DObj? FirstDObj { get; set; }
 
-  [RAtPositionOrNull(nameof(InverseBindMatrixOffset))]
-  [SequenceLength(4 * 3)]
+  [RAtPointerOrNull(nameof(InverseBindMatrixOffset))]
+  [ElementCount(4 * 3)]
   public float[]? InverseBindMatrixValues { get; set; }
 
-  [RAtPositionOrNull(nameof(FirstRObjOffset))]
+  [RAtPointerOrNull(nameof(FirstRObjOffset))]
   public RObj? FirstRObj { get; set; }
 
 

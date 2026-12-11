@@ -1,4 +1,4 @@
-﻿using fin.util.strings;
+using fin.util.strings;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -17,10 +17,10 @@ public sealed partial class Shp : IBinaryDeserializable {
   // Set to 0x58 on "link_v2.cmb"
   public uint flags;
 
-  [RSequenceLength(nameof(shapeCount_))]
+  [RElementCount(nameof(shapeCount_))]
   private ushort[] shapeOffsets_;
     
   [AlignStart(4)]
-  [RSequenceLength(nameof(shapeCount_))]
+  [RElementCount(nameof(shapeCount_))]
   public Sepd[] shapes { get; set; }
 }

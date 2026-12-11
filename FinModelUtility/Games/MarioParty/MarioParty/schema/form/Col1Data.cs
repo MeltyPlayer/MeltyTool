@@ -1,4 +1,4 @@
-﻿using fin.schema.color;
+using fin.schema.color;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -11,6 +11,6 @@ namespace mp64.schema.form;
 /// </summary>
 [BinarySchema]
 public sealed partial class Col1Data : IFormChunkData {
-  [SequenceLength(SchemaIntegerType.UINT16)]
+  [ElementCount(SchemaIntegerType.UInt16)]
   public Rgba32[] Colors { get; set; }
 }

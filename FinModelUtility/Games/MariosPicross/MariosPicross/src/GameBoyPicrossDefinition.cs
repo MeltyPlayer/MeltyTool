@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Diagnostics;
+using CommunityToolkit.Diagnostics;
 
 using fin.math;
 using fin.picross;
@@ -19,7 +19,7 @@ public sealed partial class GameBoyPicrossDefinition
   [Ignore]
   public string Name { get; set; }
 
-  [SequenceLength(15)]
+  [ElementCount(15)]
   public ushort[] Rows { get; set; }
 
   private byte width_;

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace pikmin1.schema.mod;
@@ -11,6 +11,6 @@ public sealed partial class IndexAndWeight : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Envelope : IBinaryConvertible {
-  [SequenceLength(SchemaIntegerType.UINT16)]
+  [ElementCount(SchemaIntegerType.UInt16)]
   public IndexAndWeight[] indicesAndWeights;
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,13 +12,13 @@ namespace fin.schema.sequences;
 
 [BinarySchema]
 public sealed partial class ConsecutiveLists2<T1, T2>
-    : ISequence<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>
+    : IElements<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>
     where T1 : IBinaryConvertible, new()
     where T2 : IBinaryConvertible, new() {
-  [RSequenceLength(nameof(Count))]
+  [RElementCount(nameof(Count))]
   private readonly List<T1> list1_;
 
-  [RSequenceLength(nameof(Count))]
+  [RElementCount(nameof(Count))]
   private readonly List<T2> list2_;
 
   public ConsecutiveLists2() : this([], []) { }
@@ -44,7 +44,7 @@ public sealed partial class ConsecutiveLists2<T1, T2>
   }
 
   ConsecutiveLists2<T1, T2>
-      IReadOnlySequence<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>.
+      IReadOnlyElements<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>.
       CloneWithNewLength(int newLength) {
     var additionalLength = Math.Max(this.Count - newLength, 0);
     return new(this.list1_.Resized(newLength)

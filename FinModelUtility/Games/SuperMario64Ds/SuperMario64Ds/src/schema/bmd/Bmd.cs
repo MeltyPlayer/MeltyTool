@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sm64ds.schema.bmd;
@@ -29,27 +29,27 @@ public sealed partial class Bmd : IBinaryDeserializable {
   private uint boneMapOffset_;
   public uint TextureAndPaletteDataBlock { get; set; }
 
-  [RAtPosition(nameof(BonesOffset))]
-  [RSequenceLength(nameof(BoneCount))]
+  [RAtPointer(nameof(BonesOffset))]
+  [RElementCount(nameof(BoneCount))]
   public Bone[] Bones { get; set; }
 
-  [RAtPosition(nameof(DisplayListsOffset))]
-  [RSequenceLength(nameof(DisplayListCount))]
+  [RAtPointer(nameof(DisplayListsOffset))]
+  [RElementCount(nameof(DisplayListCount))]
   public DisplayList[] DisplayLists { get; set; }
 
-  [RAtPosition(nameof(TexturesOffset))]
-  [RSequenceLength(nameof(TextureCount))]
+  [RAtPointer(nameof(TexturesOffset))]
+  [RElementCount(nameof(TextureCount))]
   public Texture[] Textures { get; set; }
 
-  [RAtPosition(nameof(TexturePalettesOffset))]
-  [RSequenceLength(nameof(TexturePaletteCount))]
+  [RAtPointer(nameof(TexturePalettesOffset))]
+  [RElementCount(nameof(TexturePaletteCount))]
   public Palette[] Palettes { get; set; }
 
-  [RAtPosition(nameof(MaterialsOffset))]
-  [RSequenceLength(nameof(MaterialCount))]
+  [RAtPointer(nameof(MaterialsOffset))]
+  [RElementCount(nameof(MaterialCount))]
   public Material[] Materials { get; set; }
 
-  [RAtPosition(nameof(boneMapOffset_))]
-  [RSequenceLength(nameof(BoneCount))]
+  [RAtPointer(nameof(boneMapOffset_))]
+  [RElementCount(nameof(BoneCount))]
   public short[] TransformToBoneMap { get; set; }
 }

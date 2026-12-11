@@ -1,4 +1,4 @@
-﻿using schema.binary.attributes;
+using schema.binary.attributes;
 using schema.binary;
 
 namespace gm.schema.dataWin;
@@ -9,19 +9,19 @@ namespace gm.schema.dataWin;
 /// </summary>
 [BinarySchema]
 public sealed partial class Gen8 : IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool Debug { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT24)]
+  [IntegerFormat(SchemaIntegerType.UInt24)]
   public uint Unk0 { get; set; }
 
   private uint filenameOffset_;
 
   [NullTerminated]
-  [RAtPosition(nameof(filenameOffset_))]
+  [RAtPointer(nameof(filenameOffset_))]
   public string FileName { get; set; }
 
-  [SequenceLength(12)]
+  [ElementCount(12)]
   public byte[] Unk1 { get; set; }
 
   public uint GameId { get; }
@@ -29,7 +29,7 @@ public sealed partial class Gen8 : IBinaryDeserializable {
   private uint nameOffset_;
 
   [NullTerminated]
-  [RAtPosition(nameof(filenameOffset_))]
+  [RAtPointer(nameof(filenameOffset_))]
   public string Name { get; set; }
 
   public uint MajorVersion { get; set; }
@@ -37,16 +37,16 @@ public sealed partial class Gen8 : IBinaryDeserializable {
   public uint ReleaseVersion { get; set; }
   public uint BuildVersion { get; set; }
 
-  [SequenceLength(40)]
+  [ElementCount(40)]
   public byte[] Unk2 { get; set; }
 
   private uint displayNameOffset_;
 
   [NullTerminated]
-  [RAtPosition(nameof(displayNameOffset_))]
+  [RAtPointer(nameof(displayNameOffset_))]
   public string DisplayName { get; set; }
 
-  [SequenceLength(20)]
+  [ElementCount(20)]
   public byte[] Unk3 { get; set; }
 
   public uint SteamAppId { get; set; }

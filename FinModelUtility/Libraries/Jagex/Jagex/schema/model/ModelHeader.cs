@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace jagex.schema.model;
@@ -13,19 +13,19 @@ public sealed partial class ModelHeader : IBinaryConvertible {
   public ushort FaceCount { get; private set; }
   public byte TexturedTriangleCount { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool HasFaceLabels { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool HasFaceAlphas { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool HasFaceTextures { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool HasVertexLabels { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool HasVertexSkins { get; private set; }
 
   public ushort VertexXLength { get; private set; }

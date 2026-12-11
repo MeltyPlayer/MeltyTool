@@ -1,4 +1,4 @@
-﻿using fin.data.dictionaries;
+using fin.data.dictionaries;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,7 +10,7 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L193
 /// </summary>
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class SkeletalAnimationHeader
     : IBinaryDeserializable, IChildOf<ATreeHeader> {
   public ATreeHeader Parent { get; set; }
@@ -25,23 +25,23 @@ public sealed partial class SkeletalAnimationHeader
   private uint sequenceCount_;
   public uint ObjectCount { get; set; }
 
-  [RAtPositionOrNull(nameof(CompressAngPointer))]
-  [SequenceLength(256)]
+  [RAtPointerOrNull(nameof(CompressAngPointer))]
+  [ElementCount(256)]
   public float[] CompressedAngles { get; set; }
 
-  [RAtPositionOrNull(nameof(CompressPosPointer))]
-  [SequenceLength(256)]
+  [RAtPointerOrNull(nameof(CompressPosPointer))]
+  [ElementCount(256)]
   public float[] CompressedPositions { get; set; }
 
-  [RAtPositionOrNull(nameof(CompressScalePointer))]
-  [SequenceLength(256)]
+  [RAtPointerOrNull(nameof(CompressScalePointer))]
+  [ElementCount(256)]
   public float[] CompressedScales { get; set; }
 
   [Ignore]
   public ListDictionary<ANodeInfo, SkeletalAnimationSequence>
       SkeletalSequencesByBone { get; } = new();
 
-  [ReadLogic]
+  [RLogic]
   private void ReadSequences_(IBinaryReader br) {
     this.SkeletalSequencesByBone.Clear();
     foreach (var bone in this.Parent.ANodeInfos) {

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -9,10 +9,10 @@ namespace sysdolphin.schema.animation;
 /// </summary>
 [BinarySchema]
 public sealed partial class FigaTreeTrack : IDatKeyframes, IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public uint DataLength { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.INT16)]
+  [IntegerFormat(SchemaIntegerType.Int16)]
   public int StartFrame { get; set; }
 
   public byte TrackType { get; set; }
@@ -37,7 +37,7 @@ public sealed partial class FigaTreeTrack : IDatKeyframes, IBinaryDeserializable
   [Ignore]
   public LinkedList<DatKeyframe> Keyframes { get; } = [];
 
-  [ReadLogic]
+  [RLogic]
   private void ReadKeyframes_(IBinaryReader br) {
     DatKeyframesUtil.ReadKeyframes(br, this, this.Keyframes);
   }

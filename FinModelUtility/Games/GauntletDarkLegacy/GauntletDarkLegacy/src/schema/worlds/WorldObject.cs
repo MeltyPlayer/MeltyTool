@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using gdl.schema.anim;
 
@@ -13,7 +13,7 @@ namespace gdl.schema.worlds;
 /// </summary>
 [BinarySchema]
 public sealed partial class WorldObject : IBinaryDeserializable {
-  [StringLength(16)]
+  [CharCount(16)]
   public string Name { get; set; }
 
   public uint Flags { get; set; }

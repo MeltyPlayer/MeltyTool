@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace dk64.schema.map;
@@ -8,7 +8,7 @@ namespace dk64.schema.map;
 ///   https://github.com/magcius/noclip.website/blob/main/src/DonkeyKong64/scenes.ts#L587
 /// </summary>
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class Map : IBinaryDeserializable {
   [PadStart(0x34)]
   public uint DlStart { get; set; }
@@ -30,11 +30,11 @@ public sealed partial class Map : IBinaryDeserializable {
   private uint chunkCountOffset_;
   private uint chunkStart_;
 
-  [RAtPosition(nameof(chunkCountOffset_))]
+  [RAtPointer(nameof(chunkCountOffset_))]
   private int chunkCount_;
 
-  [RAtPosition(nameof(chunkStart_))]
-  [RSequenceLength(nameof(chunkCount_))]
+  [RAtPointer(nameof(chunkStart_))]
+  [RElementCount(nameof(chunkCount_))]
   public MapChunk[] MapChunks { get; set; }
 
   [Ignore]
@@ -44,7 +44,7 @@ public sealed partial class Map : IBinaryDeserializable {
   private int SectionDataSize_
     => (int) Math.Max(0, (long) this.sectionEnd_ - this.SectionDataStart_);
 
-  [RAtPosition(nameof(SectionDataStart_))]
+  [RAtPointer(nameof(SectionDataStart_))]
   [RScopedSize(nameof(SectionDataSize_))]
   [RUntilEof]
   public MapSection[] MapSections { get; set; }

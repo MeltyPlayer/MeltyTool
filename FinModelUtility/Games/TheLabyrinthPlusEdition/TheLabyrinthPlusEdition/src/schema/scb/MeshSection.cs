@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema;
 
@@ -12,16 +12,16 @@ public sealed partial class MeshSection : ISection {
   [Unknown]
   private uint maybeSize_;
 
-  [WLengthOfSequence(nameof(Vertices))]
+  [WElementCountOf(nameof(Vertices))]
   private uint vertexCount_;
 
-  [WLengthOfSequence(nameof(Faces))]
+  [WElementCountOf(nameof(Faces))]
   private uint faceCount_;
 
-  [RSequenceLength(nameof(vertexCount_))]
+  [RElementCount(nameof(vertexCount_))]
   public Vertex[] Vertices { get; set; }
 
-  [RSequenceLength(nameof(faceCount_))]
+  [RElementCount(nameof(faceCount_))]
   public Face[] Faces { get; set; }
 }
 

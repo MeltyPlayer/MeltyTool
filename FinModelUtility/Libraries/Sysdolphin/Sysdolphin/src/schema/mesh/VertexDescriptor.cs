@@ -1,4 +1,4 @@
-﻿using gx;
+using gx;
 using gx.displayList;
 
 using schema.binary;
@@ -10,10 +10,10 @@ namespace sysdolphin.schema.mesh;
 public sealed partial class VertexDescriptor : IBinaryConvertible {
   public GxVertexAttribute Attribute { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public GxAttributeType AttributeType { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public GxComponentCountType ComponentCountType { get; set; }
 
   [Ignore]

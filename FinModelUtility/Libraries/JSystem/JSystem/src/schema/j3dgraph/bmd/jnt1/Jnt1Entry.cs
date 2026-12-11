@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.vector;
 
@@ -37,7 +37,7 @@ public enum JointType : ushort {
 public sealed partial class Jnt1Entry : IBinaryConvertible {
   public JointType JointType { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool IgnoreParentScale { get; set; }
 
 

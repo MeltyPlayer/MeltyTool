@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using fin.schema;
 
@@ -9,7 +9,7 @@ namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
 public sealed partial class Mesh : IBinaryDeserializable {
-  [Inject]
+  [InjectIntoContext]
   private Version version_ { get; set; }
 
   public ushort shapeIndex;
@@ -26,6 +26,6 @@ public sealed partial class Mesh : IBinaryDeserializable {
   };
 
   [Unknown]
-  [RSequenceLength(nameof(unknownLength_))]
+  [RElementCount(nameof(unknownLength_))]
   private byte[] unknown_;
 }

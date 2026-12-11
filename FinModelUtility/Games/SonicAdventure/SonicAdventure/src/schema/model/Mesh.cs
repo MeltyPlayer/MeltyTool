@@ -1,4 +1,4 @@
-﻿using fin.math;
+using fin.math;
 using fin.schema.color;
 using fin.schema.vector;
 
@@ -52,7 +52,7 @@ public sealed partial class Mesh(uint keyedPointer, uint key) : IKeyedInstance<M
   [Ignore]
   public Vector2s[]? Uvs { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadPolys_(IBinaryReader br) {
     this.Polys = br.ReadAtPointerOrNull(
         this.polyOffset_,

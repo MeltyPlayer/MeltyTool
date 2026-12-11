@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -15,8 +15,8 @@ public sealed partial class Worlds : IBinaryDeserializable {
   private uint worldObjectCount_;
   private uint worldObjectPointer_;
 
-  [RAtPosition(nameof(worldObjectPointer_))]
-  [RSequenceLength(nameof(worldObjectCount_))]
+  [RAtPointer(nameof(worldObjectPointer_))]
+  [RElementCount(nameof(worldObjectCount_))]
   public WorldObject[] WorldObjects { get; private set; }
 
   private uint collisionTriangleCount_;
@@ -40,14 +40,14 @@ public sealed partial class Worlds : IBinaryDeserializable {
   private uint itemInstanceInfoCount_;
   private uint itemInstanceInfoPointer_;
 
-  [RAtPosition(nameof(itemInstanceInfoPointer_))]
-  [RSequenceLength(nameof(itemInstanceInfoCount_))]
+  [RAtPointer(nameof(itemInstanceInfoPointer_))]
+  [RElementCount(nameof(itemInstanceInfoCount_))]
   public ItemInstanceInfo[] ItemInstanceInfos { get; private set; }
 
   private uint itemInstanceCount_;
   private uint itemInstancePointer_;
 
-  [RAtPosition(nameof(itemInstancePointer_))]
-  [RSequenceLength(nameof(itemInstanceCount_))]
+  [RAtPointer(nameof(itemInstancePointer_))]
+  [RElementCount(nameof(itemInstanceCount_))]
   public ItemInstance[] ItemInstances { get; private set; }
 }

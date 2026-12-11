@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -23,7 +23,7 @@ public sealed partial class FigaTree : IDatNode, IBinaryDeserializable {
   public LinkedList<LinkedList<FigaTreeTrack>> TrackNodes { get; } = [];
 
 
-  [ReadLogic]
+  [RLogic]
   private void ReadTracks_(IBinaryReader br) {
       this.TrackCounts.Clear();
       this.TrackNodes.Clear();

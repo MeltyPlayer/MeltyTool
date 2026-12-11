@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema;
 
@@ -21,7 +21,7 @@ public sealed partial class Fac1Data : IFormChunkData {
   [Unknown]
   public uint Unk1 { get; set; }
 
-  [RSequenceLength(nameof(faceCount_))]
+  [RElementCount(nameof(faceCount_))]
   public Face[] Faces { get; set; }
 }
 

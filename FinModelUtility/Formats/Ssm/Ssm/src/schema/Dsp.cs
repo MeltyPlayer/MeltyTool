@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ssm.schema;
@@ -10,6 +10,6 @@ public sealed partial class Dsp : IBinaryDeserializable, IChildOf<Ssm> {
   public uint ChannelCount { get; private set; }
   public uint Frequency { get; set; }
 
-  [RSequenceLength(nameof(ChannelCount))]
+  [RElementCount(nameof(ChannelCount))]
   public DspChannel[] Channels { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using fin.schema.data;
+using fin.schema.data;
 using fin.util.types;
 
 using schema.binary;
@@ -23,7 +23,7 @@ public sealed partial class Form : IBinaryDeserializable {
 [BinarySchema]
 [AlignEnd(2)]
 public sealed partial class FormChunk : IBinaryDeserializable {
-  [ReadLogic]
+  [RLogic]
   private void SetImpl_(IBinaryReader br) {
     var magic = br.ReadString(4);
 

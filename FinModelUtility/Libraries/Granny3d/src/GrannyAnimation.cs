@@ -1,4 +1,4 @@
-﻿using fin.schema.vector;
+using fin.schema.vector;
 
 using schema.binary;
 
@@ -14,7 +14,7 @@ namespace granny3d {
 
     public void Read(IBinaryReader br) {
       GrannyUtils.SubreadRef(
-          br, sbr => { this.Name = sbr.ReadStringNT(); });
+          br, sbr => { this.Name = sbr.ReadNullTerminatedString(); });
 
       this.Duration = br.ReadSingle();
       this.TimeStep = br.ReadSingle();
@@ -39,7 +39,7 @@ namespace granny3d {
 
     public void Read(IBinaryReader br) {
       GrannyUtils.SubreadRef(
-          br, ser => this.Name = ser.ReadStringNT());
+          br, ser => this.Name = ser.ReadNullTerminatedString());
 
       // TODO: vector tracks header
       GrannyUtils.SubreadRefToArray(

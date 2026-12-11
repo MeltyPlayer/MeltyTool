@@ -1,4 +1,4 @@
-﻿using fin.io;
+using fin.io;
 using fin.io.archive;
 using fin.util.strings;
 
@@ -78,7 +78,7 @@ public partial class ZarReader : IArchiveReader<SubArchiveContentFile> {
       br.ReadInt32();
 
       /*er.Position = this.TypeNameOffset;
-      this.TypeName = br.ReadStringNT(Encoding.UTF8);*/
+      this.TypeName = br.ReadNullTerminatedString(Encoding.UTF8);*/
 
       this.Files = new ZarSubfile[this.FileCount];
       for (var i = 0; i < this.FileCount; ++i) {
@@ -106,7 +106,7 @@ public partial class ZarReader : IArchiveReader<SubArchiveContentFile> {
       var fileNameOffset = br.ReadInt32();
 
       br.Position = fileNameOffset;
-      this.FileName = br.ReadStringNT(StringEncodingType.UTF8);
+      this.FileName = br.ReadNullTerminatedString(StringEncodingType.Utf8);
 
       br.Position = header.DataOffset + 4 * fileIndex;
       var fileOffset = br.ReadInt32();

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace fin.schema.data;
@@ -7,7 +7,7 @@ namespace fin.schema.data;
 public sealed partial class PassThruUnknownStringMagicUInt32SizedSection<T>(
     T data) : IMagicSection<T>
     where T : IBinaryConvertible {
-  [StringLength(4)]
+  [CharCount(4)]
   public string Magic { get; set; }
 
   private readonly PassThruUInt32SizedSection<T> impl_ = new(data);

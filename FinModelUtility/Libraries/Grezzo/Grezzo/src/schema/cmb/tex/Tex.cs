@@ -1,10 +1,10 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.tex;
 
 [BinarySchema]
 public sealed partial class Tex : IBinaryConvertible {
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public Texture[] textures { get; private set; }
 }

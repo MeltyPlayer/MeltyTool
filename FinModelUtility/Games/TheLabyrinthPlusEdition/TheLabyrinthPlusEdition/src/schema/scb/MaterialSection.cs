@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.schema.color;
 
 using schema.binary;
@@ -27,15 +27,15 @@ public sealed partial class MaterialSection : ISection {
   [Unknown]
   public Rgba4f UnkColor1 { get; } = new();
 
-  [WLengthOfString(nameof(Name))]
+  [WCharCountOf(nameof(Name))]
   private uint length0_;
 
-  [WLengthOfString(nameof(TextureName))]
+  [WCharCountOf(nameof(TextureName))]
   private uint length1_;
 
-  [RStringLength(nameof(length0_))]
+  [RCharCount(nameof(length0_))]
   public string Name { get; set; }
 
-  [RStringLength(nameof(length1_))]
+  [RCharCount(nameof(length1_))]
   public string TextureName { get; set; }
 }

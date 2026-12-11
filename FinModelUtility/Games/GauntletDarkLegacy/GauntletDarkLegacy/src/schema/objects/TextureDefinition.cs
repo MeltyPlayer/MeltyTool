@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.objects;
@@ -9,7 +9,7 @@ namespace gdl.schema.objects;
 /// </summary>
 [BinarySchema]
 public sealed partial class TextureDefinition : IBinaryDeserializable {
-  [StringLength(30)]
+  [CharCount(30)]
   public string Name { get; set; }
 
   public ushort Index { get; set; }

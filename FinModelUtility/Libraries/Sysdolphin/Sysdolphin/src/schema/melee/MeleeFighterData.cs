@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.melee;
@@ -39,9 +39,9 @@ public sealed partial class MeleeFighterData : IDatNode, IBinaryDeserializable {
 
   // TODO: Handle everything else here
 
-  [RAtPosition(nameof(ModelLookupTablesOffset))]
+  [RAtPointer(nameof(ModelLookupTablesOffset))]
   public MeleeModelLookupTables ModelLookupTables { get; } = new();
 
-  [RAtPosition(nameof(FighterBoneTableOffset))]
+  [RAtPointer(nameof(FighterBoneTableOffset))]
   public MeleeFighterBoneIds FighterBoneIds { get; } = new();
 }

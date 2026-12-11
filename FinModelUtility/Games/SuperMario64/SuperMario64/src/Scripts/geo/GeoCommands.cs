@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.schema.vector;
 
 using schema.binary;
@@ -79,7 +79,7 @@ namespace sm64.scripts {
       : IGeoCommandWithBranch, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.BRANCH_AND_STORE;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
 
     [Ignore]
@@ -96,7 +96,7 @@ namespace sm64.scripts {
       : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.TERMINATE;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
   }
 
@@ -105,7 +105,7 @@ namespace sm64.scripts {
       : IGeoCommandWithBranch, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.BRANCH;
 
-    [IntegerFormat(SchemaIntegerType.BYTE)]
+    [IntegerFormat(SchemaIntegerType.Byte)]
     public bool StoreReturnAddress { get; set; }
 
     private readonly ushort padding_ = 0;
@@ -121,7 +121,7 @@ namespace sm64.scripts {
       : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.RETURN_FROM_BRANCH;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
   }
 
@@ -129,7 +129,7 @@ namespace sm64.scripts {
   public sealed partial class GeoOpenNodeCommand : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.OPEN_NODE;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
   }
 
@@ -138,7 +138,7 @@ namespace sm64.scripts {
       GeoCloseNodeCommand : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.CLOSE_NODE;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
   }
 
@@ -168,7 +168,7 @@ namespace sm64.scripts {
       : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.CAMERA_FRUSTUM;
 
-    [IntegerFormat(SchemaIntegerType.BYTE)]
+    [IntegerFormat(SchemaIntegerType.Byte)]
     public bool EnableFrustumFunc { get; private set; }
 
     public short FieldOfView { get; set; }
@@ -184,7 +184,7 @@ namespace sm64.scripts {
       : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.START_LAYOUT;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
   }
 
@@ -193,7 +193,7 @@ namespace sm64.scripts {
       : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.TOGGLE_DEPTH_BUFFER;
 
-    [IntegerFormat(SchemaIntegerType.BYTE)]
+    [IntegerFormat(SchemaIntegerType.Byte)]
     public bool Enable { get; set; }
 
     private readonly ushort padding_ = 0;
@@ -205,7 +205,7 @@ namespace sm64.scripts {
       : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.SET_RENDER_RANGE;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
 
     public short MinimumDistance { get; set; }
@@ -368,7 +368,7 @@ namespace sm64.scripts {
       GeoObjectListCommand : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.OBJECT_LIST;
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding_ = 0;
   }
 
@@ -399,7 +399,7 @@ namespace sm64.scripts {
   public sealed partial class GeoNoopCommand : IGeoCommand, IBinaryDeserializable {
     public GeoCommandId Id { get; set; }
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     private readonly uint padding1_ = 0;
 
     private readonly uint padding2_ = 0;

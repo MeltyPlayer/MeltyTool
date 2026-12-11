@@ -1,4 +1,4 @@
-﻿using fin.util.asserts;
+using fin.util.asserts;
 
 using schema.binary;
 
@@ -23,7 +23,7 @@ public sealed class Bw1Anim : IAnim, IBinaryDeserializable {
     var uint0 = br.ReadUInt32();
 
     // The name is repeated once more, excepted null-terminated.
-    var name1 = br.ReadStringNT();
+    var name1 = br.ReadNullTerminatedString();
 
     // Next is a series of many "0xcd" values. Why??
     var cdCount = 0;

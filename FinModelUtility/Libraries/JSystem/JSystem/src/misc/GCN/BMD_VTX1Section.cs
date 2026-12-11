@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Numerics;
 
@@ -21,7 +21,7 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
-  [PositionScope]
+  [PositionOrigin]
   public partial class VTX1Section : IBinaryDeserializable {
     public const string Signature = "VTX1";
 
@@ -40,8 +40,8 @@ public partial class BMD {
     [Ignore]
     private int ArrayFormatCount_ => this.Offsets.Count(o => o != 0U);
 
-    [RAtPosition(nameof(ArrayFormatOffset))]
-    [RSequenceLength(nameof(ArrayFormatCount_))]
+    [RAtPointer(nameof(ArrayFormatOffset))]
+    [RElementCount(nameof(ArrayFormatCount_))]
     public ArrayFormat[] ArrayFormats;
 
     [Ignore]
@@ -56,7 +56,7 @@ public partial class BMD {
     [Ignore]
     public Vector3[] Binormals;
 
-    [ReadLogic]
+    [RLogic]
     private void ReadVertexAndColorArrays_(IBinaryReader br) {
       int index1 = 0;
       for (int k = 0; k < 13; ++k) {

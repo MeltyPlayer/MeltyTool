@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,21 +13,21 @@ namespace fin.io.sharpDirLister;
 
 [BinarySchema]
 public sealed partial class SchemaDirectoryInformation : IBinaryConvertible {
-  [StringEncoding(StringEncodingType.UTF8)]
-  [StringLength(SchemaIntegerType.INT16)]
+  [StringEncoding(StringEncodingType.Utf8)]
+  [CharCount(SchemaIntegerType.Int16)]
   public string Name { get; set; }
 
-  [SequenceLength(SchemaIntegerType.INT16)]
+  [ElementCount(SchemaIntegerType.Int16)]
   public Uint16SizedString[] FileNames { get; set; } = [];
 
-  [SequenceLength(SchemaIntegerType.INT16)]
+  [ElementCount(SchemaIntegerType.Int16)]
   public SchemaDirectoryInformation[] Subdirs { get; set; } = [];
 }
 
 [BinarySchema]
 public sealed partial class Uint16SizedString : IBinaryConvertible {
-  [StringEncoding(StringEncodingType.UTF8)]
-  [StringLength(SchemaIntegerType.UINT16)]
+  [StringEncoding(StringEncodingType.Utf8)]
+  [CharCount(SchemaIntegerType.UInt16)]
   public string Name { get; set; }
 }
 

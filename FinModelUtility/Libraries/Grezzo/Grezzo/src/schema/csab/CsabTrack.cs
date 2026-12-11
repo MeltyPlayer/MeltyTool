@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
@@ -48,7 +48,7 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
   [Ignore]
   public bool IsPastVersion4 => this.parent_.IsPastVersion4;
 
-  [ReadLogic]
+  [RLogic]
   private void ReadTrack_(IBinaryReader br) {
       if (this.IsPastVersion4) {
         if (this.IsShort) {

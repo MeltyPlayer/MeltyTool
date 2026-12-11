@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.util.types;
 
 using schema.binary;
@@ -20,7 +20,7 @@ public sealed partial class Obj1Data : IFormChunkData {
   [Ignore]
   public IObject[] Objects { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void Read_(IBinaryReader br) {
     var objects = this.Objects = new IObject[this.objCount_];
     for (var i = 0; i < this.objCount_; ++i) {

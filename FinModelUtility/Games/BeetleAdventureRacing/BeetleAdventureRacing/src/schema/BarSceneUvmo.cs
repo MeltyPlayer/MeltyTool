@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace bar.schema;
@@ -9,10 +9,10 @@ namespace bar.schema;
 /// </summary>
 [BinarySchema]
 public sealed partial class BarSceneUvmo : IBinaryDeserializable {
-  [SequenceLength(0x1840)]
+  [ElementCount(0x1840)]
   private byte[] unk_;
 
-  [SequenceLength(0x22)]
+  [ElementCount(0x22)]
   public BarSceneEntry[] Entries { get; set; }
 }
 
@@ -21,6 +21,6 @@ public sealed partial class BarSceneEntry : IBinaryDeserializable {
   public short UvtrIndex { get; set; }
   public short UvenIndex { get; set; }
 
-  [SequenceLength(0x98)]
+  [ElementCount(0x98)]
   private byte[] unk_;
 }

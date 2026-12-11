@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 
 using fin.animation.keyframes;
 using fin.animation.types.quaternion;
@@ -65,7 +65,7 @@ public sealed class BnkReader {
 
       var animationNameOffset = bnkBr.ReadUInt32();
       var animationName =
-          bnkBr.ScopedReadAt(animationNameOffset, () => bnkBr.ReadStringNT());
+          bnkBr.ScopedReadAt(animationNameOffset, () => bnkBr.ReadNullTerminatedString());
       var rootOffset = bnkBr.ReadUInt32();
 
       var animationDataOffsets = CollectAnimationDataOffsets_(bnkBr, rootOffset);

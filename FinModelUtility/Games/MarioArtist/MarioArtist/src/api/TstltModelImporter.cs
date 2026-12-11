@@ -1021,13 +1021,13 @@ public sealed partial class Vertex : IBinaryDeserializable {
   public short U { get; set; }
   public short V { get; set; }
 
-  [NumberFormat(SchemaNumberType.SN8)]
+  [NumberFormat(SchemaNumberType.SNorm8)]
   public float NormalX { get; set; }
 
-  [NumberFormat(SchemaNumberType.SN8)]
+  [NumberFormat(SchemaNumberType.SNorm8)]
   public float NormalY { get; set; }
 
-  [NumberFormat(SchemaNumberType.SN8)]
+  [NumberFormat(SchemaNumberType.SNorm8)]
   public float NormalZ { get; set; }
 
   public byte Alpha { get; set; }

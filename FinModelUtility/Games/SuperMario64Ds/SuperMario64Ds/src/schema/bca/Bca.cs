@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sm64ds.schema.bca;
@@ -13,7 +13,7 @@ public sealed partial class Bca : IBinaryDeserializable {
   private ushort NumBones { get; set; }
   public ushort NumFrames { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public bool Looped { get; set; }
 
   public uint ScaleValuesOffset { get; set; }
@@ -21,7 +21,7 @@ public sealed partial class Bca : IBinaryDeserializable {
   public uint TranslationValuesOffset { get; set; }
   public uint AnimationOffset { get; set; }
 
-  [RAtPosition(nameof(AnimationOffset))]
-  [RSequenceLength(nameof(NumBones))]
+  [RAtPointer(nameof(AnimationOffset))]
+  [RElementCount(nameof(NumBones))]
   public BoneAnimationData[] BoneAnimationData { get; set; }
 }

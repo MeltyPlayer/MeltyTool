@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 using ttyd.schema.world.chunks;
@@ -26,6 +26,6 @@ public sealed partial class World : IBinaryDeserializable {
   public uint NamedChunkTableOffset
     => this.PointerFixupTableOffset + 4 * this.pointerFixupTableCount_;
 
-  [RAtPosition(nameof(NamedChunkTableOffset))]
+  [RAtPointer(nameof(NamedChunkTableOffset))]
   public NamedChunkTable NameChunkTable { get; } = new();
 }

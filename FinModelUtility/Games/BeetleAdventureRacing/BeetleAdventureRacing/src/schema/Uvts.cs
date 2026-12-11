@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace bar.schema;
@@ -17,15 +17,15 @@ public enum UvtsAnimationMode : byte {
 /// </summary>
 [BinarySchema]
 public sealed partial class Uvts : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool LoadUvtxesImmediately { get; set; }
 
-  [SequenceLength(SchemaIntegerType.BYTE)]
+  [ElementCount(SchemaIntegerType.Byte)]
   public UvtsFrame[] Frames { get; private set; }
 
   public UvtsAnimationMode AnimationMode { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool PlayAnimationInReverse { get; set; }
   public float UnitsPerSecond { get; set; }
 }

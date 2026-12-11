@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -101,11 +101,11 @@ public sealed partial class PolygonColorInfo
   public float AnimationSpeed = 0;
 
   [Unknown]
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public ColorAnimationInfo[] ColorAnimationInfo;
 
   [Unknown]
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public AlphaAnimationInfo[] AlphaAnimationInfo;
 
   public bool Equals(PolygonColorInfo? other) {
@@ -271,10 +271,10 @@ public sealed partial class TextureData
     : IBinaryConvertible, IEquatable<TextureData> {
   public int TexAttrIndex = 0;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public GxWrapMode WrapModeS { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public GxWrapMode WrapModeT { get; set; }
 
   [Unknown]
@@ -300,13 +300,13 @@ public sealed partial class TextureData
   public Vector2 Translation { get; private set; }
   public Vector2 Center { get; private set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TextureAnimationData[] ScaleAnimationData;
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TextureAnimationData[] RotationAnimationData;
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TextureAnimationData[] TranslationAnimationData;
 
   public bool Equals(TextureData? other) {
@@ -431,10 +431,10 @@ public sealed partial class TextureInfo : IBinaryConvertible, IEquatable<Texture
   public Vector3 unknown2;
 
   [Unknown]
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TexGenData[] TexGenData = [];
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TextureData[] TexturesInMaterial = [];
 
   public bool Equals(TextureInfo? other) {
@@ -487,13 +487,13 @@ public sealed partial record TexGenData : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class TEVInfo : IBinaryConvertible {
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public TEVColReg[] ColorRegisters { get; set; }
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public Rgba32[] KonstColors { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TEVStage[] TevStages;
 }
 
@@ -509,11 +509,11 @@ public sealed partial class TEVColReg : IBinaryConvertible {
   public float unknown3 = 0;
 
   [Unknown]
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TCR_Unk1[] unknown4;
 
   [Unknown]
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public TCR_Unk2[] unknown5;
 
   public override string ToString() => $"TEVColReg({this.Color})";
@@ -579,7 +579,7 @@ public sealed partial class ColorCombiner : IBinaryConvertible {
   public TevBias colorBias = 0;
   public TevScale colorScale = 0;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool colorClamp;
 
   public ColorRegister colorRegister = 0;
@@ -605,7 +605,7 @@ public sealed partial class AlphaCombiner : IBinaryConvertible {
   public TevBias alphaBias = 0;
   public TevScale alphaScale = 0;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool alphaClamp;
 
   public ColorRegister alphaRegister = 0;

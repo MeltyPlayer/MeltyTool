@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace pm.schema.fileTable.maps;
@@ -26,17 +26,17 @@ public sealed partial class Area : IBinaryDeserializable {
   public uint AreaNameSjisOffset
     => MapTableUtil.ConvertRamAddressToRomOffset(this.AreaNameSjisRamAddress);
 
-  [RAtPosition(nameof(MapTableOffset))]
-  [RSequenceLength(nameof(MapCount))]
+  [RAtPointer(nameof(MapTableOffset))]
+  [RElementCount(nameof(MapCount))]
   public Map[] Maps { get; set; }
 
-  [RAtPosition(nameof(AreaNameOffset))]
-  [StringLength(0x10)]
+  [RAtPointer(nameof(AreaNameOffset))]
+  [CharCount(0x10)]
   public string AreaName { get; set; }
 
-  [RAtPosition(nameof(AreaNameSjisOffset))]
-  [StringEncoding(StringEncodingType.SHIFT_JIS)]
-  [StringLength(0x20)]
+  [RAtPointer(nameof(AreaNameSjisOffset))]
+  [StringEncoding(StringEncodingType.ShiftJis)]
+  [CharCount(0x20)]
   public string AreaNameSjis { get; set; }
 
   public override string ToString() => $"{this.AreaName} / {this.AreaNameSjis}";

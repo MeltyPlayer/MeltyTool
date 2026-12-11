@@ -1,4 +1,4 @@
-﻿using fin.util.strings;
+using fin.util.strings;
 
 using grezzo.schema.cmb;
 
@@ -10,7 +10,7 @@ namespace grezzo.schema.ctxb;
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
 public partial class Ctxb : IBinaryConvertible {
-  [Provide]
+  [ProvideFromContext]
   [Ignore]
   public required Version Version { get; init; }
 
@@ -49,18 +49,18 @@ public sealed partial class CtxbTexChunk : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class CtxbTexEntry : IBinaryConvertible {
-  [Inject]
+  [InjectIntoContext]
   private Version version_ { get; set; }
 
-  [WLengthOfSequence(nameof(Data))]
+  [WElementCountOf(nameof(Data))]
   private uint dataLength_;
 
   public ushort mimapCount { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool IsEtc1 { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool IsCubemap { get; private set; }
 
   public ushort Width { get; private set; }
@@ -68,7 +68,7 @@ public sealed partial class CtxbTexEntry : IBinaryConvertible {
   public GlTextureFormat ImageFormat { get; private set; }
   public uint DataOffset { get; set; }
 
-  [StringLength(16)]
+  [CharCount(16)]
   public string Name { get; private set; }
 
   [Ignore]
@@ -76,9 +76,9 @@ public sealed partial class CtxbTexEntry : IBinaryConvertible {
     => this.version_ >= Version.LUIGIS_MANSION_3D;
 
   [RIf(nameof(includeExtraPadding_))]
-  [SequenceLength(56)]
+  [ElementCount(56)]
   private byte[]? extraPadding_;
 
-  [RSequenceLength(nameof(dataLength_))]
+  [RElementCount(nameof(dataLength_))]
   public byte[] Data { get; private set; }
 }

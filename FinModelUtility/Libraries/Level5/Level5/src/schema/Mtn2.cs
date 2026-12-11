@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using CommunityToolkit.Diagnostics;
 
@@ -57,7 +57,7 @@ public sealed class Mtn2 {
 
     r.Position = nameOffset;
     this.Anim.NameHash = r.ReadUInt32();
-    this.Anim.Name = r.ReadStringNT(StringEncodingType.SHIFT_JIS);
+    this.Anim.Name = r.ReadNullTerminatedString(StringEncodingType.ShiftJis);
 
     var data = new Level5Decompressor().Decompress(
         r.ScopedReadAt(compDataOffset,

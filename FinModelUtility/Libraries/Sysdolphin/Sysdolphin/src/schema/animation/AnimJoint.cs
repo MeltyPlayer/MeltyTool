@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -18,15 +18,15 @@ public sealed partial class AnimJoint
   public uint Flags { get; set; }
 
 
-  [RAtPositionOrNull(nameof(FirstChildOffset))]
+  [RAtPointerOrNull(nameof(FirstChildOffset))]
   public AnimJoint? FirstChild { get; set; }
 
-  [RAtPositionOrNull(nameof(NextSiblingOffset))]
+  [RAtPointerOrNull(nameof(NextSiblingOffset))]
   public AnimJoint? NextSibling { get; set; }
 
-  [RAtPositionOrNull(nameof(AObjOffset))]
+  [RAtPointerOrNull(nameof(AObjOffset))]
   public AObj? AObj { get; set; }
 
-  [RAtPositionOrNull(nameof(FirstRObjOffset))]
+  [RAtPointerOrNull(nameof(FirstRObjOffset))]
   public RObj? FirstRObj { get; set; }
 }

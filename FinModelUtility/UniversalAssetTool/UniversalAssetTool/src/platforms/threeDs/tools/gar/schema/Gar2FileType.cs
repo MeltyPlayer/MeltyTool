@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 
 namespace uni.platforms.threeDs.tools.gar.schema;
 
@@ -22,7 +22,7 @@ public sealed class Gar2FileType : IGarFileType {
     br.ReadInt32();
 
     br.Position = this.TypeNameOffset;
-    this.TypeName = br.ReadStringNT();
+    this.TypeName = br.ReadNullTerminatedString();
 
     this.Files = new IGarSubfile[Math.Max(0, this.FileCount)];
     for (var i = 0; i < this.FileCount; ++i) {

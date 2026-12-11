@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 using sysdolphin.schema.animation;
@@ -18,9 +18,9 @@ public sealed partial class JObjDesc : IBinaryDeserializable {
   public uint MaterialAnimationsOffset { get; set; }
   public uint ShapeAnimationsOffset { get; set; }
 
-  [RAtPositionOrNull(nameof(RootJObjOffset))]
+  [RAtPointerOrNull(nameof(RootJObjOffset))]
   public JObj? RootJObj { get; private set; }
 
-  [RAtPositionOrNull(nameof(JointAnimationsOffset))]
+  [RAtPointerOrNull(nameof(JointAnimationsOffset))]
   public HsdNullTerminatedPointerArray<AnimJoint>? JointAnimations { get; private set; }
 }

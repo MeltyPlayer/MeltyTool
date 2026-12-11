@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 
 using fin.compression;
@@ -40,15 +40,15 @@ public partial struct ZsiCommand : IBinaryDeserializable {
 }
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class ZsiBody : IBinaryDeserializable {
   private readonly string magic_ = "ZSI";
   public byte Version { get; set; }
 
-  [StringLength(12)]
+  [CharCount(12)]
   public string Name { get; set; }
 
-  [Until(nameof(IsEndCommand_))]
+  [UntilPredicate(nameof(IsEndCommand_))]
   private ZsiCommand[] commands_;
 
   private static bool IsEndCommand_(ZsiCommand cmd)
@@ -63,7 +63,7 @@ public sealed partial class ZsiBody : IBinaryDeserializable {
   [Ignore]
   public List<string> RoomFileNames { get; } = [];
 
-  [ReadLogic]
+  [RLogic]
   private void ReadSections_(IBinaryReader br) {
     var isMm3d = this.Version > 1;
 

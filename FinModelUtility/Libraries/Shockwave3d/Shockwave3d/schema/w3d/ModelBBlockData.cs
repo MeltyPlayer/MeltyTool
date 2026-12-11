@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace shockwave3d.schema.w3d;
@@ -8,7 +8,7 @@ public sealed partial class ModelBBlockData : INamedBlockData {
   [Ignore]
   public BlockType Type => BlockType.MODEL_B;
 
-  [StringLength(SchemaIntegerType.UINT16)]
+  [CharCount(SchemaIntegerType.UInt16)]
   public string Name { get; set; }
 
   [RUntilEof]

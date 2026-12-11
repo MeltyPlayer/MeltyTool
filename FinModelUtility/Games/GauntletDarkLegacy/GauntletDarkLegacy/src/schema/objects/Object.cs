@@ -1,4 +1,4 @@
-﻿using fin.util.enumerables;
+using fin.util.enumerables;
 
 using gdl.schema.objects.mesh;
 
@@ -26,7 +26,7 @@ public sealed partial class Object : IBinaryDeserializable {
   public uint Index { get; set; }
   public uint ObjectDefPointer { get; set; }
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public uint[] Unk0 { get; set; }
 
   [Ignore]
@@ -35,15 +35,15 @@ public sealed partial class Object : IBinaryDeserializable {
   [Ignore]
   private int TrueSubObjCount_ => ((int) this.SubObjectCount) - 1;
 
-  [RAtPosition(nameof(SubObjectPointer))]
-  [RSequenceLength(nameof(TrueSubObjCount_))]
+  [RAtPointer(nameof(SubObjectPointer))]
+  [RElementCount(nameof(TrueSubObjCount_))]
   public SubObject[] SubObjectsPast0 { get; set; }
 
   [Ignore]
   public IEnumerable<SubObject> SubObjects
     => this.SubObject0.Yield().Concat(this.SubObjectsPast0);
   
-  [ReadLogic]
+  [RLogic]
   private void ReadMesh_(IBinaryReader br) {
     if (this.SubObjectModelsPointer == 0) {
       this.SubObjectModels = null;

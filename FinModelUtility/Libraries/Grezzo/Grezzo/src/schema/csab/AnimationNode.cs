@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 using schema.binary;
@@ -7,9 +7,9 @@ using schema.binary.attributes;
 namespace grezzo.schema.csab;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class AnimationNode : IBinaryDeserializable {
-  [Inject]
+  [InjectIntoContext]
   private Csab parent_ { get; set; }
 
   private readonly string magic_ = "anod";
@@ -17,16 +17,16 @@ public sealed partial class AnimationNode : IBinaryDeserializable {
   public ushort BoneIndex { get; set; }
 
   [PadStart(1)]
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   private bool isShort_;
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   private ushort[] translationOffsets_;
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   private ushort[] rotationOffsets_;
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   private ushort[] scaleOffsets_;
 
   private readonly ushort endMarker_ = 0x00;
@@ -43,7 +43,7 @@ public sealed partial class AnimationNode : IBinaryDeserializable {
   [Ignore]
   public bool IsPastVersion4 => this.parent_.IsPastVersion4;
 
-  [ReadLogic]
+  [RLogic]
   private void ReadTracks_(IBinaryReader br) {
     this.TranslationAxes = ReadAxes_(br, TrackType.POSITION, this.translationOffsets_);
     this.RotationAxes = ReadAxes_(br, TrackType.ROTATION, this.rotationOffsets_);

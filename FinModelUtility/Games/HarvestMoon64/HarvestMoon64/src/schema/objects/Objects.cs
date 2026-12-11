@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace hm64.schema.objects;
@@ -11,6 +11,6 @@ namespace hm64.schema.objects;
 public partial class Objects : IBinaryDeserializable {
   private uint pointer_;
 
-  [SequenceLength(SchemaIntegerType.BYTE)]
+  [ElementCount(SchemaIntegerType.Byte)]
   public Group[] Groups { get; set; }
 }

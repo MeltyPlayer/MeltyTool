@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.anim;
@@ -25,6 +25,6 @@ public sealed partial class Anim : IBinaryDeserializable {
   [RIf(nameof(HasPsys_))]
   public int? PsysPointer { get; set; }
 
-  [RSequenceLength(nameof(ATreeCount))]
+  [RElementCount(nameof(ATreeCount))]
   public ATreeInfo[] Atrees { get; set; }
 }

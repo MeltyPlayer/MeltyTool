@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ast.schema;
@@ -20,7 +20,7 @@ public sealed partial class StrmHeader : IBinaryConvertible {
 
   public ushort ChannelCount { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public bool IsLooping { get; private set; }
 
   // 0x10

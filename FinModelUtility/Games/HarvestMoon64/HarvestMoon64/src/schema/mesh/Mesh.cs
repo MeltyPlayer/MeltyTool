@@ -1,18 +1,18 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace hm64.schema.mesh;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public partial class Mesh : IBinaryDeserializable {
-  [Inject]
+  [InjectIntoContext]
   private Grid grid_ { get; set; }
 
   [Ignore]
   private int MaxTileIndex_ => this.grid_.TileIndices.Max(t => t.Value);
 
-  [RPointersToElements(SchemaIntegerType.UINT32)]
-  [RSequenceLength(nameof(MaxTileIndex_))]
+  [RPointersToElements(SchemaIntegerType.UInt32)]
+  [RElementCount(nameof(MaxTileIndex_))]
   public TileDefinition[] TileDefinitions { get; set; }
 }

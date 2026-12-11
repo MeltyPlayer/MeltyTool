@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -15,16 +15,16 @@ public partial class BinaryResource : IBinaryDeserializable {
   private uint unk1;
   private uint unk2;
 
-  [WLengthOfSequence(nameof(Chunks))]
+  [WElementCountOf(nameof(Chunks))]
   private ushort NumChunks { get; set; }
 
   [Ignore]
   private uint LengthOfUnk3_ => this.HeaderSize - 18;
 
-  [RSequenceLength(nameof(LengthOfUnk3_))]
+  [RElementCount(nameof(LengthOfUnk3_))]
   private byte[] unk3;
 
-  [RSequenceLength(nameof(NumChunks))]
+  [RElementCount(nameof(NumChunks))]
   public BinaryResourceChunk[] Chunks { get; private set; }
 
   public BinaryResourceChunk[] GetAllChunksOfType(

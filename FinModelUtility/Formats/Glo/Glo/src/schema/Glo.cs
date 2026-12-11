@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace glo.schema;
@@ -10,6 +10,6 @@ public sealed partial class Glo : IBinaryConvertible {
 
   public ushort Version { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT16)]
+  [ElementCount(SchemaIntegerType.UInt16)]
   public GloObject[] Objects { get; set; }
 }

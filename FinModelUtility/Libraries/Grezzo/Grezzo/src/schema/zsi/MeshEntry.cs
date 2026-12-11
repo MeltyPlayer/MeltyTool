@@ -1,4 +1,4 @@
-﻿using grezzo.schema.cmb;
+using grezzo.schema.cmb;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -14,9 +14,9 @@ public sealed partial class MeshEntry : IZsiSection, IBinaryDeserializable {
   public int OpaqueMeshOffset { get; set; }
   public int TranslucentMeshOffset { get; set; }
 
-  [RAtPositionOrNull(nameof(OpaqueMeshOffset))]
+  [RAtPointerOrNull(nameof(OpaqueMeshOffset))]
   public Cmb? OpaqueMesh { get; set; }
 
-  [RAtPositionOrNull(nameof(TranslucentMeshOffset))]
+  [RAtPointerOrNull(nameof(TranslucentMeshOffset))]
   public Cmb? TranslucentMesh { get; set; }
 }

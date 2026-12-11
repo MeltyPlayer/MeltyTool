@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema;
 
@@ -50,7 +50,7 @@ public partial class Rcb : IBinaryDeserializable {
       this.BnkId = br.ReadUInt32();
 
       this.SkeletonName =
-          br.ScopedReadAt(br.ReadUInt32(), () => br.ReadStringNT());
+          br.ScopedReadAt(br.ReadUInt32(), () => br.ReadNullTerminatedString());
       var boneCount = br.ReadUInt32();
       var boneIdTableOffset = br.ReadUInt32();
       var boneStart = br.ReadUInt32();

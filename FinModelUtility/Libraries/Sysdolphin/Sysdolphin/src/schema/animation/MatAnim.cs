@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -14,13 +14,13 @@ public sealed partial class MatAnim : IDatLinkedListNode<MatAnim>,
   public uint AObjOffset { get; set; }
   public uint TexAnimOffset { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.INT32)]
+  [IntegerFormat(SchemaIntegerType.Int32)]
   public bool RenderAnim { get; set; }
 
 
-  [RAtPositionOrNull(nameof(NextSiblingOffset))]
+  [RAtPointerOrNull(nameof(NextSiblingOffset))]
   public MatAnim? NextSibling { get; set; }
 
-  [RAtPositionOrNull(nameof(AObjOffset))]
+  [RAtPointerOrNull(nameof(AObjOffset))]
   public AObj? AObj { get; set; }
 }

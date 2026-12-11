@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,16 +7,16 @@ namespace modl.schema.modl.bw2.node;
 
 [BinarySchema]
 public sealed partial class Bw2Material : IBwMaterial, IBinaryConvertible {
-  [StringLength(0x20)]
+  [CharCount(0x20)]
   public string Texture1 { get; set; } = "";
 
-  [StringLength(0x20)]
+  [CharCount(0x20)]
   public string Texture2 { get; set; } = "";
 
-  [StringLength(0x20)]
+  [CharCount(0x20)]
   public string Texture3 { get; set; } = "";
 
-  [StringLength(0x20)]
+  [CharCount(0x20)]
   public string Texture4 { get; set; } = "";
 
   [Unknown]

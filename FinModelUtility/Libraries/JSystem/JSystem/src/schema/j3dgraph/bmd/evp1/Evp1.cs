@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 
 using fin.schema.data;
@@ -11,7 +11,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.evp1;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 [Endianness(Endianness.BigEndian)]
 public partial class Evp1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Evp1Data> impl_ =
@@ -23,7 +23,7 @@ public partial class Evp1 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Evp1Data : IBinaryConvertible {
-  [WLengthOfSequence(nameof(envelopeSizes_))]
+  [WElementCountOf(nameof(envelopeSizes_))]
   private ushort envelopeCount_;
   private readonly ushort padding_ = ushort.MaxValue;
 
@@ -39,19 +39,19 @@ public sealed partial class Evp1Data : IBinaryConvertible {
   [WPointerTo(nameof(InverseBindMatrices))]
   private uint inverseBindMatricesOffset_;
 
-  [RSequenceLength(nameof(envelopeCount_))]
-  [RAtPositionOrNull(nameof(envelopeSizeOffset_))]
+  [RElementCount(nameof(envelopeCount_))]
+  [RAtPointerOrNull(nameof(envelopeSizeOffset_))]
   private byte[]? envelopeSizes_;
 
   [Ignore]
   private int TotalEnvelopeSize => this.envelopeSizes_?.Sum(i => i) ?? 0;
 
-  [RAtPosition(nameof(envelopeIndicesOffset_))]
-  [RSequenceLength(nameof(TotalEnvelopeSize))]
+  [RAtPointer(nameof(envelopeIndicesOffset_))]
+  [RElementCount(nameof(TotalEnvelopeSize))]
   private ushort[] envelopeIndices_;
 
-  [RAtPosition(nameof(envelopeWeightsOffset_))]
-  [RSequenceLength(nameof(TotalEnvelopeSize))]
+  [RAtPointer(nameof(envelopeWeightsOffset_))]
+  [RElementCount(nameof(TotalEnvelopeSize))]
   private float[] envelopeWeights_;
 
   [Ignore]
@@ -59,14 +59,14 @@ public sealed partial class Evp1Data : IBinaryConvertible {
       ? this.envelopeIndices_.Max() + 1
       : 0;
 
-  [RAtPosition(nameof(inverseBindMatricesOffset_))]
-  [RSequenceLength(nameof(MaxInverseBindMatrixIndex))]
+  [RAtPointer(nameof(inverseBindMatricesOffset_))]
+  [RElementCount(nameof(MaxInverseBindMatrixIndex))]
   public Matrix3x4f[] InverseBindMatrices { get; set; }
 
   [Ignore]
   public MultiMatrix[] WeightedIndices { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   private void SetUpWeightedIndices_(IBinaryReader _) {
     this.WeightedIndices = new MultiMatrix[this.envelopeCount_];
 

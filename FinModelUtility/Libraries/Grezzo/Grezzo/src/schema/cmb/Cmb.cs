@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 
 using fin.image;
@@ -19,27 +19,27 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class Cmb : IBinaryDeserializable {
   public readonly CmbHeader header = new();
 
   private const int TWEAK_AUTO_SIZE = -8;
 
   [Ignore]
-  [Provide]
+  [ProvideFromContext]
   private Version Version_ => this.header.version;
 
   [Ignore]
   private bool SupportsQtrs_ => this.header.version.SupportsQtrs();
 
-  [RAtPosition(nameof(header.sklOffset))]
+  [RAtPointer(nameof(header.sklOffset))]
   public readonly PassThruReadOnlyStringMagicJankSizedSection<Skl> skl
       = new("skl" + AsciiUtil.GetChar(0x20), new Skl());
 
   [Ignore]
   public readonly AutoStringMagicUInt32SizedSection<Qtrs> qtrs = new("qtrs");
 
-  [ReadLogic]
+  [RLogic]
   private void ReadQtrs_(IBinaryReader br) {
     if (this.SupportsQtrs_) {
       br.ScopedReadAt(this.header.qtrsOffset, () => this.qtrs.Read(br));
@@ -49,29 +49,29 @@ public sealed partial class Cmb : IBinaryDeserializable {
   /// <summary>
   ///   For some reason, the size for this section is wrong? We have to just ignore it.
   /// </summary>
-  [RAtPosition(nameof(header.matsOffset))]
+  [RAtPointer(nameof(header.matsOffset))]
   public readonly PassThruReadOnlyStringMagicJankSizedSection<Mats> mats
       = new("mats", new Mats()) { TweakReadSize = TWEAK_AUTO_SIZE };
 
-  [RAtPosition(nameof(header.texOffset))]
+  [RAtPointer(nameof(header.texOffset))]
   public readonly AutoStringMagicUInt32SizedSection<Tex> tex
       = new("tex" + AsciiUtil.GetChar(0x20));
 
   [Ignore]
   public IImage[]? TextureImages { get; set; }
 
-  [RAtPosition(nameof(header.sklmOffset))]
+  [RAtPointer(nameof(header.sklmOffset))]
   public readonly PassThruReadOnlyStringMagicJankSizedSection<Sklm> sklm
       = new("sklm", new Sklm());
 
-  [RAtPosition(nameof(header.lutsOffset))]
+  [RAtPointer(nameof(header.lutsOffset))]
   public readonly AutoStringMagicUInt32SizedSection<Luts> luts
       = new("luts");
 
-  [RAtPosition(nameof(header.vatrOffset))]
+  [RAtPointer(nameof(header.vatrOffset))]
   public readonly Vatr vatr = new();
 
-  [ReadLogic]
+  [RLogic]
   private void ReadTexturesAndFaceIndices_(IBinaryReader br) {
     // TODO: Read this more accurately
     this.TextureImages

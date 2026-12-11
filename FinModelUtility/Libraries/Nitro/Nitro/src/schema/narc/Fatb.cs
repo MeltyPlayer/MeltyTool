@@ -1,4 +1,4 @@
-﻿using fin.schema.data;
+using fin.schema.data;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -17,7 +17,7 @@ public sealed partial class Fatb : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class FatbData : IBinaryConvertible {
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public FatbEntry[] Entries { get; set; }
 }
 

@@ -1,4 +1,4 @@
-﻿using fin.util.asserts;
+using fin.util.asserts;
 
 using schema.binary;
 
@@ -34,7 +34,7 @@ namespace granny3d {
       br.ReadUInt64(); // ExporterInfo
 
       GrannyUtils.SubreadRef(
-          br, ser => { this.FromFileName = ser.ReadStringNT(); });
+          br, ser => { this.FromFileName = ser.ReadNullTerminatedString(); });
 
       GrannyUtils.SubreadRefToArray(br, (ser, textureCount) => {
         for (var i = 0; i < textureCount; ++i) { }

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using f3dzex2.displaylist;
 using f3dzex2.displaylist.opcodes;
@@ -21,10 +21,10 @@ namespace bar.schema;
 /// </summary>
 [BinarySchema]
 public sealed partial class Uvmd : IBinaryDeserializable {
-  [WLengthOfSequence(nameof(Lods))]
+  [WElementCountOf(nameof(Lods))]
   private byte lodCount_;
 
-  [WLengthOfSequence(nameof(Transforms))]
+  [WElementCountOf(nameof(Transforms))]
   private byte transformCount_;
 
   public byte B3 { get; set; }
@@ -45,19 +45,19 @@ public sealed partial class Uvmd : IBinaryDeserializable {
   public float Float2 { get; set; }
   public float Float3 { get; set; }
 
-  [RSequenceLength(nameof(lodCount_))]
+  [RElementCount(nameof(lodCount_))]
   public UvmdLod[] Lods { get; set; }
 
-  [RSequenceLength(nameof(transformCount_))]
+  [RElementCount(nameof(transformCount_))]
   public Matrix4x4[] Transforms { get; set; }
 }
 
 [BinarySchema]
 public sealed partial class UvmdUnk0 : IBinaryDeserializable {
-  [SequenceLength(10)]
+  [ElementCount(10)]
   public float[] UnkFloats { get; set; }
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public short[] UnkShorts { get; set; }
 
   public byte UnkByte { get; set; }
@@ -65,15 +65,15 @@ public sealed partial class UvmdUnk0 : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class UvmdLod : IBinaryDeserializable {
-  [WLengthOfSequence(nameof(ModelParts))]
+  [WElementCountOf(nameof(ModelParts))]
   private byte modelPartCount_;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool Billboard { get; set; }
 
   public float F { get; set; }
 
-  [RSequenceLength(nameof(modelPartCount_))]
+  [RElementCount(nameof(modelPartCount_))]
   public UvmdModelPart[] ModelParts { get; set; }
 }
 
@@ -89,7 +89,7 @@ public sealed partial class UvmdModelPart : IBinaryDeserializable {
   public byte StackByte1 { get; set; }
   public byte StackByte2 { get; set; }
 
-  [SequenceLength(SchemaIntegerType.BYTE)]
+  [ElementCount(SchemaIntegerType.Byte)]
   public UvmdMaterialMesh[] MaterialMeshes { get; set; }
 }
 
@@ -123,10 +123,10 @@ public sealed partial class UvmdMaterialMesh : IBinaryDeserializable {
   public uint LightPackedColor2 { get; set; }
   public uint LightPackedColor3 { get; set; }
 
-  [WLengthOfSequence(nameof(Vertices))]
+  [WElementCountOf(nameof(Vertices))]
   private ushort vertexCount_;
 
-  [WLengthOfSequence(nameof(Triangles))]
+  [WElementCountOf(nameof(Triangles))]
   private ushort triangleCount_;
 
   public ushort AlmostAlwaysVertexCount { get; set; }
@@ -134,7 +134,7 @@ public sealed partial class UvmdMaterialMesh : IBinaryDeserializable {
   public ushort ShortCount { get; set; }
   public ushort CommandCount { get; set; }
 
-  [RSequenceLength(nameof(vertexCount_))]
+  [RElementCount(nameof(vertexCount_))]
   public UvmdVertex[] Vertices { get; set; }
 
   [Ignore]
@@ -143,7 +143,7 @@ public sealed partial class UvmdMaterialMesh : IBinaryDeserializable {
   [Ignore]
   public IDisplayList DisplayList { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadTriangles_(IBinaryReader br) {
     var opcodeCommands = new List<IOpcodeCommand>();
     this.DisplayList = new DisplayList {

@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -43,7 +43,7 @@ public sealed partial class AnimationSection : ISection {
 
   public AnimationExtrapType ExtrapPost { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public ScbKeyframe[] Keyframes { get; set; }
 }
 

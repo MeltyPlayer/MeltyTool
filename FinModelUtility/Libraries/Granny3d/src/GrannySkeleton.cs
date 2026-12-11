@@ -1,4 +1,4 @@
-﻿using fin.math.matrix.four;
+using fin.math.matrix.four;
 
 using schema.binary;
 
@@ -10,7 +10,7 @@ namespace granny3d {
 
     public void Read(IBinaryReader br) {
       GrannyUtils.SubreadRef(
-          br, ser => { this.Name = ser.ReadStringNT(); });
+          br, ser => { this.Name = ser.ReadNullTerminatedString(); });
 
       GrannyUtils.SubreadRefToArray(br, (ser, boneCount) => {
         for (var i = 0; i < boneCount; ++i) {
@@ -29,7 +29,7 @@ namespace granny3d {
 
     public void Read(IBinaryReader br) {
       GrannyUtils.SubreadRef(
-          br, ser => { this.Name = ser.ReadStringNT(); });
+          br, ser => { this.Name = ser.ReadNullTerminatedString(); });
 
       this.ParentIndex = br.ReadInt32();
 

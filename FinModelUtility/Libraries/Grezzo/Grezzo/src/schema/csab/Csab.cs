@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 using fin.schema;
 using fin.util.asserts;
@@ -9,8 +9,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.csab;
 
 [BinarySchema]
-[PositionScope]
-[Provide]
+[PositionOrigin]
+[ProvideFromContext]
 public sealed partial class Csab : IBinaryDeserializable {
   private readonly string magic_ = "csab";
   private uint size_;
@@ -24,7 +24,7 @@ public sealed partial class Csab : IBinaryDeserializable {
   private readonly uint unk0_ = 0x00;
 
   [RIf(nameof(IsPastVersion4))]
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public float[]? TranslationScale { get; private set; }
 
   // Num animations?
@@ -47,13 +47,13 @@ public sealed partial class Csab : IBinaryDeserializable {
 
   // Jasper: This appears to be an inverse of the bone index in each array,
   // probably for fast binding?
-  [RSequenceLength(nameof(boneCount_))]
+  [RElementCount(nameof(boneCount_))]
   private short[] boneToAnimationTable_;
 
   // TODO(jstpierre): This doesn't seem like a Grezzo thing to do.
   [AlignStart(0x04)]
-  [RSequenceLength(nameof(anodCount_))]
-  [RPointersToElements(SchemaIntegerType.UINT32, Base = nameof(animationOffset_))]
+  [RElementCount(nameof(anodCount_))]
+  [RPointersToElements(SchemaIntegerType.UInt32, Base = nameof(animationOffset_))]
   private AnimationNode[] animationNodes_;
 
   [Ignore]
@@ -61,7 +61,7 @@ public sealed partial class Csab : IBinaryDeserializable {
       BoneIndexToAnimationNode { get; set; } = new();
 
   [Unknown]
-  [ReadLogic]
+  [RLogic]
   private void MapAnimationNodes_(IBinaryReader _) {
     Asserts.True(this.anodCount_ <= this.boneCount_);
 

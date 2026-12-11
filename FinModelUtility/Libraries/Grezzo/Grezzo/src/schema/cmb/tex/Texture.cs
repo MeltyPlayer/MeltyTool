@@ -1,4 +1,4 @@
-﻿using fin.image.io;
+using fin.image.io;
 
 using grezzo.image;
 using grezzo.schema.ctxb;
@@ -13,10 +13,10 @@ public sealed partial class Texture : IBinaryConvertible {
   public uint dataLength { get; private set; }
   public ushort mimapCount { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isEtc1 { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isCubemap { get; private set; }
 
   public ushort width { get; private set; }
@@ -26,7 +26,7 @@ public sealed partial class Texture : IBinaryConvertible {
 
   public uint DataOffset { get; private set; }
 
-  [StringLength(0x10)]
+  [CharCount(0x10)]
   public string name { get; private set; }
 
   public IImageReader GetImageReader()

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.melee;
@@ -12,7 +12,7 @@ public sealed partial class MeleeLookupTable : IBinaryDeserializable {
   public uint Count { get; private set; }
   public uint LookupEntriesOffset { get; set; }
 
-  [RSequenceLength(nameof(Count))]
-  [RAtPositionOrNull(nameof(LookupEntriesOffset))]
+  [RElementCount(nameof(Count))]
+  [RAtPointerOrNull(nameof(LookupEntriesOffset))]
   public MeleeLookupEntry[]? LookupEntries { get; set; }
 }

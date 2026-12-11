@@ -1,4 +1,4 @@
-﻿using fin.schema.matrix;
+using fin.schema.matrix;
 using fin.schema.vector;
 using fin.util.enums;
 
@@ -22,14 +22,14 @@ namespace nitro.schema.nsbmd {
   public sealed partial class Object : IBinaryDeserializable {
     public ObjectFlags Flags { get; set; }
 
-    [NumberFormat(SchemaNumberType.UN16)]
+    [NumberFormat(SchemaNumberType.UNorm16)]
     public float M0 { get; set; }
 
 
     [RIf(nameof(HasTranslation))]
     public Vector3f? Translation { get; set; }
 
-    [ReadLogic]
+    [RLogic]
     public void ReadRotation_(IBinaryReader br) {
       if (this.Flags.CheckFlag(ObjectFlags.USE_PIVOT_MATRIX)) {
         // TODO: Implement

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.zsi;
@@ -12,10 +12,10 @@ public sealed partial class MeshHeader : IBinaryDeserializable {
   public uint EntryOffset { get; set; }
   public uint UnkOffset { get; set; }
 
-  [RAtPosition(nameof(EntryOffset))]
-  [RSequenceLength(nameof(EntryCount))]
+  [RAtPointer(nameof(EntryOffset))]
+  [RElementCount(nameof(EntryCount))]
   public MeshEntry[] MeshEntries { get; set; }
 
-  [RAtPosition(16, Base = nameof(UnkOffset))]
+  [RAtPointer(16, Base = nameof(UnkOffset))]
   public ushort UnkValue { get; set; }
 }

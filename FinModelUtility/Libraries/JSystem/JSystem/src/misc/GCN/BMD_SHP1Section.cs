@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 using fin.schema;
@@ -19,7 +19,7 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
-  [PositionScope]
+  [PositionOrigin]
   public partial class SHP1Section : IBinaryDeserializable {
     public const string Signature = "SHP1";
     private readonly string magic_ = Signature;
@@ -36,15 +36,15 @@ public partial class BMD {
     public uint MatrixDataOffset;
     public uint PacketLocationsOffset;
 
-    [RAtPosition(nameof(BatchesOffset))]
-    [RSequenceLength(nameof(NrBatch))]
+    [RAtPointer(nameof(BatchesOffset))]
+    [RElementCount(nameof(NrBatch))]
     public Batch[] Batches;
 
-    [RAtPosition(nameof(ShapeRemapTableOffset))]
-    [RSequenceLength(nameof(NrBatch))]
+    [RAtPointer(nameof(ShapeRemapTableOffset))]
+    [RElementCount(nameof(NrBatch))]
     public short[] ShapeRemapTable;
 
-    [ReadLogic]
+    [RLogic]
     private void SeekToEnd_(IBinaryReader br) {
       br.Position = (long) this.size_;
     }
@@ -77,7 +77,7 @@ public partial class BMD {
       public readonly float[] BoundingBoxMin = new float[3];
       public readonly float[] BoundingBoxMax = new float[3];
 
-      [RAtPosition(nameof(AttribsOffset), Base = nameof(Parent.BatchAttribsOffset))]
+      [RAtPointer(nameof(AttribsOffset), Base = nameof(Parent.BatchAttribsOffset))]
       private readonly BatchAttributes batchAttributes_ = new();
 
       [Ignore]
@@ -86,7 +86,7 @@ public partial class BMD {
       [Ignore]
       public Packet[] Packets;
 
-      [ReadLogic]
+      [RLogic]
       private void ReadPackets_(IBinaryReader br) {
         var tmpPos = br.Position;
         this.Packets = new Packet[(int) this.NrPacket];

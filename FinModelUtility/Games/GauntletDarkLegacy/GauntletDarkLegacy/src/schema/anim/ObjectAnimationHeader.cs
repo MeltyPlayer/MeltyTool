@@ -1,4 +1,4 @@
-﻿using fin.data.dictionaries;
+using fin.data.dictionaries;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace gdl.schema.anim;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class ObjectAnimationHeader
     : IBinaryDeserializable, IChildOf<ATreeHeader> {
   public ATreeHeader Parent { get; set; }
@@ -21,7 +21,7 @@ public sealed partial class ObjectAnimationHeader
   public ListDictionary<ANodeInfo, ObjectAnimation>
       ObjectAnimationSequencesByBone { get; } = new();
 
-  [ReadLogic]
+  [RLogic]
   private void ReadSequences_(IBinaryReader br) {
     this.ObjectAnimationSequencesByBone.Clear();
     this.ObjectAnimations = new ObjectAnimation[this.objAnimCount_];

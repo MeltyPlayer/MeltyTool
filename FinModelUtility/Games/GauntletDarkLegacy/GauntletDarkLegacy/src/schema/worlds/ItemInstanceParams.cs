@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.worlds;
@@ -32,7 +32,7 @@ public sealed partial class EnemyItemInstanceParams : IItemInstanceParams {
 public sealed partial class ExitItemInstanceParams : IItemInstanceParams {
   public uint Next { get; set; }
 
-  [StringLength(4)]
+  [CharCount(4)]
   public string Description { get; set; }
 
   private readonly byte[] padding_ = new byte[4];

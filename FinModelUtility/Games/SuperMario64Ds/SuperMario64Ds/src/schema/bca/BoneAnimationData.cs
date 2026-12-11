@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sm64ds.schema.bca;
@@ -51,7 +51,7 @@ public sealed partial class BoneAnimationData : IBinaryDeserializable, IChildOf<
   [Ignore]
   public (int, float)[] TranslationZValues { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadValues_(IBinaryReader br) {
     this.ScaleXValues = this.ReadValuesForDescriptor20_12Float_(
         br,

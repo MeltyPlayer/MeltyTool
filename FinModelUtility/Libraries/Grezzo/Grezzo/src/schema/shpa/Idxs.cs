@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 
@@ -12,6 +12,6 @@ public partial class Idxs : IBinaryConvertible, IChildOf<Shpa> {
   /// <summary>
   ///   The corresponding indices in the original model to update?
   /// </summary>
-  [RSequenceLength(nameof(Parent.IdxsCount))]
+  [RElementCount(nameof(Parent.IdxsCount))]
   public ushort[] Indices { get; private set; }
 }

@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using gx;
 
@@ -10,7 +10,7 @@ namespace jsystem.schema.j3dgraph.bmd.mat3;
 
 [BinarySchema]
 public sealed partial class IndirectTexture : IIndirectTexture, IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool HasLookup { get; set; }
 
   [Unknown]
@@ -18,16 +18,16 @@ public sealed partial class IndirectTexture : IIndirectTexture, IBinaryConvertib
 
   private readonly ushort padding_ = ushort.MaxValue;
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public IndTexOrder[] IndTexOrder { get; set; }
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public IndTexMatrix[] IndTexMatrix { get; set; }
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public IndTexCoordScale[] IndTexCoordScale { get; set; }
 
-  [SequenceLength(16)]
+  [ElementCount(16)]
   public TevIndirect[] TevIndirect { get; set; }
 
   // TODO: Super incorrect...

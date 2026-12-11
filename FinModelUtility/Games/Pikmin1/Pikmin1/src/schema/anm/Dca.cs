@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace pikmin1.schema.anm {
@@ -7,7 +7,7 @@ namespace pikmin1.schema.anm {
     [WSizeOfMember(nameof(AnimationData))]
     private uint animationLength_;
 
-    [StringLength(SchemaIntegerType.INT32)]
+    [CharCount(SchemaIntegerType.Int32)]
     public string Name { get; set; }
     
     public IDcxAnimationData AnimationData { get; } = new DcaAnimationData();
@@ -18,20 +18,20 @@ namespace pikmin1.schema.anm {
 
   [BinarySchema]
   public sealed partial class DcaAnimationData : IDcxAnimationData {
-    [WLengthOfSequence(nameof(JointDataList))]
+    [WElementCountOf(nameof(JointDataList))]
     public uint jointCount_ { get; private set; }
     public uint FrameCount { get; set; }
 
-    [SequenceLength(SchemaIntegerType.INT32)]
+    [ElementCount(SchemaIntegerType.Int32)]
     public float[] ScaleValues { get; set; }
 
-    [SequenceLength(SchemaIntegerType.INT32)]
+    [ElementCount(SchemaIntegerType.Int32)]
     public float[] RotationValues { get; set; }
 
-    [SequenceLength(SchemaIntegerType.INT32)]
+    [ElementCount(SchemaIntegerType.Int32)]
     public float[] PositionValues { get; set; }
 
-    [RSequenceLength(nameof(jointCount_))]
+    [RElementCount(nameof(jointCount_))]
     public DcaJointData[] JointDataList { get; set; }
 
     [Ignore]
