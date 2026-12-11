@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 using sonicadventure.util;
@@ -18,7 +18,7 @@ public sealed partial class Animation(uint keyedPointer, uint key)
   [Ignore]
   public AnimationData Data { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadData_(IBinaryReader br) {
     this.Data = br.ReadAtPointer<AnimationData>(this.dataOffset_, key);
   }

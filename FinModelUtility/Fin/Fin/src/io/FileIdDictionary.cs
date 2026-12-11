@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 using schema.binary;
@@ -57,7 +57,7 @@ public partial class FileIdDictionary : IFileIdDictionary {
   private sealed partial class FileIdPair : IBinaryConvertible {
     public uint Id { get; set; }
 
-    [StringLength(SchemaIntegerType.UINT16)]
+    [CharCount(SchemaIntegerType.UInt16)]
     public string FilePath { get; set; }
   }
 }

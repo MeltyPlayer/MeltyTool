@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ttyd.schema.world.chunks;
@@ -8,7 +8,7 @@ public sealed partial class NamedChunkTable
     : IChildOf<World>, IBinaryDeserializable {
   public World Parent { get; set; }
 
-  [RSequenceLength(nameof(Parent.NamedChunkTableCount))]
+  [RElementCount(nameof(Parent.NamedChunkTableCount))]
   public NamedChunkEntry[] Entries { get; set; }
 }
 
@@ -23,12 +23,12 @@ public sealed partial class NamedChunkEntry
   [Ignore]
   public INamedChunkData? Data { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void SwitchDataType_(IBinaryReader br) {
     var chunkName = br.ScopedReadAt(
         this.Parent.Parent.NamedChunkTableOffset +
         this.chunkNameOffsetRelativeToTable_,
-        br.ReadStringNT);
+        br.ReadNullTerminatedString);
 
     var chunkOffset = this.Parent.Parent.MainDataOffset +
                       this.chunkOffsetRelativeToMainData_;

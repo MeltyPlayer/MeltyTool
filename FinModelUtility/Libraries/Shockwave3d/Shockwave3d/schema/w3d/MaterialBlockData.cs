@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,7 +10,7 @@ public sealed partial class MaterialBlockData : INamedBlockData {
   [Ignore]
   public BlockType Type => BlockType.MATERIAL;
 
-  [StringLength(SchemaIntegerType.UINT16)]
+  [CharCount(SchemaIntegerType.UInt16)]
   public string Name { get; set; }
 
   public uint Attributes { get; set; }

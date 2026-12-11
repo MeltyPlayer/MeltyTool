@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.vector;
 using fin.util.enums;
@@ -30,45 +30,45 @@ public enum VertexFlags : byte {
 public sealed partial class Model : IBinaryDeserializable {
   public ModelHeader Header { get; } = new();
 
-  [RSequenceLength(nameof(Header.VertexCount))]
+  [RElementCount(nameof(Header.VertexCount))]
   public VertexFlags[] VertexFlags { get; set; }
 
-  [RSequenceLength(nameof(Header.FaceCount))]
+  [RElementCount(nameof(Header.FaceCount))]
   public FacePriority[] FacePriorities { get; set; }
 
   [RIf(nameof(Header.HasFaceAlphas))]
-  [RSequenceLength(nameof(Header.FaceCount))]
+  [RElementCount(nameof(Header.FaceCount))]
   public byte[]? FaceAlphas { get; set; }
 
   [RIf(nameof(Header.HasVertexLabels))]
-  [RSequenceLength(nameof(Header.FaceCount))]
+  [RElementCount(nameof(Header.FaceCount))]
   public byte[]? VertexLabels { get; set; }
 
   [RIf(nameof(Header.HasFaceLabels))]
-  [RSequenceLength(nameof(Header.FaceCount))]
+  [RElementCount(nameof(Header.FaceCount))]
   public byte[]? FaceLabels { get; set; }
 
   [RIf(nameof(Header.HasVertexSkins))]
-  [RSequenceLength(nameof(Header.VertexCount))]
+  [RElementCount(nameof(Header.VertexCount))]
   public byte[]? VertexSkins { get; set; }
 
   [RIf(nameof(Header.HasFaceTextures))]
-  [RSequenceLength(nameof(Header.FaceCount))]
+  [RElementCount(nameof(Header.FaceCount))]
   public byte[]? FaceTextures { get; set; }
 
-  [RSequenceLength(nameof(Header.FaceTypeLength))]
+  [RElementCount(nameof(Header.FaceTypeLength))]
   public byte[] FaceTypes { get; set; }
 
-  [RSequenceLength(nameof(Header.FaceCount))]
+  [RElementCount(nameof(Header.FaceCount))]
   public ushort[] FaceSkins { get; set; }
 
-  [RSequenceLength(nameof(Header.TexturedTriangleCount))]
+  [RElementCount(nameof(Header.TexturedTriangleCount))]
   public Vector2s[] FaceIndices { get; set; }
 
   [Ignore]
   public Vector3[] Vertices { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadVertices_(IBinaryReader br) {
     var baseOffset = br.Position;
     var vertexXValues

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -17,7 +17,7 @@ public sealed partial class Joint : IBinaryDeserializable {
 
   public byte index;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isFlipped;
 
   public ushort unk6;
@@ -28,6 +28,6 @@ public sealed partial class Joint : IBinaryDeserializable {
 
   public Matrix4x4 matrix;
 
-  [SequenceLength(12)]
+  [ElementCount(12)]
   public byte[] unk4;
 }

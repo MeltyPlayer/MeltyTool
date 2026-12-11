@@ -1,4 +1,4 @@
-﻿using f3dzex2.rdp;
+using f3dzex2.rdp;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -21,21 +21,21 @@ public sealed partial class GroupData : IBinaryDeserializable {
   public uint ModelMatrixOffset
     => Shape.ConvertRamAddressToOffset(this.ModelMatrixRamAddress);
 
-  [RAtPositionOrNull(nameof(ModelMatrixOffset))]
+  [RAtPointerOrNull(nameof(ModelMatrixOffset))]
   public RdpMatrix4x4? ModelMatrix { get; set; }
 
   [Ignore]
   public uint ChildrenTableOffset
     => Shape.ConvertRamAddressToOffset(this.ChildrenTableRamAddress);
 
-  [RAtPosition(nameof(ChildrenTableOffset))]
-  [RSequenceLength(nameof(NumChildren))]
+  [RAtPointer(nameof(ChildrenTableOffset))]
+  [RElementCount(nameof(NumChildren))]
   public uint[] ChildRamAddresses { get; set; }
 
   [Ignore]
   public ModelTreeNode[] Children { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadChildren_(IBinaryReader br)
     => this.Children
         = this

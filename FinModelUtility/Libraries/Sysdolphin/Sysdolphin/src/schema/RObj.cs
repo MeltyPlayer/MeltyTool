@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema;
@@ -41,7 +41,7 @@ public sealed partial class RObj : IDatLinkedListNode<RObj>, IBinaryDeserializab
   public int ReferenceOffset { get; set; }
 
 
-  [RAtPositionOrNull(nameof(NextRObjOffset))]
+  [RAtPointerOrNull(nameof(NextRObjOffset))]
   public RObj? NextSibling { get; set; }
 
   [Ignore]

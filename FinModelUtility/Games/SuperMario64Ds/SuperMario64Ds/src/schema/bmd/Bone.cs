@@ -1,4 +1,4 @@
-﻿using fin.math;
+using fin.math;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -15,13 +15,13 @@ public sealed partial class Bone : IBinaryDeserializable {
 
   private uint nameOffset_;
 
-  [RAtPosition(nameof(nameOffset_))]
+  [RAtPointer(nameof(nameOffset_))]
   [NullTerminated]
   public string Name { get; set; }
 
   public short OffsetToParentBone { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public bool HasChildren { get; set; }
 
   public int OffsetToNextSiblingBone { get; set; }
@@ -42,11 +42,11 @@ public sealed partial class Bone : IBinaryDeserializable {
   [Ignore]
   public bool Billboard => this.Parameters.GetBit(0);
 
-  [RSequenceLength(nameof(displayListMaterialPairCount_))]
-  [RAtPosition(nameof(materialIdsOffset_))]
+  [RElementCount(nameof(displayListMaterialPairCount_))]
+  [RAtPointer(nameof(materialIdsOffset_))]
   public byte[] MaterialIds { get; set; }
 
-  [RSequenceLength(nameof(displayListMaterialPairCount_))]
-  [RAtPosition(nameof(displayListIdsOffset_))]
+  [RElementCount(nameof(displayListMaterialPairCount_))]
+  [RAtPointer(nameof(displayListIdsOffset_))]
   public byte[] DisplayListIds { get; set; }
 }

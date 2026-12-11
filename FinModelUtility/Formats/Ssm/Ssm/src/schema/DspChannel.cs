@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ssm.schema;
@@ -14,7 +14,7 @@ public sealed partial class DspChannel : IBinaryDeserializable, IChildOf<Dsp> {
   public uint LoopEndOffset { get; set; }
   public uint CurrentAddress { get; set; }
 
-  [SequenceLength(0x10)]
+  [ElementCount(0x10)]
   public short[] Coefficients { get; set; }
 
   public short Gain { get; set; }
@@ -39,7 +39,7 @@ public sealed partial class DspChannel : IBinaryDeserializable, IChildOf<Dsp> {
   [Ignore]
   public uint DataLength => (this.NibbleCount >> 1) + 1;
 
-  [RAtPosition(nameof(DataOffset))]
-  [RSequenceLength(nameof(DataLength))]
+  [RAtPointer(nameof(DataOffset))]
+  [RElementCount(nameof(DataLength))]
   public byte[] Bytes { get; set; }
 }

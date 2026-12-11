@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.color;
 
@@ -9,7 +9,7 @@ namespace glo.schema;
 
 [BinarySchema]
 public sealed partial class GloSprite : IBinaryConvertible {
-  [StringLength(16)]
+  [CharCount(16)]
   public string TextureFilename { get; set; }
 
   public Rgba32 Color { get; private set; } = new();

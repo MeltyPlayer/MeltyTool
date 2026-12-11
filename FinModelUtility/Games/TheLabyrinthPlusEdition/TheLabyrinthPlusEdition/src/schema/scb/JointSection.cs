@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema;
 
@@ -19,15 +19,15 @@ public sealed partial class JointSection : ISection {
   [Unknown]
   private uint unk6_;
 
-  [WLengthOfString(nameof(ParentName))]
+  [WCharCountOf(nameof(ParentName))]
   private uint length1_;
 
-  [WLengthOfString(nameof(Name))]
+  [WCharCountOf(nameof(Name))]
   private uint length0_;
 
-  [RStringLength(nameof(length0_))]
+  [RCharCount(nameof(length0_))]
   public string Name { get; set; }
 
-  [RStringLength(nameof(length1_))]
+  [RCharCount(nameof(length1_))]
   public string ParentName { get; set; }
 }

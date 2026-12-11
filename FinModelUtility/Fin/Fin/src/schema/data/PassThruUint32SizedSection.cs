@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 
 namespace fin.schema.data;
 
@@ -20,7 +20,7 @@ public sealed class PassThruUInt32SizedSection<T>(T data) : ISizedSection<T>
   }
 
   public void Write(IBinaryWriter bw) {
-    var sizePatch = bw.ReservePatch(SchemaIntegerType.UINT32);
+    var sizePatch = bw.ReservePatch(SchemaIntegerType.UInt32);
     var size = bw.ScopedWrite(() => this.Data.Write(bw));
     bw.ResolvePatch(sizePatch, checked((uint) (size - this.TweakReadSize)));
   }

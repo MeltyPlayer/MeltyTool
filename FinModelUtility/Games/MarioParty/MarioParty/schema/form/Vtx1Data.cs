@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.schema.vector;
 
 using schema.binary;
@@ -19,7 +19,7 @@ public sealed partial class Vtx1Data : IFormChunkData {
 
   public float Scale { get; set; }
 
-  [RSequenceLength(nameof(vertexCount_))]
+  [RElementCount(nameof(vertexCount_))]
   public Vertex[] Vertices { get; set; }
 }
 

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace pm.schema.fileTable.maps;
@@ -29,12 +29,12 @@ public sealed partial class Map : IBinaryConvertible {
             this.BackgroundNameRamAddress)
         : 0;
 
-  [RAtPosition(nameof(MapNameOffset))]
-  [StringLength(0x20)]
+  [RAtPointer(nameof(MapNameOffset))]
+  [CharCount(0x20)]
   public string MapName { get; set; }
 
-  [RAtPositionOrNull(nameof(BackgroundNameOffset))]
-  [StringLength(0x10)]
+  [RAtPointerOrNull(nameof(BackgroundNameOffset))]
+  [CharCount(0x10)]
   public string? BackgroundName { get; set; }
 
   public override string ToString() => $"{this.MapName}";

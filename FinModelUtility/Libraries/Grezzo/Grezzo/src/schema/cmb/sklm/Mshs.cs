@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.sklm;
@@ -8,7 +8,7 @@ public sealed partial class Mshs : IBinaryDeserializable {
   public readonly string magic = "mshs";
   public uint chunkSize;
 
-  [WLengthOfSequence(nameof(Meshes))]
+  [WElementCountOf(nameof(Meshes))]
   private uint meshCount_;
 
   // The remainder are translucent meshes and always packed at the end
@@ -16,6 +16,6 @@ public sealed partial class Mshs : IBinaryDeserializable {
   public ushort idCount;
     
   // Note: Mesh order = draw order
-  [RSequenceLength(nameof(meshCount_))]
+  [RElementCount(nameof(meshCount_))]
   public Mesh[] Meshes { get; set; }
 }

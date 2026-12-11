@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -40,7 +40,7 @@ public sealed partial class Attach(uint keyedPointer, uint key)
   [Ignore]
   public Material[] Materials { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadObjects_(IBinaryReader br) {
     this.Vertices = br.ReadAtPointerOrNull(
         this.verticesPointer_,

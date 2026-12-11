@@ -1,4 +1,4 @@
-﻿using gx;
+using gx;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -20,13 +20,13 @@ public enum PIXEL_PROCESS_ENABLE : byte {
 public sealed partial class PeDesc : IBinaryDeserializable {
   public PIXEL_PROCESS_ENABLE Flags { get; set; }
 
-  [NumberFormat(SchemaNumberType.UN8)]
+  [NumberFormat(SchemaNumberType.UNorm8)]
   public float AlphaRef0 { get; set; }
 
-  [NumberFormat(SchemaNumberType.UN8)]
+  [NumberFormat(SchemaNumberType.UNorm8)]
   public float AlphaRef1 { get; set; }
 
-  [NumberFormat(SchemaNumberType.UN8)]
+  [NumberFormat(SchemaNumberType.UNorm8)]
   public float DestinationAlpha { get; set; }
 
   public GxBlendMode BlendMode { get; set; }

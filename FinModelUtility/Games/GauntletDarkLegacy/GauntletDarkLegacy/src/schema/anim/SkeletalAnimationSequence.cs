@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 
 using CommunityToolkit.HighPerformance;
 
@@ -78,7 +78,7 @@ public sealed partial class SkeletalAnimationSequence
   [Ignore]
   public float?[] ScaleZs { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadTransforms_(IBinaryReader br) {
     var frameCount = this.FrameCount;
 

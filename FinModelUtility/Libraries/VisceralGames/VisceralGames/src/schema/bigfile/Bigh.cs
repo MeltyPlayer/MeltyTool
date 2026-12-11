@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace visceral.schema.bigfile;
@@ -18,7 +18,7 @@ public partial class Bigh : IBinaryDeserializable {
   private uint entryCount_;
   public uint HeaderSize { get; set; }
 
-  [RSequenceLength(nameof(entryCount_))]
+  [RElementCount(nameof(entryCount_))]
   public BighEntryInfo[] EntryInfos { get; set; }
 }
 

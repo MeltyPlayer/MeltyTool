@@ -1,4 +1,4 @@
-﻿using fin.schema.color;
+using fin.schema.color;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -16,21 +16,21 @@ public sealed partial class Uven : IBinaryDeserializable {
   public Rgb24 ClearColor { get; set; }
   public Rgb24 FogColor { get; set; }
 
-  [SequenceLength(40)]
+  [ElementCount(40)]
   public byte[] Unk0 { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool ShouldClearScreen { get; set; }
 
-  [SequenceLength(5)]
+  [ElementCount(5)]
   public byte[] Unk1 { get; set; }
 
   private byte UvmdCount { get; set; }
 
-  [SequenceLength(43)]
+  [ElementCount(43)]
   public byte[] Unk2 { get; set; }
 
-  [RSequenceLength(nameof(UvmdCount))]
+  [RElementCount(nameof(UvmdCount))]
   public UvmdTuple[] Uvmds { get; set; }
 }
 

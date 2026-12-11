@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.vector;
 
@@ -33,7 +33,7 @@ public sealed class Mtlb : IBinaryDeserializable {
       var stringsOffset = br.ReadUInt32();
 
       this.Name = br.ScopedReadAt(stringsOffset + stringsLength,
-                               () => br.ReadStringNT());
+                               () => br.ReadNullTerminatedString());
 
       br.Position = 0x50;
 
@@ -43,7 +43,7 @@ public sealed class Mtlb : IBinaryDeserializable {
             var category = (MtlbChannelCategory) br.ReadUInt32();
 
             var typeString = br.ScopedReadAt(stringsOffset + br.ReadUInt32(),
-                                          () => br.ReadStringNT());
+                                          () => br.ReadNullTerminatedString());
             var type = typeString.ToMtlbChannelType();
 
             var unk0 = br.ReadUInt32();
@@ -60,7 +60,7 @@ public sealed class Mtlb : IBinaryDeserializable {
             }
 
             var path = br.ScopedReadAt(stringsOffset + br.ReadUInt32(),
-                                    br.ReadStringNT);
+                                    br.ReadNullTerminatedString);
 
             return new MtlbChannel {
                 MtlbChannelCategory = category,

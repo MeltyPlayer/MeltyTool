@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -12,7 +12,7 @@ public sealed partial class ChosenPart1 : IBinaryDeserializable {
   public uint MaybeFileIndex { get; set; }
   public uint ChosenModelIndex { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public bool IsLeft { get; set; }
 
   public uint[] DisplayListSegmentedAddresses { get; } = new uint[5];

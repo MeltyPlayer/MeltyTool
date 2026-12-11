@@ -1,4 +1,4 @@
-﻿using fin.schema.data;
+using fin.schema.data;
 
 using jsystem.schema.jutility.bti;
 
@@ -9,7 +9,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.tex1;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public partial class Tex1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Tex1Data> impl_ =
       new("TEX1") {TweakReadSize = -8};
@@ -20,7 +20,7 @@ public partial class Tex1 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Tex1Data : IBinaryConvertible {
-  [WLengthOfSequence(nameof(TextureHeaders))]
+  [WElementCountOf(nameof(TextureHeaders))]
   private ushort textureCount_;
 
   private readonly ushort padding_ = ushort.MaxValue;
@@ -31,10 +31,10 @@ public sealed partial class Tex1Data : IBinaryConvertible {
   [WPointerTo(nameof(StringTable))]
   private uint stringTableOffset_;
 
-  [RSequenceLength(nameof(textureCount_))]
-  [RAtPosition(nameof(textureHeaderOffset_))]
+  [RElementCount(nameof(textureCount_))]
+  [RAtPointer(nameof(textureHeaderOffset_))]
   public Bti[] TextureHeaders;
 
-  [RAtPosition(nameof(stringTableOffset_))]
+  [RAtPointer(nameof(stringTableOffset_))]
   public readonly StringTable StringTable = new();
 }

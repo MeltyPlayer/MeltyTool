@@ -1,4 +1,4 @@
-﻿using fin.util.strings;
+using fin.util.strings;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,7 +10,7 @@ public sealed partial class Primitive : IBinaryDeserializable {
   private readonly string magic_ = "prm" + AsciiUtil.GetChar(0x20);
   public uint chunkSize;
 
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public bool isVisible;
 
   // Other modes don't exist in OoT3D's shader so we'd never know

@@ -1,4 +1,4 @@
-﻿using fin.archives;
+using fin.archives;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -30,7 +30,7 @@ public partial class Narc : IBinaryDeserializable {
     private set;
   }
 
-  [ReadLogic]
+  [RLogic]
   private void Read_(IBinaryReader br) {
     var fatbPosition = this.headerLength_;
 

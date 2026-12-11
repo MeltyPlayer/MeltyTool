@@ -1,4 +1,4 @@
-﻿using fin.schema.data;
+using fin.schema.data;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.drw1;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 [Endianness(Endianness.BigEndian)]
 public partial class Drw1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Drw1Data> impl_ =
@@ -19,8 +19,8 @@ public partial class Drw1 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Drw1Data : IBinaryConvertible {
-  [WLengthOfSequence(nameof(IsWeighted))]
-  [WLengthOfSequence(nameof(Data))]
+  [WElementCountOf(nameof(IsWeighted))]
+  [WElementCountOf(nameof(Data))]
   private ushort count_;
 
   private readonly ushort padding_ = ushort.MaxValue;
@@ -31,12 +31,12 @@ public sealed partial class Drw1Data : IBinaryConvertible {
   [WPointerTo(nameof(Data))]
   private uint dataOffset_;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
-  [RSequenceLength(nameof(count_))]
-  [RAtPosition(nameof(isWeightedOffset_))]
+  [IntegerFormat(SchemaIntegerType.Byte)]
+  [RElementCount(nameof(count_))]
+  [RAtPointer(nameof(isWeightedOffset_))]
   public bool[] IsWeighted { get; set; }
 
-  [RSequenceLength(nameof(count_))]
-  [RAtPosition(nameof(dataOffset_))]
+  [RElementCount(nameof(count_))]
+  [RAtPointer(nameof(dataOffset_))]
   public ushort[] Data { get; set; }
 }

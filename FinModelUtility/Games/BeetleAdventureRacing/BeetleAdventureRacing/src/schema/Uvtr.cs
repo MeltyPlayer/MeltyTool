@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -15,7 +15,7 @@ namespace bar.schema;
 public sealed partial class Uvtr : IBinaryDeserializable {
   public Vector2 MinXy { get; set; }
 
-  [SequenceLength(0x10)]
+  [ElementCount(0x10)]
   public byte[] Unk0 { get; set; }
 
   public byte GridWidth { get; set; }
@@ -27,7 +27,7 @@ public sealed partial class Uvtr : IBinaryDeserializable {
   [Ignore]
   public int UvctCount => this.GridWidth * this.GridHeight;
 
-  [RSequenceLength(nameof(UvctCount))]
+  [RElementCount(nameof(UvctCount))]
   public UvtrCell[] Cells { get; set; }
 }
 

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -26,7 +26,7 @@ public sealed partial class AObj : IBinaryDeserializable {
   public uint JObjOffset { get; set; }
 
 
-  [RAtPositionOrNull(nameof(FObjOffset))]
+  [RAtPointerOrNull(nameof(FObjOffset))]
   public FObj? FirstFObj { get; set; }
 
   [Ignore]

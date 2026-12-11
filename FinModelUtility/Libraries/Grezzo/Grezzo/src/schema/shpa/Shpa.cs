@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.schema.data;
 
 using grezzo.schema.shpa.norm;
@@ -22,11 +22,11 @@ public partial class Shpa : IBinaryConvertible {
 
   private readonly uint animationCount_ = 1;
 
-  [StringLength(16)]
+  [CharCount(16)]
   public string Name { get; set; }
 
   [Unknown]
-  [WLengthOfSequence(nameof(IdxsSection.Data.Indices))]
+  [WElementCountOf(nameof(IdxsSection.Data.Indices))]
   public uint IdxsCount { get; private set; }
 
 
@@ -40,20 +40,20 @@ public partial class Shpa : IBinaryConvertible {
   private uint idxsOffset_;
 
 
-  [RAtPosition(nameof(posiOffset_))]
+  [RAtPointer(nameof(posiOffset_))]
   public AutoStringMagicUInt32SizedSection<Posi> Posi { get; } =
     new("posi") {TweakReadSize = -8,};
 
-  [RAtPosition(nameof(normOffset_))]
+  [RAtPointer(nameof(normOffset_))]
   public AutoStringMagicUInt32SizedSection<Norm> Norm { get; } =
     new("norm") {TweakReadSize = -8,};
 
-  [ReadLogic]
+  [RLogic]
   private void FixParent_(IBinaryReader _) {
     this.IdxsSection.Data.Parent = this;
   }
 
-  [RAtPosition(nameof(idxsOffset_))]
+  [RAtPointer(nameof(idxsOffset_))]
   public AutoStringMagicJankSizedSection<Idxs> IdxsSection { get; } =
     new("idxs") {TweakReadSize = -8};
 }

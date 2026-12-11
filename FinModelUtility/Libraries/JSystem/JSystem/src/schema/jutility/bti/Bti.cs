@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 
 using fin.image;
@@ -49,9 +49,9 @@ public enum JutTransparency : byte {
 ///   dummy textures.
 /// </summary>
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public partial class Bti : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public GxTextureFormat Format;
 
   public JutTransparency AlphaSetting;
@@ -60,13 +60,13 @@ public partial class Bti : IBinaryConvertible {
   public GxWrapMode WrapS;
   public GxWrapMode WrapT;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool PalettesEnabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public GxPaletteFormat PaletteFormat;
 
-  [WLengthOfSequence(nameof(PaletteEntries))]
+  [WElementCountOf(nameof(PaletteEntries))]
   private ushort NrPaletteEntries;
 
   [WPointerToOrNull(nameof(PaletteEntries))]
@@ -89,12 +89,12 @@ public partial class Bti : IBinaryConvertible {
   [WPointerTo(nameof(Data))]
   public uint DataOffset;
 
-  [RAtPosition(nameof(DataOffset))]
-  [RSequenceLength(nameof(CompressedBufferSize_))]
+  [RAtPointer(nameof(DataOffset))]
+  [RElementCount(nameof(CompressedBufferSize_))]
   public byte[] Data;
 
-  [RAtPositionOrNull(nameof(PaletteOffset))]
-  [RSequenceLength(nameof(NrPaletteEntries))]
+  [RAtPointerOrNull(nameof(PaletteOffset))]
+  [RElementCount(nameof(NrPaletteEntries))]
   public ushort[]? PaletteEntries { get; set; }
 
   public IReadOnlyImage[] ToMipmapImages() {

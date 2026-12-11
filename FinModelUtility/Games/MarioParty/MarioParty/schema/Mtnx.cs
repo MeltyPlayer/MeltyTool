@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using fin.schema;
 
@@ -33,7 +33,7 @@ public sealed partial class Mtnx : IBinaryDeserializable {
   [Ignore]
   public MtnxTrack[] Tracks { get; private set; } = [];
 
-  [ReadLogic]
+  [RLogic]
   private void ReadBody_(IBinaryReader br) {
     if (this.trackCount_ == 0) {
       return;
@@ -58,7 +58,7 @@ public sealed partial class MtnxTrack : IBinaryDeserializable, IChildOf<Mtnx> {
 
   private uint offset_;
 
-  [RAtPosition(nameof(offset_))]
+  [RAtPointer(nameof(offset_))]
   public MtnxTrackData Data { get; } = new();
 }
 
@@ -110,7 +110,7 @@ public sealed partial class MtnxTrackData
   public (ushort frame, float value, float? tangentIn, float? tangentOut)[]
       Keyframes { get; private set; } = [];
 
-  [ReadLogic]
+  [RLogic]
   private void ReadData_(IBinaryReader br) {
     var keyframeTimes
         = br.ScopedReadAt(

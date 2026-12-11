@@ -1,4 +1,4 @@
-﻿using fin.io;
+using fin.io;
 using fin.schema;
 
 using level5.decompression;
@@ -70,7 +70,7 @@ public sealed class Resource {
 
       r.Position = (uint)stringTableOffset;
       while (!r.Eof) {
-        string mname = r.ReadStringNT(StringEncodingType.SHIFT_JIS);
+        string mname = r.ReadNullTerminatedString(StringEncodingType.ShiftJis);
         if (mname == "")
           break;
         if (!this.ResourceNames.ContainsKey(Crc32.Crc32C(mname)))

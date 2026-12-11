@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.schema.color;
 
 using schema.binary;
@@ -8,25 +8,25 @@ namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial class Material : IBinaryDeserializable {
-  [Inject]
+  [InjectIntoContext]
   private Version version_ { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isFragmentLightingEnabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isVertexLightingEnabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool IsFogEnabled { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public RenderLayer RenderLayer { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public CullMode faceCulling;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isPolygonOffsetEnabled;
 
   private short rawPolygonOffset_;
@@ -66,10 +66,10 @@ public sealed partial class Material : IBinaryDeserializable {
       ? (uint) (this.textureCoordsUsed16_ ?? 0)
       : (this.textureCoordsUsed32_ ?? 0);
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public TexMapper[] texMappers { get; private set; }
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public TexCoords[] texCoords { get; private set; }
 
   public Rgba32 emissionColor { get; private set; } = new();
@@ -78,41 +78,41 @@ public sealed partial class Material : IBinaryDeserializable {
   public Rgba32 specular0Color { get; private set; } = new();
   public Rgba32 specular1Color { get; private set; } = new();
 
-  [SequenceLength(6)]
+  [ElementCount(6)]
   public Rgba32[] constantColors { get; private set; }
 
   public readonly float[] bufferColor = new float[4];
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public BumpTexture bumpTexture;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public BumpMode bumpMode;
 
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public bool isBumpRenormalized;
 
   public LayerConfig layerConfig;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public FresnelConfig fresnelSelector;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isClampHighlight;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isDistribution0Enabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isDistribution1Enabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isGeometricFactor0Enabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isGeometricFactor1Enabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isReflectionEnabled;
 
   public readonly Sampler distibution0Sampler = new();
@@ -124,10 +124,10 @@ public sealed partial class Material : IBinaryDeserializable {
 
   public uint texEnvStageCount;
 
-  [SequenceLength(6)]
+  [ElementCount(6)]
   public short[] texEnvStagesIndices = new short[6];
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool alphaTestEnabled;
 
   private byte rawAlphaTestReferenceValue_;
@@ -135,38 +135,38 @@ public sealed partial class Material : IBinaryDeserializable {
   [Ignore]
   public float alphaTestReferenceValue => this.rawAlphaTestReferenceValue_ / 255f;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public TestFunc alphaTestFunction;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool depthTestEnabled;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool depthWriteEnabled;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public TestFunc depthTestFunction;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public BlendMode blendMode;
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool LogicOpEnabled { get; set; }
 
   public ushort LogicOp { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public BlendFactor colorSrcFunc;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public BlendFactor colorDstFunc;
 
   public BlendEquation colorEquation;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public BlendFactor alphaSrcFunc;
 
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   public BlendFactor alphaDstFunc;
 
   public BlendEquation alphaEquation;
@@ -178,7 +178,7 @@ public sealed partial class Material : IBinaryDeserializable {
     => this.version_.SupportsStencilBuffer();
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   private bool? stencilEnabled_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
@@ -191,19 +191,19 @@ public sealed partial class Material : IBinaryDeserializable {
   private byte? stencilBuffer_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   private TestFunc? stencilFunc_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   private StencilTestOp? stencilFailOp_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   private StencilTestOp? stencilZFailOp_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(SchemaIntegerType.UINT16)]
+  [IntegerFormat(SchemaIntegerType.UInt16)]
   private StencilTestOp? stencilZPassOp_;
 
   [RIf(nameof(SupportsStencilBuffer_))]

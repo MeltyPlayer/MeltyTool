@@ -1,4 +1,4 @@
-﻿using fin.math;
+using fin.math;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -24,7 +24,7 @@ public sealed partial class Texture : IBinaryDeserializable {
   private uint nameOffset_;
 
   [NullTerminated]
-  [RAtPosition(nameof(nameOffset_))]
+  [RAtPointer(nameof(nameOffset_))]
   public string Name { get; set; }
 
   private uint dataOffset_;
@@ -54,7 +54,7 @@ public sealed partial class Texture : IBinaryDeserializable {
     }
   }
 
-  [RAtPosition(nameof(dataOffset_))]
-  [RSequenceLength(nameof(TrueDataLength_))]
+  [RAtPointer(nameof(dataOffset_))]
+  [RElementCount(nameof(TrueDataLength_))]
   public byte[] Data { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.util.strings;
 
 using schema.binary;
@@ -13,7 +13,7 @@ public sealed partial class CmbHeader : IBinaryDeserializable {
   public Version version { get; private set; }
   private readonly int unkZero_ = 0;
 
-  [StringLength(16)]
+  [CharCount(16)]
   public string name { get; private set; }
 
   public uint faceIndicesCount { get; private set; }

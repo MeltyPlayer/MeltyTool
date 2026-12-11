@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace hm64.schema;
@@ -22,7 +22,7 @@ public partial class Grid : IBinaryDeserializable {
   [Ignore]
   private int TileCount_ => this.MapWidth * this.MapHeight;
 
-  [RSequenceLength(nameof(TileCount_))]
+  [RElementCount(nameof(TileCount_))]
   public TileIndex[] TileIndices { get; set; }
 }
 

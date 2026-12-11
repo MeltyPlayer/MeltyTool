@@ -1,4 +1,4 @@
-﻿using fin.color;
+using fin.color;
 using fin.image;
 
 using schema.binary;
@@ -21,7 +21,7 @@ public sealed partial class Pal1Data : IFormChunkData {
   [Ignore]
   public IColor[] Colors { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   public void Read_(IBinaryReader br) {
     this.Colors = new IColor[this.colorCount_];
 

@@ -1,4 +1,4 @@
-﻿using fin.schema.vector;
+using fin.schema.vector;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,7 +10,7 @@ namespace ttyd.schema.model.blocks;
 ///   https://github.com/PistonMiner/ttyd-tools/blob/master/ttyd-tools/docs/MarioSt_AnimGroupBase.bt#L377
 /// </summary>
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public partial class AnimationData : IBinaryDeserializable {
   private uint DataSize { get; set; }
 
@@ -32,43 +32,43 @@ public partial class AnimationData : IBinaryDeserializable {
   private uint GroupTransformDataDeltaOffset { get; set; }
   private uint wAnimDataType8Offset { get; set; }
 
-  [SequenceLength(6)]
+  [ElementCount(6)]
   private float[] unk_;
 
-  [RSequenceLength(nameof(BaseInfoCount))]
-  [RAtPositionOrNull(nameof(BaseInfoOffset))]
+  [RElementCount(nameof(BaseInfoCount))]
+  [RAtPointerOrNull(nameof(BaseInfoOffset))]
   public AnimationModelFileAnimationBaseInfo[] BaseInfos { get; set; }
 
-  [RSequenceLength(nameof(KeyframeCount))]
-  [RAtPositionOrNull(nameof(KeyframeOffset))]
+  [RElementCount(nameof(KeyframeCount))]
+  [RAtPointerOrNull(nameof(KeyframeOffset))]
   public AnimationModelFileAnimationKeyframe[] Keyframes { get; set; }
 
-  [RSequenceLength(nameof(VertexPositionDeltaCount))]
-  [RAtPositionOrNull(nameof(VertexPositionDeltaOffset))]
+  [RElementCount(nameof(VertexPositionDeltaCount))]
+  [RAtPointerOrNull(nameof(VertexPositionDeltaOffset))]
   public AnimationModelFileAnimationVectorDelta[] VertexPositionDeltas {
     get;
     set;
   }
 
-  [RSequenceLength(nameof(VertexNormalDeltaCount))]
-  [RAtPositionOrNull(nameof(VertexNormalDeltaOffset))]
+  [RElementCount(nameof(VertexNormalDeltaCount))]
+  [RAtPointerOrNull(nameof(VertexNormalDeltaOffset))]
   public AnimationModelFileAnimationVectorDelta[] VertexNormalDeltas {
     get;
     set;
   }
 
-  [RSequenceLength(nameof(TextureCoordinateTransformDeltaCount))]
-  [RAtPositionOrNull(nameof(TextureCoordinateTransformDeltaOffset))]
+  [RElementCount(nameof(TextureCoordinateTransformDeltaCount))]
+  [RAtPointerOrNull(nameof(TextureCoordinateTransformDeltaOffset))]
   public AnimationModelFileAnimationTextureCoordinateTransformDelta[]
       TextureCoordinateTransformDeltas { get; set; }
 
-  [RSequenceLength(nameof(VisibilityGroupDeltaCount))]
-  [RAtPositionOrNull(nameof(VisibilityGroupDeltaOffset))]
+  [RElementCount(nameof(VisibilityGroupDeltaCount))]
+  [RAtPointerOrNull(nameof(VisibilityGroupDeltaOffset))]
   public AnimationModelFileAnimationVisibilityGroupStatus[]
       VisibilityGroupDeltas { get; set; }
 
-  [RSequenceLength(nameof(GroupTransformDataDeltaCount))]
-  [RAtPositionOrNull(nameof(GroupTransformDataDeltaOffset))]
+  [RElementCount(nameof(GroupTransformDataDeltaCount))]
+  [RAtPointerOrNull(nameof(GroupTransformDataDeltaOffset))]
   public GroupTransformDelta[]
       GroupTransformDataDeltas { get; set; }
 
@@ -77,7 +77,7 @@ public partial class AnimationData : IBinaryDeserializable {
 [BinarySchema]
 public sealed partial class
     AnimationModelFileAnimationBaseInfo : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.UINT32)]
+  [IntegerFormat(SchemaIntegerType.UInt32)]
   public bool Loop { get; set; }
 
   public float Start { get; set; }

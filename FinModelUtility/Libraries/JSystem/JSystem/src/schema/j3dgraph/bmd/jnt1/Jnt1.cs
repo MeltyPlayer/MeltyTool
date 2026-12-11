@@ -1,4 +1,4 @@
-﻿using fin.schema.data;
+using fin.schema.data;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.jnt1;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 [Endianness(Endianness.BigEndian)]
 public partial class Jnt1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Jnt1Data> impl_ =
@@ -19,8 +19,8 @@ public partial class Jnt1 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Jnt1Data : IBinaryConvertible {
-  [WLengthOfSequence(nameof(Joints))]
-  [WLengthOfSequence(nameof(RemapTable))]
+  [WElementCountOf(nameof(Joints))]
+  [WElementCountOf(nameof(RemapTable))]
   private ushort jointCount_;
 
   private readonly ushort padding_ = ushort.MaxValue;
@@ -34,14 +34,14 @@ public sealed partial class Jnt1Data : IBinaryConvertible {
   [WPointerTo(nameof(StringTable))]
   private uint stringTableOffset_;
 
-  [RSequenceLength(nameof(jointCount_))]
-  [RAtPosition(nameof(jointEntryOffset_))]
+  [RElementCount(nameof(jointCount_))]
+  [RAtPointer(nameof(jointEntryOffset_))]
   public Jnt1Entry[] Joints { get; set; }
 
-  [RSequenceLength(nameof(jointCount_))]
-  [RAtPosition(nameof(remapTableOffset_))]
+  [RElementCount(nameof(jointCount_))]
+  [RAtPointer(nameof(remapTableOffset_))]
   public ushort[] RemapTable { get; set; }
 
-  [RAtPosition(nameof(stringTableOffset_))]
+  [RAtPointer(nameof(stringTableOffset_))]
   public StringTable StringTable { get; } = new();
 }

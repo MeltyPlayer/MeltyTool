@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,12 +7,12 @@ namespace berserkDc.schema.bml;
 
 [BinarySchema]
 public sealed partial class Bml : IBinaryDeserializable {
-  [WLengthOfSequence(nameof(Entries))]
+  [WElementCountOf(nameof(Entries))]
   private uint entryCount_;
 
   [Unknown]
   private readonly byte[] unknown_ = new byte[0x40 - 4];
 
-  [RSequenceLength(nameof(entryCount_))]
+  [RElementCount(nameof(entryCount_))]
   public BmlEntry[] Entries { get; set; }
 }

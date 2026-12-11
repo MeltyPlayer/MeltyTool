@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.melee;
@@ -21,6 +21,6 @@ public sealed partial class MeleeModelLookupTables : IBinaryDeserializable {
 
   // TODO: Handle rest
 
-  [RAtPositionOrNull(nameof(CostumeVisibilityLookupTableOffset))]
+  [RAtPointerOrNull(nameof(CostumeVisibilityLookupTableOffset))]
   public MeleeCostumeLookupTable? CostumeVisibilityLookupTable { get; set; }
 }

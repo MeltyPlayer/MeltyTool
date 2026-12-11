@@ -1,4 +1,4 @@
-﻿using fin.data.dictionaries;
+using fin.data.dictionaries;
 
 using modl.schema.res.texr;
 
@@ -30,7 +30,7 @@ public sealed class BwArchive : IBinaryDeserializable {
 public sealed partial class Sond : IBinaryConvertible {
   private readonly string magic_ = "DNOS"; // SOND backwards
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public byte[] Data { get; private set; }
 }
 

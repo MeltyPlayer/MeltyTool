@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema;
 
@@ -25,7 +25,7 @@ public sealed partial class Scb : IBinaryConvertible {
   [Ignore]
   public ISection[] Sections { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadSections_(IBinaryReader br) {
     var sections = new List<ISection>();
 

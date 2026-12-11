@@ -1,4 +1,4 @@
-﻿using LinkDotNet.StringBuilder;
+using LinkDotNet.StringBuilder;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,17 +10,17 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/FORM.ts#L523
 /// </summary>
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 public sealed partial class StrgData : IFormChunkData {
   private ushort stringCount_;
 
-  [RSequenceLength(nameof(stringCount_))]
+  [RElementCount(nameof(stringCount_))]
   private byte[] stringLengths_;
 
   [Ignore]
   public string[] Strings { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadStrings_(IBinaryReader br) {
     this.Strings = new string[this.stringCount_];
     for (var i = 0; i < this.Strings.Length; i++) {

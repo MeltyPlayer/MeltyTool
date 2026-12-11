@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema;
 
@@ -23,7 +23,7 @@ public sealed class Geo : IBinaryDeserializable {
 
     br.Position += 0x10;
 
-    this.ModelName = br.ScopedReadStringNTAt(br.ReadUInt32());
+    this.ModelName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
 
     br.Position += 0x10;
     var meshCount = br.ReadUInt32();
@@ -67,7 +67,7 @@ public sealed class Geo : IBinaryDeserializable {
     br.Position = boneDataOffset;
     var bones = new List<Bone>();
     for (var i = 0; i < boneCount; ++i) {
-      var boneName = br.ScopedReadStringNTAt(br.ReadUInt32());
+      var boneName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
       br.Position += 8;
       var someId = br.ReadUInt32();
 
@@ -84,7 +84,7 @@ public sealed class Geo : IBinaryDeserializable {
     for (var i = 0; i < meshCount; i++) {
       br.Position = tableOffset + 0xA0 * i;
 
-      var meshName = br.ScopedReadStringNTAt(br.ReadUInt32());
+      var meshName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
 
       br.Position += 8;
 

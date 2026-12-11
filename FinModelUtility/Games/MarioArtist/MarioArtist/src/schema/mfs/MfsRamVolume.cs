@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace marioartist.schema.mfs;
@@ -24,8 +24,8 @@ public sealed partial class MfsRamVolume : IBinaryDeserializable {
   public VolumeFlags Flags { get; set; }
   public byte DiskType { get; set; }
 
-  [StringEncoding(StringEncodingType.UTF8)]
-  [StringLength(20)]
+  [StringEncoding(StringEncodingType.Utf8)]
+  [CharCount(20)]
   public string Name { get; set; }
 
   public MfsDate Date { get; } = new();
@@ -39,13 +39,13 @@ public sealed partial class MfsRamVolume : IBinaryDeserializable {
   public uint Unk7 { get; set; }
   public uint Unk8 { get; set; }
 
-  [SequenceLength(Mfs.FAT_MAX)]
+  [ElementCount(Mfs.FAT_MAX)]
   public ushort[] FatEntries { get; set; }
 
   [Ignore]
   public IMfsEntry[] MfsEntries { get; private set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadEntries_(IBinaryReader br) {
     var mfsEntries = new LinkedList<IMfsEntry>();
 

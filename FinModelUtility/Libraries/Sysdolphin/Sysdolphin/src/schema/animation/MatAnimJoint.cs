@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace sysdolphin.schema.animation;
@@ -15,13 +15,13 @@ public sealed partial class MatAnimJoint : IDatTreeNode<MatAnimJoint>,
   public uint FirstMatAnimOffset { get; set; }
 
 
-  [RAtPositionOrNull(nameof(FirstChildOffset))]
+  [RAtPointerOrNull(nameof(FirstChildOffset))]
   public MatAnimJoint? FirstChild { get; set; }
 
-  [RAtPositionOrNull(nameof(NextSiblingOffset))]
+  [RAtPointerOrNull(nameof(NextSiblingOffset))]
   public MatAnimJoint? NextSibling { get; set; }
 
-  [RAtPositionOrNull(nameof(FirstMatAnimOffset))]
+  [RAtPointerOrNull(nameof(FirstMatAnimOffset))]
   public MatAnim? FirstMatAnim { get; set; }
 
 

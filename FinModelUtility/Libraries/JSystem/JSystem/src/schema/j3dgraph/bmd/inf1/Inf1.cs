@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 using fin.schema.data;
 
 using schema.binary;
@@ -8,7 +8,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.inf1;
 
 [BinarySchema]
-[PositionScope]
+[PositionOrigin]
 [Endianness(Endianness.BigEndian)]
 public partial class Inf1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Inf1Data> impl_ =
@@ -34,7 +34,7 @@ public sealed partial class Inf1Data : IBinaryConvertible {
   private static bool IsTerminator_(Inf1Entry entry)
     => entry.Type == Inf1EntryType.TERMINATOR;
 
-  [Until(nameof(IsTerminator_), IncludeTerminator = true)]
-  [RAtPosition(nameof(entryoffset_))]
+  [UntilPredicate(nameof(IsTerminator_), IncludeTerminator = true)]
+  [RAtPointer(nameof(entryoffset_))]
   public Inf1Entry[] Entries { get; set; }
 }

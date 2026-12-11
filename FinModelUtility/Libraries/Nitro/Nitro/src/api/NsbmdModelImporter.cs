@@ -1,4 +1,4 @@
-﻿using fin.compression;
+using fin.compression;
 using fin.io;
 using fin.model;
 using fin.model.impl;
@@ -40,14 +40,14 @@ public sealed partial class Nsbmd : IBinaryDeserializable {
   public uint PiecesOffset { get; set; }
   public uint InverseBindsOffset { get; set; }
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public byte[] Unknown1 { get; set; }
 
   public byte NumObjects { get; set; }
   public byte NumMaterials { get; set; }
   public byte NumPieces { get; set; }
 
-  [SequenceLength(2)]
+  [ElementCount(2)]
   public byte[] Unknown2 { get; set; }
 
   // TODO: Fixed-point float
@@ -69,6 +69,6 @@ public sealed partial class Nsbmd : IBinaryDeserializable {
   public ushort BoundingBoxYMax { get; set; }
   public ushort BoundingBoxZMax { get; set; }
 
-  [SequenceLength(8)]
+  [ElementCount(8)]
   public byte[] Unknown3 { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.objects;
@@ -9,7 +9,7 @@ namespace gdl.schema.objects;
 /// </summary>
 [BinarySchema]
 public sealed partial class ObjectDefinition : IBinaryDeserializable {
-  [StringLength(16)]
+  [CharCount(16)]
   public string Name { get; set; }
 
   public float BndRad { get; set; }

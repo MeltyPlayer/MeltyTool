@@ -1,4 +1,4 @@
-﻿using fin.data.dictionaries;
+using fin.data.dictionaries;
 using fin.compression;
 
 using level5.decompression;
@@ -13,8 +13,8 @@ namespace level5.schema;
 public record XcFile(string Name, byte[] Data);
 
 [BinarySchema]
-[PositionScope]
-[Provide]
+[PositionOrigin]
+[ProvideFromContext]
 public sealed partial class Xc : IBinaryDeserializable {
   private readonly string magic_ = "XPCK";
 
@@ -40,18 +40,18 @@ public sealed partial class Xc : IBinaryDeserializable {
   [Ignore]
   private int FilenameTableSize_ => this.rawFilenameTableSize_ * 4;
 
-  [RAtPosition(nameof(FileInfoOffset_))]
-  [RSequenceLength(nameof(FileCount_))]
+  [RAtPointer(nameof(FileInfoOffset_))]
+  [RElementCount(nameof(FileCount_))]
   private XcFileInfoEntry[] fileInfoEntries_;
 
-  [RAtPosition(nameof(FileTableOffset_))]
-  [RSequenceLength(nameof(FilenameTableSize_))]
+  [RAtPointer(nameof(FileTableOffset_))]
+  [RElementCount(nameof(FilenameTableSize_))]
   private byte[] rawNameTable_;
 
   [Ignore]
   public ListDictionary<string, XcFile> FilesByExtension { get; } = new();
 
-  [ReadLogic]
+  [RLogic]
   private void ReadNameTable_(IBinaryReader br) {
     var hashToData = new Dictionary<uint, byte[]>();
     foreach (var entry in this.fileInfoEntries_) {
@@ -67,7 +67,7 @@ public sealed partial class Xc : IBinaryDeserializable {
     using var nt = new SchemaBinaryReader(new MemoryStream(nameTable),
                                           br.Endianness);
     for (int i = 0; i < this.FileCount_; i++) {
-      var name = nt.ReadStringNT();
+      var name = nt.ReadNullTerminatedString();
 
       var crc = Crc32.Crc32C(name);
       if (hashToData.TryGetValue(crc, out var data)) {
@@ -82,7 +82,7 @@ public sealed partial class Xc : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class XcFileInfoEntry : IBinaryDeserializable {
-  [Inject]
+  [InjectIntoContext]
   private Xc parent_ { get; set; }
 
   public uint NameCrc { get; set; }
@@ -100,7 +100,7 @@ public sealed partial class XcFileInfoEntry : IBinaryDeserializable {
   private int FileDataSize_
     => (int) (this.rawSize_ | ((uint) this.sizeExt_ << 16));
 
-  [RAtPosition(nameof(FileDataOffset_), Base = nameof(parent_.DataOffset))]
-  [RSequenceLength(nameof(FileDataSize_))]
+  [RAtPointer(nameof(FileDataOffset_), Base = nameof(parent_.DataOffset))]
+  [RElementCount(nameof(FileDataSize_))]
   public byte[] Data { get; set; }
 }

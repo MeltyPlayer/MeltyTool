@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace gdl.schema.objects;
@@ -10,10 +10,10 @@ namespace gdl.schema.objects;
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
 public sealed partial class Objects : IBinaryDeserializable {
-  [StringLength(32)]
+  [CharCount(32)]
   public string DirectoryName { get; set; }
 
-  [StringLength(32)]
+  [CharCount(32)]
   public string Name { get; set; }
 
   public uint Version { get; set; }
@@ -39,19 +39,19 @@ public sealed partial class Objects : IBinaryDeserializable {
   public ushort LmTexNum { get; set; }
   public uint TextureInfo { get; set; }
 
-  [RAtPosition(nameof(objectPointer_))]
-  [RSequenceLength(nameof(objectCount_))]
+  [RAtPointer(nameof(objectPointer_))]
+  [RElementCount(nameof(objectCount_))]
   public Object[] RootObjects { get; set; }
 
-  [RAtPosition(nameof(texturePointer_))]
-  [RSequenceLength(nameof(textureCount_))]
+  [RAtPointer(nameof(texturePointer_))]
+  [RElementCount(nameof(textureCount_))]
   public Texture[] Textures { get; set; }
 
-  [RAtPosition(nameof(objectDefinitionPointer_))]
-  [RSequenceLength(nameof(objectDefinitionCount_))]
+  [RAtPointer(nameof(objectDefinitionPointer_))]
+  [RElementCount(nameof(objectDefinitionCount_))]
   public ObjectDefinition[] ObjectDefinitions { get; set; }
 
-  [RAtPosition(nameof(textureDefinitionPointer_))]
-  [RSequenceLength(nameof(textureDefinitionCount_))]
+  [RAtPointer(nameof(textureDefinitionPointer_))]
+  [RElementCount(nameof(textureDefinitionCount_))]
   public TextureDefinition[] TextureDefinitions { get; set; }
 }

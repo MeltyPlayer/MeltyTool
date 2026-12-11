@@ -1,19 +1,19 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
 public sealed partial class Sepd : IBinaryDeserializable {
-  [Inject]
+  [InjectIntoContext]
   private Version version_ { get; set; }
 
   private readonly string magic_ = "sepd";
 
   public uint chunkSize;
 
-  [WLengthOfSequence(nameof(primitiveSetOffsets_))]
-  [WLengthOfSequence(nameof(primitiveSets))]
+  [WElementCountOf(nameof(primitiveSetOffsets_))]
+  [WElementCountOf(nameof(primitiveSets))]
   private ushort primSetCount_;
 
   /**
@@ -38,12 +38,12 @@ public sealed partial class Sepd : IBinaryDeserializable {
 
   // Min coordinate of the shape
   [RIf(nameof(hasMinAndMax_))]
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public float[]? min { get; private set; }
 
   // Max coordinate of the shape
   [RIf(nameof(hasMinAndMax_))]
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public float[]? max { get; private set; }
 
   public readonly VertexAttribute position = new();
@@ -80,10 +80,10 @@ public sealed partial class Sepd : IBinaryDeserializable {
   */
   public ushort constantFlags;
 
-  [RSequenceLength(nameof(primSetCount_))]
+  [RElementCount(nameof(primSetCount_))]
   private short[] primitiveSetOffsets_;
 
   [AlignStart(4)]
-  [RSequenceLength(nameof(primSetCount_))]
+  [RElementCount(nameof(primSetCount_))]
   public PrimitiveSet[] primitiveSets { get; set; }
 }

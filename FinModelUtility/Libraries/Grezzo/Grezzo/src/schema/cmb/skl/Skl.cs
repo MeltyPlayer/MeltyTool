@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -14,6 +14,6 @@ public sealed partial class Skl : IBinaryDeserializable {
   [Unknown]
   public uint unkFlags;
 
-  [RSequenceLength(nameof(boneCount_))]
+  [RElementCount(nameof(boneCount_))]
   public Bone[] bones { get; set; }
 }

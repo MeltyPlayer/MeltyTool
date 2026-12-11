@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
 using System.Text;
@@ -58,7 +58,7 @@ public sealed class A3dReader {
       var entries = new (string Name, int Size)[entryCount];
 
       for (int i = 0; i < entryCount; i++) {
-        string name = br.ReadStringNT();
+        string name = br.ReadNullTerminatedString();
         int size = br.ReadInt32();
         entries[i] = (name, size);
       }
@@ -133,7 +133,7 @@ public sealed class A3dReader {
         f.Value = br.ReadDouble();
         break;
       case A3dField<string> f:
-        f.Value = br.ReadStringNT();
+        f.Value = br.ReadNullTerminatedString();
         break;
       case A3dField<BA3dNode?> f:
         f.Value = this.ReadNode_(br);
@@ -253,7 +253,7 @@ public sealed class A3dReader {
     string nodeType = NODE_TYPES_[typeId];
 
     if (nodeType == "USE") {
-      string targetName = br.ReadStringNT();
+      string targetName = br.ReadNullTerminatedString();
       this.namedNodes_.TryGetValue(targetName, out var existing);
       return existing;
     }
@@ -263,7 +263,7 @@ public sealed class A3dReader {
       return null;
     }
 
-    string nodeName = br.ReadStringNT();
+    string nodeName = br.ReadNullTerminatedString();
     return this.ReadNodeBody_(br, nodeType, nodeName);
   }
 
@@ -278,7 +278,7 @@ public sealed class A3dReader {
         break;
       string fieldName = rawId != 0xFF
           ? FIELD_NAMES_[rawId]
-          : br.ReadStringNT();
+          : br.ReadNullTerminatedString();
       if (fieldName == "LINK") {
         this.ReadLink_(br);
         continue;
@@ -311,8 +311,8 @@ public sealed class A3dReader {
   }
 
   private void ReadLink_(IBinaryReader br) {
-    string source = br.ReadStringNT();
-    string target = br.ReadStringNT();
+    string source = br.ReadNullTerminatedString();
+    string target = br.ReadNullTerminatedString();
     int srcDot = source.IndexOf('.');
     int dstDot = target.IndexOf('.');
     string srcNodeName = source[..srcDot];

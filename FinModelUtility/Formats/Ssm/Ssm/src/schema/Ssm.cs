@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ssm.schema;
@@ -11,6 +11,6 @@ public partial class Ssm : IBinaryDeserializable {
   private uint DspCount { get; set; }
   public uint StartIndex { get; set; }
 
-  [RSequenceLength(nameof(DspCount))]
+  [RElementCount(nameof(DspCount))]
   public Dsp[] Dsps { get; set; }
 }

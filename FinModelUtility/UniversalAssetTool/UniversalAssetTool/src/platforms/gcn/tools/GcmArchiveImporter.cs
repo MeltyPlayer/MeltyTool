@@ -1,4 +1,4 @@
-﻿using fin.archives;
+using fin.archives;
 using fin.data.stacks;
 using fin.io;
 using fin.schema;
@@ -56,7 +56,7 @@ public partial class GcmArchiveImporter
       br.Position = diskHeader.FileSystemTableOffset +
                     fileTableOffset +
                     e.FileNameOffset;
-      var name = br.ReadStringNT(StringEncodingType.UTF8);
+      var name = br.ReadNullTerminatedString(StringEncodingType.Utf8);
 
       // Push new directory
       if (e.IsDirectory) {
@@ -111,20 +111,20 @@ public partial class GcmArchiveImporter
     public byte StreamBufferSize { get; set; }
 
     [Unknown]
-    [SequenceLength(0x12)]
+    [ElementCount(0x12)]
     public byte[] Unused { get; set; }
 
-    [StringLength(4)]
+    [CharCount(4)]
     public string DvdMagicWord { get; set; }
 
-    [StringLength(0x3e0)]
+    [CharCount(0x3e0)]
     public string GameName { get; set; }
 
     public uint DebugMonitorOffset { get; set; }
     public uint DebugLoadAddress { get; set; }
 
     [Unknown]
-    [SequenceLength(0x18)]
+    [ElementCount(0x18)]
     public byte[] Unused2 { get; set; }
 
     public uint DolOffset { get; set; }
@@ -145,10 +145,10 @@ public partial class GcmArchiveImporter
 
   [BinarySchema]
   private partial class FileEntry : IBinaryConvertible {
-    [IntegerFormat(SchemaIntegerType.BYTE)]
+    [IntegerFormat(SchemaIntegerType.Byte)]
     public bool IsDirectory { get; set; }
 
-    [IntegerFormat(SchemaIntegerType.UINT24)]
+    [IntegerFormat(SchemaIntegerType.UInt24)]
     public uint FileNameOffset { get; set; }
 
     public uint FileOrParentOffset { get; set; }

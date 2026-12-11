@@ -1,4 +1,4 @@
-﻿using fin.image;
+using fin.image;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -93,6 +93,6 @@ public sealed partial class Texture : IBinaryDeserializable {
   public ushort Size { get; set; }
   public uint TextureDefinitionPointer { get; set; }
 
-  [SequenceLength(8)]
+  [ElementCount(8)]
   public uint[] Unk0 { get; set; }
 }

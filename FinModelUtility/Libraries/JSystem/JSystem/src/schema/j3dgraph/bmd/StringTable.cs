@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 
 using fin.schema;
 using fin.schema.sequences;
@@ -12,12 +12,12 @@ namespace jsystem.schema.j3dgraph.bmd;
 
 [BinarySchema]
 public sealed partial class StringTable : IBinaryConvertible {
-  [WLengthOfSequence(nameof(EntriesAndStrings))]
+  [WElementCountOf(nameof(EntriesAndStrings))]
   private ushort entryCount_;
 
   private readonly ushort padding_ = ushort.MaxValue;
 
-  [RSequenceLength(nameof(entryCount_))]
+  [RElementCount(nameof(entryCount_))]
   public ConsecutiveLists2<StringTableEntry, StringTableString>
       EntriesAndStrings { get; } = new();
 

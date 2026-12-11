@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 
 using gx;
@@ -18,7 +18,7 @@ public partial struct BatchAttributeEntry : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class BatchAttributes : IVertexDescriptor, IBinaryDeserializable {
-  [Until(nameof(IsNullAttribute_))]
+  [UntilPredicate(nameof(IsNullAttribute_))]
   private BatchAttributeEntry[] entries_;
 
   [Ignore]

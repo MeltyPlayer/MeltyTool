@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace marioartist.schema.mfs;
@@ -18,7 +18,7 @@ public sealed partial class MfsFile : IBinaryDeserializable, IMfsEntry {
   [Ignore]
   public string GameCode { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadCompanyCodeAndGameCode_(IBinaryReader br) {
     this.CompanyCode = SjisUtil.ReadString(br, 2);
     this.GameCode = SjisUtil.ReadString(br, 4);
@@ -34,7 +34,7 @@ public sealed partial class MfsFile : IBinaryDeserializable, IMfsEntry {
   [Ignore]
   public string Ext { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadNameAndExt_(IBinaryReader br) {
     this.Name = SjisUtil.ReadString(br, 20);
     this.Ext = SjisUtil.ReadString(br, 5);

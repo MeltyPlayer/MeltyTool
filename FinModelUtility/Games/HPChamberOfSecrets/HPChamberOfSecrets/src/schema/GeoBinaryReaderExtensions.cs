@@ -22,7 +22,7 @@ public static class GeoBinaryReaderExtensions {
   public static string ReadRelativeStringAt(this IBinaryReader br,
                                             long position) {
     long stringOffset = br.ReadRelativePointerAt(position);
-    return br.ScopedReadAt(stringOffset, () => br.ReadStringNT());
+    return br.ScopedReadAt(stringOffset, () => br.ReadNullTerminatedString());
   }
 
   public static int ReadInt32At(this IBinaryReader br, long position) {

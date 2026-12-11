@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -11,7 +11,7 @@ namespace mp64.schema.form;
 /// </summary>
 [BinarySchema]
 public sealed partial class Mat1Data : IFormChunkData {
-  [SequenceLength(SchemaIntegerType.UINT16)]
+  [ElementCount(SchemaIntegerType.UInt16)]
   public Material[] Materials { get; set; }
 }
 

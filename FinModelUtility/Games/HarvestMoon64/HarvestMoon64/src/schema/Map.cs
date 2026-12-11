@@ -1,4 +1,4 @@
-﻿using hm64.schema.mesh;
+using hm64.schema.mesh;
 using hm64.schema.objects;
 
 using schema.binary;
@@ -15,13 +15,13 @@ namespace hm64.schema;
 public partial class Map : IBinaryDeserializable {
   public Offsets Offsets { get; } = new();
 
-  [Provide]
-  [RAtPosition(nameof(Offsets.GridOffset))]
+  [ProvideFromContext]
+  [RAtPointer(nameof(Offsets.GridOffset))]
   public Grid Grid { get; } = new();
 
-  [RAtPosition(nameof(Offsets.MeshOffset))]
+  [RAtPointer(nameof(Offsets.MeshOffset))]
   public Mesh Mesh { get; } = new();
 
-  [RAtPosition(nameof(Offsets.ObjectsOffset))]
+  [RAtPointer(nameof(Offsets.ObjectsOffset))]
   public Objects Objects { get; } = new();
 }

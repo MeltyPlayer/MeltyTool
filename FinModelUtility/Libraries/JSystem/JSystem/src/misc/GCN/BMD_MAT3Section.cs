@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -19,7 +19,7 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
-  [PositionScope]
+  [PositionOrigin]
   public partial class MAT3Section : IBinaryDeserializable {
     public const string Signature = "MAT3";
     private readonly string magic_ = Signature;
@@ -75,7 +75,7 @@ public partial class BMD {
     [Ignore]
     public readonly List<IndirectTexture> IndirectTextures = [];
 
-    [ReadLogic]
+    [RLogic]
     private void ReadTables_(IBinaryReader br) {
       int[] sectionLengths = this.GetSectionLengths();
 

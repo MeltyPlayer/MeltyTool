@@ -1,4 +1,4 @@
-﻿// Decompiled with JetBrains decompiler
+// Decompiled with JetBrains decompiler
 // Type: MKDS_Course_Modifier.GCN.BCA
 // Assembly: MKDS Course Modifier, Version=4.0.0.0, Culture=neutral, PublicKeyToken=null
 // MVID: DAEF8B62-698B-42D0-BEDD-3770EB8C9FE8
@@ -45,13 +45,13 @@ public partial class Bca : IBinaryDeserializable, IBcx {
 
     private readonly uint sectionCount_ = 1;
 
-    [SequenceLength(16)]
+    [ElementCount(16)]
     private byte[] padding_;
   }
 
   [BinarySchema]
-  [PositionScope]
-  [Provide]
+  [PositionOrigin]
+  [ProvideFromContext]
   public partial class ANF1Section : IBinaryDeserializable, IAnx1 {
     public const string Signature = "ANF1";
     private readonly string magic_ = Signature;
@@ -69,20 +69,20 @@ public partial class Bca : IBinaryDeserializable, IBcx {
     public uint RotOffset;
     public uint TransOffset;
 
-    [RAtPosition(nameof(ScaleOffset))]
-    [RSequenceLength(nameof(NrScale))]
+    [RAtPointer(nameof(ScaleOffset))]
+    [RElementCount(nameof(NrScale))]
     public float[] Scale;
 
-    [RAtPosition(nameof(RotOffset))]
-    [RSequenceLength(nameof(NrRot))]
+    [RAtPointer(nameof(RotOffset))]
+    [RElementCount(nameof(NrRot))]
     public short[] Rotation;
 
-    [RAtPosition(nameof(TransOffset))]
-    [RSequenceLength(nameof(NrTrans))]
+    [RAtPointer(nameof(TransOffset))]
+    [RElementCount(nameof(NrTrans))]
     public float[] Translation;
 
-    [RAtPosition(nameof(JointOffset))]
-    [RSequenceLength(nameof(NrJoints))]
+    [RAtPointer(nameof(JointOffset))]
+    [RElementCount(nameof(NrJoints))]
     private AnimatedJoint[] joints_;
 
     [Ignore]
@@ -93,16 +93,16 @@ public partial class Bca : IBinaryDeserializable, IBcx {
 
     [BinarySchema]
     public partial class AnimatedJoint : IBinaryDeserializable, IAnimatedJoint {
-      [Inject]
+      [InjectIntoContext]
       private ANF1Section parent_ { get; set; }
 
-      [SequenceLength(3)]
+      [ElementCount(3)]
       public AnimComponent[] axes { get; private set; }
 
       [Ignore]
       public IJointAnim Values { get; private set; }
 
-      [ReadLogic]
+      [RLogic]
       private void SetValues_(IBinaryReader _) {
         float rotScale = (float) (1 * Math.PI / 32768f);
         this.Values =

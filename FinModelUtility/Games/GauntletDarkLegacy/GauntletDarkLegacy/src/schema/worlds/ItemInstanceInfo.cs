@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -83,7 +83,7 @@ public sealed partial class ItemInstanceInfo : IBinaryDeserializable {
   public float ZDim { get; set; }
   public Vector3 CollisionOffset { get; set; }
 
-  [StringLength(16)]
+  [CharCount(16)]
   public string Description { get; set; }
 
   public uint MbFlags { get; set; }

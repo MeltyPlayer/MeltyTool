@@ -1,11 +1,11 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial class Sampler : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool isAbs { get; private set; }
   public sbyte index { get; private set; }
   public LutInput input { get; private set; }

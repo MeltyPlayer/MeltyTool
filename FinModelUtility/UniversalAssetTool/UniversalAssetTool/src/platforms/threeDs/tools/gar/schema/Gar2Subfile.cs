@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 
 namespace uni.platforms.threeDs.tools.gar.schema;
 
@@ -23,10 +23,10 @@ public sealed class Gar2Subfile : IGarSubfile {
     var fullPathOffset = br.ReadInt32();
 
     br.Position = fileNameOffset;
-    this.FileName = br.ReadStringNT();
+    this.FileName = br.ReadNullTerminatedString();
 
     br.Position = fullPathOffset;
-    this.FullPath = br.ReadStringNT();
+    this.FullPath = br.ReadNullTerminatedString();
 
     br.Position = header.DataOffset + 4 * fileIndex;
     var fileOffset = br.ReadInt32();

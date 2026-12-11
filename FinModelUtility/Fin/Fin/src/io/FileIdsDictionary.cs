@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 using fin.data.dictionaries;
@@ -81,13 +81,13 @@ public partial class FileIdsDictionary : IFileIdsDictionary {
   private sealed partial class FileIdsPair : IBinaryConvertible {
     public uint Id { get; set; }
 
-    [SequenceLength(SchemaIntegerType.UINT16)]
+    [ElementCount(SchemaIntegerType.UInt16)]
     public SizedString[] FilePaths { get; set; }
   }
 
   [BinarySchema]
   private sealed partial class SizedString : IBinaryConvertible {
-    [StringLength(SchemaIntegerType.UINT16)]
+    [CharCount(SchemaIntegerType.UInt16)]
     public string FilePath { get; set; }
   }
 }

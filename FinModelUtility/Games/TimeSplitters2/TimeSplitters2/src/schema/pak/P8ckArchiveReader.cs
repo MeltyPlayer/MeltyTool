@@ -1,4 +1,4 @@
-﻿using fin.io;
+using fin.io;
 using fin.io.archive;
 
 using schema.binary;
@@ -30,7 +30,7 @@ namespace ts2 {
         var tmp = br.Position;
         {
           br.Position = header.FileNamesOffset + fileInfo.FileNameOffset;
-          var name = br.ReadStringNT();
+          var name = br.ReadNullTerminatedString();
 
           yield return new SubArchiveContentFile {
               Position = fileInfo.DataOffset,

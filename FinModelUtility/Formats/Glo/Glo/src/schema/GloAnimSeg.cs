@@ -1,11 +1,11 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace glo.schema;
 
 [BinarySchema]
 public sealed partial class GloAnimSeg : IBinaryConvertible {
-  [StringLength(24)]
+  [CharCount(24)]
   public string Name { get; set; }
 
   public uint StartFrame { get; set; }

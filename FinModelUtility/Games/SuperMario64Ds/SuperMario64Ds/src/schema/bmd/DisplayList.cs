@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -12,7 +12,7 @@ public sealed partial class DisplayList : IBinaryDeserializable {
 
   public uint DataOffset { get; set; }
 
-  [RAtPosition(nameof(DataOffset))]
+  [RAtPointer(nameof(DataOffset))]
   public DisplayListData Data { get; } = new();
 }
 
@@ -24,11 +24,11 @@ public sealed partial class DisplayListData : IBinaryDeserializable {
   private uint OpcodesByteLength { get; set; }
   public uint OpcodesOffset { get; set; }
 
-  [RAtPosition(nameof(TransformsOffset))]
-  [RSequenceLength(nameof(TransformCount))]
+  [RAtPointer(nameof(TransformsOffset))]
+  [RElementCount(nameof(TransformCount))]
   public byte[] TransformIds { get; set; }
 
-  [RAtPosition(nameof(OpcodesOffset))]
-  [RSequenceLength(nameof(OpcodesByteLength))]
+  [RAtPointer(nameof(OpcodesOffset))]
+  [RElementCount(nameof(OpcodesByteLength))]
   public byte[] OpcodeBytes { get; set; }
 }

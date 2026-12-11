@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 using BCnEncoder.Decoder;
 using BCnEncoder.Shared;
@@ -44,7 +44,7 @@ public sealed class Tg4ImageReader {
     headerEr.Position = formatOffsetOffset + 1;
     var formatOffset = headerEr.ReadUInt32();
     headerEr.Position = formatOffset;
-    var format = headerEr.ReadStringNT();
+    var format = headerEr.ReadNullTerminatedString();
 
     // Try to handle easy formats first.
     switch (format) {

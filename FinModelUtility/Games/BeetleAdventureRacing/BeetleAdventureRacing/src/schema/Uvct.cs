@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using f3dzex2.rdp;
 
@@ -17,28 +17,28 @@ namespace bar.schema;
 public sealed partial class Uvct : IBinaryDeserializable {
   public ushort VertexCount { get; set; }
 
-  [WLengthOfSequence(nameof(Triangles))]
+  [WElementCountOf(nameof(Triangles))]
   private ushort triangleCount_;
 
-  [WLengthOfSequence(nameof(Models))]
+  [WElementCountOf(nameof(Models))]
   private ushort modelCount_;
 
-  [WLengthOfSequence(nameof(MaterialMeshes))]
+  [WElementCountOf(nameof(MaterialMeshes))]
   private ushort materialMeshCount_;
 
-  [SequenceLength(3)]
+  [ElementCount(3)]
   public float[] Unk0 { get; set; }
 
-  [RSequenceLength(nameof(triangleCount_))]
+  [RElementCount(nameof(triangleCount_))]
   public UvctTriangle[] Triangles { get; set; }
 
-  [RSequenceLength(nameof(modelCount_))]
+  [RElementCount(nameof(modelCount_))]
   public UvctModel[] Models { get; set; }
 
-  [RSequenceLength(nameof(materialMeshCount_))]
+  [RElementCount(nameof(materialMeshCount_))]
   public UvctMaterialMesh[] MaterialMeshes { get; set; }
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public int[] Unk1 { get; set; }
 }
 
@@ -52,7 +52,7 @@ public sealed partial class UvctTriangle : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class UvctModel : IBinaryDeserializable {
-  [SequenceLength(SchemaIntegerType.BYTE)]
+  [ElementCount(SchemaIntegerType.Byte)]
   public RdpMatrix4x4[] RdpMatrices { get; set; }
 
   public short ModelIndex { get; set; }
@@ -67,9 +67,9 @@ public sealed partial class UvctModel : IBinaryDeserializable {
 public sealed partial class UvctMaterialMesh : IBinaryDeserializable {
   public UvmdMaterialMesh Impl { get; } = new();
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public ushort[] Unk0 { get; set; }
 
-  [SequenceLength(4)]
+  [ElementCount(4)]
   public uint[] Unk1 { get; set; }
 }

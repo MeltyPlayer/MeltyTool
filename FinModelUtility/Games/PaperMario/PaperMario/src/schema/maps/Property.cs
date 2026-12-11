@@ -1,4 +1,4 @@
-﻿using fin.util.types;
+using fin.util.types;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -82,8 +82,8 @@ public sealed partial class StringProperty : IPropertyValue {
   [Ignore]
   private uint StringOffset => Shape.ConvertRamAddressToOffset(this.StringRamAddress);
 
-  [RAtPositionOrNull(nameof(StringOffset))]
-  [StringLength(0x30)]
+  [RAtPointerOrNull(nameof(StringOffset))]
+  [CharCount(0x30)]
   public string? Value { get; set; }
 
   public override string ToString() => $"{this.Value}";

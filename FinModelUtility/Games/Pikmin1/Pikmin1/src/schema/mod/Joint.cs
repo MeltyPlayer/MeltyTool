@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -22,6 +22,6 @@ public sealed partial class Joint : IBinaryConvertible {
   public Vector3 rotation { get; set; }
   public Vector3 position { get; set; }
 
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public JointMatPoly[] matpolys;
 }

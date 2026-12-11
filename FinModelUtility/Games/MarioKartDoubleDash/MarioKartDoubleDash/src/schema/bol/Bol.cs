@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.color;
 
@@ -29,12 +29,12 @@ public partial class Bol : IBinaryDeserializable {
   public float FogStartZ { get; set; }
   public float FogEndZ { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool LodBiasEnabled { get; set; }
 
   public byte Unk0 { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public bool SnowEnabled { get; set; }
 
   public Argb32 ShadowColor { get; set; }
@@ -56,10 +56,10 @@ public partial class Bol : IBinaryDeserializable {
   private uint lightParamsOffset_;
   private uint mgParamsOffset_;
 
-  [SequenceLength(12)]
+  [ElementCount(12)]
   private byte[] padding1_;
 
-  [RAtPosition(nameof(objectsOffset_))]
-  [RSequenceLength(nameof(objectEntryCount_))]
+  [RAtPointer(nameof(objectsOffset_))]
+  [RElementCount(nameof(objectEntryCount_))]
   public Object[] Objects { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace marioartist.schema.polygon_studio;
@@ -25,12 +25,12 @@ public sealed partial class Mesh : IBinaryDeserializable {
   public uint NextMeshOffset { get; set; }
   public uint EdgeCount { get; set; }
 
-  [RAtPositionOrNull(nameof(VertexDefinitionsOffset), -1)]
-  [RSequenceLength(nameof(VertexCount))]
+  [RAtPointerOrNull(nameof(VertexDefinitionsOffset), -1)]
+  [RElementCount(nameof(VertexCount))]
   public Vertex[]? Vertices { get; set; }
 
-  [RAtPositionOrNull(nameof(TriangleDefinitionsOffset), -1)]
-  [RSequenceLength(nameof(TriangleCount))]
+  [RAtPointerOrNull(nameof(TriangleDefinitionsOffset), -1)]
+  [RElementCount(nameof(TriangleCount))]
   public Triangle[]? Triangles { get; set; }
 
   [Ignore]

@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace hw.schema.binary;
@@ -37,11 +37,11 @@ public sealed partial class BinaryResourceChunk : IBinaryDeserializable {
   public uint Offset { get; set; }
   private uint Size { get; set;}
 
-  [SequenceLength(2)]
+  [ElementCount(2)]
   private uint[] unk0;
 
-  [RAtPosition(nameof(Offset))]
-  [RSequenceLength(nameof(Size))]
+  [RAtPointer(nameof(Offset))]
+  [RElementCount(nameof(Size))]
   public byte[] Data { get; set; }
 
   public IBinaryReader GetBinaryReader()

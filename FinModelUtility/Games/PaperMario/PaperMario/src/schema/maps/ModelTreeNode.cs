@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace pm.schema.maps;
@@ -29,7 +29,7 @@ public sealed partial class ModelTreeNode : IBinaryDeserializable {
   public uint DisplayDataOffset
     => Shape.ConvertRamAddressToOffset(this.DisplayDataRamAddress);
 
-  [RAtPosition(nameof(DisplayDataOffset))]
+  [RAtPointer(nameof(DisplayDataOffset))]
   public uint DisplayListRamAddress { get; set; }
 
   [Ignore]
@@ -40,14 +40,14 @@ public sealed partial class ModelTreeNode : IBinaryDeserializable {
   public uint PropertyTableOffset
     => Shape.ConvertRamAddressToOffset(this.PropertyTableRamAddress);
 
-  [RAtPosition(nameof(PropertyTableOffset))]
-  [RSequenceLength(nameof(NumProperties))]
+  [RAtPointer(nameof(PropertyTableOffset))]
+  [RElementCount(nameof(NumProperties))]
   public Property[] Properties { get; set; }
 
   [Ignore]
   public uint GroupDataOffset
     => Shape.ConvertRamAddressToOffset(this.GroupDataRamAddress);
 
-  [RAtPositionOrNull(nameof(GroupDataOffset))]
+  [RAtPointerOrNull(nameof(GroupDataOffset))]
   public GroupData? GroupData { get; set; }
 }

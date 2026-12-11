@@ -1,4 +1,4 @@
-﻿using fin.math.xyz;
+using fin.math.xyz;
 using fin.schema.color;
 
 using schema.binary;
@@ -8,13 +8,13 @@ namespace grezzo.schema.zsi;
 
 [BinarySchema]
 public partial struct LightNormal : IReadOnlyXyz, IBinaryConvertible {
-  [NumberFormat(SchemaNumberType.SN8)]
+  [NumberFormat(SchemaNumberType.SNorm8)]
   public float X { get; set; }
 
-  [NumberFormat(SchemaNumberType.SN8)]
+  [NumberFormat(SchemaNumberType.SNorm8)]
   public float Y { get; set; }
 
-  [NumberFormat(SchemaNumberType.SN8)]
+  [NumberFormat(SchemaNumberType.SNorm8)]
   public float Z { get; set; }
 }
 

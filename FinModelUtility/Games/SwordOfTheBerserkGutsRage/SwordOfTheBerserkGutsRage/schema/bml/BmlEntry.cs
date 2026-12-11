@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,7 +7,7 @@ namespace berserkDc.schema.bml;
 
 [BinarySchema]
 public sealed partial class BmlEntry : IBinaryDeserializable {
-  [StringLength(20)]
+  [CharCount(20)]
   public string Name { get; set; }
 
   public uint CompressedSize { get; set; }

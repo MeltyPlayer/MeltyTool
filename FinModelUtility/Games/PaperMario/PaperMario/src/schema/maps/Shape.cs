@@ -1,4 +1,4 @@
-﻿using fin.data.queues;
+using fin.data.queues;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -26,7 +26,7 @@ public sealed partial class Shape : IBinaryDeserializable {
   public uint ModelTreeRootOffset
     => ConvertRamAddressToOffset(this.ModelTreeRootRamAddress);
 
-  [RAtPosition(nameof(ModelTreeRootOffset))]
+  [RAtPointer(nameof(ModelTreeRootOffset))]
   public ModelTreeNode ModelTreeRoot { get; } = new();
 
   [Ignore]
@@ -37,7 +37,7 @@ public sealed partial class Shape : IBinaryDeserializable {
   public uint ModelNameTableOffset
     => ConvertRamAddressToOffset(this.ModelNameTableRamAddress);
 
-  [ReadLogic]
+  [RLogic]
   private void AddNames_(IBinaryReader br) {
     br.ScopedReadAt(
         this.ModelNameTableOffset,

@@ -1,4 +1,4 @@
-﻿using f3dzex2.displaylist.opcodes;
+using f3dzex2.displaylist.opcodes;
 using f3dzex2.image;
 
 using fin.image;
@@ -27,7 +27,7 @@ public enum ImageStorageType : byte {
 
 [BinarySchema]
 public sealed partial class TextureEnvironment : IBinaryDeserializable {
-  [StringLength(0x20)]
+  [CharCount(0x20)]
   public string Name { get; set; }
 
   public uint Attr0 { get; set; }
@@ -48,7 +48,7 @@ public sealed partial class TextureEnvironment : IBinaryDeserializable {
   [Ignore]
   public (Image, Image?) Images { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   public void ReadImages_(IBinaryReader br) {
     switch (this.ImageStorageType) {
       case ImageStorageType.ONE: {

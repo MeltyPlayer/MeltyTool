@@ -1,4 +1,4 @@
-﻿using fin.schema.vector;
+using fin.schema.vector;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,10 +10,10 @@ public sealed partial record TexCoords : IBinaryDeserializable {
   public byte coordinateIndex { get; private set; }
   public byte referenceCameraIndex { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public TextureMappingType mappingMethod { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.BYTE)]
+  [IntegerFormat(SchemaIntegerType.Byte)]
   public TextureMatrixMode matrixMode { get; private set; }
 
   public Vector2f scale { get; } = new();

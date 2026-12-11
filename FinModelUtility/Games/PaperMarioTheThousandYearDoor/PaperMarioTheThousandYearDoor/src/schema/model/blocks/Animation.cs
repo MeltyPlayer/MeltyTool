@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace ttyd.schema.model.blocks;
@@ -9,14 +9,14 @@ namespace ttyd.schema.model.blocks;
 /// </summary>
 [BinarySchema]
 public sealed partial class Animation : IBinaryDeserializable {
-  [StringLength(16)]
+  [CharCount(16)]
   public string Name { get; set; }
 
-  [SequenceLength(0x40 - 16 - 4)]
+  [ElementCount(0x40 - 16 - 4)]
   public byte[] Padding { get; set; }
 
   private uint dataOffset_;
 
-  [RAtPositionOrNull(nameof(dataOffset_))]
+  [RAtPointerOrNull(nameof(dataOffset_))]
   public AnimationData? Data { get; set; }
 }

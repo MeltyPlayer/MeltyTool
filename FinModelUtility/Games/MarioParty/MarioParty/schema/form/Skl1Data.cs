@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -13,7 +13,7 @@ namespace mp64.schema.form;
 public sealed partial class Skl1Data : IFormChunkData {
   public ushort GlobalIndex { get; set; }
 
-  [SequenceLength(SchemaIntegerType.BYTE)]
+  [ElementCount(SchemaIntegerType.Byte)]
   public Bone[] Bones { get; set; }
 }
 

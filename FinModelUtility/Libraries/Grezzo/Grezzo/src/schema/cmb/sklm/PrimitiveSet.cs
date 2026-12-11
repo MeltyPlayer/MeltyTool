@@ -1,4 +1,4 @@
-﻿using schema.binary;
+using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.sklm;
@@ -17,7 +17,7 @@ public sealed partial class PrimitiveSet : IBinaryDeserializable {
   public uint boneTableOffset;
   public uint primitiveOffset;
 
-  [RSequenceLength(nameof(boneTableCount))]
+  [RElementCount(nameof(boneTableCount))]
   public short[] boneTable;
 
   [AlignStart(4)] public readonly Primitive primitive = new();

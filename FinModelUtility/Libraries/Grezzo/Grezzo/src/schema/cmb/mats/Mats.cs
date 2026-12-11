@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,7 +7,7 @@ namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial class Mats : IBinaryDeserializable {
-  [SequenceLength(SchemaIntegerType.UINT32)]
+  [ElementCount(SchemaIntegerType.UInt32)]
   public Material[] Materials { get; set; }
 
   [Ignore]
@@ -16,6 +16,6 @@ public sealed partial class Mats : IBinaryDeserializable {
                   .SelectMany(material => material.texEnvStagesIndices)
                   .Max() + 1;
 
-  [RSequenceLength(nameof(TotalCombinerCount_))]
+  [RElementCount(nameof(TotalCombinerCount_))]
   public Combiner[] Combiners { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using fin.schema.vector;
 
@@ -49,7 +49,7 @@ public partial class Object(uint keyedPointer, uint key) : IKeyedInstance<Object
   [Ignore]
   public Object? NextSibling { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   private void ReadObjects_(IBinaryReader br) {
     this.Attach = br.ReadAtPointerOrNull<Attach>(this.attachPointer_, key);
     this.FirstChild = br.ReadAtPointerOrNull<Object>(this.childPointer_, key);

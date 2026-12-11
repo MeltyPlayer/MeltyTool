@@ -1,4 +1,4 @@
-﻿using fin.schema;
+using fin.schema;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -10,20 +10,20 @@ public sealed partial class Sprite : IBinaryDeserializable {
   private uint nameOffset_;
 
   [NullTerminated]
-  [RAtPosition(nameof(nameOffset_))]
+  [RAtPointer(nameof(nameOffset_))]
   public string Name { get; set; }
 
   public uint Width { get; set; }
   public uint Height { get; set; }
 
   [Unknown]
-  [SequenceLength(18)]
+  [ElementCount(18)]
   public uint[] Unk0 { get; set; }
 
   [Ignore]
   public Frame[] Frames { get; set; }
 
-  [ReadLogic]
+  [RLogic]
   public void ReadTexturePages(IBinaryReader br) {
     var texturePageCount = br.ReadUInt32();
     this.Frames = new Frame[texturePageCount];
