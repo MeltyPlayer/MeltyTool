@@ -88,7 +88,7 @@ public static partial class GlslUtil {
 
          uniform vec3 {GlslConstants.UNIFORM_CAMERA_POSITION_NAME};
          uniform bool {GlslConstants.UNIFORM_IS_DECAL_NAME};
-         
+
          """);
 
     vertexSrc.AppendLine(
@@ -178,9 +178,6 @@ public static partial class GlslUtil {
     vertexSrc.AppendBlock(
         "void main()",
         () => {
-          vertexSrc.AppendLine(
-              $"mat4 mvpMatrix = {GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME} * {GlslConstants.UNIFORM_MODEL_MATRIX_NAME};");
-
           if (modelRequirements.NumBones > 0) {
             switch (numBones) {
               case 1: {
@@ -221,25 +218,31 @@ public static partial class GlslUtil {
             vertexSrc.AppendLine(
                 $$"""
 
-                 mat4 vertexModelMatrix = {{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * mergedBoneMatrix;
-                 mat4 projectionVertexModelMatrix = mvpMatrix * mergedBoneMatrix;
+                  vec4 skinnedPosition = mergedBoneMatrix * vec4(in_Position, 1);
+                  vec4 worldPosition = {{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * skinnedPosition;
 
-                 gl_Position = projectionVertexModelMatrix * vec4(in_Position, 1);
-                 if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
-                   gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
-                 }
-            
-                 vertexPosition = vec3(vertexModelMatrix * vec4(in_Position, 1));
-                 """);
+                  gl_Position = {{GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME}} * worldPosition;
+                  if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
+                    gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
+                  }
+
+                  vertexPosition = worldPosition.xyz;
+                  
+                  """);
+
+            if (hasNormals || hasTangents) {
+              vertexSrc.AppendLine(
+                  $"mat3 vertexNormalModelMatrix = mat3({GlslConstants.UNIFORM_MODEL_MATRIX_NAME}) * mat3(mergedBoneMatrix);");
+            }
 
             if (hasNormals) {
               vertexSrc.AppendLine(
-                  "vertexNormal = normalize(vertexModelMatrix * vec4(in_Normal, 0)).xyz;");
+                  "vertexNormal = normalize(vertexNormalModelMatrix * in_Normal);");
             }
 
             if (hasTangents) {
               vertexSrc.AppendLine(
-                  "tangent = normalize(vertexModelMatrix * vec4(in_Tangent)).xyz;");
+                  "tangent = normalize(vertexNormalModelMatrix * in_Tangent);");
             }
 
             if (hasBinormals) {
@@ -250,22 +253,30 @@ public static partial class GlslUtil {
             vertexSrc.AppendLine(
                 $$"""
 
-                  gl_Position = mvpMatrix * vec4(in_Position, 1);
+                  vec4 worldPosition = {{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * vec4(in_Position, 1);
+
+                  gl_Position = {{GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME}} * worldPosition;
                   if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
                     gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
                   }
 
-                  vertexPosition = vec3({{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * vec4(in_Position, 1));
+                  vertexPosition = worldPosition.xyz;
+                  
                   """);
+
+            if (hasNormals || hasTangents) {
+              vertexSrc.AppendLine(
+                  $"mat3 vertexNormalModelMatrix = mat3({GlslConstants.UNIFORM_MODEL_MATRIX_NAME});");
+            }
 
             if (hasNormals) {
               vertexSrc.AppendLine(
-                  $"vertexNormal = normalize({GlslConstants.UNIFORM_MODEL_MATRIX_NAME} * vec4(in_Normal, 0)).xyz;");
+                  "vertexNormal = normalize(vertexNormalModelMatrix * in_Normal);");
             }
 
             if (hasTangents) {
               vertexSrc.AppendLine(
-                  $"tangent = normalize({GlslConstants.UNIFORM_MODEL_MATRIX_NAME} * vec4(in_Tangent)).xyz;");
+                  "tangent = normalize(vertexNormalModelMatrix * in_Tangent);");
             }
 
             if (hasBinormals) {
