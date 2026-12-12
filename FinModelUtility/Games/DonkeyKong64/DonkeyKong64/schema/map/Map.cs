@@ -24,9 +24,9 @@ public sealed partial class Map : IBinaryDeserializable {
   [PadStart(0x14)]
   private uint sectionStart_;
 
-  [PadStart(4)]
   private uint sectionEnd_;
 
+  [PadStart(4)]
   private uint chunkCountOffset_;
   private uint chunkStart_;
 
