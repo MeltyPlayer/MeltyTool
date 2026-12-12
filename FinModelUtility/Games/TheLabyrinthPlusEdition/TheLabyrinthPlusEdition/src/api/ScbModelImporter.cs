@@ -1,4 +1,7 @@
-﻿using System.Numerics;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 
 using fin.animation.keyframes;
 using fin.animation.types.vector3;
@@ -6,6 +9,7 @@ using fin.data.dictionaries;
 using fin.image;
 using fin.io;
 using fin.math.rotations;
+using fin.math.transform;
 using fin.model;
 using fin.model.impl;
 using fin.model.io;
@@ -97,6 +101,8 @@ public sealed class ScbModelImporter : IModelImporter<ScbModelImporter, ScbModel
         materialById[id] = finMaterial;
       }
     }
+
+    finModel.Skeleton.Root.Transform.SetRotationDegrees(-90, 0, 0);
 
     var finSkin = finModel.Skin;
 
