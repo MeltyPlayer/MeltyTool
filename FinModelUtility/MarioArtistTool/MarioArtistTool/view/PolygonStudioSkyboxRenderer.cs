@@ -90,7 +90,7 @@ public sealed class PolygonStudioSkyboxRenderer : ISkyboxRenderer {
           }
           """,
         $$"""
-          #version {{GlslConstants.FRAGMENT_HEADER_WITHOUT_TEXTURES}}
+          {{GlslConstants.FRAGMENT_HEADER_WITHOUT_TEXTURES}}
 
           {{GlslUtil.GetMatricesHeaders(model)}}
 
@@ -206,6 +206,7 @@ public sealed class PolygonStudioSkyboxRenderer : ISkyboxRenderer {
                   .ToArray();
     var shader = shaders.WhereIs<IGlMaterialShader, GlShaderMaterialShader>()
                         .Single();
+    shader.Use();
     var shaderProgram = shader.ShaderProgram;
     this.inverseProjectionViewMatrixUniform_
         = shaderProgram.GetUniformMat4("inverseProjectionViewMatrix");
