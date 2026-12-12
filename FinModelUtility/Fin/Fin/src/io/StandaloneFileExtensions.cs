@@ -67,18 +67,18 @@ public static class StandaloneFileExtensions {
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static byte[] ReadAllBytes(this IReadOnlyStandaloneFile file) {
     using var s = file.OpenRead();
-    using var ms = new MemoryStream();
-    s.CopyTo(ms);
-    return ms.ToArray();
+    var bytes = new byte[s.Length];
+    s.ReadExactly(bytes);
+    return bytes;
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static async Task<byte[]> ReadAllBytesAsync(
       this IReadOnlyStandaloneFile file) {
     await using var s = file.OpenRead();
-    using var ms = new MemoryStream();
-    await s.CopyToAsync(ms);
-    return ms.ToArray();
+    var bytes = new byte[s.Length];
+    await s.ReadExactlyAsync(bytes);
+    return bytes;
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -54,8 +54,7 @@ public static class ImageExtensions {
   public static IImage SubImage(this IReadOnlyImage src, Rectangle region) {
     var dst = new Rgba32Image(src.PixelFormat, region.Width, region.Height);
 
-    var dstLock = dst.Lock();
-
+    using var dstLock = dst.Lock();
     src.Access(getHandler => {
       for (var dstY = 0; dstY < dst.Height; ++dstY) {
         var srcY = region.Y + dstY;
