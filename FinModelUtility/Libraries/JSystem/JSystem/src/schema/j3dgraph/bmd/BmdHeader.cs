@@ -5,9 +5,8 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd;
 
 [BinarySchema]
+[Magic("J3D2bmd3")]
 public sealed partial class BmdHeader : IBinaryConvertible {
-  private readonly string magic_ = "J3D2bmd3";
-
   [WSizeOfStream]
   public uint FileSize;
 

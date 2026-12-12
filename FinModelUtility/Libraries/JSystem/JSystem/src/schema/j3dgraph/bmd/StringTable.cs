@@ -39,6 +39,7 @@ public sealed partial class StringTableEntry : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class StringTableString : IBinaryConvertible {
+  [StringEncoding(StringEncodingType.Latin1)]
   [NullTerminated]
   public string String { get; set; }
 }

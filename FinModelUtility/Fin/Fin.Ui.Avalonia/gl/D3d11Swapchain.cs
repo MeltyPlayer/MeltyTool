@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia;
@@ -222,7 +221,7 @@ public sealed class D3D11SwapchainImage {
     GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, this.depthRboId_);
     GL.RenderbufferStorage(
         RenderbufferTarget.Renderbuffer,
-        RenderbufferStorage.DepthComponent32f, // Or Depth24Stencil8 if you need stencil
+        RenderbufferStorage.DepthComponent32f,
         size.Width,
         size.Height
     );

@@ -1,5 +1,3 @@
-using fin.util.strings;
-
 using grezzo.schema.cmb;
 
 using schema.binary;
@@ -19,10 +17,9 @@ public partial class Ctxb : IBinaryConvertible {
 }
 
 [BinarySchema]
+[Magic("ctxb")]
 public sealed partial class CtxbHeader : IChildOf<Ctxb>, IBinaryConvertible {
   public Ctxb Parent { get; set; }
-
-  private readonly string magic_ = "ctxb";
 
   [WSizeOfStream]
   public int CtxbSize { get; private set; }
@@ -38,8 +35,8 @@ public sealed partial class CtxbHeader : IChildOf<Ctxb>, IBinaryConvertible {
 }
 
 [BinarySchema]
+[Magic("tex ")]
 public sealed partial class CtxbTexChunk : IBinaryConvertible {
-  private readonly string magic_ = "tex" + AsciiUtil.GetChar(0x20);
   private readonly int chunkSize_ = 0x30;
 
   private readonly uint texCount_ = 1;
@@ -71,11 +68,7 @@ public sealed partial class CtxbTexEntry : IBinaryConvertible {
   [CharCount(16)]
   public string Name { get; private set; }
 
-  [Ignore]
-  private bool includeExtraPadding_
-    => this.version_ >= Version.LUIGIS_MANSION_3D;
-
-  [RIf(nameof(includeExtraPadding_))]
+  [RIf(nameof(version_), IfCompare.GreaterOrEqual, Version.LUIGIS_MANSION_3D)]
   [ElementCount(56)]
   private byte[]? extraPadding_;
 
