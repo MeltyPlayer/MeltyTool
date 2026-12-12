@@ -31,7 +31,7 @@ public sealed class OggAudioExporter : IAudioExporter {
         _                           => throw new ArgumentOutOfRangeException()
     };
 
-    var hash = new FluentHash();
+    var hash = FluentHash.Start();
     var lengthInSamples = audioBuffer.LengthInSamples;
     var floatSamples = new float[channelCount][];
     for (var c = 0; c < channelCount; ++c) {

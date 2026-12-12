@@ -31,7 +31,7 @@ public static class SystemMatrix3x2Util {
   public static unsafe int GetRoughHashCode(this Matrix3x2 mat) {
     var error = FloatsExtensions.EPSILON;
 
-    var hash = new FluentHash();
+    var hash = FluentHash.Start();
     float* ptr = &mat.M11;
     for (var i = 0; i < 3 * 2; ++i) {
       var value = MathF.Round(ptr[i] / error) * error;
