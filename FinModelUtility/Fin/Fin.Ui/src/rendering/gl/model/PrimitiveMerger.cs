@@ -67,7 +67,7 @@ public sealed class PrimitiveMerger {
                   .Distinct()
                   .ToArray();
     if (primitiveTypes is
-            [PrimitiveType.TRIANGLE_STRIP, PrimitiveType.TRIANGLE_FAN] &&
+            [PrimitiveType.TRIANGLE_STRIP or PrimitiveType.TRIANGLE_FAN] &&
         flippedType.Length == 1) {
       mergedPrimitive = new MergedPrimitive {
           PrimitiveType = primitiveTypes[0],
