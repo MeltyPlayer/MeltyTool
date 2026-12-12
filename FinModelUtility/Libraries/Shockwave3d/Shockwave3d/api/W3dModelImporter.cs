@@ -2,6 +2,7 @@
 using System.IO.Compression;
 using System.Numerics;
 using fin.data.dictionaries;
+using fin.data.lazy;
 using fin.data.queues;
 using fin.image;
 using fin.image.io;
@@ -110,6 +111,36 @@ public sealed class W3dModelImporter
       }
     }
 
+    var lazyMaterials
+        = new LazyDictionary<string, IReadOnlyMaterial?>(shaderName
+              => {
+          if (string.IsNullOrEmpty(shaderName)) {
+            return null;
+          }
+
+          blockDataDictionary.TryToGetByNameAndType<ShaderBlockData>(
+              shaderName,
+              out var shaderBlock);
+
+          IMaterial? material = null;
+          if (shaderBlock?.TextureName != null &&
+              texturesByName.TryGetValue(shaderBlock.TextureName, out var texture)) {
+            material = finModel.MaterialManager.AddTextureMaterial(texture);
+            material.IsDecal = texture.TransparencyType is not TransparencyType.OPAQUE;
+          } else {
+            string matName = shaderBlock?.MaterialName ?? shaderName;
+            if (blockDataDictionary.TryToGetByNameAndType<MaterialBlockData>(
+                    matName,
+                    out var matBlock)) {
+              material = finModel.MaterialManager.AddColorMaterial(
+                  ToColor_(matBlock.DiffuseColor, matBlock.Opacity));
+            }
+          }
+
+          material?.Name = shaderName;
+          return material;
+        });
+
     var nodesByParent = blockDataDictionary.GetAllOfType<NodeBlockData>()
                                            .ToListDictionary(n => n.Parent);
     if (!nodesByParent.TryGetList("World", out var rootNodes)) {
@@ -153,11 +184,10 @@ public sealed class W3dModelImporter
             VertexSpace.RELATIVE_TO_BONE,
             finBone);
 
-          var submeshMaterials = BuildSubmeshMaterials_(
-            finModel.MaterialManager,
-            blockDataDictionary,
-            texturesByName,
-            w3dMesh.Submeshes);
+          var submeshMaterials
+              = w3dMesh.Submeshes
+                       .Select(subMesh => lazyMaterials[subMesh.ShaderName])
+                       .ToArray();
 
           var verticesByKey
             = new Dictionary<(uint Pos, int Norm, int Uv0), IReadOnlyVertex>();
@@ -219,44 +249,6 @@ public sealed class W3dModelImporter
     }
 
     return finModel;
-  }
-
-  private static IMaterial?[] BuildSubmeshMaterials_(
-      IMaterialManager materialManager,
-      BlockDataDictionary blockDataDictionary,
-      Dictionary<string, ITexture> texturesByName,
-      IReadOnlyList<W3dSubmeshDesc> submeshes) {
-    var materials = new IMaterial?[submeshes.Count];
-    for (int s = 0; s < submeshes.Count; s++) {
-      string shaderName = submeshes[s].ShaderName;
-      if (string.IsNullOrEmpty(shaderName)) {
-        continue;
-      }
-
-      blockDataDictionary.TryToGetByNameAndType<ShaderBlockData>(
-        shaderName,
-        out var shaderBlock);
-
-      IMaterial? material = null;
-      if (shaderBlock?.TextureName != null &&
-          texturesByName.TryGetValue(shaderBlock.TextureName, out var texture)) {
-        material = materialManager.AddTextureMaterial(texture);
-      } else {
-        string matName = shaderBlock?.MaterialName ?? shaderName;
-        if (blockDataDictionary.TryToGetByNameAndType<MaterialBlockData>(
-              matName,
-              out var matBlock)) {
-          material = materialManager.AddColorMaterial(
-            ToColor_(matBlock.DiffuseColor, matBlock.Opacity));
-        }
-      }
-
-      if (material != null) {
-        material.Name = shaderName;
-        materials[s] = material;
-      }
-    }
-    return materials;
   }
 
   private static Color ToColor_(Vector4 rgba, float opacity) {
