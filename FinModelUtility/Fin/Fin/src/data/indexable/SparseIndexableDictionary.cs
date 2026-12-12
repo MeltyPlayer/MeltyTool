@@ -69,7 +69,7 @@ public sealed class SparseIndexableDictionary<TIndexable, TValue>(int capacity)
     get => this.impl_[index].Item2;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     set {
-      this.impl_.EnsureCapacity(index);
+      this.impl_.EnsureCapacity(index + 1);
 
       while (this.impl_.Count <= index) {
         this.impl_.Add((false, default));
