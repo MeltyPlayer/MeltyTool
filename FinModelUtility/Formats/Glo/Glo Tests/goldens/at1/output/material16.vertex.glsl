@@ -9,6 +9,7 @@ layout (std140, binding = 2) uniform CurrentMatrices {
 };
 
 uniform vec3 cameraPosition;
+uniform bool isDecal;
 
 layout(location = 0) in vec3 in_Position;
 layout(location = 1) in int in_BoneIds;
@@ -21,16 +22,18 @@ out vec2 uv0;
 out vec4 vertexColor0;
 
 void main() {
-  mat4 mvpMatrix = projectionViewMatrix * modelMatrix;
   mat4 mergedBoneMatrix = boneMatrices[in_BoneIds] * in_BoneWeights;
 
+  vec4 skinnedPosition = mergedBoneMatrix * vec4(in_Position, 1);
+  vec4 worldPosition = modelMatrix * skinnedPosition;
 
-  mat4 vertexModelMatrix = modelMatrix * mergedBoneMatrix;
-  mat4 projectionVertexModelMatrix = mvpMatrix * mergedBoneMatrix;
+  gl_Position = projectionViewMatrix * worldPosition;
+  if (isDecal) {
+    gl_Position.z += .00001 * gl_Position.w; 
+  }
 
-  gl_Position = projectionVertexModelMatrix * vec4(in_Position, 1);
+  vertexPosition = worldPosition.xyz;
 
-  vertexPosition = vec3(vertexModelMatrix * vec4(in_Position, 1));
   uv0 = in_Uv0;
   vertexColor0 = in_Color0;
 }
