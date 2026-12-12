@@ -299,7 +299,9 @@ public sealed class CmbModelBuilder {
       // TODO: Better way to specify this??
       if (texCoords.scale.Y == 2 &&
           texMapper.wrapT == TextureWrapMode.Mirror) {
-        texCoords.translation.Y -= 1;
+        texCoords.translation = texCoords.translation with {
+            Y = texCoords.translation.Y - 1
+        };
       }
 
       finTexture.TextureTransform

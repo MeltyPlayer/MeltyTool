@@ -187,11 +187,9 @@ public static class SceneExtensions {
       light.SetColor(FinColor.FromSystemColor(lightColors[currentIndex]));
       light.Strength = individualStrength;
 
-
-      var defaultAttenuation = new Vector3f { X = 1.075f };
+      var defaultAttenuation = new Vector3(1.075f, 0, 0);
       light.SetAttenuationFunction(AttenuationFunction.SPECULAR);
-      light.SetCosineAttenuation(defaultAttenuation);
-      light.SetDistanceAttenuation(defaultAttenuation);
+      light.CosineAttenuation = light.DistanceAttenuation = defaultAttenuation;
 
       var angleInRadians = 2 *
                            MathF.PI *
@@ -203,11 +201,7 @@ public static class SceneExtensions {
           Y = -.6f,
           Z = (float) (-.5f * Math.Sin(angleInRadians)),
       });
-      light.SetNormal(new Vector3f {
-          X = lightNormal.X,
-          Y = lightNormal.Y,
-          Z = lightNormal.Z
-      });
+      light.SetNormal(lightNormal);
 
       currentIndex++;
     }
@@ -228,8 +222,8 @@ public static class SceneExtensions {
     var camera = Camera.Instance;
     light.IsViewerSpace = true;
     light.SetAttenuationFunction(AttenuationFunction.SPOT);
-    light.SetCosineAttenuation(new Vector3f { X = 0, Y = -2, Z = 3 });
-    light.SetDistanceAttenuation(new Vector3f { X = 1 });
+    light.CosineAttenuation = new Vector3 (0, -2, 3 );
+    light.DistanceAttenuation = new Vector3 (1, 0, 0);
 
     owner.AddTickComponent(_ => {
       light.SetPosition(camera.Position);

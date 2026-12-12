@@ -1,9 +1,11 @@
 ﻿using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 
 using fin.color;
 using fin.io;
+using fin.math.xyz;
 using fin.scene;
 using fin.schema.vector;
 
@@ -35,11 +37,11 @@ public sealed class ZsiSceneImporter : ISceneImporter<ZsiSceneFileBundle> {
 
         var light0 = finLighting.CreateLight();
         light0.SetColor(zsiLightSettings.LightColor0);
-        light0.SetNormal(zsiLightSettings.LightNormal0);
+        light0.SetNormal(zsiLightSettings.LightNormal0.AsVector3());
 
         var light1 = finLighting.CreateLight();
         light1.SetColor(zsiLightSettings.LightColor1);
-        light1.SetNormal(zsiLightSettings.LightNormal1);
+        light1.SetNormal(zsiLightSettings.LightNormal1.AsVector3());
       } else {
         var colorWhite = FinColor.FromSystemColor(Color.White);
 
@@ -48,7 +50,7 @@ public sealed class ZsiSceneImporter : ISceneImporter<ZsiSceneFileBundle> {
 
         var light0 = finLighting.CreateLight();
         light0.SetColor(colorWhite);
-        light0.SetNormal(new Vector3f() {
+        light0.SetNormal(new Vector3() {
             X = 0.57715f,
             Y = 0.57715f,
             Z = 0.57715f
@@ -56,7 +58,7 @@ public sealed class ZsiSceneImporter : ISceneImporter<ZsiSceneFileBundle> {
 
         var light1 = finLighting.CreateLight();
         light1.SetColor(FinColor.FromRgbFloats(0, .2f, .3f));
-        light1.SetNormal(new Vector3f() {
+        light1.SetNormal(new Vector3() {
             X = -0.57715f,
             Y = -0.57715f,
             Z = -0.57715f

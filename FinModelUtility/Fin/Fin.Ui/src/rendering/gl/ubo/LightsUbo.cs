@@ -72,21 +72,15 @@ public sealed class LightsUbo : IDisposable {
       return;
     }
 
-    var rawPosition = light.Position != null
-        ? new Vector3(light.Position.X, light.Position.Y, light.Position.Z)
-        : Vector3.Zero;
-    var position = light.Position != null && !light.IsViewerSpace
-        ? Vector3.Transform(rawPosition, modelMatrix)
-        : rawPosition;
+    if (light.TryGetPosition(out var position) && !light.IsViewerSpace) {
+      position = Vector3.Transform(position, modelMatrix);
+    }
     UboUtil.AppendVector3(buffer, ref offset, in position);
     UboUtil.AppendBool(buffer, ref offset, light.Enabled);
 
-    var rawNormal = light.Normal != null
-        ? new Vector3(light.Normal.X, light.Normal.Y, light.Normal.Z)
-        : Vector3.Zero;
-    var normal = light.Normal != null && !light.IsViewerSpace
-        ? Vector3.TransformNormal(rawNormal, modelMatrix)
-        : rawNormal;
+    if (light.TryGetNormal(out var normal) && !light.IsViewerSpace) {
+      normal = Vector3.Transform(normal, modelMatrix);
+    }
     if (normal.LengthSquared() > 0) {
       normal = Vector3.Normalize(normal);
     }
