@@ -105,6 +105,10 @@ public sealed class InfiniteGridRenderer : IRenderable {
           void main() {
             // calculate fragment position in world space
             float t = -({{GlslConstants.UNIFORM_CAMERA_POSITION_NAME}}.z) / rayWorld.z;
+            if (t >= 0.0) { 
+              discard; 
+            }
+            
             vec2 vertexPosition = {{GlslConstants.UNIFORM_CAMERA_POSITION_NAME}}.xy + t * rayWorld.xy;
             
             vec4 pp = {{GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME}} * vec4(vertexPosition, 0.0, 1.0);
