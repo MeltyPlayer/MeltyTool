@@ -30,13 +30,13 @@ public sealed partial class Evp1Data : IBinaryConvertible {
   [WPointerToOrNull(nameof(envelopeSizes_))]
   private uint envelopeSizeOffset_;
 
-  [WPointerTo(nameof(envelopeIndices_))]
+  [WPointerToOrNull(nameof(envelopeIndices_))]
   private uint envelopeIndicesOffset_;
 
-  [WPointerTo(nameof(envelopeWeights_))]
+  [WPointerToOrNull(nameof(envelopeWeights_))]
   private uint envelopeWeightsOffset_;
 
-  [WPointerTo(nameof(InverseBindMatrices))]
+  [WPointerToOrNull(nameof(inverseBindMatrices_))]
   private uint inverseBindMatricesOffset_;
 
   [RElementCount(nameof(envelopeCount_))]
@@ -46,22 +46,26 @@ public sealed partial class Evp1Data : IBinaryConvertible {
   [Ignore]
   private int TotalEnvelopeSize => this.envelopeSizes_?.Sum(i => i) ?? 0;
 
-  [RAtPointer(nameof(envelopeIndicesOffset_))]
+  [RAtPointerOrNull(nameof(envelopeIndicesOffset_))]
   [RElementCount(nameof(TotalEnvelopeSize))]
-  private ushort[] envelopeIndices_;
+  private ushort[]? envelopeIndices_;
 
-  [RAtPointer(nameof(envelopeWeightsOffset_))]
+  [RAtPointerOrNull(nameof(envelopeWeightsOffset_))]
   [RElementCount(nameof(TotalEnvelopeSize))]
-  private float[] envelopeWeights_;
+  private float[]? envelopeWeights_;
 
   [Ignore]
-  private int MaxInverseBindMatrixIndex => this.envelopeIndices_.Length > 0
-      ? this.envelopeIndices_.Max() + 1
-      : 0;
+  private int MaxInverseBindMatrixIndex =>
+      (this.envelopeIndices_?.Length ?? 0) > 0
+          ? this.envelopeIndices_!.Max() + 1
+          : 0;
 
-  [RAtPointer(nameof(inverseBindMatricesOffset_))]
+  [RAtPointerOrNull(nameof(inverseBindMatricesOffset_))]
   [RElementCount(nameof(MaxInverseBindMatrixIndex))]
-  public Matrix3x4f[] InverseBindMatrices { get; set; }
+  private Matrix3x4f[]? inverseBindMatrices_;
+
+  [Ignore]
+  public Matrix3x4f[] InverseBindMatrices => this.inverseBindMatrices_ ?? [];
 
   [Ignore]
   public MultiMatrix[] WeightedIndices { get; private set; }

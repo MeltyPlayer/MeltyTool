@@ -20,20 +20,23 @@ public partial class Tex1 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Tex1Data : IBinaryConvertible {
-  [WElementCountOf(nameof(TextureHeaders))]
+  [WElementCountOf(nameof(textureHeaders_))]
   private ushort textureCount_;
 
   private readonly ushort padding_ = ushort.MaxValue;
 
-  [WPointerTo(nameof(TextureHeaders))]
+  [WPointerToOrNull(nameof(textureHeaders_))]
   private uint textureHeaderOffset_;
 
   [WPointerTo(nameof(StringTable))]
   private uint stringTableOffset_;
 
   [RElementCount(nameof(textureCount_))]
-  [RAtPointer(nameof(textureHeaderOffset_))]
-  public Bti[] TextureHeaders;
+  [RAtPointerOrNull(nameof(textureHeaderOffset_))]
+  private Bti[]? textureHeaders_;
+
+  [Ignore]
+  public Bti[] TextureHeaders => this.textureHeaders_ ?? [];
 
   [RAtPointer(nameof(stringTableOffset_))]
   public readonly StringTable StringTable = new();
