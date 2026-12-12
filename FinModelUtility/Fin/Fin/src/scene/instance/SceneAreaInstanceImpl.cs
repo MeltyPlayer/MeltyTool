@@ -30,8 +30,8 @@ public partial class SceneInstanceImpl {
         .ToArray();
 
     public void Tick() {
-      foreach (var node in this.RootNodes) {
-        node.Tick();
+      for (var i = 0; i < this.RootNodes.Count; ++i) {
+        this.RootNodes[i].Tick();
       }
     }
 
