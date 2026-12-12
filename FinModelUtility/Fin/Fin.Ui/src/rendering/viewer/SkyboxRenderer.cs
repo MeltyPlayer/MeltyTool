@@ -150,6 +150,7 @@ public sealed class SkyboxRenderer : ISkyboxRenderer {
                   .ToArray();
     var shader = shaders.WhereIs<IGlMaterialShader, GlShaderMaterialShader>()
                         .Single();
+    shader.Use();
     var shaderProgram = shader.ShaderProgram;
     this.inverseProjectionViewMatrixUniform_
         = shaderProgram.GetUniformMat4("inverseProjectionViewMatrix");

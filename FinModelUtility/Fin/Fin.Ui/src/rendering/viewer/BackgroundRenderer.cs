@@ -203,6 +203,7 @@ public sealed class BackgroundRenderer : IRenderable, IDisposable {
                   .ToArray();
     var shader = shaders.WhereIs<IGlMaterialShader, GlShaderMaterialShader>()
                         .Single();
+    shader.Use();
     var shaderProgram = shader.ShaderProgram;
     
     this.aspectRatioUniform_ = shaderProgram.GetUniformFloat("aspectRatio");
