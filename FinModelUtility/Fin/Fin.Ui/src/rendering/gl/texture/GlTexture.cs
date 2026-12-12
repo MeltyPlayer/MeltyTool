@@ -226,12 +226,14 @@ public sealed class GlTexture : IGlTexture {
             }
           }
         });
+
+        using var memoryPin = rentedBytes.Memory.Pin();
         PassBytesIntoImage_(level,
                             PixelInternalFormat.Rgba8,
                             imageWidth,
                             imageHeight,
                             PixelFormat.Rgba,
-                            (byte*) rentedBytes.Memory.Pin().Pointer);
+                            (byte*) memoryPin.Pointer);
         break;
       }
     }
