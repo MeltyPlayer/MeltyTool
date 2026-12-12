@@ -105,6 +105,11 @@ public sealed partial class GlShaderProgram : IShaderProgram {
     GL.ShaderSource(shaderId, 1, [src], (int[]) null);
     GL.CompileShader(shaderId);
 
+    return shaderId;
+  }
+
+  public void AssertShaderCompiled() {
+    var shaderId = this.ProgramId;
     if (ASSERT_COMPILATION) {
       GL.GetShader(shaderId,
                    ShaderParameter.CompileStatus,
@@ -126,8 +131,6 @@ public sealed partial class GlShaderProgram : IShaderProgram {
         Asserts.Fail(errorSb.ToString());
       }
     }
-
-    return shaderId;
   }
 
   public int ProgramId => this.cachedShaderProgram_.ProgramId;

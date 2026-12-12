@@ -20,12 +20,14 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
       textureSwapManager_;
   private readonly GlShaderProgram impl_;
 
-  private readonly IShaderUniform<Vector3> cameraPositionUniform_;
+  private IShaderUniform<Vector3> cameraPositionUniform_;
 
-  private readonly IShaderUniform<bool> isDecalUniform_;
+  private IShaderUniform<bool> isDecalUniform_;
 
-  private readonly IShaderUniform<bool> hasSpecularUniform_;
-  private readonly IShaderUniform<float> shininessUniform_;
+  private IShaderUniform<bool> hasSpecularUniform_;
+  private IShaderUniform<float> shininessUniform_;
+
+  private bool hasBeenUsed_;
 
   protected BGlMaterialShader(
       IReadOnlyModel model,
@@ -45,18 +47,6 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
     this.impl_ = GlShaderProgram.FromShaders(
         shaderSource.VertexShaderSource,
         shaderSource.FragmentShaderSource);
-
-    this.hasSpecularUniform_ = this.impl_.GetUniformBool(
-        GlslConstants.UNIFORM_HAS_SPECULAR_NAME);
-    this.shininessUniform_ = this.impl_.GetUniformFloat(
-        GlslConstants.UNIFORM_SHININESS_NAME);
-
-    this.cameraPositionUniform_ = this.impl_.GetUniformVec3(
-        GlslConstants.UNIFORM_CAMERA_POSITION_NAME);
-    this.isDecalUniform_ = this.impl_.GetUniformBool(
-        GlslConstants.UNIFORM_IS_DECAL_NAME);
-
-    this.Setup(material!, this.impl_);
   }
 
   ~BGlMaterialShader() => this.Dispose();
@@ -88,6 +78,24 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
   public IReadOnlyShaderProgram ShaderProgram => this.impl_;
 
   public void Use() {
+    if (!this.hasBeenUsed_) {
+      this.hasBeenUsed_ = true;
+
+      this.impl_.AssertShaderCompiled();
+
+      this.hasSpecularUniform_ = this.impl_.GetUniformBool(
+          GlslConstants.UNIFORM_HAS_SPECULAR_NAME);
+      this.shininessUniform_ = this.impl_.GetUniformFloat(
+          GlslConstants.UNIFORM_SHININESS_NAME);
+
+      this.cameraPositionUniform_ = this.impl_.GetUniformVec3(
+          GlslConstants.UNIFORM_CAMERA_POSITION_NAME);
+      this.isDecalUniform_ = this.impl_.GetUniformBool(
+          GlslConstants.UNIFORM_IS_DECAL_NAME);
+
+      this.Setup(((TMaterial) this.Material)!, this.impl_);
+    }
+
     if (this.cameraPositionUniform_.IsValid) {
       this.cameraPositionUniform_.SetAndMaybeMarkDirty(Camera.Instance.Position);
     }

@@ -181,6 +181,7 @@ public sealed class InfiniteGridRenderer : IRenderable {
                   .ToArray();
     var shader = shaders.WhereIs<IGlMaterialShader, GlShaderMaterialShader>()
                         .Single();
+    shader.Use();
     var shaderProgram = shader.ShaderProgram;
 
     this.inverseProjectionViewMatrixUniform_
