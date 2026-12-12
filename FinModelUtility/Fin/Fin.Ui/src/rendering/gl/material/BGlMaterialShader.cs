@@ -81,7 +81,7 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
     if (!this.hasBeenUsed_) {
       this.hasBeenUsed_ = true;
 
-      this.impl_.AssertShaderCompiled();
+      this.impl_.AssertShadersCompiled();
 
       this.hasSpecularUniform_ = this.impl_.GetUniformBool(
           GlslConstants.UNIFORM_HAS_SPECULAR_NAME);

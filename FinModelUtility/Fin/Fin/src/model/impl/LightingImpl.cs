@@ -42,41 +42,67 @@ public sealed class LightingImpl : ILighting {
     public LightSourceType SourceType { get; private set; }
 
     private void UpdateSourceType_() {
-      if (this.Position != null && this.Normal != null) {
+      if (this.hasPosition_ && this.hasNormal_) {
         this.SourceType = LightSourceType.RAY;
-      } else if (this.Position != null) {
+      } else if (this.hasPosition_) {
         this.SourceType = LightSourceType.POSITION;
-      } else if (this.Normal != null) {
+      } else if (this.hasNormal_) {
         this.SourceType = LightSourceType.LINE;
       } else {
         this.SourceType = LightSourceType.UNDEFINED;
       }
     }
 
-    public IReadOnlyXyz? Position { get; private set; }
+    private bool hasPosition_;
+    private Vector3 position_;
 
-    public ILight SetPosition(in Vector3 position)
-      => this.SetPosition(new Vector3f {
-          X = position.X, Y = position.Y, Z = position.Z
-      });
+    public bool TryGetPosition(out Vector3 position) {
+      if (this.hasPosition_) {
+        position = this.position_;
+        return true;
+      }
 
-    public ILight SetPosition(IReadOnlyXyz position) {
-      this.Position = position;
+      position = Vector3.Zero;
+      return false;
+    }
+
+    public ILight SetPosition(in Vector3 position) {
+      this.hasPosition_ = true;
+      this.position_ = position;
       this.UpdateSourceType_();
       return this;
     }
 
-    public IReadOnlyXyz? Normal { get; private set; }
+    public void ClearPosition() {
+      this.hasPosition_ = false;
+      this.position_ = Vector3.Zero;
+      this.UpdateSourceType_();
+    }
 
-    public ILight SetNormal(in Vector3 normal)
-      => this.SetNormal(new Vector3f {
-          X = normal.X, Y = normal.Y, Z = normal.Z
-      });
+    private bool hasNormal_;
+    private Vector3 normal_;
 
-    public ILight SetNormal(IReadOnlyXyz normal) {
-      this.Normal = normal;
+    public bool TryGetNormal(out Vector3 normal) {
+      if (this.hasNormal_) {
+        normal = this.normal_;
+        return true;
+      }
+
+      normal = Vector3.Zero;
+      return false;
+    }
+
+    public ILight SetNormal(in Vector3 normal) {
+      this.hasNormal_ = true;
+      this.normal_ = normal;
       this.UpdateSourceType_();
       return this;
+    }
+
+    public void ClearNormal() {
+      this.hasNormal_ = false;
+      this.normal_ = Vector3.Zero;
+      this.UpdateSourceType_();
     }
 
     public float Strength { get; set; } = 1;
@@ -89,21 +115,8 @@ public sealed class LightingImpl : ILighting {
       return this;
     }
 
-
-    public IReadOnlyXyz? CosineAttenuation { get; private set; }
-
-    public ILight SetCosineAttenuation(IReadOnlyXyz cosineAttenuation) {
-      this.CosineAttenuation = cosineAttenuation;
-      return this;
-    }
-
-    public IReadOnlyXyz? DistanceAttenuation { get; private set; }
-
-    public ILight SetDistanceAttenuation(
-        IReadOnlyXyz distanceAttenuation) {
-      this.DistanceAttenuation = distanceAttenuation;
-      return this;
-    }
+    public Vector3 CosineAttenuation { get; set; }
+    public Vector3 DistanceAttenuation { get; set; }
 
     public AttenuationFunction AttenuationFunction { get; private set; } =
       AttenuationFunction.NONE;

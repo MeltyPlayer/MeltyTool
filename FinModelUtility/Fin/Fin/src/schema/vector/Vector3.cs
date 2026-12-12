@@ -49,44 +49,6 @@ public abstract class BVector3<T> {
 }
 
 [BinarySchema]
-public sealed partial class Vector3f
-    : BVector3<float>,
-      IXyz,
-      IBinaryConvertible {
-  public static bool operator==(Vector3f? lhs, Vector3f? rhs)
-    => lhs?.Equals(rhs) ?? (rhs == null);
-
-  public static bool operator!=(Vector3f? lhs, Vector3f? rhs)
-    => (!lhs?.Equals(rhs)) ?? (rhs != null);
-
-  public override bool Equals(object? obj) {
-    if (ReferenceEquals(this, obj)) {
-      return true;
-    }
-
-    if (obj is Vector3f other) {
-      return this.X == other.X &&
-             this.Y == other.Y &&
-             this.Z == other.Z;
-    }
-
-    return false;
-  }
-
-  public static explicit operator Vector3(Vector3f value)
-    => new(value.X, value.Y, value.Z);
-
-  public void Set(in Vector3 xyz) {
-    this.X = xyz.X;
-    this.Y = xyz.Y;
-    this.Z = xyz.Z;
-  }
-
-  public override int GetHashCode()
-    => FluentHash.Start().With(this.X).With(this.Y).With(this.Z).Hash;
-}
-
-[BinarySchema]
 public sealed partial class Vector3i : BVector3<int>, IBinaryConvertible;
 
 [BinarySchema]

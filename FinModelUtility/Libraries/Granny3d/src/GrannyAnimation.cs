@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using fin.schema.vector;
 
 using schema.binary;
@@ -34,7 +36,7 @@ namespace granny3d {
     public string Name { get; private set; }
 
     public GrannyTransform InitialPlacement { get; } = new();
-    public Vector3f LoopTranslation { get; } = new();
+    public Vector3 LoopTranslation { get; set; }
     public GrannyVariant ExtendedData { get; } = new();
 
     public void Read(IBinaryReader br) {
@@ -56,7 +58,7 @@ namespace granny3d {
 
       this.InitialPlacement.Read(br);
       var flags = br.ReadUInt32();
-      this.LoopTranslation.Read(br);
+      this.LoopTranslation = br.ReadVector3();
       // TODO: periodic loop ref
       GrannyUtils.SubreadRef(
           br, sbr => { });

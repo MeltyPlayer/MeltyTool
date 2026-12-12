@@ -4,6 +4,8 @@ using fin.data;
 using fin.data.lazy;
 using fin.util.asserts;
 
+using Melville.SharpFont.PostScript;
+
 using OpenTK.Graphics.OpenGL4;
 
 
@@ -56,6 +58,8 @@ public sealed partial class GlShaderProgram : IShaderProgram {
 
                 return new CachedShaderProgram {
                     ProgramId = programId,
+                    VertexShaderId = vertexShaderId,
+                    FragmentShaderId = fragmentShaderId,
                     VertexShaderSource = vertexSrc,
                     FragmentShaderSource = fragmentSrc,
                 };
@@ -108,8 +112,12 @@ public sealed partial class GlShaderProgram : IShaderProgram {
     return shaderId;
   }
 
-  public void AssertShaderCompiled() {
-    var shaderId = this.ProgramId;
+  public void AssertShadersCompiled() {
+    AssertShaderCompiled_(this.cachedShaderProgram_.VertexShaderId);
+    AssertShaderCompiled_(this.cachedShaderProgram_.FragmentShaderId);
+  }
+
+  private static void AssertShaderCompiled_(int shaderId) {
     if (ASSERT_COMPILATION) {
       GL.GetShader(shaderId,
                    ShaderParameter.CompileStatus,
@@ -205,6 +213,8 @@ public sealed partial class GlShaderProgram : IShaderProgram {
     }
 
     public required int ProgramId { get; init; }
+    public required int VertexShaderId { get; init; }
+    public required int FragmentShaderId { get; init; }
     public required string VertexShaderSource { get; init; }
     public required string FragmentShaderSource { get; init; }
 

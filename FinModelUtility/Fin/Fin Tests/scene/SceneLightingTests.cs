@@ -32,17 +32,18 @@ public sealed class SceneLightingTests {
     Assert.That(headlight.IsViewerSpace, Is.True);
     Assert.That(headlight.AttenuationFunction, Is.EqualTo(AttenuationFunction.SPOT));
     Assert.That(headlight.SourceType, Is.EqualTo(LightSourceType.RAY));
-    Assert.That(new Vector3(headlight.Position!.X, headlight.Position.Y, headlight.Position.Z),
-                Is.EqualTo(camera.Position));
-    Assert.That(new Vector3(headlight.Normal!.X, headlight.Normal.Y, headlight.Normal.Z),
-                Is.EqualTo(camera.Normal));
+
+    headlight.TryGetPosition(out var position);
+    headlight.TryGetNormal(out var normalBeforeRotating);
+    Assert.That(position, Is.EqualTo(camera.Position));
+    Assert.That(normalBeforeRotating, Is.EqualTo(camera.Normal));
 
     var initialNormal = camera.Normal;
     camera.YawDegrees = 45;
     instance.Tick();
 
-    Assert.That(new Vector3(headlight.Normal.X, headlight.Normal.Y, headlight.Normal.Z),
-                Is.EqualTo(camera.Normal));
+    headlight.TryGetNormal(out var normalAfterRotating);
+    Assert.That(normalAfterRotating, Is.EqualTo(camera.Normal));
     Assert.That(camera.Normal, Is.Not.EqualTo(initialNormal));
   }
 

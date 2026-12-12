@@ -49,9 +49,9 @@ namespace granny3d {
 
   public interface IGrannyTransform {
     GrannyTransformFlags Flags { get; }
-    Vector3f Position { get; }
+    Vector3 Position { get; }
     Quaternion Orientation { get; }
-    Vector3f[] ScaleShear { get; }
+    Vector3[] ScaleShear { get; }
   }
 
   [Flags]

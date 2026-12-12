@@ -47,23 +47,23 @@ public partial interface ILight {
 
   new LightSourceType SourceType { get; }
 
-  new IReadOnlyXyz? Position { get; }
+  [Const]
+  bool TryGetPosition(out Vector3 position);
   ILight SetPosition(in Vector3 position);
-  ILight SetPosition(IReadOnlyXyz position);
+  void ClearPosition();
 
-  new IReadOnlyXyz? Normal { get; }
+  [Const]
+  bool TryGetNormal(out Vector3 normal);
   ILight SetNormal(in Vector3 normal);
-  ILight SetNormal(IReadOnlyXyz normal);
+  void ClearNormal();
 
   new float Strength { get; set; }
 
   new IColor Color { get; }
   ILight SetColor(IColor color);
 
-  new IReadOnlyXyz? CosineAttenuation { get; }
-  ILight SetCosineAttenuation(IReadOnlyXyz cosineAttenuation);
-  new IReadOnlyXyz? DistanceAttenuation { get; }
-  ILight SetDistanceAttenuation(IReadOnlyXyz distanceAttenuation);
+  Vector3 CosineAttenuation { get; set; }
+  Vector3 DistanceAttenuation { get; set; }
 
   new AttenuationFunction AttenuationFunction { get; }
   ILight SetAttenuationFunction(AttenuationFunction attenuationFunction);

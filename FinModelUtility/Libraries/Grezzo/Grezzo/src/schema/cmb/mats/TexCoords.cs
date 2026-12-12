@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using fin.schema.vector;
 
 using schema.binary;
@@ -16,7 +18,7 @@ public sealed partial record TexCoords : IBinaryDeserializable {
   [IntegerFormat(SchemaIntegerType.Byte)]
   public TextureMatrixMode matrixMode { get; private set; }
 
-  public Vector2f scale { get; } = new();
-  public Vector2f translation { get; } = new();
+  public Vector2 scale { get; set; }
+  public Vector2 translation { get; set;} 
   public float rotation { get; private set; }
 }
