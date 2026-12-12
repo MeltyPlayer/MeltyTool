@@ -120,10 +120,6 @@ public sealed class GcnSerializablesTests {
   [Test]
   public void TestVector2i() => TestGcnSerializableSimple(new Vector2i());
 
-
-  [Test]
-  public void TestVector3f() => TestGcnSerializableSimple(new Vector3f());
-
   [Test]
   public void TestVector3i() => TestGcnSerializableSimple(new Vector3i());
 

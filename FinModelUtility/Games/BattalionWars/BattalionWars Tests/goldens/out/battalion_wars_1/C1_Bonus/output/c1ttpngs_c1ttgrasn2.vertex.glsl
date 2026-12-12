@@ -9,6 +9,7 @@ layout (std140, binding = 2) uniform CurrentMatrices {
 };
 
 uniform vec3 cameraPosition;
+uniform bool isDecal;
 
 layout(location = 0) in vec3 in_Position;
 layout(location = 1) in vec2 in_Uv0;
@@ -21,11 +22,16 @@ out vec2 uv1;
 out vec4 vertexColor0;
 
 void main() {
-  mat4 mvpMatrix = projectionViewMatrix * modelMatrix;
 
-  gl_Position = mvpMatrix * vec4(in_Position, 1);
+  vec4 worldPosition = modelMatrix * vec4(in_Position, 1);
 
-  vertexPosition = vec3(modelMatrix * vec4(in_Position, 1));
+  gl_Position = projectionViewMatrix * worldPosition;
+  if (isDecal) {
+    gl_Position.z += .00001 * gl_Position.w; 
+  }
+
+  vertexPosition = worldPosition.xyz;
+
   uv0 = in_Uv0;
   uv1 = in_Uv1;
   vertexColor0 = in_Color0;

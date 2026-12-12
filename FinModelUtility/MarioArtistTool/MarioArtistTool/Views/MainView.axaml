@@ -100,7 +100,6 @@
           TabIndex="0"
           Focusable="True"
           ShowGrid="True"
-          UseRenderGraph="False"
           HorizontalAlignment="Stretch" 
           VerticalAlignment="Stretch" />
       <TextBlock Text="{Binding FileLabel}"
