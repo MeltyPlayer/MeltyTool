@@ -87,9 +87,12 @@ public static partial class GlslUtil {
          {GetMatricesHeaders(model)}
 
          uniform vec3 {GlslConstants.UNIFORM_CAMERA_POSITION_NAME};
-
-         layout(location = {location++}) in vec3 in_Position;
+         uniform bool {GlslConstants.UNIFORM_IS_DECAL_NAME};
+         
          """);
+
+    vertexSrc.AppendLine(
+        $"layout(location = {location++}) in vec3 in_Position;");
 
     if (hasNormals) {
       vertexSrc.AppendLine(
@@ -216,14 +219,16 @@ public static partial class GlslUtil {
             }
 
             vertexSrc.AppendLine(
-                $"""
+                $$"""
 
-
-                 mat4 vertexModelMatrix = {GlslConstants.UNIFORM_MODEL_MATRIX_NAME} * mergedBoneMatrix;
+                 mat4 vertexModelMatrix = {{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * mergedBoneMatrix;
                  mat4 projectionVertexModelMatrix = mvpMatrix * mergedBoneMatrix;
 
                  gl_Position = projectionVertexModelMatrix * vec4(in_Position, 1);
-
+                 if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
+                   gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
+                 }
+            
                  vertexPosition = vec3(vertexModelMatrix * vec4(in_Position, 1));
                  """);
 
@@ -243,12 +248,15 @@ public static partial class GlslUtil {
             }
           } else {
             vertexSrc.AppendLine(
-                $"""
+                $$"""
 
-                 gl_Position = mvpMatrix * vec4(in_Position, 1);
+                  gl_Position = mvpMatrix * vec4(in_Position, 1);
+                  if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
+                    gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
+                  }
 
-                 vertexPosition = vec3({GlslConstants.UNIFORM_MODEL_MATRIX_NAME} * vec4(in_Position, 1));
-                 """);
+                  vertexPosition = vec3({{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * vec4(in_Position, 1));
+                  """);
 
             if (hasNormals) {
               vertexSrc.AppendLine(

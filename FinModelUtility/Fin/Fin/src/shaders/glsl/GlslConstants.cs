@@ -59,6 +59,9 @@ public static class GlslConstants {
 
   public const string UNIFORM_CAMERA_POSITION_NAME = "cameraPosition";
 
+  public const string UNIFORM_IS_DECAL_NAME = "isDecal";
+  public const string UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT = ".00001";
+
   public const string UNIFORM_BONE_MATRICES_NAME = "boneMatrices";
   public const string UNIFORM_USE_LIGHTING_NAME = "useLighting";
 

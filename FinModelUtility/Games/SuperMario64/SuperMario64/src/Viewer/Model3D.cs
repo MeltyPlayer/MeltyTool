@@ -75,6 +75,14 @@ namespace sm64 {
       var previousOtherModeL = rdp.OtherModeL;
       rdp.OtherModeL = GetDefaultOtherModeL_(drawingLayer);
       try {
+        rdp.ZMode = drawingLayer switch {
+            GeoDrawingLayer.OPAQUE_NO_AA or GeoDrawingLayer.OPAQUE_WITH_AA =>
+                ZMode.ZMODE_OPA,
+            GeoDrawingLayer.INTERSECTING_POLYGONS => ZMode.ZMODE_INTER,
+            GeoDrawingLayer.DECALS                => ZMode.ZMODE_DEC,
+            _                                     => ZMode.ZMODE_XLU,
+        };
+
         var displayList = new F3dParser().Parse(this.sm64Hardware_.Memory, address);
         this.Current2.Matrix = this.Node?.matrix.Impl ?? Matrix4x4.Identity;
         this.Current2.AddDl(displayList);

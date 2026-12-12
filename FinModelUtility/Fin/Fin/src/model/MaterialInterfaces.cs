@@ -85,6 +85,7 @@ public partial interface IMaterial : IIndexable, INamed {
 
   new DepthMode DepthMode { get; set; }
   new DepthCompareType DepthCompareType { get; set; }
+  new bool IsDecal { get; set; }
 
   new bool IgnoreLights { get; set; }
   new float Shininess { get; set; }

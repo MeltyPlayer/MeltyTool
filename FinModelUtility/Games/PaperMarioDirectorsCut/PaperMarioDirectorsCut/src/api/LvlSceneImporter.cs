@@ -191,19 +191,6 @@ public sealed class LvlSceneImporter : ISceneImporter<LvlSceneFileBundle> {
                             saveBlockPosition.Z,
                             saveBlockPosition.Y)
                .AddSceneModel(saveBlockModel)
-               .SetTag(SceneNodeTag.ENEMY);
-      }
-    }
-
-    if (lvl.SaveBlocks.Count > 0) {
-      var saveBlockModel = CreateSaveBlockModel_(sceneFileBundle.RootDirectory);
-
-      foreach (var saveBlockPosition in lvl.SaveBlocks) {
-        finArea.AddRootNode()
-               .SetPosition(saveBlockPosition.X,
-                            saveBlockPosition.Z,
-                            saveBlockPosition.Y)
-               .AddSceneModel(saveBlockModel)
                .SetTag(SceneNodeTag.SAVE_POINT);
       }
     }
@@ -387,13 +374,14 @@ public sealed class LvlSceneImporter : ISceneImporter<LvlSceneFileBundle> {
 
     // Shadow
     {
-      var shadowBone = treeRootBone.AddChild(0, 0, 0.05f);
+      var shadowBone = treeRootBone.AddChild(Vector3.Zero);
 
       var shadowTexture = treeMaterialManager.CreateTexture(
           FinImage.FromFile(
               treeDirectory.AssertGetExistingFile("bacShadowXL.png")));
       var shadowMaterial
           = treeMaterialManager.AddTextureMaterial(shadowTexture);
+      shadowMaterial.IsDecal = true;
 
       var shadowSize = 96;
       var shadowMesh = treeSkin.AddMesh();
@@ -422,7 +410,7 @@ public sealed class LvlSceneImporter : ISceneImporter<LvlSceneFileBundle> {
 
     // Star
     {
-      var starBone = saveBlockFloatingBone.AddChild(0, 0, 0);
+      var starBone = saveBlockFloatingBone.AddChild(Vector3.Zero);
 
       var starAnimation = saveBlockModel.AnimationManager.AddAnimation();
       starAnimation.FrameRate = 30;
@@ -479,13 +467,14 @@ public sealed class LvlSceneImporter : ISceneImporter<LvlSceneFileBundle> {
 
     // Shadow
     {
-      var shadowBone = saveBlockRootBone.AddChild(0, 0, 1);
+      var shadowBone = saveBlockRootBone.AddChild(Vector3.Zero);
 
       var shadowTexture = saveBlockMaterialManager.CreateTexture(
           FinImage.FromFile(rootDirectory.AssertGetExistingFile(
                                 "Textures/bacSquareShadow.png")));
       var shadowMaterial
           = saveBlockMaterialManager.AddTextureMaterial(shadowTexture);
+      shadowMaterial.IsDecal = true;
 
       var shadowSize = 9;
       var shadowMesh = saveBlockSkin.AddMesh();

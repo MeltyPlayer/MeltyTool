@@ -23,6 +23,8 @@ public partial class ModelImpl<TVertex> {
     public DepthCompareType DepthCompareType { get; set; }
       = DepthCompareType.LEqual;
 
+    public bool IsDecal { get; set; }
+
     public bool IgnoreLights { get; set; }
 
     public float Shininess { get; set; } =
