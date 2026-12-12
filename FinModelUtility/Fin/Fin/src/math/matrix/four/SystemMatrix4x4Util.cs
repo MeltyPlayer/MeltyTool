@@ -31,7 +31,7 @@ public static class SystemMatrix4x4Util {
   public static unsafe int GetRoughHashCode(this in Matrix4x4 mat) {
     var error = FloatsExtensions.EPSILON;
 
-    var hash = new FluentHash();
+    var hash = FluentHash.Start();
     fixed (float* ptr = &mat.M11) {
       for (var i = 0; i < 4 * 4; ++i) {
         var value = ptr[i].RoundToNearest(error);

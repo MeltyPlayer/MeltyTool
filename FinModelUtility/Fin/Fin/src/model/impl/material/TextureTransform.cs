@@ -81,7 +81,7 @@ public sealed class TextureTransform : ITextureTransform {
               null));
 
   public override int GetHashCode()
-    => new FluentHash()
+    => FluentHash.Start()
        .With(this.IsTransform3d)
        .With(this.Center.OrDefaultNonScale())
        .With(this.Translation.OrDefaultNonScale())

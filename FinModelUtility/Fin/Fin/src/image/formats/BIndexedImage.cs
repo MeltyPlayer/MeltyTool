@@ -127,9 +127,10 @@ public abstract class BIndexedImage<TIndexPixel>(
     using var fastLock = this.LockIndex();
     var span = fastLock.Bytes;
 
-    var hash = new FluentHash()
-        .With((int) Crc32.HashToUInt32(span))
-        .With(this.Palette);
+    var hash
+        = FluentHash.Start()
+                    .With((int) Crc32.HashToUInt32(span))
+                    .With(this.Palette);
 
     this.cachedHash_ = hash;
     return hash;

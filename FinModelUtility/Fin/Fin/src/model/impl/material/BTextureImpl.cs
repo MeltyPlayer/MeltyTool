@@ -98,7 +98,7 @@ public partial class ModelImpl<TVertex> {
       = new TextureTransform();
 
     public override int GetHashCode()
-      => new FluentHash()
+      => FluentHash.Start()
          .With(this.Name)
          .With(this.Image)
          .With(this.WrapModeU)
