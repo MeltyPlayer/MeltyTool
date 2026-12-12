@@ -177,7 +177,7 @@ public sealed class PolygonStudioSkyboxRenderer : ISkyboxRenderer {
 
           void main() {
             // ray from camera to fragment in world space
-            vec3 rayWorld = (inverseProjectionViewMatrix * vec4(screenPosition * (farPlane - nearPlane), farPlane + nearPlane, farPlane - nearPlane)).xyz;
+            vec3 rayWorld = (inverseProjectionViewMatrix * vec4(screenPosition * (farPlane - nearPlane), {{(GlConstants.USE_REVERSED_DEPTH_BUFFER ? "-nearPlane" : "farPlane + nearPlane")}}, farPlane - nearPlane)).xyz;
             rayWorld = -normalize(rayWorld);
             
             vec3 skyColor1 = {{FinColor.FromSystemColor(Color.FromArgb(0, 1, 12)).ToGlslVec3()}};
