@@ -102,7 +102,8 @@ public sealed class TextureSwapManager : ITextureSwapManager {
 
     var allTextureTracks = animationAndFrame?.Item1.TextureTracks;
     var frame = animationAndFrame?.Item2 ?? 0;
-    foreach (var finTexture in this.finTextures_) {
+    for (var i = 0; i < this.finTextures_.Count; ++i) {
+      var finTexture = this.finTextures_[i];
       IGlTexture? glTexture = null;
 
       if (this.overrideGlTextureByFinTexture_.TryGetValue(

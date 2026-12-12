@@ -29,8 +29,8 @@ public partial class SceneInstanceImpl(IReadOnlyScene scene)
            .ToArray();
 
   public void Tick() {
-    foreach (var area in this.Areas) {
-      area.Tick();
+    for (var i = 0; i < this.Areas.Count; ++i) {
+      this.Areas[i].Tick();
     }
   }
 

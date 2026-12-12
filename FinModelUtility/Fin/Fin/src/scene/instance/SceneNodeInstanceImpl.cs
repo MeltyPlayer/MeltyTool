@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 
 using fin.math.rotations;
@@ -47,14 +48,14 @@ public partial class SceneInstanceImpl {
     public Transform3d Transform { get; }
 
     public void Tick() {
-      foreach (var component in this.sceneObject_.Components) {
-        if (component is ISceneNodeTickComponent tickComponent) {
+      for (var i = 0; i < this.sceneObject_.Components.Count; ++i) {
+        if (this.sceneObject_.Components[i] is ISceneNodeTickComponent tickComponent) {
           tickComponent.Tick(this);
         }
       }
 
-      foreach (var child in this.ChildNodes) {
-        child.Tick();
+      for (var i = 0; i < this.ChildNodes.Count; ++i) {
+        this.ChildNodes[i].Tick();
       }
     }
   }
