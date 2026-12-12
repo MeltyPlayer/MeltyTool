@@ -571,6 +571,8 @@ public sealed partial class DlModelBuilder {
                   ? DepthMode.READ_AND_WRITE
                   : DepthMode.READ_ONLY;*/
 
+              finMaterial.IsDecal = rdp.ZMode is ZMode.ZMODE_DEC;
+
               return finMaterial;
             });
   }

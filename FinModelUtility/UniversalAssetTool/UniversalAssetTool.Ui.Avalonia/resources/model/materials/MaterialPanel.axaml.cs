@@ -42,6 +42,7 @@ public class MaterialPanelViewModel : BViewModel {
               ("Culling Mode", material?.CullingMode),
               ("Depth Compare Type", material?.DepthCompareType),
               ("Depth Mode", material?.DepthMode),
+              ("Is Decal", material?.IsDecal),
               ("Alpha Blend Equation", material?.AlphaBlendEquation),
               ("Alpha Dst Factor", material?.AlphaDstFactor),
               ("Alpha Src Factor", material?.AlphaSrcFactor),
