@@ -9,12 +9,24 @@ public sealed class FrameAdvancer : IAnimationPlaybackManager {
   private readonly IStopwatch impl_ = new FrameStopwatch();
 
   public double SpeedMultiplier { get; set; } = 1;
-  public double Frame { get; set; }
+
+  public double Frame {
+    get;
+    set {
+      if (Math.Abs(value - field) < .0001) {
+        return;
+      }
+
+      field = value;
+      this.isDirty_ = true;
+    }
+  }
 
   public int TotalFrames { get; set; }
   public int FrameRate { get; set; }
 
   private bool isPlaying_ = false;
+  private bool isDirty_ = false;
 
   public bool IsPlaying {
     get => this.isPlaying_;
@@ -33,9 +45,12 @@ public sealed class FrameAdvancer : IAnimationPlaybackManager {
 
 
   public void Tick() {
-    this.IncrementTowardsNextFrame_();
-    this.WrapAround_();
-    this.OnUpdate.Invoke();
+    if (this.IncrementTowardsNextFrame_()) {
+      this.WrapAround_();
+    }
+    if (this.isDirty_) {
+      this.OnUpdate.Invoke();
+    }
   }
 
   public event Action OnUpdate = delegate { };
@@ -57,14 +72,14 @@ public sealed class FrameAdvancer : IAnimationPlaybackManager {
     this.OnUpdate.Invoke();
   }
 
-  private void IncrementTowardsNextFrame_() {
+  private bool IncrementTowardsNextFrame_() {
     if (!this.isPlaying_) {
-      return;
+      return false;
     }
 
     if (this.TotalFrames == 1) {
       this.Frame = 0;
-      return;
+      return false;
     }
 
     var elapsedSeconds = this.impl_.Elapsed.TotalSeconds;
@@ -74,6 +89,7 @@ public sealed class FrameAdvancer : IAnimationPlaybackManager {
     this.Frame += elapsedFrames;
 
     this.impl_.Restart();
+    return true;
   }
 
   private void WrapAround_() {
