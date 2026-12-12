@@ -201,6 +201,8 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
       return;
     }
 
+    this.appliedMorphTarget_ = (fromMorphTarget, toMorphTarget, fraction);
+
     if (toMorphTarget == null) {
       (this.modelRenderer_ as IDynamicModelRenderer)?.UpdateBuffer(fromMorphTarget);
     } else {
