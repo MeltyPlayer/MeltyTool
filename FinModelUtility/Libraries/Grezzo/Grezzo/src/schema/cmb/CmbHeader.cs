@@ -1,5 +1,4 @@
 using fin.schema;
-using fin.util.strings;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -7,8 +6,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb;
 
 [BinarySchema]
+[Magic("cmb ")]
 public sealed partial class CmbHeader : IBinaryDeserializable {
-  private readonly string magic_ = "cmb" + AsciiUtil.GetChar(0x20);
   public uint fileSize { get; private set; }
   public Version version { get; private set; }
   private readonly int unkZero_ = 0;
@@ -36,10 +35,7 @@ public sealed partial class CmbHeader : IBinaryDeserializable {
   public uint faceIndicesOffset { get; private set; }
   public uint textureDataOffset { get; private set; }
 
-  [Ignore]
-  private bool IsPastOot3d_ => this.version > Version.OCARINA_OF_TIME_3D;
-
-  [RIf(nameof(IsPastOot3d_))]
+  [RIf(nameof(version), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private uint? unk0_;
 
   [Unknown]

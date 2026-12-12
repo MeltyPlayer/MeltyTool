@@ -1,13 +1,11 @@
-using fin.util.strings;
-
 using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
+[Magic("prm ")]
 public sealed partial class Primitive : IBinaryDeserializable {
-  private readonly string magic_ = "prm" + AsciiUtil.GetChar(0x20);
   public uint chunkSize;
 
   [IntegerFormat(SchemaIntegerType.UInt32)]

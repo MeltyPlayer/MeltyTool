@@ -1,14 +1,11 @@
-using fin.util.strings;
-
 using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
+[Magic("shp ")]
 public sealed partial class Shp : IBinaryDeserializable {
-  private readonly string magic_ = "shp" + AsciiUtil.GetChar(0x20);
-
   public uint chunkSize;
   private uint shapeCount_;
 

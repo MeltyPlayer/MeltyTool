@@ -35,10 +35,7 @@ public sealed partial class Bone : IBinaryDeserializable {
   public Vector3 rotation { get; set; }
   public Vector3 translation { get; set; }
 
-  [Ignore]
-  private bool HasUnk => this.version_ > Version.OCARINA_OF_TIME_3D;
-
   [Unknown]
-  [RIf(nameof(HasUnk))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   public uint? unk0;
 }

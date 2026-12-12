@@ -37,9 +37,8 @@ public partial class Bca : IBinaryDeserializable, IBcx {
   public IAnx1 Anx1 => this.ANF1;
 
   [BinarySchema]
+  [Magic("J3D1bca1")]
   public sealed partial class BcaHeader : IBinaryConvertible {
-    private readonly string magic_ = "J3D1bca1";
-
     [WSizeOfStream]
     private uint fileSize_;
 
@@ -50,11 +49,11 @@ public partial class Bca : IBinaryDeserializable, IBcx {
   }
 
   [BinarySchema]
+  [Magic(ANF1Section.Signature)]
   [PositionOrigin]
   [ProvideFromContext]
   public partial class ANF1Section : IBinaryDeserializable, IAnx1 {
     public const string Signature = "ANF1";
-    private readonly string magic_ = Signature;
     private uint sectionSize_;
 
     public byte LoopFlags;
