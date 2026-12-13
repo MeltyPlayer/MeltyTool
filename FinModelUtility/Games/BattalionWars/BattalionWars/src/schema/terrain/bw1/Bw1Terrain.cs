@@ -1,46 +1,44 @@
 ﻿using fin.util.asserts;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace modl.schema.terrain.bw1;
 
-public sealed class Bw1Terrain : IBwTerrain, IBinaryDeserializable {
-  public IBwHeightmap Heightmap { get; private set; }
-  public IList<BwHeightmapMaterial> Materials { get; private set; }
+[BinarySchema]
+[ChunkLoop]
+public sealed partial class Bw1Terrain : IBwTerrain, IBinaryConvertible {
+  // Section tags are stored little-endian reversed on disk ("TERR", "CHNK", "CMAP", "MATL").
+  [Chunk("RRET")]
+  public TerrData? Terr { get; set; }
 
-  public void Read(IBinaryReader br) {
-    var sections = new Dictionary<string, BwSection>();
-    while (!br.Eof) {
-      SectionHeaderUtil.ReadNameAndSize(br, out var name, out var size);
-      var offset = br.Position;
+  [Chunk("KNHC")]
+  public RawTerrainChunkData? Chnk { get; set; }
 
-      sections[name] = new BwSection(name, (int) size, offset);
+  [Chunk("PAMC")]
+  public RawTerrainChunkData? Cmap { get; set; }
 
-      br.Position += size;
+  [Chunk("LTAM")]
+  public MatlTerrainChunkData? Matl { get; set; }
+
+  [Ignore]
+  private IBwHeightmap? heightmap_;
+
+  [Ignore]
+  public IBwHeightmap Heightmap {
+    get {
+      if (this.heightmap_ == null) {
+        Asserts.Equal(this.Terr!.MaterialCount, this.Matl!.Materials.Length);
+        this.heightmap_ = new HeightmapParser(
+            this.Terr,
+            this.Cmap!.Bytes,
+            this.Chnk!.Bytes);
+      }
+
+      return this.heightmap_;
     }
-
-    // TODO: Handle COLM
-    // TODO: Handle GPNF
-    // TODO: Handle UWCT
-
-    var terrSection = sections["TERR"];
-    br.Position = terrSection.Offset;
-    var terrData = br.ReadNew<TerrData>();
-
-    var chnkSection = sections["CHNK"];
-    br.Position = chnkSection.Offset;
-    var tilesBytes = br.ReadBytes(chnkSection.Size);
-
-    var cmapSection = sections["CMAP"];
-    br.Position = cmapSection.Offset;
-    var tilemapBytes = br.ReadBytes(cmapSection.Size);
-
-    var matlSection = sections["MATL"];
-    var expectedMatlSectionSize = terrData.MaterialCount * 48;
-    Asserts.Equal(expectedMatlSectionSize, matlSection.Size);
-    br.Position = matlSection.Offset;
-    this.Materials = br.ReadNews<BwHeightmapMaterial>(terrData.MaterialCount);
-
-    this.Heightmap = new HeightmapParser(terrData, tilemapBytes, tilesBytes);
   }
+
+  [Ignore]
+  public IList<BwHeightmapMaterial> Materials => this.Matl!.Materials;
 }

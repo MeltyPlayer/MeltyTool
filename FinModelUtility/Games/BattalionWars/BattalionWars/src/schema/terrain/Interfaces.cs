@@ -12,13 +12,25 @@ public record BwSection(string Name, int Size, long Offset);
 [BinarySchema]
 public sealed partial class BwHeightmapMaterial : IBinaryConvertible {
   [CharCount(16)]
-  public string Texture1 { get; private set; }
+  public string Texture1 { get; set; }
 
   [CharCount(16)]
-  public string Texture2 { get; private set; }
+  public string Texture2 { get; set; }
 
   [Unknown]
   public uint[] Unknown { get; } = new uint[4];
+}
+
+[BinarySchema]
+public sealed partial class RawTerrainChunkData : IBinaryConvertible {
+  [RUntilEof]
+  public byte[] Bytes { get; set; } = [];
+}
+
+[BinarySchema]
+public sealed partial class MatlTerrainChunkData : IBinaryConvertible {
+  [RUntilEof]
+  public BwHeightmapMaterial[] Materials { get; set; } = [];
 }
 
 public interface IBwTerrain {
