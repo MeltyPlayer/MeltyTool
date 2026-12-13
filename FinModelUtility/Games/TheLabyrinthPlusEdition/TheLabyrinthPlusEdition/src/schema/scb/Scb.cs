@@ -23,7 +23,7 @@ public sealed partial class Scb : IBinaryConvertible {
   private Vector3 unkVec3_;
 
   [RUntilEof]
-  [InlineSwitchTag(typeof(SectionType))]
+  [SwitchOnElements(typeof(SectionType))]
   [SwitchCase((SectionType) 0, null)]
   [SwitchCase(SectionType.SECTION_1, typeof(JointSection))]
   [SwitchCase(SectionType.ANIMATION, typeof(AnimationSection))]
