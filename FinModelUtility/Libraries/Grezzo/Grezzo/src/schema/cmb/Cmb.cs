@@ -19,14 +19,14 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class Cmb : IBinaryDeserializable {
   public readonly CmbHeader header = new();
 
   private const int TWEAK_AUTO_SIZE = -8;
 
   [Ignore]
-  [ProvideFromContext]
+  [ProvideToContext]
   private Version Version_ => this.header.version;
 
   [Ignore]

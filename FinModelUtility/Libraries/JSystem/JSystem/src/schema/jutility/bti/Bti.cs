@@ -49,9 +49,9 @@ public enum JutTransparency : byte {
 ///   dummy textures.
 /// </summary>
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public partial class Bti : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public GxTextureFormat Format;
 
   public JutTransparency AlphaSetting;
@@ -60,10 +60,10 @@ public partial class Bti : IBinaryConvertible {
   public GxWrapMode WrapS;
   public GxWrapMode WrapT;
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool PalettesEnabled;
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public GxPaletteFormat PaletteFormat;
 
   [WElementCountOf(nameof(PaletteEntries))]

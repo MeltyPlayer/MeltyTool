@@ -44,9 +44,9 @@ public sealed class BinArchiveExtractor {
 
       if (depth == 0) {
         br.Position = offset;
-        br.PushPositionScope();
+        br.PushBasePositionScope();
         this.ExtractEntries_(br, outputDirectory, $"{name}_{i}", depth + 1);
-        br.PopPositionScope();
+        br.PopBasePositionScope();
       }
     }
 

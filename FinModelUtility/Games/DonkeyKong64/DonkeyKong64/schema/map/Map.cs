@@ -8,7 +8,7 @@ namespace dk64.schema.map;
 ///   https://github.com/magcius/noclip.website/blob/main/src/DonkeyKong64/scenes.ts#L587
 /// </summary>
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class Map : IBinaryDeserializable {
   [PadStart(0x34)]
   public uint DlStart { get; set; }

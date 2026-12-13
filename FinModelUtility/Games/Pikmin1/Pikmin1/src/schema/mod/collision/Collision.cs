@@ -86,7 +86,7 @@ public sealed partial class CollGrid : IBinaryConvertible {
   public uint gridX = 0;
   public uint gridY = 0;
 
-  [ElementCount(SchemaIntegerType.UInt32)]
+  [ElementCount(IntegerType.UInt32)]
   public readonly List<CollGroup> groups = [];
 
   [Ignore]

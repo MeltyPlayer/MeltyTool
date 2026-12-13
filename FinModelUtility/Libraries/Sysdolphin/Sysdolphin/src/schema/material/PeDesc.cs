@@ -20,13 +20,13 @@ public enum PIXEL_PROCESS_ENABLE : byte {
 public sealed partial class PeDesc : IBinaryDeserializable {
   public PIXEL_PROCESS_ENABLE Flags { get; set; }
 
-  [NumberFormat(SchemaNumberType.UNorm8)]
+  [NumberFormat(NumberType.UNorm8)]
   public float AlphaRef0 { get; set; }
 
-  [NumberFormat(SchemaNumberType.UNorm8)]
+  [NumberFormat(NumberType.UNorm8)]
   public float AlphaRef1 { get; set; }
 
-  [NumberFormat(SchemaNumberType.UNorm8)]
+  [NumberFormat(NumberType.UNorm8)]
   public float DestinationAlpha { get; set; }
 
   public GxBlendMode BlendMode { get; set; }

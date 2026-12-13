@@ -24,7 +24,7 @@ public sealed partial class MfsRamVolume : IBinaryDeserializable {
   public VolumeFlags Flags { get; set; }
   public byte DiskType { get; set; }
 
-  [StringEncoding(StringEncodingType.Utf8)]
+  [StringEncoding(TextEncoding.Utf8)]
   [CharCount(20)]
   public string Name { get; set; }
 

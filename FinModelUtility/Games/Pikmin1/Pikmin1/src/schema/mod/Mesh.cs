@@ -29,10 +29,10 @@ namespace pikmin1.schema.mod {
 
   [BinarySchema]
   public sealed partial class MeshPacket : IBinaryConvertible {
-    [ElementCount(SchemaIntegerType.UInt32)]
+    [ElementCount(IntegerType.UInt32)]
     public short[] indices;
 
-    [ElementCount(SchemaIntegerType.UInt32)]
+    [ElementCount(IntegerType.UInt32)]
     public DisplayList[] displaylists;
   }
 
@@ -41,7 +41,7 @@ namespace pikmin1.schema.mod {
     public uint boneIndex = 0;
     public uint vtxDescriptor = 0;
 
-    [ElementCount(SchemaIntegerType.UInt32)]
+    [ElementCount(IntegerType.UInt32)]
     public MeshPacket[] packets;
   }
 }

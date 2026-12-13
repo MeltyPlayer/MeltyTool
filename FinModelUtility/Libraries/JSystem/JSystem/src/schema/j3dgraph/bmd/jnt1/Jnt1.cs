@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.jnt1;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Jnt1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Jnt1Data> impl_ =

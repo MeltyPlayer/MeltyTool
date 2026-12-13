@@ -10,10 +10,10 @@ namespace sm64ds.schema.bca;
 /// </summary>
 [BinarySchema]
 public sealed partial class AnimationDescriptor : IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool InterpolateOddFrames { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool IncrementOffsetsEachFrame { get; set; }
 
   public ushort FirstIndex { get; set; }

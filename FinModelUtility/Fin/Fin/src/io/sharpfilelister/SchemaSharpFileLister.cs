@@ -13,21 +13,21 @@ namespace fin.io.sharpDirLister;
 
 [BinarySchema]
 public sealed partial class SchemaDirectoryInformation : IBinaryConvertible {
-  [StringEncoding(StringEncodingType.Utf8)]
-  [CharCount(SchemaIntegerType.Int16)]
+  [StringEncoding(TextEncoding.Utf8)]
+  [CharCount(IntegerType.Int16)]
   public string Name { get; set; }
 
-  [ElementCount(SchemaIntegerType.Int16)]
+  [ElementCount(IntegerType.Int16)]
   public Uint16SizedString[] FileNames { get; set; } = [];
 
-  [ElementCount(SchemaIntegerType.Int16)]
+  [ElementCount(IntegerType.Int16)]
   public SchemaDirectoryInformation[] Subdirs { get; set; } = [];
 }
 
 [BinarySchema]
 public sealed partial class Uint16SizedString : IBinaryConvertible {
-  [StringEncoding(StringEncodingType.Utf8)]
-  [CharCount(SchemaIntegerType.UInt16)]
+  [StringEncoding(TextEncoding.Utf8)]
+  [CharCount(IntegerType.UInt16)]
   public string Name { get; set; }
 }
 

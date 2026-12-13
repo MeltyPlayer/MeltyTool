@@ -57,7 +57,7 @@ public sealed class Mtn2 {
 
     r.Position = nameOffset;
     this.Anim.NameHash = r.ReadUInt32();
-    this.Anim.Name = r.ReadNullTerminatedString(StringEncodingType.ShiftJis);
+    this.Anim.Name = r.ReadNullTerminatedString(TextEncoding.ShiftJis);
 
     var data = new Level5Decompressor().Decompress(
         r.ScopedReadAt(compDataOffset,

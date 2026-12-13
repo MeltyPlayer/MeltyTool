@@ -19,7 +19,7 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
-  [PositionOrigin]
+  [BasePositionScope]
   public partial class SHP1Section : IBinaryDeserializable {
     public const string Signature = "SHP1";
     private readonly string magic_ = Signature;

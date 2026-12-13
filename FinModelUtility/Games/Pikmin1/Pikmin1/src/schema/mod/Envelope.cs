@@ -11,6 +11,6 @@ public sealed partial class IndexAndWeight : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class Envelope : IBinaryConvertible {
-  [ElementCount(SchemaIntegerType.UInt16)]
+  [ElementCount(IntegerType.UInt16)]
   public IndexAndWeight[] indicesAndWeights;
 }

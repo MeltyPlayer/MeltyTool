@@ -5,7 +5,7 @@ namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial class Sampler : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool isAbs { get; private set; }
   public sbyte index { get; private set; }
   public LutInput input { get; private set; }

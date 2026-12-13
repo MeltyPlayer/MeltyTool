@@ -14,7 +14,7 @@ using schema.util.sequences;
 
 namespace fin.schema.sequences {
   public class PointerSections<TSection>
-      : IElements<PointerSections<TSection>, TSection>
+      : ISchemaSequence<PointerSections<TSection>, TSection>
       where TSection : IBinaryConvertible, new() {
     private readonly List<TSection> sections_;
 
@@ -48,7 +48,7 @@ namespace fin.schema.sequences {
     }
 
     PointerSections<TSection>
-        IReadOnlyElements<PointerSections<TSection>, TSection>.
+        IReadOnlySchemaSequence<PointerSections<TSection>, TSection>.
         CloneWithNewLength(int newLength) {
       var additionalLength = Math.Max(this.Count - newLength, 0);
       return new(

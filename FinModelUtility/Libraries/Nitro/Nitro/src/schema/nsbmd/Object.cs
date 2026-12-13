@@ -24,7 +24,7 @@ namespace nitro.schema.nsbmd {
   public sealed partial class Object : IBinaryDeserializable {
     public ObjectFlags Flags { get; set; }
 
-    [NumberFormat(SchemaNumberType.UNorm16)]
+    [NumberFormat(NumberType.UNorm16)]
     public float M0 { get; set; }
 
 
@@ -39,7 +39,7 @@ namespace nitro.schema.nsbmd {
         this.Rotation ??= new Matrix3x3f();
 
         Span<float> m1To9 = stackalloc float[8];
-        br.ReadUn16s(m1To9);
+        br.ReadUNorm16s(m1To9);
 
         this.Rotation[0, 0] = this.M0;
         for (var i = 1; i < 9; i++) {

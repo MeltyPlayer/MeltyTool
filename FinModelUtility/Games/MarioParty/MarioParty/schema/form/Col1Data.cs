@@ -11,6 +11,6 @@ namespace mp64.schema.form;
 /// </summary>
 [BinarySchema]
 public sealed partial class Col1Data : IFormChunkData {
-  [ElementCount(SchemaIntegerType.UInt16)]
+  [ElementCount(IntegerType.UInt16)]
   public Rgba32[] Colors { get; set; }
 }

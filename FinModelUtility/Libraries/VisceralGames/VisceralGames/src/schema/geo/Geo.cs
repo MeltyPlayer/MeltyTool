@@ -140,7 +140,7 @@ public sealed class Geo : IBinaryDeserializable {
                         .Select(id => allBoneIds[2 * id])
                         .ToArray();
 
-        var weights = br.ReadUn16s(4);
+        var weights = br.ReadUNorm16s(4);
 
         vertices.Add(new Vertex {
             Position = position,

@@ -10,7 +10,7 @@ namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
 public sealed partial class Bone : IBinaryDeserializable {
-  [InjectIntoContext]
+  [InjectFromContext]
   private Version version_ { get; set; }
 
   // Because only 12 bits are used, 4095 is the max bone count. (In

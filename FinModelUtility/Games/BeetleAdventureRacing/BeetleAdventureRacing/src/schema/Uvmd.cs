@@ -68,7 +68,7 @@ public sealed partial class UvmdLod : IBinaryDeserializable {
   [WElementCountOf(nameof(ModelParts))]
   private byte modelPartCount_;
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool Billboard { get; set; }
 
   public float F { get; set; }
@@ -89,7 +89,7 @@ public sealed partial class UvmdModelPart : IBinaryDeserializable {
   public byte StackByte1 { get; set; }
   public byte StackByte2 { get; set; }
 
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public UvmdMaterialMesh[] MaterialMeshes { get; set; }
 }
 

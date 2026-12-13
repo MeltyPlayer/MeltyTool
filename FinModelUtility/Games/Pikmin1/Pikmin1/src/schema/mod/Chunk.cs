@@ -76,10 +76,10 @@ public static class Chunk {
 
 [BinarySchema]
 public sealed partial class ChunkData : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public ChunkId Id { get; private set; }
 
-  [ElementCount(SchemaIntegerType.Int32)]
+  [ElementCount(IntegerType.Int32)]
   public byte[] Data { get; private set; }
 }
 

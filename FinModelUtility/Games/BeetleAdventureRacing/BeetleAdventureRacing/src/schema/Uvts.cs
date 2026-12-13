@@ -17,15 +17,15 @@ public enum UvtsAnimationMode : byte {
 /// </summary>
 [BinarySchema]
 public sealed partial class Uvts : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool LoadUvtxesImmediately { get; set; }
 
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public UvtsFrame[] Frames { get; private set; }
 
   public UvtsAnimationMode AnimationMode { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool PlayAnimationInReverse { get; set; }
   public float UnitsPerSecond { get; set; }
 }

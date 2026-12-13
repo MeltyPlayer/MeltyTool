@@ -7,9 +7,9 @@ using schema.binary.attributes;
 namespace grezzo.schema.csab;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class AnimationNode : IBinaryDeserializable {
-  [InjectIntoContext]
+  [InjectFromContext]
   private Csab parent_ { get; set; }
 
   private readonly string magic_ = "anod";
@@ -17,7 +17,7 @@ public sealed partial class AnimationNode : IBinaryDeserializable {
   public ushort BoneIndex { get; set; }
 
   [PadStart(1)]
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   private bool isShort_;
 
   [ElementCount(3)]

@@ -10,7 +10,7 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L193
 /// </summary>
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class SkeletalAnimationHeader
     : IBinaryDeserializable, IChildOf<ATreeHeader> {
   public ATreeHeader Parent { get; set; }

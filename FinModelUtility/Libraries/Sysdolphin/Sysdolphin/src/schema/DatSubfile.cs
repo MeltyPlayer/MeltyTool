@@ -112,7 +112,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
 
   private void ReadRootNodeObjects_(IBinaryReader br) {
     br.Position = this.dataBlockOffset_;
-    br.PushPositionScope();
+    br.PushBasePositionScope();
 
     var jObjQueue = new FinTuple2Queue<uint, JObj>();
 
@@ -179,7 +179,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
       }
     }
 
-    br.PopPositionScope();
+    br.PopBasePositionScope();
 
     while (jObjQueue.TryDequeue(out var jObjOffset, out var jObj)) {
       this.jObjByOffset_[jObjOffset] = jObj;
@@ -196,7 +196,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
 
   private void ReadNames_(IBinaryReader br) {
     br.Position = this.stringTableOffset_;
-    br.PushPositionScope();
+    br.PushBasePositionScope();
 
     foreach (var jObj in this.JObjs) {
       var jObjStringOffset = jObj.StringOffset;
@@ -231,7 +231,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
       }
     }
 
-    br.PopPositionScope();
+    br.PopBasePositionScope();
   }
 }
 

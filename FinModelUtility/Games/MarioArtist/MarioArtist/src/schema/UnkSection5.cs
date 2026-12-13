@@ -17,7 +17,7 @@ public sealed partial class SubUnkSection5 : IBinaryDeserializable {
   public uint MeshDefinitionRamAddress { get; set; }
   public int ChosenPartId { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public bool IsEnabled { get; set; }
 
   public uint Unk1 { get; set; }

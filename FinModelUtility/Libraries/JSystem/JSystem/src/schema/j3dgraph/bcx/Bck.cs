@@ -63,8 +63,8 @@ public partial class Bck : IBinaryDeserializable, IBcx {
   }
 
   [BinarySchema]
-  [PositionOrigin]
-  [ProvideFromContext]
+  [BasePositionScope]
+  [ProvideToContext]
   public partial class ANK1Section : IBinaryDeserializable, IAnx1 {
     public const string Signature = "ANK1";
     private readonly string magic_ = Signature;
@@ -106,7 +106,7 @@ public partial class Bck : IBinaryDeserializable, IBcx {
 
     [BinarySchema]
     public partial class AnimatedJoint : IBinaryDeserializable, IAnimatedJoint {
-      [InjectIntoContext]
+      [InjectFromContext]
       private ANK1Section parent_ { get; set; }
 
       [ElementCount(3)]

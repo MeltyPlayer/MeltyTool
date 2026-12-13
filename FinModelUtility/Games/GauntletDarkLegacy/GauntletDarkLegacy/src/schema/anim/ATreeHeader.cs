@@ -8,7 +8,7 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L79
 /// </summary>
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class ATreeHeader : IBinaryDeserializable {
   private uint aTreeSequencesPointer_;
   private uint skeletalAnimationHeaderPointer_;

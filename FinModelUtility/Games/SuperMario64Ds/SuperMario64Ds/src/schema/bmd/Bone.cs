@@ -21,7 +21,7 @@ public sealed partial class Bone : IBinaryDeserializable {
 
   public short OffsetToParentBone { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt16)]
+  [IntegerFormat(IntegerType.UInt16)]
   public bool HasChildren { get; set; }
 
   public int OffsetToNextSiblingBone { get; set; }

@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace gdl.schema.anim;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class ObjectAnimationHeader
     : IBinaryDeserializable, IChildOf<ATreeHeader> {
   public ATreeHeader Parent { get; set; }

@@ -156,12 +156,12 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
         CsabKeyframe keyframe;
         if (isShortValue) {
           var time = (uint) (startFrame + br.ReadInt16());
-          var value = br.ReadSn16() * MathF.PI;
+          var value = br.ReadSNorm16() * MathF.PI;
           float? inTan = null;
           float? outTan = null;
           if (this.Type == AnimationTrackType.HERMITE) {
-            inTan = br.ReadSn16() * MathF.PI;
-            outTan = br.ReadSn16() * MathF.PI;
+            inTan = br.ReadSNorm16() * MathF.PI;
+            outTan = br.ReadSNorm16() * MathF.PI;
           }
 
           keyframe = new CsabKeyframe {
@@ -219,7 +219,7 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
       int startFrame)
     => new() {
         Time = (uint) (startFrame + br.ReadUInt16()),
-        Value = br.ReadSn16() * MathF.PI,
+        Value = br.ReadSNorm16() * MathF.PI,
     };
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -239,8 +239,8 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
                                                         int startFrame)
     => new CsabKeyframe {
         Time = (uint) (startFrame + br.ReadUInt16()),
-        Value = br.ReadSn16() * MathF.PI,
-        IncomingTangent = br.ReadSn16(),
-        OutgoingTangent = br.ReadSn16(),
+        Value = br.ReadSNorm16() * MathF.PI,
+        IncomingTangent = br.ReadSNorm16(),
+        OutgoingTangent = br.ReadSNorm16(),
     };
 }

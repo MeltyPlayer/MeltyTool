@@ -21,7 +21,7 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
-  [PositionOrigin]
+  [BasePositionScope]
   public partial class VTX1Section : IBinaryDeserializable {
     public const string Signature = "VTX1";
 

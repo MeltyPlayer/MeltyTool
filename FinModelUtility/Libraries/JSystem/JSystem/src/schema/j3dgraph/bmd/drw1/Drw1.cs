@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.drw1;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Drw1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Drw1Data> impl_ =
@@ -31,7 +31,7 @@ public sealed partial class Drw1Data : IBinaryConvertible {
   [WPointerTo(nameof(Data))]
   private uint dataOffset_;
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   [RElementCount(nameof(count_))]
   [RAtPointer(nameof(isWeightedOffset_))]
   public bool[] IsWeighted { get; set; }

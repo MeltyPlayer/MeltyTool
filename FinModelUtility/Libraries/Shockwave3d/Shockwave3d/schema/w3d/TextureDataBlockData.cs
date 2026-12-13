@@ -8,7 +8,7 @@ public sealed partial class TextureDataBlockData : INamedBlockData {
   [Ignore]
   public BlockType Type => BlockType.TEXTURE_DATA;
 
-  [CharCount(SchemaIntegerType.UInt16)]
+  [CharCount(IntegerType.UInt16)]
   public string Name { get; set; }
 
   public byte ImageType { get; set; }

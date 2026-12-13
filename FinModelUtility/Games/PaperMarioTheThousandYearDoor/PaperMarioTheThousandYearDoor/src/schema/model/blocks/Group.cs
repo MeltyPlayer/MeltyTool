@@ -15,7 +15,7 @@ public sealed partial class Group : IBinaryDeserializable {
   public int VisibilityGroupIndex { get; set; }
   public int TransformBaseIndex { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public bool IsJoint { get; set; }
 
   public override string ToString()

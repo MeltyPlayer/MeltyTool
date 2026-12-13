@@ -10,7 +10,7 @@ public sealed partial class MaterialBlockData : INamedBlockData {
   [Ignore]
   public BlockType Type => BlockType.MATERIAL;
 
-  [CharCount(SchemaIntegerType.UInt16)]
+  [CharCount(IntegerType.UInt16)]
   public string Name { get; set; }
 
   public uint Attributes { get; set; }

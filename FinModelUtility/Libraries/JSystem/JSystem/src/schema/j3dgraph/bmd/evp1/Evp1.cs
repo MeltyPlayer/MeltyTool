@@ -11,7 +11,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.evp1;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Evp1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Evp1Data> impl_ =

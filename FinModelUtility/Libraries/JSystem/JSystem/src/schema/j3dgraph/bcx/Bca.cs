@@ -50,8 +50,8 @@ public partial class Bca : IBinaryDeserializable, IBcx {
 
   [BinarySchema]
   [Magic(ANF1Section.Signature)]
-  [PositionOrigin]
-  [ProvideFromContext]
+  [BasePositionScope]
+  [ProvideToContext]
   public partial class ANF1Section : IBinaryDeserializable, IAnx1 {
     public const string Signature = "ANF1";
     private uint sectionSize_;
@@ -92,7 +92,7 @@ public partial class Bca : IBinaryDeserializable, IBcx {
 
     [BinarySchema]
     public partial class AnimatedJoint : IBinaryDeserializable, IAnimatedJoint {
-      [InjectIntoContext]
+      [InjectFromContext]
       private ANF1Section parent_ { get; set; }
 
       [ElementCount(3)]

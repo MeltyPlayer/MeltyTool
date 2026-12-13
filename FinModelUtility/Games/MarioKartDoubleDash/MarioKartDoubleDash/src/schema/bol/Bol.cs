@@ -29,12 +29,12 @@ public partial class Bol : IBinaryDeserializable {
   public float FogStartZ { get; set; }
   public float FogEndZ { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool LodBiasEnabled { get; set; }
 
   public byte Unk0 { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool SnowEnabled { get; set; }
 
   public Argb32 ShadowColor { get; set; }

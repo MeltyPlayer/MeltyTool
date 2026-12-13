@@ -12,7 +12,7 @@ namespace fin.schema.sequences;
 
 [BinarySchema]
 public sealed partial class ConsecutiveLists2<T1, T2>
-    : IElements<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>
+    : ISchemaSequence<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>
     where T1 : IBinaryConvertible, new()
     where T2 : IBinaryConvertible, new() {
   [RElementCount(nameof(Count))]
@@ -44,7 +44,7 @@ public sealed partial class ConsecutiveLists2<T1, T2>
   }
 
   ConsecutiveLists2<T1, T2>
-      IReadOnlyElements<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>.
+      IReadOnlySchemaSequence<ConsecutiveLists2<T1, T2>, (T1 First, T2 Second)>.
       CloneWithNewLength(int newLength) {
     var additionalLength = Math.Max(this.Count - newLength, 0);
     return new(this.list1_.Resized(newLength)

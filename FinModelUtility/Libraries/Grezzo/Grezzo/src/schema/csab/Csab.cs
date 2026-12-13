@@ -9,8 +9,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.csab;
 
 [BinarySchema]
-[PositionOrigin]
-[ProvideFromContext]
+[BasePositionScope]
+[ProvideToContext]
 public sealed partial class Csab : IBinaryDeserializable {
   private readonly string magic_ = "csab";
   private uint size_;
@@ -53,7 +53,7 @@ public sealed partial class Csab : IBinaryDeserializable {
   // TODO(jstpierre): This doesn't seem like a Grezzo thing to do.
   [AlignStart(0x04)]
   [RElementCount(nameof(anodCount_))]
-  [RPointersToElements(SchemaIntegerType.UInt32, Base = nameof(animationOffset_))]
+  [RPointersToElements(IntegerType.UInt32, Base = nameof(animationOffset_))]
   private AnimationNode[] animationNodes_;
 
   [Ignore]

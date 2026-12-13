@@ -70,7 +70,7 @@ public sealed class Resource {
 
       r.Position = (uint)stringTableOffset;
       while (!r.Eof) {
-        string mname = r.ReadNullTerminatedString(StringEncodingType.ShiftJis);
+        string mname = r.ReadNullTerminatedString(TextEncoding.ShiftJis);
         if (mname == "")
           break;
         if (!this.ResourceNames.ContainsKey(Crc32.Crc32C(mname)))

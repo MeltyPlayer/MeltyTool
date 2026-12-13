@@ -8,13 +8,13 @@ namespace grezzo.schema.zsi;
 
 [BinarySchema]
 public partial struct LightNormal : IReadOnlyXyz, IBinaryConvertible {
-  [NumberFormat(SchemaNumberType.SNorm8)]
+  [NumberFormat(NumberType.SNorm8)]
   public float X { get; set; }
 
-  [NumberFormat(SchemaNumberType.SNorm8)]
+  [NumberFormat(NumberType.SNorm8)]
   public float Y { get; set; }
 
-  [NumberFormat(SchemaNumberType.SNorm8)]
+  [NumberFormat(NumberType.SNorm8)]
   public float Z { get; set; }
 }
 

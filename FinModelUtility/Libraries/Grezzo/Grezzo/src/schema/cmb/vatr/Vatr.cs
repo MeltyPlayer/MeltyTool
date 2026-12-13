@@ -4,9 +4,9 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.vatr;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public partial class Vatr : IBinaryDeserializable {
-  [InjectIntoContext]
+  [InjectFromContext]
   private Version version_ { get; set; }
 
   private readonly string magic_ = "vatr";

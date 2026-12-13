@@ -13,7 +13,7 @@ namespace mp64.schema.form;
 public sealed partial class Skl1Data : IFormChunkData {
   public ushort GlobalIndex { get; set; }
 
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public Bone[] Bones { get; set; }
 }
 

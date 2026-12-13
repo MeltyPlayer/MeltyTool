@@ -9,7 +9,7 @@ namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
 public sealed partial class Mesh : IBinaryDeserializable {
-  [InjectIntoContext]
+  [InjectFromContext]
   private Version version_ { get; set; }
 
   public ushort shapeIndex;

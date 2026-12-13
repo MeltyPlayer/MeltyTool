@@ -15,7 +15,7 @@ public partial class TileDefinition : IBinaryDeserializable {
   public byte FallbackH { get; set; }
   public byte RawTexIndex { get; set; }
 
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public Vertex[] Vertices { get; set; }
 
   [Ignore]

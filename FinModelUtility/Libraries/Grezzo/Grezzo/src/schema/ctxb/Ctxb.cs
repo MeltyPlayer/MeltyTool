@@ -8,7 +8,7 @@ namespace grezzo.schema.ctxb;
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
 public partial class Ctxb : IBinaryConvertible {
-  [ProvideFromContext]
+  [ProvideToContext]
   [Ignore]
   public required Version Version { get; init; }
 
@@ -46,7 +46,7 @@ public sealed partial class CtxbTexChunk : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class CtxbTexEntry : IBinaryConvertible {
-  [InjectIntoContext]
+  [InjectFromContext]
   private Version version_ { get; set; }
 
   [WElementCountOf(nameof(Data))]
@@ -54,10 +54,10 @@ public sealed partial class CtxbTexEntry : IBinaryConvertible {
 
   public ushort mimapCount { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool IsEtc1 { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool IsCubemap { get; private set; }
 
   public ushort Width { get; private set; }

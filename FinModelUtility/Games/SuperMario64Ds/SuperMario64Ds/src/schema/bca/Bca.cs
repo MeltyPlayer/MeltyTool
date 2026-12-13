@@ -13,7 +13,7 @@ public sealed partial class Bca : IBinaryDeserializable {
   private ushort NumBones { get; set; }
   public ushort NumFrames { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public bool Looped { get; set; }
 
   public uint ScaleValuesOffset { get; set; }

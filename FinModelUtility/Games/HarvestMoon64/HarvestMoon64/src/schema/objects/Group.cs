@@ -7,6 +7,6 @@ namespace hm64.schema.objects;
 public partial class Group : IBinaryDeserializable {
   public byte SpriteIndex { get; set; }
 
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public Instance[] Instances { get; set; }
 }

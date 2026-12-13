@@ -11,6 +11,6 @@ namespace hm64.schema.objects;
 public partial class Objects : IBinaryDeserializable {
   private uint pointer_;
 
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public Group[] Groups { get; set; }
 }

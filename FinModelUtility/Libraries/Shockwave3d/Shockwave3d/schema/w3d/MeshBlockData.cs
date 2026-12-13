@@ -8,7 +8,7 @@ public sealed partial class MeshBlockData : INamedBlockData {
   [Ignore]
   public BlockType Type => BlockType.MESH;
 
-  [CharCount(SchemaIntegerType.UInt16)]
+  [CharCount(IntegerType.UInt16)]
   public string Name { get; set; }
 
   public uint ResolutionCount { get; set; }

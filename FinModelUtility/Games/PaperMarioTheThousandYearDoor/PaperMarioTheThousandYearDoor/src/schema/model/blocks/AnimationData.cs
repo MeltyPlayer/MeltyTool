@@ -10,7 +10,7 @@ namespace ttyd.schema.model.blocks;
 ///   https://github.com/PistonMiner/ttyd-tools/blob/master/ttyd-tools/docs/MarioSt_AnimGroupBase.bt#L377
 /// </summary>
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public partial class AnimationData : IBinaryDeserializable {
   private uint DataSize { get; set; }
 
@@ -77,7 +77,7 @@ public partial class AnimationData : IBinaryDeserializable {
 [BinarySchema]
 public sealed partial class
     AnimationModelFileAnimationBaseInfo : IBinaryConvertible {
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public bool Loop { get; set; }
 
   public float Start { get; set; }

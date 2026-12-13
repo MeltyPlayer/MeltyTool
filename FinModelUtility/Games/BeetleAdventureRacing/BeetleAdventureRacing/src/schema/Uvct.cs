@@ -52,7 +52,7 @@ public sealed partial class UvctTriangle : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class UvctModel : IBinaryDeserializable {
-  [ElementCount(SchemaIntegerType.Byte)]
+  [ElementCount(IntegerType.Byte)]
   public RdpMatrix4x4[] RdpMatrices { get; set; }
 
   public short ModelIndex { get; set; }

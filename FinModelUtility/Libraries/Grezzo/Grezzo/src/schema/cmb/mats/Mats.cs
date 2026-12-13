@@ -7,7 +7,7 @@ namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial class Mats : IBinaryDeserializable {
-  [ElementCount(SchemaIntegerType.UInt32)]
+  [ElementCount(IntegerType.UInt32)]
   public Material[] Materials { get; set; }
 
   [Ignore]

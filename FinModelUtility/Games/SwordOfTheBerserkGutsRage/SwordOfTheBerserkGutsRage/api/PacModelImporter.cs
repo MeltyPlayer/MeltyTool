@@ -41,7 +41,7 @@ public sealed class PacModelImporter
         var njcmSize = br.ReadUInt32();
       } else {
         br.Position -= 4;
-        br.PushPositionScope();
+        br.PushBasePositionScope();
 
         var textureCount = br.ReadUInt32();
         var textureOffsets = br.ReadUInt32s(textureCount);
@@ -54,7 +54,7 @@ public sealed class PacModelImporter
           finModel.MaterialManager.CreateTexture(img);
         }
 
-        br.PopPositionScope();
+        br.PopBasePositionScope();
       }
     }
 

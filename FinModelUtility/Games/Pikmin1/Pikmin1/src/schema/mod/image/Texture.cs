@@ -40,7 +40,7 @@ public sealed partial class Texture : IBinaryConvertible {
   [Unknown]
   public readonly uint[] unknowns = new uint[4];
 
-  [ElementCount(SchemaIntegerType.UInt32)]
+  [ElementCount(IntegerType.UInt32)]
   public byte[] imageData { get; set; }
 
   public IImage[] ToMipmapImages() {

@@ -8,7 +8,7 @@ public sealed partial class ModelBBlockData : INamedBlockData {
   [Ignore]
   public BlockType Type => BlockType.MODEL_B;
 
-  [CharCount(SchemaIntegerType.UInt16)]
+  [CharCount(IntegerType.UInt16)]
   public string Name { get; set; }
 
   [RUntilEof]

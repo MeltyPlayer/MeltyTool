@@ -8,7 +8,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.inf1;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Inf1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Inf1Data> impl_ =

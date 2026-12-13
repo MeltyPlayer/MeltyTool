@@ -10,10 +10,10 @@ namespace sysdolphin.schema.mesh;
 public sealed partial class VertexDescriptor : IBinaryConvertible {
   public GxVertexAttribute Attribute { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public GxAttributeType AttributeType { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public GxComponentCountType ComponentCountType { get; set; }
 
   [Ignore]

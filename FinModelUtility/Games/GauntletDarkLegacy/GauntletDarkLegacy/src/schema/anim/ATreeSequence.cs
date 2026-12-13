@@ -15,7 +15,7 @@ public sealed partial class ATreeSequence : IBinaryDeserializable {
   public ushort FrameCount { get; set; }
   public ushort FrameRate { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt16)]
+  [IntegerFormat(IntegerType.UInt16)]
   public bool Loop { get; set; }
 
   public ushort FixPos { get; set; }

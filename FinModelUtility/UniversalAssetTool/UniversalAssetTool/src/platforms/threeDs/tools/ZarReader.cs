@@ -106,7 +106,7 @@ public partial class ZarReader : IArchiveReader<SubArchiveContentFile> {
       var fileNameOffset = br.ReadInt32();
 
       br.Position = fileNameOffset;
-      this.FileName = br.ReadNullTerminatedString(StringEncodingType.Utf8);
+      this.FileName = br.ReadNullTerminatedString(TextEncoding.Utf8);
 
       br.Position = header.DataOffset + 4 * fileIndex;
       var fileOffset = br.ReadInt32();

@@ -7,7 +7,7 @@ namespace pikmin1.schema.anm {
     [WSizeOfMember(nameof(AnimationData))]
     private uint animationLength_;
 
-    [CharCount(SchemaIntegerType.Int32)]
+    [CharCount(IntegerType.Int32)]
     public string Name { get; set; }
     
     public IDcxAnimationData AnimationData { get; } = new DcaAnimationData();
@@ -22,13 +22,13 @@ namespace pikmin1.schema.anm {
     public uint jointCount_ { get; private set; }
     public uint FrameCount { get; set; }
 
-    [ElementCount(SchemaIntegerType.Int32)]
+    [ElementCount(IntegerType.Int32)]
     public float[] ScaleValues { get; set; }
 
-    [ElementCount(SchemaIntegerType.Int32)]
+    [ElementCount(IntegerType.Int32)]
     public float[] RotationValues { get; set; }
 
-    [ElementCount(SchemaIntegerType.Int32)]
+    [ElementCount(IntegerType.Int32)]
     public float[] PositionValues { get; set; }
 
     [RElementCount(nameof(jointCount_))]

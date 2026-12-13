@@ -40,7 +40,7 @@ public partial struct ZsiCommand : IBinaryDeserializable {
 }
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public sealed partial class ZsiBody : IBinaryDeserializable {
   private readonly string magic_ = "ZSI";
   public byte Version { get; set; }

@@ -63,7 +63,7 @@ public sealed class QpBinArchiveExtractor {
     if (currentEntryIndex > 0) {
       var stringOffset = baseStringOffset + currentEntry.NameOffset;
       br.Position = stringOffset;
-      var namePart = br.ReadNullTerminatedString(StringEncodingType.Utf8);
+      var namePart = br.ReadNullTerminatedString(TextEncoding.Utf8);
       currentName = Path.Join(currentName, namePart);
     }
 
@@ -126,7 +126,7 @@ public interface IFileStringTableEntry {
 [BinarySchema]
 public sealed partial class FileStringTableDirectory
     : IFileStringTableEntry, IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.UInt24)]
+  [IntegerFormat(IntegerType.UInt24)]
   public uint NameOffset { get; set; }
 
   public uint ParentIndex { get; set; }
@@ -136,7 +136,7 @@ public sealed partial class FileStringTableDirectory
 [BinarySchema]
 public sealed partial class FileStringTableFile
     : IFileStringTableEntry, IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.UInt24)]
+  [IntegerFormat(IntegerType.UInt24)]
   public uint NameOffset { get; set; }
 
   public uint DataOffset { get; set; }

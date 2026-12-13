@@ -9,7 +9,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.tex1;
 
 [BinarySchema]
-[PositionOrigin]
+[BasePositionScope]
 public partial class Tex1 : IBinaryConvertible {
   private readonly AutoStringMagicUInt32SizedSection<Tex1Data> impl_ =
       new("TEX1") {TweakReadSize = -8};

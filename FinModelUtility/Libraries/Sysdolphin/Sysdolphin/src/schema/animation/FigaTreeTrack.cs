@@ -9,10 +9,10 @@ namespace sysdolphin.schema.animation;
 /// </summary>
 [BinarySchema]
 public sealed partial class FigaTreeTrack : IDatKeyframes, IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.UInt16)]
+  [IntegerFormat(IntegerType.UInt16)]
   public uint DataLength { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Int16)]
+  [IntegerFormat(IntegerType.Int16)]
   public int StartFrame { get; set; }
 
   public byte TrackType { get; set; }

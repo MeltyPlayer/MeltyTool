@@ -5,7 +5,7 @@ namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
 public sealed partial class Sepd : IBinaryDeserializable {
-  [InjectIntoContext]
+  [InjectFromContext]
   private Version version_ { get; set; }
 
   private readonly string magic_ = "sepd";

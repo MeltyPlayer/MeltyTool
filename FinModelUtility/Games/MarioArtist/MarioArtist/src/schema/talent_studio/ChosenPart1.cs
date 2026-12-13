@@ -12,7 +12,7 @@ public sealed partial class ChosenPart1 : IBinaryDeserializable {
   public uint MaybeFileIndex { get; set; }
   public uint ChosenModelIndex { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public bool IsLeft { get; set; }
 
   public uint[] DisplayListSegmentedAddresses { get; } = new uint[5];

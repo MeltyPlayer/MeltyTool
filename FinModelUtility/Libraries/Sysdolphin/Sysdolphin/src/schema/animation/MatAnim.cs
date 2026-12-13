@@ -14,7 +14,7 @@ public sealed partial class MatAnim : IDatLinkedListNode<MatAnim>,
   public uint AObjOffset { get; set; }
   public uint TexAnimOffset { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Int32)]
+  [IntegerFormat(IntegerType.Int32)]
   public bool RenderAnim { get; set; }
 
 

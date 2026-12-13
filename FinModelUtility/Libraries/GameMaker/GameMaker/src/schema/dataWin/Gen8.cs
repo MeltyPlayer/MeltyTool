@@ -9,10 +9,10 @@ namespace gm.schema.dataWin;
 /// </summary>
 [BinarySchema]
 public sealed partial class Gen8 : IBinaryDeserializable {
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool Debug { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.UInt24)]
+  [IntegerFormat(IntegerType.UInt24)]
   public uint Unk0 { get; set; }
 
   private uint filenameOffset_;

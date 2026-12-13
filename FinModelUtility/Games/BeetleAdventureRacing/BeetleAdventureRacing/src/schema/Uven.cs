@@ -19,7 +19,7 @@ public sealed partial class Uven : IBinaryDeserializable {
   [ElementCount(40)]
   public byte[] Unk0 { get; set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool ShouldClearScreen { get; set; }
 
   [ElementCount(5)]

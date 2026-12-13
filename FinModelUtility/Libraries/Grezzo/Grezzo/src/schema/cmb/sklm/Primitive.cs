@@ -8,7 +8,7 @@ namespace grezzo.schema.cmb.sklm;
 public sealed partial class Primitive : IBinaryDeserializable {
   public uint chunkSize;
 
-  [IntegerFormat(SchemaIntegerType.UInt32)]
+  [IntegerFormat(IntegerType.UInt32)]
   public bool isVisible;
 
   // Other modes don't exist in OoT3D's shader so we'd never know

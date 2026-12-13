@@ -11,9 +11,9 @@ public sealed class Dat : IBinaryDeserializable {
     do {
       if (!IGNORE_ERROR_SUBFILES) {
         var offset = br.Position;
-        br.PushPositionScope();
+        br.PushBasePositionScope();
         var subfile = br.ReadNew<DatSubfile>();
-        br.PopPositionScope();
+        br.PopBasePositionScope();
 
         this.Subfiles.AddLast(subfile);
         br.Position = offset + subfile.FileSize;
@@ -21,15 +21,15 @@ public sealed class Dat : IBinaryDeserializable {
       } else {
         var offset = br.Position;
         try {
-          br.PushPositionScope();
+          br.PushBasePositionScope();
           var subfile = br.ReadNew<DatSubfile>();
-          br.PopPositionScope();
+          br.PopBasePositionScope();
 
           this.Subfiles.AddLast(subfile);
           br.Position = offset + subfile.FileSize;
           br.Align(0x20);
         } catch (Exception e) {
-          br.PopPositionScope();
+          br.PopBasePositionScope();
           br.Position = offset;
           break;
         }

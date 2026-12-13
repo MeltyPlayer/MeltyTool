@@ -12,7 +12,7 @@ public sealed class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
 
     br.Position = header.MeshDataOffset;
     {
-      br.PushPositionScope();
+      br.PushBasePositionScope();
 
       var meshes = new Mesh[header.MeshCount];
 
@@ -26,12 +26,12 @@ public sealed class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
 
       this.Meshes = meshes;
 
-      br.PopPositionScope();
+      br.PopBasePositionScope();
     }
 
     br.Position = header.TextureOffset;
     {
-      br.PushPositionScope();
+      br.PushBasePositionScope();
 
       foreach (var mesh in this.Meshes) {
         br.Position = mesh.TextureOffset;
@@ -43,7 +43,7 @@ public sealed class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
         mesh.Texture.Read(br);
       }
 
-      br.PopPositionScope();
+      br.PopBasePositionScope();
     }
   }
 }

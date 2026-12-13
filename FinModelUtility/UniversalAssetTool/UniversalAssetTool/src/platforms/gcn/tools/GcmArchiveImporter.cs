@@ -56,7 +56,7 @@ public partial class GcmArchiveImporter
       br.Position = diskHeader.FileSystemTableOffset +
                     fileTableOffset +
                     e.FileNameOffset;
-      var name = br.ReadNullTerminatedString(StringEncodingType.Utf8);
+      var name = br.ReadNullTerminatedString(TextEncoding.Utf8);
 
       // Push new directory
       if (e.IsDirectory) {
@@ -145,10 +145,10 @@ public partial class GcmArchiveImporter
 
   [BinarySchema]
   private partial class FileEntry : IBinaryConvertible {
-    [IntegerFormat(SchemaIntegerType.Byte)]
+    [IntegerFormat(IntegerType.Byte)]
     public bool IsDirectory { get; set; }
 
-    [IntegerFormat(SchemaIntegerType.UInt24)]
+    [IntegerFormat(IntegerType.UInt24)]
     public uint FileNameOffset { get; set; }
 
     public uint FileOrParentOffset { get; set; }

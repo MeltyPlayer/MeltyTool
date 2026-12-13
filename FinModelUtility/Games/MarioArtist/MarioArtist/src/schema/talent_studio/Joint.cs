@@ -17,7 +17,7 @@ public sealed partial class Joint : IBinaryDeserializable {
 
   public byte index;
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public bool isFlipped;
 
   public ushort unk6;

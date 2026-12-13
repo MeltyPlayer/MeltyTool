@@ -57,7 +57,7 @@ public partial class FileIdDictionary : IFileIdDictionary {
   private sealed partial class FileIdPair : IBinaryConvertible {
     public uint Id { get; set; }
 
-    [CharCount(SchemaIntegerType.UInt16)]
+    [CharCount(IntegerType.UInt16)]
     public string FilePath { get; set; }
   }
 }

@@ -35,7 +35,7 @@ public sealed partial class Area : IBinaryDeserializable {
   public string AreaName { get; set; }
 
   [RAtPointer(nameof(AreaNameSjisOffset))]
-  [StringEncoding(StringEncodingType.ShiftJis)]
+  [StringEncoding(TextEncoding.ShiftJis)]
   [CharCount(0x20)]
   public string AreaNameSjis { get; set; }
 

@@ -12,10 +12,10 @@ public sealed partial record TexCoords : IBinaryDeserializable {
   public byte coordinateIndex { get; private set; }
   public byte referenceCameraIndex { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public TextureMappingType mappingMethod { get; private set; }
 
-  [IntegerFormat(SchemaIntegerType.Byte)]
+  [IntegerFormat(IntegerType.Byte)]
   public TextureMatrixMode matrixMode { get; private set; }
 
   public Vector2 scale { get; set; }
