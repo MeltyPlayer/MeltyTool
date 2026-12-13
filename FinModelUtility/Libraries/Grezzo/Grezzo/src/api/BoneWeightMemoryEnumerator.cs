@@ -10,7 +10,6 @@ using grezzo.schema.cmb.sklm;
 namespace grezzo.api;
 
 public sealed class BoneWeightMemoryEnumerator : IMemoryEnumerator<IBoneWeight[]> {
-  private readonly Cmb cmb_;
   private readonly Sepd shape_;
   private readonly bool hasBi_;
   private readonly bool hasBw_;
@@ -25,15 +24,11 @@ public sealed class BoneWeightMemoryEnumerator : IMemoryEnumerator<IBoneWeight[]
   private readonly IMemoryEnumerator<float> weightEnumerator_;
   private float[]? weights_;
 
-  public BoneWeightMemoryEnumerator(Cmb cmb,
-                                    Sepd shape,
-                                    bool hasBi,
-                                    bool hasBw,
+  public BoneWeightMemoryEnumerator(Sepd shape,
                                     IBone[] allFinBones) {
-    this.cmb_ = cmb;
     this.shape_ = shape;
-    this.hasBi_ = hasBi;
-    this.hasBw_ = hasBw;
+    this.hasBi_ = shape.HasBoneIndices;
+    this.hasBw_ = shape.HasBoneWeights;
     this.allFinBones_ = allFinBones;
 
     this.boneCount_ = shape.boneDimensions;
@@ -51,14 +46,8 @@ public sealed class BoneWeightMemoryEnumerator : IMemoryEnumerator<IBoneWeight[]
 
     this.primitiveSetEnumerator_
         = primitivesByVertexIndex.ToMemoryEnumerator();
-    this.boneIndexEnumerator_
-        = DataTypeUtil
-          .Read(cmb.vatr.bIndices, shape.bIndices, this.boneCount_)
-          .ToMemoryEnumerator();
-    this.weightEnumerator_
-        = DataTypeUtil
-          .Read(cmb.vatr.bWeights, shape.bWeights, this.boneCount_)
-          .ToMemoryEnumerator();
+    this.boneIndexEnumerator_ = shape.ReadBoneIndices().ToMemoryEnumerator();
+    this.weightEnumerator_ = shape.ReadBoneWeights().ToMemoryEnumerator();
   }
 
   public IBoneWeight[] Current { get; private set; }

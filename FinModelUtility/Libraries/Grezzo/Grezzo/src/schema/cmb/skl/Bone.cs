@@ -9,7 +9,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
-public sealed partial class Bone : IBinaryDeserializable {
+public sealed partial class Bone : IBinaryConvertible {
   [InjectFromContext]
   private Version version_ { get; set; }
 

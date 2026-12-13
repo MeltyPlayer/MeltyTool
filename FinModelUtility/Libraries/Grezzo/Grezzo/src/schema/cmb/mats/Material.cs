@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
-public sealed partial class Material : IBinaryDeserializable {
+public sealed partial class Material : IBinaryConvertible {
   [InjectFromContext]
   private Version version_ { get; set; }
 

@@ -1,10 +1,20 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+
+using fin.math;
+using fin.util.enumerables;
+
 using schema.binary;
 using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Sepd : IBinaryDeserializable {
+public sealed partial class Sepd : IBinaryConvertible {
+  [InjectFromContext]
+  private Cmb? cmb_ { get; set; }
+
   [InjectFromContext]
   private Version version_ { get; set; }
 
@@ -29,6 +39,74 @@ public sealed partial class Sepd : IBinaryDeserializable {
        HasWeights  : 10000000
    */
   public ushort vertFlags { get; set; }
+
+  private int FlagIndex_(int baseIndex)
+    => this.version_ > Version.OCARINA_OF_TIME_3D && baseIndex >= 2
+        ? baseIndex + 1
+        : baseIndex;
+
+  [Ignore]
+  public bool HasPosition => this.vertFlags.GetBit(0);
+
+  [Ignore]
+  public bool HasNormal => this.vertFlags.GetBit(1);
+
+  [Ignore]
+  public bool HasTangent
+    => this.version_ > Version.OCARINA_OF_TIME_3D && this.vertFlags.GetBit(2);
+
+  [Ignore]
+  public bool HasColor => this.vertFlags.GetBit(this.FlagIndex_(2));
+
+  [Ignore]
+  public bool HasUv0 => this.vertFlags.GetBit(this.FlagIndex_(3));
+
+  [Ignore]
+  public bool HasUv1 => this.vertFlags.GetBit(this.FlagIndex_(4));
+
+  [Ignore]
+  public bool HasUv2 => this.vertFlags.GetBit(this.FlagIndex_(5));
+
+  [Ignore]
+  public bool HasBoneIndices => this.vertFlags.GetBit(this.FlagIndex_(6));
+
+  [Ignore]
+  public bool HasBoneWeights => this.vertFlags.GetBit(this.FlagIndex_(7));
+
+  public IEnumerable<(float X, float Y, float Z)> ReadPositions()
+    => DataTypeUtil.Read(this.cmb_!.vatr.position, this.position, 3)
+                   .SeparateTriplets();
+
+  public IEnumerable<(float X, float Y, float Z)> ReadNormals()
+    => DataTypeUtil.Read(this.cmb_!.vatr.normal, this.normal, 3)
+                   .SeparateTriplets();
+
+  public IEnumerable<(byte R, byte G, byte B, byte A)> ReadColors()
+    => DataTypeUtil.Read(this.cmb_!.vatr.color, this.color, 4)
+                   .Select(v => (byte) (255 * v))
+                   .SeparateQuadruplets();
+
+  public IEnumerable<(float X, float Y)> ReadUv0()
+    => DataTypeUtil.Read(this.cmb_!.vatr.uv0, this.uv0, 2)
+                   .SeparatePairs();
+
+  public IEnumerable<(float X, float Y)> ReadUv1()
+    => DataTypeUtil.Read(this.cmb_!.vatr.uv1, this.uv1, 2)
+                   .SeparatePairs();
+
+  public IEnumerable<(float X, float Y)> ReadUv2()
+    => DataTypeUtil.Read(this.cmb_!.vatr.uv2, this.uv2, 2)
+                   .SeparatePairs();
+
+  public IEnumerable<float> ReadBoneIndices()
+    => DataTypeUtil.Read(this.cmb_!.vatr.bIndices,
+                         this.bIndices,
+                         this.boneDimensions);
+
+  public IEnumerable<float> ReadBoneWeights()
+    => DataTypeUtil.Read(this.cmb_!.vatr.bWeights,
+                         this.bWeights,
+                         this.boneDimensions);
 
   public float[] meshCenter { get; } = new float[3];
   public float[] positionOffset { get; } = new float[3];

@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class PrimitiveSet : IBinaryDeserializable {
+public sealed partial class PrimitiveSet : IBinaryConvertible {
   private readonly string magic_ = "prms";
 
   public uint chunkSize;
@@ -13,6 +13,8 @@ public sealed partial class PrimitiveSet : IBinaryDeserializable {
   public readonly uint primitiveCount = 1;
     
   public SkinningMode skinningMode;
+
+  [WElementCountOf(nameof(boneTable))]
   private ushort boneTableCount;
   public uint boneTableOffset;
   public uint primitiveOffset;

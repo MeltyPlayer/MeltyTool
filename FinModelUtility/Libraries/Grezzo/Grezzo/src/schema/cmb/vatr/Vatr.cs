@@ -5,12 +5,14 @@ namespace grezzo.schema.cmb.vatr;
 
 [BinarySchema]
 [BasePositionScope]
-public partial class Vatr : IBinaryDeserializable {
+[WEmitDeferredAtEnd("vatrData")]
+public partial class Vatr : IBinaryConvertible {
   [InjectFromContext]
   private Version version_ { get; set; }
 
   private readonly string magic_ = "vatr";
 
+  [WSizeOfBasePositionScope]
   public uint chunkSize;
   // i.e., vertex count of model
   public uint maxIndex;

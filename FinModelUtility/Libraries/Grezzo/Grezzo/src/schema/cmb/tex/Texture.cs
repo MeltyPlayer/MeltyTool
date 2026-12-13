@@ -24,7 +24,10 @@ public sealed partial class Texture : IBinaryConvertible {
 
   public GlTextureFormat imageFormat { get; private set; }
 
-  public uint DataOffset { get; private set; }
+  public uint DataOffset { get; set; }
+
+  [Ignore]
+  public byte[]? RawData { get; set; }
 
   [CharCount(0x10)]
   public string name { get; private set; }

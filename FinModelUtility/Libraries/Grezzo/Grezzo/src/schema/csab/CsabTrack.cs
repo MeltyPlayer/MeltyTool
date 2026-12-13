@@ -15,22 +15,15 @@ public enum TrackType {
 
 [BinarySchema]
 [AlignEnd(4)]
-public sealed partial class CsabTrack : IBinaryDeserializable {
-  [Ignore]
-  private readonly Csab parent_;
-  [Ignore]
-  private readonly int axisIndex_;
-
-  public CsabTrack(Csab parent,
-                   TrackType valueType,
-                   int axisIndex = 0) {
-      this.parent_ = parent;
-      this.ValueType = valueType;
-      this.axisIndex_ = axisIndex;
-    }
+public sealed partial class CsabTrack : IBinaryConvertible {
+  [InjectFromContext]
+  private Csab? parent_ { get; set; }
 
   [Ignore]
-  public TrackType ValueType { get; }
+  public TrackType ValueType { get; set; }
+
+  [Ignore]
+  public int AxisIndex { get; set; }
 
   [Ignore]
   public AnimationTrackType Type { get; set; }
@@ -46,7 +39,7 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
   public bool IsShort { get; set; }
 
   [Ignore]
-  public bool IsPastVersion4 => this.parent_.IsPastVersion4;
+  public bool IsPastVersion4 => this.parent_!.IsPastVersion4;
 
   [RLogic]
   private void ReadTrack_(IBinaryReader br) {
@@ -79,6 +72,104 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
         };
       }
     }
+
+  [WLogic]
+  private void WriteTrack_(IBinaryWriter bw) {
+    if (this.IsPastVersion4) {
+      if (this.IsShort) {
+        this.WriteQuantizedV5_(bw);
+      } else {
+        this.WriteUnquantizedV5_(bw);
+      }
+
+      return;
+    }
+
+    bw.WriteUInt32((uint) this.Type);
+    bw.WriteUInt32((uint) this.Keyframes.Count);
+    bw.WriteInt32(0);
+    bw.WriteUInt32(this.Duration);
+
+    foreach (var keyframe in this.Keyframes) {
+      switch (this.Type) {
+        case AnimationTrackType.LINEAR when !this.IsShort:
+          bw.WriteUInt32(keyframe.Time);
+          bw.WriteSingle(keyframe.Value);
+          break;
+        case AnimationTrackType.LINEAR when this.IsShort:
+          bw.WriteUInt16((ushort) keyframe.Time);
+          bw.WriteSNorm16(keyframe.Value / MathF.PI);
+          break;
+        case AnimationTrackType.HERMITE when !this.IsShort:
+          bw.WriteUInt32(keyframe.Time);
+          bw.WriteSingle(keyframe.Value);
+          bw.WriteSingle(keyframe.IncomingTangent ?? 0);
+          bw.WriteSingle(keyframe.OutgoingTangent ?? 0);
+          break;
+        case AnimationTrackType.HERMITE when this.IsShort:
+          bw.WriteUInt16((ushort) keyframe.Time);
+          bw.WriteSNorm16(keyframe.Value / MathF.PI);
+          bw.WriteSNorm16(keyframe.IncomingTangent ?? 0);
+          bw.WriteSNorm16(keyframe.OutgoingTangent ?? 0);
+          break;
+        default:
+          throw new ArgumentOutOfRangeException();
+      }
+    }
+  }
+
+  private void WriteQuantizedV5_(IBinaryWriter bw) {
+    var isConstant = this.Keyframes.Count <= 1;
+    bw.WriteByte((byte) (isConstant ? 1 : 0));
+    bw.WriteByte(0); // Unquantized floats preserve exact values cleanly.
+    bw.WriteUInt16((ushort) this.Keyframes.Count);
+
+    if (isConstant) {
+      bw.WriteSingle(this.Keyframes.Count > 0 ? this.Keyframes[0].Value : 0f);
+      return;
+    }
+
+    foreach (var keyframe in this.Keyframes) {
+      bw.WriteSingle(keyframe.Value);
+    }
+  }
+
+  private void WriteUnquantizedV5_(IBinaryWriter bw) {
+    byte rawType = this.Type switch {
+        AnimationTrackType.LINEAR  => 1,
+        AnimationTrackType.HERMITE => 2,
+        _                          => throw new ArgumentOutOfRangeException()
+    };
+    bw.WriteByte(rawType);
+    bw.WriteByte(0);
+    bw.WriteInt16((short) this.Keyframes.Count);
+    bw.WriteInt16(0);
+    bw.WriteInt16((short) this.Duration);
+    bw.WriteZeros(8);
+
+    var valueScale =
+        this.ValueType == TrackType.POSITION &&
+        this.parent_!.TranslationScale != null
+            ? this.parent_!.TranslationScale[this.AxisIndex]
+            : 1f;
+
+    foreach (var keyframe in this.Keyframes) {
+      var val = valueScale != 1f ? keyframe.Value / valueScale : keyframe.Value;
+      var inTan = valueScale != 1f
+          ? (keyframe.IncomingTangent ?? 0) / valueScale
+          : (keyframe.IncomingTangent ?? 0);
+      var outTan = valueScale != 1f
+          ? (keyframe.OutgoingTangent ?? 0) / valueScale
+          : (keyframe.OutgoingTangent ?? 0);
+
+      bw.WriteUInt32(keyframe.Time);
+      bw.WriteSingle(val);
+      if (this.Type == AnimationTrackType.HERMITE) {
+        bw.WriteSingle(inTan);
+        bw.WriteSingle(outTan);
+      }
+    }
+  }
 
   private void ReadQuantizedV5_(IBinaryReader br) {
       var isConstant = br.ReadByte() != 0;
@@ -148,8 +239,8 @@ public sealed partial class CsabTrack : IBinaryDeserializable {
 
       var valueScale =
           this.ValueType == TrackType.POSITION &&
-          this.parent_.TranslationScale != null
-              ? this.parent_.TranslationScale[this.axisIndex_]
+          this.parent_!.TranslationScale != null
+              ? this.parent_!.TranslationScale[this.AxisIndex]
               : 1f;
 
       for (var i = 0; i < keyframeCount; ++i) {

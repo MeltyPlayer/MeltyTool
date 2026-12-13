@@ -1,3 +1,8 @@
+using System.IO;
+
+using fin.image;
+
+using grezzo.image;
 using grezzo.schema.cmb;
 
 using schema.binary;
@@ -74,4 +79,23 @@ public sealed partial class CtxbTexEntry : IBinaryConvertible {
 
   [RElementCount(nameof(dataLength_))]
   public byte[] Data { get; private set; }
+
+  [Ignore]
+  private IImage? image_;
+
+  [Ignore]
+  public IImage Image => this.image_ ??= this.ReadImage_();
+
+  private IImage ReadImage_() {
+    var format = this.ImageFormat;
+    var lowerFormat = (GlTextureFormat) ((int) format & 0xFFFF);
+    if (lowerFormat is GlTextureFormat.ETC1 or GlTextureFormat.ETC1a4) {
+      format = lowerFormat;
+    }
+
+    using var br = new SchemaBinaryReader(
+        new MemoryStream(this.Data),
+        Endianness.LittleEndian);
+    return new CmbImageReader(this.Width, this.Height, format).ReadImage(br);
+  }
 }

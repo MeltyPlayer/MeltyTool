@@ -6,7 +6,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
-public sealed partial class Skl : IBinaryDeserializable {
+public sealed partial class Skl : IBinaryConvertible {
+  [WElementCountOf(nameof(bones))]
   private uint boneCount_;
 
   // M-1: Only value found is "2", possibly "IsTranslateAnimationEnabled"

@@ -191,8 +191,7 @@ public sealed class CmbModelBuilder {
                 = ctxbs?.FirstOrDefault(ctxb => ctxb.Chunk.Entry.Name ==
                                                 cmbTexture.name);
             image = ctxb != null
-                ? cmbTexture.GetImageReader()
-                            .ReadImage(ctxb.Chunk.Entry.Data)
+                ? ctxb.Chunk.Entry.Image
                 : FinImage.Create1x1FromColor(Color.Magenta);
           }
 
@@ -356,19 +355,12 @@ public sealed class CmbModelBuilder {
       }
 
       // Gets flags
-      var inc = 1;
-      var hasNrm = shape.vertFlags.GetBit(inc++);
-      if (cmb.header.version > Version.OCARINA_OF_TIME_3D) {
-        // Skip "HasTangents" for now
-        inc++;
-      }
-
-      var hasClr = shape.vertFlags.GetBit(inc++);
-      var hasUv0 = shape.vertFlags.GetBit(inc++);
-      var hasUv1 = shape.vertFlags.GetBit(inc++);
-      var hasUv2 = shape.vertFlags.GetBit(inc++);
-      var hasBi = shape.vertFlags.GetBit(inc++);
-      var hasBw = shape.vertFlags.GetBit(inc++);
+      var hasNrm = shape.HasNormal;
+      var hasClr = shape.HasColor;
+      var hasUv0 = shape.HasUv0;
+      var hasUv1 = shape.HasUv1;
+      var hasUv2 = shape.HasUv2;
+      var hasBw = shape.HasBoneWeights;
 
       var material = lazyFinMaterials[(cmbMesh.materialIndex, hasClr)];
       var needsUv0 = material?.Textures.Any(t => t.UvIndex == 0) ?? false;
@@ -380,38 +372,15 @@ public sealed class CmbModelBuilder {
       // Get vertices
       var finVertices = new IVertex[vertexCount];
 
-      var positionEnumerator =
-          DataTypeUtil.Read(cmb.vatr.position, shape.position, 3)
-                      .SeparateTriplets()
-                      .ToMemoryEnumerator();
-      var normalEnumerator =
-          DataTypeUtil.Read(cmb.vatr.normal, shape.normal, 3)
-                      .SeparateTriplets()
-                      .ToMemoryEnumerator();
-      var colorEnumerator =
-          DataTypeUtil.Read(cmb.vatr.color, shape.color, 4)
-                      .Select(v => (byte) (255 * v))
-                      .SeparateQuadruplets()
-                      .ToMemoryEnumerator();
-      var uv0Enumerator =
-          DataTypeUtil.Read(cmb.vatr.uv0, shape.uv0, 2)
-                      .SeparatePairs()
-                      .ToMemoryEnumerator();
-      var uv1Enumerator =
-          DataTypeUtil.Read(cmb.vatr.uv1, shape.uv1, 2)
-                      .SeparatePairs()
-                      .ToMemoryEnumerator();
-      var uv2Enumerator =
-          DataTypeUtil.Read(cmb.vatr.uv2, shape.uv2, 2)
-                      .SeparatePairs()
-                      .ToMemoryEnumerator();
+      var positionEnumerator = shape.ReadPositions().ToMemoryEnumerator();
+      var normalEnumerator = shape.ReadNormals().ToMemoryEnumerator();
+      var colorEnumerator = shape.ReadColors().ToMemoryEnumerator();
+      var uv0Enumerator = shape.ReadUv0().ToMemoryEnumerator();
+      var uv1Enumerator = shape.ReadUv1().ToMemoryEnumerator();
+      var uv2Enumerator = shape.ReadUv2().ToMemoryEnumerator();
 
       var boneWeightEnumerator
-          = new BoneWeightMemoryEnumerator(cmb,
-                                           shape,
-                                           hasBi,
-                                           hasBw,
-                                           finBones);
+          = new BoneWeightMemoryEnumerator(shape, finBones);
 
       for (var i = 0; i < vertexCount; ++i) {
         var position = positionEnumerator.TryMoveNextAndGetCurrent();
@@ -429,7 +398,7 @@ public sealed class CmbModelBuilder {
 
         if (hasClr) {
           var color = colorEnumerator.TryMoveNextAndGetCurrent();
-          finVertex.SetColorBytes(color.X, color.Y, color.Z, color.W);
+          finVertex.SetColorBytes(color.R, color.G, color.B, color.A);
         }
 
         if (hasUv0) {

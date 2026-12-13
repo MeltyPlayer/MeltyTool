@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 
 using fin.image;
@@ -20,7 +21,41 @@ namespace grezzo.schema.cmb;
 
 [BinarySchema]
 [BasePositionScope]
-public sealed partial class Cmb : IBinaryDeserializable {
+[ProvideToContext]
+public sealed partial class Cmb : IBinaryConvertible {
+  [Ignore]
+  internal WriterLabel QtrsLabel { get; private set; }
+
+  [Ignore]
+  internal WriterLabel FaceIndicesLabel { get; private set; }
+
+  [Ignore]
+  internal WriterLabel TextureDataLabel { get; private set; }
+
+  [Ignore]
+  internal bool HasTextureData
+    => this.header.textureDataOffset != 0 &&
+       this.tex.Data.textures.Any(t => t.RawData != null);
+
+  [WLogic]
+  private void InitWriteLabels_(IBinaryWriter bw) {
+    this.QtrsLabel = bw.CreateLabel();
+    this.FaceIndicesLabel = bw.CreateLabel();
+    this.TextureDataLabel = bw.CreateLabel();
+
+    if (this.HasTextureData) {
+      var nextOffset = 0u;
+      foreach (var t in this.tex.Data.textures) {
+        if (t.RawData != null) {
+          t.DataOffset = nextOffset;
+          nextOffset += (uint) t.RawData.Length;
+          nextOffset = (nextOffset + 3u) & ~3u;
+        }
+      }
+    }
+  }
+
+  [ProvideToContext]
   public readonly CmbHeader header = new();
 
   private const int TWEAK_AUTO_SIZE = -8;
@@ -33,7 +68,7 @@ public sealed partial class Cmb : IBinaryDeserializable {
   private bool SupportsQtrs_ => this.header.version.SupportsQtrs();
 
   [RAtPointer(nameof(header.sklOffset))]
-  public readonly PassThruReadOnlyStringMagicJankSizedSection<Skl> skl
+  public readonly PassThruStringMagicJankSizedSection<Skl> skl
       = new("skl" + AsciiUtil.GetChar(0x20), new Skl());
 
   [Ignore]
@@ -46,11 +81,20 @@ public sealed partial class Cmb : IBinaryDeserializable {
     }
   }
 
+  [WLogic]
+  private void WriteQtrs_(IBinaryWriter bw) {
+    if (this.SupportsQtrs_) {
+      bw.Align(4);
+      bw.MarkLabel(this.QtrsLabel);
+      this.qtrs.Write(bw);
+    }
+  }
+
   /// <summary>
   ///   For some reason, the size for this section is wrong? We have to just ignore it.
   /// </summary>
   [RAtPointer(nameof(header.matsOffset))]
-  public readonly PassThruReadOnlyStringMagicJankSizedSection<Mats> mats
+  public readonly PassThruStringMagicJankSizedSection<Mats> mats
       = new("mats", new Mats()) { TweakReadSize = TWEAK_AUTO_SIZE };
 
   [RAtPointer(nameof(header.texOffset))]
@@ -61,7 +105,7 @@ public sealed partial class Cmb : IBinaryDeserializable {
   public IImage[]? TextureImages { get; set; }
 
   [RAtPointer(nameof(header.sklmOffset))]
-  public readonly PassThruReadOnlyStringMagicJankSizedSection<Sklm> sklm
+  public readonly PassThruStringMagicJankSizedSection<Sklm> sklm
       = new("sklm", new Sklm());
 
   [RAtPointer(nameof(header.lutsOffset))]
@@ -72,48 +116,52 @@ public sealed partial class Cmb : IBinaryDeserializable {
   public readonly Vatr vatr = new();
 
   [RLogic]
-  private void ReadTexturesAndFaceIndices_(IBinaryReader br) {
-    // TODO: Read this more accurately
-    this.TextureImages
-        = this.header.textureDataOffset == 0
-            ? null
-            : this.tex.Data.textures
-                  .Select(t => br.ScopedReadAt(
-                              this.header.textureDataOffset + t.DataOffset,
-                              () => t.GetImageReader().ReadImage(br)))
-                  .ToArray();
+  private void ReadTextures_(IBinaryReader br) {
+    if (this.header.textureDataOffset == 0) {
+      this.TextureImages = null;
+      return;
+    }
 
-    // Add face indices to primitive sets
-    var sklm = this.sklm.Data;
-    foreach (var shape in sklm.shapes.shapes) {
-      foreach (var pset in shape.primitiveSets) {
-        var primitive = pset.primitive;
-        // # Always * 2 even if ubyte is used...
-        br.Position = this.header.faceIndicesOffset +
-                      2 * primitive.offset;
+    var textures = this.tex.Data.textures;
+    this.TextureImages = new IImage[textures.Length];
+    for (var i = 0; i < textures.Length; ++i) {
+      var t = textures[i];
+      var rawBytes = br.ScopedReadAt(
+          this.header.textureDataOffset + t.DataOffset,
+          () => br.ReadBytes((int) t.dataLength));
+      t.RawData = rawBytes;
+      using var texBr = new SchemaBinaryReader(
+          new MemoryStream(rawBytes),
+          br.Endianness);
+      this.TextureImages[i] = t.GetImageReader().ReadImage(texBr);
+    }
+  }
 
-        primitive.indices = new uint[primitive.indicesCount];
-        for (var i = 0; i < primitive.indicesCount; ++i) {
-          switch (primitive.dataType) {
-            case DataType.UByte: {
-              primitive.indices[i] = br.ReadByte();
-              break;
-            }
-            case DataType.UShort: {
-              primitive.indices[i] = br.ReadUInt16();
-              break;
-            }
-            default: {
-              throw new NotImplementedException();
-            }
-          }
+  [WLogic]
+  private void MarkFaceIndicesStart_(IBinaryWriter bw) {
+    bw.Align(4);
+    bw.MarkLabel(this.FaceIndicesLabel);
+  }
+
+  [WEmitDeferredAt("faceIndices")]
+  [WLogic]
+  private void WriteTextureData_(IBinaryWriter bw) {
+    if (!this.HasTextureData) {
+      return;
+    }
+
+    bw.Align(0x80);
+    bw.MarkLabel(this.TextureDataLabel);
+    var startPos = bw.GetLocalPosition();
+    foreach (var t in this.tex.Data.textures) {
+      if (t.RawData != null) {
+        var targetPos = startPos + t.DataOffset;
+        while (bw.GetLocalPosition() < targetPos) {
+          bw.WriteByte(0);
         }
+
+        bw.WriteBytes(t.RawData);
       }
     }
   }
 }
-
-
-/*pset.primitive.indices =
-[int(readDataType(f, pset.primitive.dataType)) for _ in
-range(pset.primitive.indicesCount)]*/

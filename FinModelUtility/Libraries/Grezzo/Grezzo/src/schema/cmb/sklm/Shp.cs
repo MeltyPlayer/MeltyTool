@@ -5,8 +5,11 @@ namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
 [Magic("shp ")]
-public sealed partial class Shp : IBinaryDeserializable {
+public sealed partial class Shp : IBinaryConvertible {
   public uint chunkSize;
+
+  [WElementCountOf(nameof(shapeOffsets_))]
+  [WElementCountOf(nameof(shapes))]
   private uint shapeCount_;
 
   // M-1:

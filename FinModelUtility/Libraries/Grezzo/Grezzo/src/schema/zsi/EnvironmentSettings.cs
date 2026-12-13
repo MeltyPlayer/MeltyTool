@@ -18,7 +18,7 @@ public partial struct LightNormal : IReadOnlyXyz, IBinaryConvertible {
   public float Z { get; set; }
 }
 
-public interface IEnvironmentSettings : IZsiSection {
+public interface IEnvironmentSettings : IZsiSection, IBinaryConvertible {
   float DrawDistance { get; }
   public short Flags { get; }
 

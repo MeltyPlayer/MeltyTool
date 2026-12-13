@@ -11,8 +11,11 @@ namespace grezzo.schema.csab;
 [BinarySchema]
 [BasePositionScope]
 [ProvideToContext]
-public sealed partial class Csab : IBinaryDeserializable {
+[WEmitDeferredAtEnd("anods")]
+public sealed partial class Csab : IBinaryConvertible {
   private readonly string magic_ = "csab";
+
+  [WSizeOfBasePositionScope]
   private uint size_;
 
   // Subversion?
@@ -31,7 +34,11 @@ public sealed partial class Csab : IBinaryDeserializable {
   private readonly uint numAnimations_ = 0x01;
 
   // Location?
+  [WPointerTo(nameof(paddingZeros_))]
   private uint animationOffset_;
+
+  [RPosition]
+  private long animationBasePos_;
 
   private readonly uint[] paddingZeros_ = [0, 0, 0, 0];
 
@@ -42,7 +49,10 @@ public sealed partial class Csab : IBinaryDeserializable {
   // animations you'd expect to be looping vs. non-looping?
   private uint loopMode_;
 
+  [WElementCountOf(nameof(animationNodes_))]
   private uint anodCount_;
+
+  [WElementCountOf(nameof(boneToAnimationTable_))]
   private uint boneCount_;
 
   // Jasper: This appears to be an inverse of the bone index in each array,
@@ -53,24 +63,28 @@ public sealed partial class Csab : IBinaryDeserializable {
   // TODO(jstpierre): This doesn't seem like a Grezzo thing to do.
   [AlignStart(0x04)]
   [RElementCount(nameof(anodCount_))]
-  [RPointersToElements(IntegerType.UInt32, Base = nameof(animationOffset_))]
+  [PointersToElements(IntegerType.UInt32, Base = nameof(animationBasePos_))]
+  [WDeferTo("anods")]
   private AnimationNode[] animationNodes_;
 
   [Ignore]
-  public Dictionary<int, AnimationNode>
-      BoneIndexToAnimationNode { get; set; } = new();
+  private Dictionary<int, AnimationNode>? boneIndexToAnimationNode_;
 
-  [Unknown]
-  [RLogic]
-  private void MapAnimationNodes_(IBinaryReader _) {
+  [Ignore]
+  public IReadOnlyDictionary<int, AnimationNode> BoneIndexToAnimationNode
+    => this.boneIndexToAnimationNode_ ??= this.BuildBoneIndexMap_();
+
+  private Dictionary<int, AnimationNode> BuildBoneIndexMap_() {
     Asserts.True(this.anodCount_ <= this.boneCount_);
 
-    this.BoneIndexToAnimationNode.Clear();
+    var map = new Dictionary<int, AnimationNode>();
     for (var b = 0; b < this.boneCount_; ++b) {
       var anodIndex = this.boneToAnimationTable_[b];
       if (anodIndex != -1) {
-        this.BoneIndexToAnimationNode[b] = this.animationNodes_[anodIndex];
+        map[b] = this.animationNodes_[anodIndex];
       }
     }
+
+    return map;
   }
 }

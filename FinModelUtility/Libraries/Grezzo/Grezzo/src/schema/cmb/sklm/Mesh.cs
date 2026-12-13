@@ -8,7 +8,7 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Mesh : IBinaryDeserializable {
+public sealed partial class Mesh : IBinaryConvertible {
   [InjectFromContext]
   private Version version_ { get; set; }
 

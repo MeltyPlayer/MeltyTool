@@ -4,8 +4,11 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
-public sealed partial class Mshs : IBinaryDeserializable {
+[BasePositionScope]
+public sealed partial class Mshs : IBinaryConvertible {
   public readonly string magic = "mshs";
+
+  [WSizeOfBasePositionScope]
   public uint chunkSize;
 
   [WElementCountOf(nameof(Meshes))]
