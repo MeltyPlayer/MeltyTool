@@ -21,7 +21,6 @@
  */
 
 using fin.schema;
-using fin.schema.data;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -55,30 +54,12 @@ public sealed partial class StreamSetFile : IBinaryConvertible {
   public ushort Unknown02 { get; set; }
 
   [RUntilEof]
-  public List<BlockWrapper> Contents { get; } = [];
-
-  [BinarySchema]
-  public sealed partial class BlockWrapper : IBinaryConvertible {
-    public SwitchMagicUInt32SizedSection<BlockType, IBlock> Impl { get; }
-      = new(new BlockConfig()) { TweakReadSize = -8 };
-
-    public override string ToString() => this.Impl.ToString();
-  }
-
-  private class BlockConfig : ISwitchMagicConfig<BlockType, IBlock> {
-    public BlockType ReadMagic(IBinaryReader br)
-      => (BlockType) br.ReadUInt32();
-
-    public void WriteMagic(IBinaryWriter bw, BlockType magic)
-      => bw.WriteUInt32((uint) magic);
-
-    public BlockType GetMagic(IBlock data) => data.Type;
-
-    public IBlock CreateData(BlockType magic)
-      => magic switch {
-          BlockType.Options => new NoopBlock(BlockType.Options),
-          BlockType.Content => new ContentBlock(),
-          BlockType.Padding => new NoopBlock(BlockType.Padding),
-      };
-  }
+  [SwitchOnElements(
+      typeof(BlockType),
+      SizeType = IntegerType.UInt32,
+      IncludedHeaderBytes = 8)]
+  [SwitchCase(BlockType.Options, typeof(OptionsBlock))]
+  [SwitchCase(BlockType.Content, typeof(ContentBlock))]
+  [SwitchCase(BlockType.Padding, typeof(PaddingBlock))]
+  public List<IBlock> Contents { get; } = [];
 }

@@ -61,14 +61,13 @@ public sealed class StrExtractor {
       var set = strFile.ReadNew<StreamSetFile>();
       contentBlocks =
           set.Contents
-             .Select(block => block.Impl.Data)
              .WhereIs<IBlock, ContentBlock>()
              .ToArray();
 
       for (var i = 0; i < contentBlocks.Length; ++i) {
         var block = contentBlocks[i];
-        if (block.Impl.Magic == ContentType.Header) {
-          headerBlocks.AddLast(((FileInfo) block.Impl.Data, i));
+        if (block.ContentType == ContentType.Header) {
+          headerBlocks.AddLast(((FileInfo) block.Data, i));
         }
       }
     }
@@ -111,7 +110,7 @@ public sealed class StrExtractor {
                           var leftSize = fileInfo.TotalSize - readSize;
 
                           var dataInfo = contentBlocks[i];
-                          switch (dataInfo.Impl.Data) {
+                          switch (dataInfo.Data) {
                             case UncompressedData uncompressedData: {
                               var data = uncompressedData.Bytes;
                               var writeSize = Math.Min(leftSize, data.Length);
