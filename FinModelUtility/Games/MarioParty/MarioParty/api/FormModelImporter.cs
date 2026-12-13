@@ -49,20 +49,18 @@ public sealed class FormModelImporter
         Files = fileBundle.Files.ToHashSet(),
     };
 
-    var formChunks = form.Chunks.Select(c => c.Impl.Data).ToArray();
-
     var attributes
-        = formChunks.OfType<Atr1Data>().SingleOrDefault()?.Attributes ?? [];
-    var bmp1s = formChunks.OfType<Bmp1Data>().ToArray();
+        = form.Atr1?.Attributes ?? [];
+    var bmp1s = form.Bmp1s;
     var pal1ByGlobalIndex
-        = formChunks.OfType<Pal1Data>().ToDictionary(p => p.GlobalIndex);
+        = form.Pal1s.ToDictionary(p => p.GlobalIndex);
     var bmpImageByGlobalIndex
         = bmp1s.Select(b => (b, b.ToImage(pal1ByGlobalIndex)))
                .ToDictionary(t => t.b.GlobalIndex, t => t.Item2);
 
-    var col1 = formChunks.OfType<Col1Data>().SingleOrDefault();
+    var col1 = form.Col1;
     var colors = col1?.Colors ?? [];
-    var mat1 = formChunks.OfType<Mat1Data>().SingleOrDefault();
+    var mat1 = form.Mat1;
     var materials = mat1?.Materials ?? [];
 
     var colorByMaterialIndex
@@ -110,21 +108,21 @@ public sealed class FormModelImporter
           }
         });
 
-    var obj1 = formChunks.OfType<Obj1Data>().SingleOrDefault();
+    var obj1 = form.Obj1;
     var objects = obj1?.Objects.ToArray() ?? [];
     var objByGlobalIndex
         = obj1?.Objects.ToDictionary(o => o.GlobalIndex) ??
           [];
 
-    var fac1 = formChunks.OfType<Fac1Data>().SingleOrDefault();
+    var fac1 = form.Fac1;
     var allFaces = fac1?.Faces ?? [];
 
-    var skl1ByGlobalIndex = formChunks.OfType<Skl1Data>().ToDictionary(s => s.GlobalIndex);
+    var skl1ByGlobalIndex = form.Skl1s.ToDictionary(s => s.GlobalIndex);
 
-    var vtx1 = formChunks.OfType<Vtx1Data>().SingleOrDefault();
+    var vtx1 = form.Vtx1;
     var allVertices = vtx1?.Vertices ?? [];
 
-    var strg = formChunks.OfType<StrgData>().SingleOrDefault();
+    var strg = form.Strg;
     var allStrings = strg?.Strings ?? [];
 
     var vertexScale = vtx1?.Scale ?? 1;

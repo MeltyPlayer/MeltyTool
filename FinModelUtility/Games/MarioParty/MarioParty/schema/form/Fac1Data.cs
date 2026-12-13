@@ -12,7 +12,7 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/FORM.ts#L420
 /// </summary>
 [BinarySchema]
-public sealed partial class Fac1Data : IFormChunkData {
+public sealed partial class Fac1Data : IBinaryDeserializable {
   private ushort faceCount_;
 
   [Unknown]

@@ -11,7 +11,7 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/master/packages/lib/models/FORM.ts#L540
 /// </summary>
 [BinarySchema]
-public sealed partial class Pal1Data : IFormChunkData {
+public sealed partial class Pal1Data : IBinaryDeserializable {
   public ushort GlobalIndex { get; set; }
   private ushort colorCount_;
 

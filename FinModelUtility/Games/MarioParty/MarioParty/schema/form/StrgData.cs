@@ -11,7 +11,7 @@ namespace mp64.schema.form;
 /// </summary>
 [BinarySchema]
 [BasePositionScope]
-public sealed partial class StrgData : IFormChunkData {
+public sealed partial class StrgData : IBinaryDeserializable {
   private ushort stringCount_;
 
   [RElementCount(nameof(stringCount_))]

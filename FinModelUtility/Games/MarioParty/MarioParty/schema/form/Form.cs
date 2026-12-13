@@ -1,5 +1,4 @@
-using fin.schema.data;
-using fin.util.types;
+using System.Collections.Generic;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -11,46 +10,50 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/FORM.ts
 /// </summary>
 [BinarySchema]
+[ChunkLoop(Align = 2)]
 public sealed partial class Form : IBinaryDeserializable {
   private readonly string magic_ = "FORM";
 
   private uint fileSize_;
 
-  [RUntilEof]
-  public FormChunk[] Chunks { get; set; }
+  private readonly string formType_ = "HBIN";
+
+  [Chunk("MODE")]
+  public HbinmodeData? Mode { get; set; }
+
+  [Chunk("ATR1")]
+  public Atr1Data? Atr1 { get; set; }
+
+  [Chunk("BMP1")]
+  public List<Bmp1Data> Bmp1s { get; } = [];
+
+  [Chunk("COL1")]
+  public Col1Data? Col1 { get; set; }
+
+  [Chunk("FAC1")]
+  public Fac1Data? Fac1 { get; set; }
+
+  [Chunk("MAP1")]
+  public NoopData? Map1 { get; set; }
+
+  [Chunk("MAT1")]
+  public Mat1Data? Mat1 { get; set; }
+
+  [Chunk("MTN1")]
+  public NoopData? Mtn1 { get; set; }
+
+  [Chunk("OBJ1")]
+  public Obj1Data? Obj1 { get; set; }
+
+  [Chunk("PAL1")]
+  public List<Pal1Data> Pal1s { get; } = [];
+
+  [Chunk("SKL1")]
+  public List<Skl1Data> Skl1s { get; } = [];
+
+  [Chunk("STRG")]
+  public StrgData? Strg { get; set; }
+
+  [Chunk("VTX1")]
+  public Vtx1Data? Vtx1 { get; set; }
 }
-
-[BinarySchema]
-[AlignEnd(2)]
-public sealed partial class FormChunk : IBinaryDeserializable {
-  [RLogic]
-  private void SetImpl_(IBinaryReader br) {
-    var magic = br.ReadString(4);
-
-    if (magic == "HBIN") {
-      br.AssertString("MODE");
-    }
-
-    this.Impl = new(magic switch {
-        "ATR1" => new Atr1Data(),
-        "BMP1" => new Bmp1Data(),
-        "COL1" => new Col1Data(),
-        "FAC1" => new Fac1Data(),
-        "HBIN" => new HbinmodeData(),
-        "MAP1" => new NoopData(),
-        "MAT1" => new Mat1Data(),
-        "MTN1" => new NoopData(),
-        "OBJ1" => new Obj1Data(),
-        "PAL1" => new Pal1Data(),
-        "SKL1" => new Skl1Data(),
-        "STRG" => new StrgData(),
-        "VTX1" => new Vtx1Data(),
-        _      => throw new NotImplementedException(),
-    });
-  }
-
-  public PassThruReadOnlyUInt32SizedSection<IFormChunkData> Impl { get; private set; }
-}
-
-[UnionCandidate]
-public interface IFormChunkData : IBinaryDeserializable;

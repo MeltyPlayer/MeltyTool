@@ -8,7 +8,7 @@ namespace mp64.schema.form;
 ///   Shamelessly stolen from:
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/FORM.ts#L372
 /// </summary>
-public sealed class Atr1Data : IFormChunkData {
+public sealed class Atr1Data : IBinaryDeserializable {
   public Attribute[] Attributes { get; set; }
 
   public void Read(IBinaryReader br) {
@@ -19,8 +19,6 @@ public sealed class Atr1Data : IFormChunkData {
       br.Position = baseOffset + this.Attributes[i].Size + 2;
     }
   }
-
-  public void Write(IBinaryWriter bw) => throw new NotImplementedException();
 }
 
 public enum WrapBehavior : byte {
@@ -30,7 +28,7 @@ public enum WrapBehavior : byte {
 }
 
 [BinarySchema]
-public sealed partial class Attribute : IFormChunkData {
+public sealed partial class Attribute : IBinaryConvertible {
   public ushort Size { get; set; }
 
   [Unknown]

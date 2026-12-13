@@ -10,13 +10,13 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/FORM.ts#L350
 /// </summary>
 [BinarySchema]
-public sealed partial class Mat1Data : IFormChunkData {
+public sealed partial class Mat1Data : IBinaryConvertible {
   [ElementCount(IntegerType.UInt16)]
   public Material[] Materials { get; set; }
 }
 
 [BinarySchema]
-public sealed partial class Material : IFormChunkData {
+public sealed partial class Material : IBinaryConvertible {
   [Unknown]
   public ushort Unk0 { get; set; }
   public ushort ColorIndex { get; set; }

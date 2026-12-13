@@ -14,7 +14,7 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/master/packages/lib/models/FORM.ts#L540
 /// </summary>
 [BinarySchema]
-public sealed partial class Bmp1Data : IFormChunkData {
+public sealed partial class Bmp1Data : IBinaryConvertible {
   public ushort GlobalIndex { get; set; }
   [RUntilEof]
   public byte[] Data { get; set; }

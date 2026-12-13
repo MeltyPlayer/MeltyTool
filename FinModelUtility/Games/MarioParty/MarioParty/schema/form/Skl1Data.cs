@@ -10,7 +10,7 @@ namespace mp64.schema.form;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/FORM.ts#L497
 /// </summary>
 [BinarySchema]
-public sealed partial class Skl1Data : IFormChunkData {
+public sealed partial class Skl1Data : IBinaryConvertible {
   public ushort GlobalIndex { get; set; }
 
   [ElementCount(IntegerType.Byte)]
