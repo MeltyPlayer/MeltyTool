@@ -8,7 +8,7 @@ namespace hm64.schema;
 ///   https://github.com/harvestwhisperer/hm64-decomp/blob/master/tools/modding/map/blender_import.py#L484
 /// </summary>
 [BinarySchema]
-public partial class Grid : IBinaryDeserializable {
+public partial class Grid : IBinaryConvertible {
   private uint pointer_;
 
   public byte TileSizeX { get; set; }
@@ -28,6 +28,6 @@ public partial class Grid : IBinaryDeserializable {
 
 [BinarySchema]
 [Endianness(Endianness.LittleEndian)]
-public partial struct TileIndex : IBinaryDeserializable {
+public partial struct TileIndex : IBinaryConvertible {
   public ushort Value { get; set; }
 }

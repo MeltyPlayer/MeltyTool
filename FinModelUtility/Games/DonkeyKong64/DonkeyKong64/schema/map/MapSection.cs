@@ -7,7 +7,7 @@ namespace dk64.schema.map;
 ///   https://github.com/magcius/noclip.website/blob/main/src/DonkeyKong64/scenes.ts#L573
 /// </summary>
 [BinarySchema]
-public sealed partial class MapSection : IBinaryDeserializable {
+public sealed partial class MapSection : IBinaryConvertible {
   public ushort Unk0 { get; set; }
   public ushort MeshId { get; set; }
   public uint Unk1 { get; set; }

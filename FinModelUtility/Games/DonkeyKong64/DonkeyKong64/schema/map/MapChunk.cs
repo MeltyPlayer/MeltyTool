@@ -7,7 +7,7 @@ namespace dk64.schema.map;
 ///   https://github.com/magcius/noclip.website/blob/main/src/DonkeyKong64/scenes.ts#L544
 /// </summary>
 [BinarySchema]
-public sealed partial class MapChunk : IBinaryDeserializable {
+public sealed partial class MapChunk : IBinaryConvertible {
   public int X { get; set; }
   public int Y { get; set; }
   public uint Unk0 { get; set; }
@@ -18,7 +18,7 @@ public sealed partial class MapChunk : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public partial struct OffsetAndSize : IBinaryDeserializable {
+public partial struct OffsetAndSize : IBinaryConvertible {
   public int Offset { get; set; }
   public int Size { get; set; }
 }

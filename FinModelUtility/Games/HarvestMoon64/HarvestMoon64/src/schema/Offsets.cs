@@ -3,7 +3,7 @@
 namespace hm64.schema;
 
 [BinarySchema]
-public partial class Offsets : IBinaryDeserializable {
+public partial class Offsets : IBinaryConvertible {
   public uint GridOffset { get; set; }
   public uint MeshOffset { get; set; }
   public uint Offset2 { get; set; }

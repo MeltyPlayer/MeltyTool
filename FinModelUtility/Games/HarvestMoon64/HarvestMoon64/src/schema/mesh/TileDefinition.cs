@@ -1,14 +1,12 @@
 using System.Drawing;
 
-using fin.util.enums;
-
 using schema.binary;
 using schema.binary.attributes;
 
 namespace hm64.schema.mesh;
 
 [BinarySchema]
-public partial class TileDefinition : IBinaryDeserializable {
+public partial class TileDefinition : IBinaryConvertible {
   private uint pointer_;
 
   public byte YOffset { get; set; }
@@ -18,76 +16,72 @@ public partial class TileDefinition : IBinaryDeserializable {
   [ElementCount(IntegerType.Byte)]
   public Vertex[] Vertices { get; set; }
 
+  [UntilPredicate(nameof(IsLastCommand_), IncludeTerminator = true)]
+  public TileCommand[] Commands { get; set; } = [];
+
+  private static bool IsLastCommand_(TileCommand command)
+    => command.Flags.IsLastCommand;
+
   [Ignore]
-  public Face[] Faces { get; set; }
+  private Face[]? faces_;
+
+  [Ignore]
+  public IReadOnlyList<Face> Faces => this.faces_ ??= this.BuildFaces_();
 
   /// <summary>
   ///   Shamelessly stolen from:
   ///   https://github.com/harvestwhisperer/hm64-decomp/blob/master/tools/modding/map/blender_import.py#L574
   /// </summary>
-  [RLogic]
-  public void ReadFaces_(IBinaryReader br) {
-    var faces = new LinkedList<Face>();
-
+  private Face[] BuildFaces_() {
+    var faces = new List<Face>();
     var currentSolidColor = Color.White;
 
-    while (true) {
-      var flags = (FaceFlags) br.ReadByte();
-
-      if (flags.CheckFlag(FaceFlags.UNK)) {
-        br.ReadByte();
-        br.ReadByte();
-      }
-
-      var isTextured = flags.CheckFlag(FaceFlags.IS_TEXTURED);
-      var isQuad = flags.CheckFlag(FaceFlags.IS_QUAD);
-      var isLastCommand = flags.CheckFlag(FaceFlags.IS_LAST_COMMAND);
+    foreach (var cmd in this.Commands) {
+      var isTextured = cmd.Flags.IsTextured;
+      var isQuad = cmd.Flags.IsQuad;
 
       TileUv[]? tileUvs = null;
       if (isTextured) {
-        tileUvs = br.ReadNews<TileUv>(isQuad ? 4 : 3);
+        if (cmd.BaseUvs != null) {
+          tileUvs = isQuad && cmd.QuadUv != null
+              ? [.. cmd.BaseUvs, cmd.QuadUv]
+              : [.. cmd.BaseUvs];
+        }
         currentSolidColor = Color.White;
-      } else {
-        currentSolidColor
-            = Color.FromArgb(br.ReadByte(), br.ReadByte(), br.ReadByte());
+      } else if (cmd.SolidColor is { } color) {
+        currentSolidColor = Color.FromArgb(color.R, color.G, color.B);
       }
 
-      br.PushMemberEndianness(Endianness.LittleEndian);
-      faces.AddLast(new Face {
+      faces.Add(new Face {
           Color = currentSolidColor,
-          Vertices
-              = UnpackTriangleIndices_(br.ReadUInt16(), ((uint) flags & 0x0C) >> 2),
+          Vertices = UnpackTriangleIndices_(
+              cmd.Triangle1,
+              cmd.Flags.Tri1Permutation),
           IsTextured = isTextured,
           TileUvs = tileUvs,
       });
 
-      (uint, uint, uint)? triangle2Indices = null;
-      if (isQuad) {
-        faces.AddLast(new Face {
+      if (isQuad && cmd.Triangle2 is { } tri2) {
+        faces.Add(new Face {
             Color = currentSolidColor,
-            Vertices
-                = UnpackTriangleIndices_(br.ReadUInt16(), (uint) flags & 0x03),
+            Vertices = UnpackTriangleIndices_(
+                tri2,
+                cmd.Flags.Tri2Permutation),
             IsTextured = isTextured,
             TileUvs = null,
         });
       }
-
-      br.PopEndianness();
-
-      if (isLastCommand) {
-        break;
-      }
     }
 
-    this.Faces = faces.ToArray();
+    return [.. faces];
   }
 
   private static (uint, uint, uint) UnpackTriangleIndices_(
-      uint bitfield,
+      PackedTriangle packed,
       uint permutationFlag) {
-    var i1 = (bitfield >> 10) & 0x1F;
-    var i2 = (bitfield >> 5) & 0x1F;
-    var i3 = bitfield & 0x1F;
+    uint i1 = packed.I1;
+    uint i2 = packed.I2;
+    uint i3 = packed.I3;
 
     return permutationFlag switch {
         0 => (i1, i2, i3),
@@ -97,12 +91,86 @@ public partial class TileDefinition : IBinaryDeserializable {
   }
 }
 
-[Flags]
-public enum FaceFlags : byte {
-  IS_LAST_COMMAND = 0x10,
-  UNK = 0x20,
-  IS_QUAD = 0x40,
-  IS_TEXTURED = 0x80,
+[BinarySchema]
+public partial class TileCommand : IBinaryConvertible {
+  public TileCommandFlags Flags { get; set; }
+
+  [RIf(nameof(HasUnk_))]
+  public ushort? Unk { get; set; }
+
+  [RIf(nameof(IsTextured_))]
+  [ElementCount(3)]
+  public TileUv[]? BaseUvs { get; set; }
+
+  [RIf(nameof(IsTexturedQuad_))]
+  public TileUv? QuadUv { get; set; }
+
+  [RIf(nameof(IsUntextured_))]
+  public TileSolidColor? SolidColor { get; set; }
+
+  public PackedTriangle Triangle1 { get; set; }
+
+  [RIf(nameof(IsQuad_))]
+  public PackedTriangle? Triangle2 { get; set; }
+
+  [Ignore]
+  private bool HasUnk_ => this.Flags.HasUnk;
+
+  [Ignore]
+  private bool IsTextured_ => this.Flags.IsTextured;
+
+  [Ignore]
+  private bool IsUntextured_ => !this.Flags.IsTextured;
+
+  [Ignore]
+  private bool IsQuad_ => this.Flags.IsQuad;
+
+  [Ignore]
+  private bool IsTexturedQuad_ => this.Flags.IsTextured && this.Flags.IsQuad;
+}
+
+[BitField(IntegerType.Byte)]
+public partial struct TileCommandFlags : IBinaryConvertible {
+  [Bits(2)]
+  public partial byte Tri2Permutation { get; set; }
+
+  [Bits(2)]
+  public partial byte Tri1Permutation { get; set; }
+
+  [Bits(1)]
+  public partial bool IsLastCommand { get; set; }
+
+  [Bits(1)]
+  public partial bool HasUnk { get; set; }
+
+  [Bits(1)]
+  public partial bool IsQuad { get; set; }
+
+  [Bits(1)]
+  public partial bool IsTextured { get; set; }
+}
+
+[BitField(IntegerType.UInt16)]
+[Endianness(Endianness.LittleEndian)]
+public partial struct PackedTriangle : IBinaryConvertible {
+  [Bits(5)]
+  public partial byte I3 { get; set; }
+
+  [Bits(5)]
+  public partial byte I2 { get; set; }
+
+  [Bits(5)]
+  public partial byte I1 { get; set; }
+
+  [Bits(1)]
+  public partial bool Unused { get; set; }
+}
+
+[BinarySchema]
+public partial struct TileSolidColor : IBinaryConvertible {
+  public byte R { get; set; }
+  public byte G { get; set; }
+  public byte B { get; set; }
 }
 
 public class Face {
@@ -113,7 +181,7 @@ public class Face {
 }
 
 [BinarySchema]
-public sealed partial class TileUv : IBinaryDeserializable {
+public sealed partial class TileUv : IBinaryConvertible {
   public byte VertexIndex { get; set; }
   public byte S { get; set; }
   public byte T { get; set; }

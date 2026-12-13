@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace hm64.schema.objects;
 
 [BinarySchema]
-public partial class Instance : IBinaryDeserializable {
+public partial class Instance : IBinaryConvertible {
   public byte Flags { get; set; }
 
   [Endianness(Endianness.LittleEndian)]

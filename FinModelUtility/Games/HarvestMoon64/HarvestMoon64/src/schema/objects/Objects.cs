@@ -8,7 +8,7 @@ namespace hm64.schema.objects;
 ///   https://github.com/harvestwhisperer/hm64-decomp/blob/master/tools/modding/map/blender_import.py#L250
 /// </summary>
 [BinarySchema]
-public partial class Objects : IBinaryDeserializable {
+public partial class Objects : IBinaryConvertible {
   private uint pointer_;
 
   [ElementCount(IntegerType.Byte)]
