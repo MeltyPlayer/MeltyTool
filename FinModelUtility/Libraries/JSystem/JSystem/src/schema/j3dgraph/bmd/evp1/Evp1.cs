@@ -68,17 +68,20 @@ public sealed partial class Evp1Data : IBinaryConvertible {
   public Matrix3x4f[] InverseBindMatrices => this.inverseBindMatrices_ ?? [];
 
   [Ignore]
-  public MultiMatrix[] WeightedIndices { get; private set; }
+  private MultiMatrix[]? weightedIndices_;
 
-  [RLogic]
-  private void SetUpWeightedIndices_(IBinaryReader _) {
-    this.WeightedIndices = new MultiMatrix[this.envelopeCount_];
+  [Ignore]
+  public MultiMatrix[] WeightedIndices
+    => this.weightedIndices_ ??= this.BuildWeightedIndices_();
+
+  private MultiMatrix[] BuildWeightedIndices_() {
+    var weightedIndices = new MultiMatrix[this.envelopeCount_];
 
     var envelopeI = 0;
     for (var i = 0; i < this.envelopeCount_; ++i) {
       var envelopeSize = this.envelopeSizes_![i];
 
-      this.WeightedIndices[i] = new MultiMatrix {
+      weightedIndices[i] = new MultiMatrix {
           Indices = this.envelopeIndices_.AsSpan()
                         .Slice(envelopeI, envelopeSize)
                         .ToArray(),
@@ -89,6 +92,8 @@ public sealed partial class Evp1Data : IBinaryConvertible {
 
       envelopeI += envelopeSize;
     }
+
+    return weightedIndices;
   }
 
   public sealed class MultiMatrix {

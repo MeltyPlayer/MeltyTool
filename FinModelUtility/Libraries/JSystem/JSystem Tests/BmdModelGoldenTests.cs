@@ -6,6 +6,9 @@ using fin.testing.model;
 
 using jsystem.api;
 using jsystem.GCN;
+using jsystem.schema.j3dgraph.bcx;
+
+using schema.binary;
 
 namespace jsystem;
 
@@ -13,14 +16,15 @@ namespace jsystem;
 public sealed class BmdModelGoldenTests
     : BModelGoldenTests<BmdModelFileBundle> {
   private readonly IFileHierarchyDirectory goldenDirectory_;
+  private readonly BmdModelFileBundle bundle_;
   private readonly BMD bmd_;
 
   public BmdModelGoldenTests(
       IFileHierarchyDirectory goldenDirectory) {
     this.goldenDirectory_ = goldenDirectory;
-    this.bmd_ = new BMD(this.GetFileBundleFromDirectory(
-                                this.goldenDirectory_.AssertGetExistingSubdir("input"))
-                            .BmdFile.ReadAllBytes());
+    this.bundle_ = this.GetFileBundleFromDirectory(
+        this.goldenDirectory_.AssertGetExistingSubdir("input"));
+    this.bmd_ = new BMD(this.bundle_.BmdFile.ReadAllBytes());
   }
 
   [Test]
@@ -42,6 +46,42 @@ public sealed class BmdModelGoldenTests
   [Test]
   public async Task TestExportBmdJnt1s()
     => await SchemaTesting.WritesAndReadsIdentically(this.bmd_.JNT1);
+
+  [Test]
+  public async Task TestExportBmdMat3s()
+    => await SchemaTesting.WritesAndReadsIdentically(
+        this.bmd_.MAT3,
+        Endianness.BigEndian);
+
+  [Test]
+  public async Task TestExportBmdShp1s()
+    => await SchemaTesting.WritesAndReadsIdentically(
+        this.bmd_.SHP1,
+        Endianness.BigEndian);
+
+  [Test]
+  public async Task TestExportBmdVtx1s()
+    => await SchemaTesting.WritesAndReadsIdentically(
+        this.bmd_.VTX1,
+        Endianness.BigEndian);
+
+  [Test]
+  public async Task TestExportBcxSchemas() {
+    foreach (var bcxFile in this.bundle_.BcxFiles ?? []) {
+      var ext = bcxFile.FileType.ToLower();
+      if (ext == ".bca") {
+        var bca = new Bca(bcxFile.ReadAllBytes());
+        await SchemaTesting.WritesAndReadsIdentically(
+            bca,
+            Endianness.BigEndian);
+      } else if (ext == ".bck") {
+        var bck = new Bck(bcxFile.ReadAllBytes());
+        await SchemaTesting.WritesAndReadsIdentically(
+            bck,
+            Endianness.BigEndian);
+      }
+    }
+  }
 
   public override BmdModelFileBundle GetFileBundleFromDirectory(
       IFileHierarchyDirectory directory)

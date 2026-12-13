@@ -5,7 +5,6 @@ using System.Linq;
 
 using gx;
 
-using jsystem.G3D_Binary_File_Format;
 using jsystem.schema.j3dgraph.bmd;
 using jsystem.schema.j3dgraph.bmd.mat3;
 
@@ -20,198 +19,576 @@ namespace jsystem.GCN;
 public partial class BMD {
   [BinarySchema]
   [BasePositionScope]
-  public partial class MAT3Section : IBinaryDeserializable {
+  [ProvideToContext]
+  [Endianness(Endianness.BigEndian)]
+  public partial class MAT3Section : IBinaryConvertible {
     public const string Signature = "MAT3";
-    private readonly string magic_ = Signature;
+
+    [CharCount(4)]
+    private string magic_ = Signature;
+
+    [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
     private uint size_;
 
-    public ushort NrMaterials;
-    private readonly ushort padding_ = 0xffff;
-    public readonly uint[] Offsets = new uint[30];
+    [RScopedSize(nameof(size_), IncludedHeaderBytes = 8)]
+    private Mat3Data Data { get; } = new();
 
     [Ignore]
-    public MaterialEntry[] MaterialEntries;
-    [Ignore]
-    public BmdPopulatedMaterial[] PopulatedMaterials { get; set; }
-    [Ignore]
-    public ushort[] MaterialEntryIndieces;
-    [Ignore]
-    public short[] TextureIndices;
-    [Ignore]
-    public GxCullMode[] CullModes;
-    [Ignore]
-    public Color[] MaterialColor;
-    [Ignore]
-    public Color[] LightColors;
-    [Ignore]
-    public Color[] AmbientColors;
-    [Ignore]
-    public Color[] TevColors;
-    [Ignore]
-    public Color[] TevKonstColors;
-    [Ignore]
-    public AlphaCompare[] AlphaCompares;
-    [Ignore]
-    public BlendFunction[] BlendFunctions;
-    [Ignore]
-    public DepthFunction[] DepthFunctions;
-    [Ignore]
-    public TevStageProps[] TevStages;
-    [Ignore]
-    public TevSwapMode[] TevSwapModes;
-    [Ignore]
-    public TevSwapModeTable[] TevSwapModeTables;
-    [Ignore]
-    public TexCoordGen[] TexCoordGens;
-    [Ignore]
-    public ColorChannelControl[] ColorChannelControls;
-    [Ignore]
-    public TextureMatrixInfo[] TextureMatrices;
-    [Ignore]
-    public TevOrder[] TevOrders;
-    [Ignore]
-    public StringTable MaterialNameTable;
+    private BmdPopulatedMaterial[]? populatedMaterials_;
 
     [Ignore]
-    public readonly List<IndirectTexture> IndirectTextures = [];
+    public BmdPopulatedMaterial[] PopulatedMaterials
+      => this.populatedMaterials_ ??=
+          this.MaterialEntries
+              .Select((entry, index)
+                          => new BmdPopulatedMaterial(this, index, entry))
+              .ToArray();
 
-    [RLogic]
-    private void ReadTables_(IBinaryReader br) {
-      int[] sectionLengths = this.GetSectionLengths();
+    [Ignore]
+    public ushort NrMaterials => this.Data.NrMaterials;
 
-      // TODO: There is a bunch more data that isn't even read yet:
-      // https://github.com/RenolY2/SuperBMD/blob/ccc86e21493275bcd9d86f65b516b85d95c83abd/SuperBMDLib/source/Materials/Enums/Mat3OffsetIndex.cs
+    [Ignore]
+    public MaterialEntry[] MaterialEntries => this.Data.MaterialEntries;
 
-      br.Position = (long) this.Offsets[0];
-      this.MaterialEntries = br.ReadNews<MaterialEntry>(sectionLengths[0] / 332);
+    [Ignore]
+    public ushort[] MaterialEntryIndieces => this.Data.MaterialEntryIndieces;
 
-      br.Position = (long) this.Offsets[1];
-      this.MaterialEntryIndieces = br.ReadUInt16s((int) this.NrMaterials);
+    [Ignore]
+    public short[] TextureIndices => this.Data.TextureIndices;
 
-      br.Position = (long) this.Offsets[2];
-      this.MaterialNameTable = br.ReadNew<StringTable>();
+    [Ignore]
+    public GxCullMode[] CullModes => this.Data.CullModes;
 
-      var indirectTexturesOffset =
-          br.Position = this.Offsets[3];
-      this.IndirectTextures.Clear();
-      while ((br.Position - indirectTexturesOffset) < sectionLengths[3]) {
-        this.IndirectTextures.Add(
-            br.ReadNew<IndirectTexture>());
-      }
+    [Ignore]
+    public Color[] MaterialColor => this.Data.MaterialColor;
 
-      br.Position = (long) this.Offsets[4];
-      this.CullModes = new GxCullMode[sectionLengths[4] / 4];
-      for (var index = 0; index < sectionLengths[4] / 4; ++index)
-        this.CullModes[index] = (GxCullMode) br.ReadInt32();
+    [Ignore]
+    public Color[] LightColors => this.Data.LightColors;
 
-      br.Position = (long) this.Offsets[5];
-      this.MaterialColor = new Color[sectionLengths[5] / 4];
-      for (int index = 0; index < sectionLengths[5] / 4; ++index)
-        this.MaterialColor[index] = br.ReadColor8();
+    [Ignore]
+    public Color[] AmbientColors => this.Data.AmbientColors;
 
-      br.Position = (long) this.Offsets[7];
-      this.ColorChannelControls =
-          br.ReadNews<ColorChannelControl>(sectionLengths[7] / 8);
+    [Ignore]
+    public Color[] TevColors => this.Data.TevColors;
 
-      br.Position = (long) this.Offsets[8];
-      this.AmbientColors = new Color[sectionLengths[8] / 4];
-      for (int index = 0; index < sectionLengths[8] / 4; ++index)
-        this.AmbientColors[index] = br.ReadColor8();
+    [Ignore]
+    public Color[] TevKonstColors => this.Data.TevKonstColors;
 
-      br.Position = this.Offsets[9];
-      this.LightColors = new Color[sectionLengths[9] / 8];
-      for (int index = 0; index < this.LightColors.Length; ++index) {
-        this.LightColors[index] = br.ReadColor16();
-      }
+    [Ignore]
+    public AlphaCompare[] AlphaCompares => this.Data.AlphaCompares;
 
-      // TODO: Add support for texgen counts (10)
+    [Ignore]
+    public BlendFunction[] BlendFunctions => this.Data.BlendFunctions;
 
-      br.Position = this.Offsets[11];
-      this.TexCoordGens = br.ReadNews<TexCoordGen>(sectionLengths[11] / 4);
+    [Ignore]
+    public DepthFunction[] DepthFunctions => this.Data.DepthFunctions;
 
-      // TODO: Add support for post tex coord gens (12)
+    [Ignore]
+    public TevStageProps[] TevStages => this.Data.TevStages;
 
-      br.Position = (long) this.Offsets[13];
-      this.TextureMatrices =
-          br.ReadNews<TextureMatrixInfo>(sectionLengths[13] / 100);
+    [Ignore]
+    public TevSwapMode[] TevSwapModes => this.Data.TevSwapModes;
 
-      // TODO: Add support for post tex matrices (14)
+    [Ignore]
+    public TevSwapModeTable[] TevSwapModeTables => this.Data.TevSwapModeTables;
 
-      br.Position = (long) this.Offsets[15];
-      this.TextureIndices = br.ReadInt16s(sectionLengths[15] / 2);
+    [Ignore]
+    public TexCoordGen[] TexCoordGens => this.Data.TexCoordGens;
 
-      br.Position = (long) this.Offsets[16];
-      this.TevOrders = br.ReadNews<TevOrder>(sectionLengths[16] / 4);
+    [Ignore]
+    public ColorChannelControl[] ColorChannelControls
+      => this.Data.ColorChannelControls;
 
-      br.Position = (long) this.Offsets[17];
-      this.TevColors = new Color[sectionLengths[17] / 8];
-      for (int index = 0; index < this.TevColors.Length; ++index)
-        this.TevColors[index] = br.ReadColor16();
+    [Ignore]
+    public TextureMatrixInfo[] TextureMatrices => this.Data.TextureMatrices;
 
-      br.Position = (long) this.Offsets[18];
-      this.TevKonstColors = new Color[sectionLengths[18] / 4];
-      for (int index = 0; index < this.TevKonstColors.Length; ++index)
-        this.TevKonstColors[index] = br.ReadColor8();
+    [Ignore]
+    public TevOrder[] TevOrders => this.Data.TevOrders;
 
-      // TODO: Add support for tev counts (19)
+    [Ignore]
+    public StringTable MaterialNameTable => this.Data.MaterialNameTable;
 
-      br.Position = (long) this.Offsets[20];
-      this.TevStages = br.ReadNews<TevStageProps>(sectionLengths[20] / 20);
+    [Ignore]
+    public IReadOnlyList<IndirectTexture> IndirectTextures
+      => this.Data.IndirectTextures;
 
-      br.Position = (long) this.Offsets[21];
-      this.TevSwapModes = br.ReadNews<TevSwapMode>(sectionLengths[21] / 4);
+    [BinarySchema]
+    public partial struct BmdColor8 : IBinaryConvertible {
+      public byte R;
+      public byte G;
+      public byte B;
+      public byte A;
 
-      br.Position = (long) this.Offsets[22];
-      this.TevSwapModeTables =
-          br.ReadNews<TevSwapModeTable>(sectionLengths[22] / 4);
-
-      // TODO: Add support for fog modes (23)
-
-      br.Position = (long) this.Offsets[24];
-      this.AlphaCompares = br.ReadNews<AlphaCompare>(sectionLengths[24] / 8);
-
-      br.Position = (long) this.Offsets[25];
-      this.BlendFunctions =
-          br.ReadNews<BlendFunction>(sectionLengths[25] / 4);
-
-      br.Position = (long) this.Offsets[26];
-      this.DepthFunctions =
-          br.ReadNews<DepthFunction>(sectionLengths[26] / 4);
-
-      br.Position = (long) this.size_;
-
-      // TODO: Add support for nbt scale (29)
-
-      this.PopulatedMaterials = this.MaterialEntries
-                                    .Select(
-                                        (entry, index)
-                                            => new BmdPopulatedMaterial(
-                                                this,
-                                                index,
-                                                entry))
-                                    .ToArray();
+      public Color ToColor() => Color.FromArgb(this.A, this.R, this.G, this.B);
     }
 
-    public int[] GetSectionLengths() {
-      int[] numArray = new int[30];
-      for (int index1 = 0; index1 < 30; ++index1) {
-        int num1 = 0;
-        if (this.Offsets[index1] != 0U) {
-          int num2 = (int) this.size_;
-          for (int index2 = index1 + 1; index2 < 30; ++index2) {
-            if (this.Offsets[index2] != 0U) {
-              num2 = (int) this.Offsets[index2];
+    [BinarySchema]
+    public partial struct BmdColor16 : IBinaryConvertible {
+      public short R;
+      public short G;
+      public short B;
+      public short A;
+
+      public Color ToColor()
+        => Color.FromArgb(
+            Math.Abs(this.A) & byte.MaxValue,
+            Math.Abs(this.R) & byte.MaxValue,
+            Math.Abs(this.G) & byte.MaxValue,
+            Math.Abs(this.B) & byte.MaxValue);
+    }
+
+    [BinarySchema]
+    private sealed partial class Mat3Data : IBinaryConvertible {
+      [InjectFromContext]
+      private MAT3Section parent_ { get; set; }
+
+      [WElementCountOf(nameof(materialEntryIndieces_))]
+      public ushort NrMaterials { get; private set; }
+
+      private readonly ushort padding_ = 0xffff;
+
+      [WPointerToOrNull(nameof(materialEntries_))]
+      private uint materialEntriesOffset_;
+
+      [WPointerToOrNull(nameof(materialEntryIndieces_))]
+      private uint materialEntryIndiecesOffset_;
+
+      [WPointerToOrNull(nameof(materialNameTable_))]
+      private uint materialNameTableOffset_;
+
+      [WPointerToOrNull(nameof(indirectTextures_))]
+      private uint indirectTexturesOffset_;
+
+      [WPointerToOrNull(nameof(cullModes_))]
+      private uint cullModesOffset_;
+
+      [WPointerToOrNull(nameof(materialColor_))]
+      private uint materialColorOffset_;
+
+      [WPointerToOrNull(nameof(colorChannelCounts_))]
+      private uint colorChannelCountsOffset_;
+
+      [WPointerToOrNull(nameof(colorChannelControls_))]
+      private uint colorChannelControlsOffset_;
+
+      [WPointerToOrNull(nameof(ambientColors_))]
+      private uint ambientColorsOffset_;
+
+      [WPointerToOrNull(nameof(lightColors_))]
+      private uint lightColorsOffset_;
+
+      [WPointerToOrNull(nameof(texGenCounts_))]
+      private uint texGenCountsOffset_;
+
+      [WPointerToOrNull(nameof(texCoordGens_))]
+      private uint texCoordGensOffset_;
+
+      [WPointerToOrNull(nameof(postTexCoordGens_))]
+      private uint postTexCoordGensOffset_;
+
+      [WPointerToOrNull(nameof(textureMatrices_))]
+      private uint textureMatricesOffset_;
+
+      [WPointerToOrNull(nameof(postTexMatrices_))]
+      private uint postTexMatricesOffset_;
+
+      [WPointerToOrNull(nameof(textureIndices_))]
+      private uint textureIndicesOffset_;
+
+      [WPointerToOrNull(nameof(tevOrders_))]
+      private uint tevOrdersOffset_;
+
+      [WPointerToOrNull(nameof(tevColors_))]
+      private uint tevColorsOffset_;
+
+      [WPointerToOrNull(nameof(tevKonstColors_))]
+      private uint tevKonstColorsOffset_;
+
+      [WPointerToOrNull(nameof(tevCounts_))]
+      private uint tevCountsOffset_;
+
+      [WPointerToOrNull(nameof(tevStages_))]
+      private uint tevStagesOffset_;
+
+      [WPointerToOrNull(nameof(tevSwapModes_))]
+      private uint tevSwapModesOffset_;
+
+      [WPointerToOrNull(nameof(tevSwapModeTables_))]
+      private uint tevSwapModeTablesOffset_;
+
+      [WPointerToOrNull(nameof(fogModes_))]
+      private uint fogModesOffset_;
+
+      [WPointerToOrNull(nameof(alphaCompares_))]
+      private uint alphaComparesOffset_;
+
+      [WPointerToOrNull(nameof(blendFunctions_))]
+      private uint blendFunctionsOffset_;
+
+      [WPointerToOrNull(nameof(depthFunctions_))]
+      private uint depthFunctionsOffset_;
+
+      [WPointerToOrNull(nameof(zCompLocs_))]
+      private uint zCompLocsOffset_;
+
+      [WPointerToOrNull(nameof(dithers_))]
+      private uint dithersOffset_;
+
+      [WPointerToOrNull(nameof(nbtScales_))]
+      private uint nbtScalesOffset_;
+
+      [Ignore]
+      private int[] SectionLengths_ => this.GetSectionLengths_();
+
+      [Ignore]
+      private int MaterialEntriesCount_ => this.SectionLengths_[0] / 332;
+
+      [RAtPointerOrNull(nameof(materialEntriesOffset_))]
+      [RElementCount(nameof(MaterialEntriesCount_))]
+      private MaterialEntry[]? materialEntries_;
+
+      [Ignore]
+      public MaterialEntry[] MaterialEntries => this.materialEntries_ ?? [];
+
+      [RAtPointerOrNull(nameof(materialEntryIndiecesOffset_))]
+      [RElementCount(nameof(NrMaterials))]
+      private ushort[]? materialEntryIndieces_;
+
+      [Ignore]
+      public ushort[] MaterialEntryIndieces
+        => this.materialEntryIndieces_ ?? [];
+
+      [RAtPointerOrNull(nameof(materialNameTableOffset_))]
+      private StringTable? materialNameTable_;
+
+      [Ignore]
+      public StringTable MaterialNameTable => this.materialNameTable_!;
+
+      [Ignore]
+      private int IndirectTexturesCount_ => this.SectionLengths_[3] / 312;
+
+      [RAtPointerOrNull(nameof(indirectTexturesOffset_))]
+      [RElementCount(nameof(IndirectTexturesCount_))]
+      private IndirectTexture[]? indirectTextures_;
+
+      [Ignore]
+      public IReadOnlyList<IndirectTexture> IndirectTextures
+        => this.indirectTextures_ ?? [];
+
+      [Ignore]
+      private int CullModesCount_ => this.SectionLengths_[4] / 4;
+
+      [RAtPointerOrNull(nameof(cullModesOffset_))]
+      [RElementCount(nameof(CullModesCount_))]
+      private GxCullMode[]? cullModes_;
+
+      [Ignore]
+      public GxCullMode[] CullModes => this.cullModes_ ?? [];
+
+      [Ignore]
+      private int MaterialColorCount_ => this.SectionLengths_[5] / 4;
+
+      [RAtPointerOrNull(nameof(materialColorOffset_))]
+      [RElementCount(nameof(MaterialColorCount_))]
+      private BmdColor8[]? materialColor_;
+
+      [Ignore]
+      private Color[]? materialColorCache_;
+
+      [Ignore]
+      public Color[] MaterialColor
+        => this.materialColorCache_ ??=
+            this.materialColor_?.Select(c => c.ToColor()).ToArray() ?? [];
+
+      [Ignore]
+      private int ColorChannelCountsLength_ => this.SectionLengths_[6];
+
+      [RAtPointerOrNull(nameof(colorChannelCountsOffset_))]
+      [RElementCount(nameof(ColorChannelCountsLength_))]
+      private byte[]? colorChannelCounts_;
+
+      [Ignore]
+      private int ColorChannelControlsCount_ => this.SectionLengths_[7] / 8;
+
+      [RAtPointerOrNull(nameof(colorChannelControlsOffset_))]
+      [RElementCount(nameof(ColorChannelControlsCount_))]
+      private ColorChannelControl[]? colorChannelControls_;
+
+      [Ignore]
+      public ColorChannelControl[] ColorChannelControls
+        => this.colorChannelControls_ ?? [];
+
+      [Ignore]
+      private int AmbientColorsCount_ => this.SectionLengths_[8] / 4;
+
+      [RAtPointerOrNull(nameof(ambientColorsOffset_))]
+      [RElementCount(nameof(AmbientColorsCount_))]
+      private BmdColor8[]? ambientColors_;
+
+      [Ignore]
+      private Color[]? ambientColorsCache_;
+
+      [Ignore]
+      public Color[] AmbientColors
+        => this.ambientColorsCache_ ??=
+            this.ambientColors_?.Select(c => c.ToColor()).ToArray() ?? [];
+
+      [Ignore]
+      private int LightColorsCount_ => this.SectionLengths_[9] / 8;
+
+      [RAtPointerOrNull(nameof(lightColorsOffset_))]
+      [RElementCount(nameof(LightColorsCount_))]
+      private BmdColor16[]? lightColors_;
+
+      [Ignore]
+      private Color[]? lightColorsCache_;
+
+      [Ignore]
+      public Color[] LightColors
+        => this.lightColorsCache_ ??=
+            this.lightColors_?.Select(c => c.ToColor()).ToArray() ?? [];
+
+      [Ignore]
+      private int TexGenCountsLength_ => this.SectionLengths_[10];
+
+      [RAtPointerOrNull(nameof(texGenCountsOffset_))]
+      [RElementCount(nameof(TexGenCountsLength_))]
+      private byte[]? texGenCounts_;
+
+      [Ignore]
+      private int TexCoordGensCount_ => this.SectionLengths_[11] / 4;
+
+      [RAtPointerOrNull(nameof(texCoordGensOffset_))]
+      [RElementCount(nameof(TexCoordGensCount_))]
+      private TexCoordGen[]? texCoordGens_;
+
+      [Ignore]
+      public TexCoordGen[] TexCoordGens => this.texCoordGens_ ?? [];
+
+      [Ignore]
+      private int PostTexCoordGensLength_ => this.SectionLengths_[12];
+
+      [RAtPointerOrNull(nameof(postTexCoordGensOffset_))]
+      [RElementCount(nameof(PostTexCoordGensLength_))]
+      private byte[]? postTexCoordGens_;
+
+      [Ignore]
+      private int TextureMatricesCount_ => this.SectionLengths_[13] / 100;
+
+      [RAtPointerOrNull(nameof(textureMatricesOffset_))]
+      [RElementCount(nameof(TextureMatricesCount_))]
+      private TextureMatrixInfo[]? textureMatrices_;
+
+      [Ignore]
+      public TextureMatrixInfo[] TextureMatrices
+        => this.textureMatrices_ ?? [];
+
+      [Ignore]
+      private int PostTexMatricesLength_ => this.SectionLengths_[14];
+
+      [RAtPointerOrNull(nameof(postTexMatricesOffset_))]
+      [RElementCount(nameof(PostTexMatricesLength_))]
+      private byte[]? postTexMatrices_;
+
+      [Ignore]
+      private int TextureIndicesCount_ => this.SectionLengths_[15] / 2;
+
+      [RAtPointerOrNull(nameof(textureIndicesOffset_))]
+      [RElementCount(nameof(TextureIndicesCount_))]
+      private short[]? textureIndices_;
+
+      [Ignore]
+      public short[] TextureIndices => this.textureIndices_ ?? [];
+
+      [Ignore]
+      private int TevOrdersCount_ => this.SectionLengths_[16] / 4;
+
+      [RAtPointerOrNull(nameof(tevOrdersOffset_))]
+      [RElementCount(nameof(TevOrdersCount_))]
+      private TevOrder[]? tevOrders_;
+
+      [Ignore]
+      public TevOrder[] TevOrders => this.tevOrders_ ?? [];
+
+      [Ignore]
+      private int TevColorsCount_ => this.SectionLengths_[17] / 8;
+
+      [RAtPointerOrNull(nameof(tevColorsOffset_))]
+      [RElementCount(nameof(TevColorsCount_))]
+      private BmdColor16[]? tevColors_;
+
+      [Ignore]
+      private Color[]? tevColorsCache_;
+
+      [Ignore]
+      public Color[] TevColors
+        => this.tevColorsCache_ ??=
+            this.tevColors_?.Select(c => c.ToColor()).ToArray() ?? [];
+
+      [Ignore]
+      private int TevKonstColorsCount_ => this.SectionLengths_[18] / 4;
+
+      [RAtPointerOrNull(nameof(tevKonstColorsOffset_))]
+      [RElementCount(nameof(TevKonstColorsCount_))]
+      private BmdColor8[]? tevKonstColors_;
+
+      [Ignore]
+      private Color[]? tevKonstColorsCache_;
+
+      [Ignore]
+      public Color[] TevKonstColors
+        => this.tevKonstColorsCache_ ??=
+            this.tevKonstColors_?.Select(c => c.ToColor()).ToArray() ?? [];
+
+      [Ignore]
+      private int TevCountsLength_ => this.SectionLengths_[19];
+
+      [RAtPointerOrNull(nameof(tevCountsOffset_))]
+      [RElementCount(nameof(TevCountsLength_))]
+      private byte[]? tevCounts_;
+
+      [Ignore]
+      private int TevStagesCount_ => this.SectionLengths_[20] / 20;
+
+      [RAtPointerOrNull(nameof(tevStagesOffset_))]
+      [RElementCount(nameof(TevStagesCount_))]
+      private TevStageProps[]? tevStages_;
+
+      [Ignore]
+      public TevStageProps[] TevStages => this.tevStages_ ?? [];
+
+      [Ignore]
+      private int TevSwapModesCount_ => this.SectionLengths_[21] / 4;
+
+      [RAtPointerOrNull(nameof(tevSwapModesOffset_))]
+      [RElementCount(nameof(TevSwapModesCount_))]
+      private TevSwapMode[]? tevSwapModes_;
+
+      [Ignore]
+      public TevSwapMode[] TevSwapModes => this.tevSwapModes_ ?? [];
+
+      [Ignore]
+      private int TevSwapModeTablesCount_ => this.SectionLengths_[22] / 4;
+
+      [RAtPointerOrNull(nameof(tevSwapModeTablesOffset_))]
+      [RElementCount(nameof(TevSwapModeTablesCount_))]
+      private TevSwapModeTable[]? tevSwapModeTables_;
+
+      [Ignore]
+      public TevSwapModeTable[] TevSwapModeTables
+        => this.tevSwapModeTables_ ?? [];
+
+      [Ignore]
+      private int FogModesLength_ => this.SectionLengths_[23];
+
+      [RAtPointerOrNull(nameof(fogModesOffset_))]
+      [RElementCount(nameof(FogModesLength_))]
+      private byte[]? fogModes_;
+
+      [Ignore]
+      private int AlphaComparesCount_ => this.SectionLengths_[24] / 8;
+
+      [RAtPointerOrNull(nameof(alphaComparesOffset_))]
+      [RElementCount(nameof(AlphaComparesCount_))]
+      private AlphaCompare[]? alphaCompares_;
+
+      [Ignore]
+      public AlphaCompare[] AlphaCompares => this.alphaCompares_ ?? [];
+
+      [Ignore]
+      private int BlendFunctionsCount_ => this.SectionLengths_[25] / 4;
+
+      [RAtPointerOrNull(nameof(blendFunctionsOffset_))]
+      [RElementCount(nameof(BlendFunctionsCount_))]
+      private BlendFunction[]? blendFunctions_;
+
+      [Ignore]
+      public BlendFunction[] BlendFunctions => this.blendFunctions_ ?? [];
+
+      [Ignore]
+      private int DepthFunctionsCount_ => this.SectionLengths_[26] / 4;
+
+      [RAtPointerOrNull(nameof(depthFunctionsOffset_))]
+      [RElementCount(nameof(DepthFunctionsCount_))]
+      private DepthFunction[]? depthFunctions_;
+
+      [Ignore]
+      public DepthFunction[] DepthFunctions => this.depthFunctions_ ?? [];
+
+      [Ignore]
+      private int ZCompLocsLength_ => this.SectionLengths_[27];
+
+      [RAtPointerOrNull(nameof(zCompLocsOffset_))]
+      [RElementCount(nameof(ZCompLocsLength_))]
+      private byte[]? zCompLocs_;
+
+      [Ignore]
+      private int DithersLength_ => this.SectionLengths_[28];
+
+      [RAtPointerOrNull(nameof(dithersOffset_))]
+      [RElementCount(nameof(DithersLength_))]
+      private byte[]? dithers_;
+
+      [Ignore]
+      private int NbtScalesLength_ => this.SectionLengths_[29];
+
+      [RAtPointerOrNull(nameof(nbtScalesOffset_))]
+      [RElementCount(nameof(NbtScalesLength_))]
+      private byte[]? nbtScales_;
+
+      private int[] GetSectionLengths_() {
+        uint[] offsets = [
+            this.materialEntriesOffset_,
+            this.materialEntryIndiecesOffset_,
+            this.materialNameTableOffset_,
+            this.indirectTexturesOffset_,
+            this.cullModesOffset_,
+            this.materialColorOffset_,
+            this.colorChannelCountsOffset_,
+            this.colorChannelControlsOffset_,
+            this.ambientColorsOffset_,
+            this.lightColorsOffset_,
+            this.texGenCountsOffset_,
+            this.texCoordGensOffset_,
+            this.postTexCoordGensOffset_,
+            this.textureMatricesOffset_,
+            this.postTexMatricesOffset_,
+            this.textureIndicesOffset_,
+            this.tevOrdersOffset_,
+            this.tevColorsOffset_,
+            this.tevKonstColorsOffset_,
+            this.tevCountsOffset_,
+            this.tevStagesOffset_,
+            this.tevSwapModesOffset_,
+            this.tevSwapModeTablesOffset_,
+            this.fogModesOffset_,
+            this.alphaComparesOffset_,
+            this.blendFunctionsOffset_,
+            this.depthFunctionsOffset_,
+            this.zCompLocsOffset_,
+            this.dithersOffset_,
+            this.nbtScalesOffset_,
+        ];
+
+        var sectionLengths = new int[30];
+        for (var i = 0; i < 30; ++i) {
+          if (offsets[i] == 0U) {
+            continue;
+          }
+
+          var nextOffset = (int) this.parent_.size_;
+          for (var j = i + 1; j < 30; ++j) {
+            if (offsets[j] != 0U) {
+              nextOffset = (int) offsets[j];
               break;
             }
           }
 
-          num1 = num2 - (int) this.Offsets[index1];
+          sectionLengths[i] = nextOffset - (int) offsets[i];
         }
 
-        numArray[index1] = num1;
+        return sectionLengths;
       }
-
-      return numArray;
     }
   }
 }

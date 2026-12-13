@@ -166,4 +166,142 @@ public static class GxAttributeUtil {
 
     return new Vector2(floats);
   }
+
+  public static void WriteValue(IBinaryWriter bw,
+                                float value,
+                                GxAxisComponentType axisComponentType,
+                                byte decimalPoint)
+    => WriteValue(bw, value / GetScale(decimalPoint), axisComponentType);
+
+  public static void WriteValue(IBinaryWriter bw,
+                                float value,
+                                GxAxisComponentType axisComponentType) {
+    switch (axisComponentType) {
+      case GxAxisComponentType.U8:
+        bw.WriteByte((byte) Math.Clamp(MathF.Round(value),
+                                       byte.MinValue,
+                                       byte.MaxValue));
+        break;
+      case GxAxisComponentType.S8:
+        bw.WriteSByte((sbyte) Math.Clamp(MathF.Round(value),
+                                         sbyte.MinValue,
+                                         sbyte.MaxValue));
+        break;
+      case GxAxisComponentType.U16:
+        bw.WriteUInt16((ushort) Math.Clamp(MathF.Round(value),
+                                           ushort.MinValue,
+                                           ushort.MaxValue));
+        break;
+      case GxAxisComponentType.S16:
+        bw.WriteInt16((short) Math.Clamp(MathF.Round(value),
+                                         short.MinValue,
+                                         short.MaxValue));
+        break;
+      case GxAxisComponentType.F32:
+        bw.WriteSingle(value);
+        break;
+      default:
+        throw new ArgumentOutOfRangeException(
+            nameof(axisComponentType),
+            axisComponentType,
+            null);
+    }
+  }
+
+  public static void WriteColor(IBinaryWriter bw,
+                                IColor color,
+                                GxColorComponentType colorComponentType) {
+    switch (colorComponentType) {
+      case GxColorComponentType.RGB565: {
+        bw.WriteUInt16((ushort) (((color.Rb >> 3) << 11) |
+                                 ((color.Gb >> 2) << 5) |
+                                 (color.Bb >> 3)));
+        break;
+      }
+      case GxColorComponentType.RGB8: {
+        bw.WriteByte(color.Rb);
+        bw.WriteByte(color.Gb);
+        bw.WriteByte(color.Bb);
+        break;
+      }
+      case GxColorComponentType.RGBX8: {
+        bw.WriteByte(color.Rb);
+        bw.WriteByte(color.Gb);
+        bw.WriteByte(color.Bb);
+        bw.WriteByte(byte.MaxValue);
+        break;
+      }
+      case GxColorComponentType.RGBA8: {
+        bw.WriteByte(color.Rb);
+        bw.WriteByte(color.Gb);
+        bw.WriteByte(color.Bb);
+        bw.WriteByte(color.Ab);
+        break;
+      }
+      case GxColorComponentType.RGBA4: {
+        bw.WriteUInt16((ushort) (((color.Rb >> 4) << 12) |
+                                 ((color.Gb >> 4) << 8) |
+                                 ((color.Bb >> 4) << 4) |
+                                 (color.Ab >> 4)));
+        break;
+      }
+      case GxColorComponentType.RGBA6: {
+        bw.WriteUInt24((uint) (((color.Rb >> 2) << 18) |
+                               ((color.Gb >> 2) << 12) |
+                               ((color.Bb >> 2) << 6) |
+                               (color.Ab >> 2)));
+        break;
+      }
+      default:
+        throw new ArgumentOutOfRangeException(
+            nameof(colorComponentType),
+            colorComponentType,
+            null);
+    }
+  }
+
+  public static void WritePosition(IBinaryWriter bw,
+                                   Vector3 position,
+                                   GxComponentCountType componentCountType,
+                                   GxAxisComponentType axisComponentType,
+                                   byte decimalPoint) {
+    var componentCount = GxAttributeUtil.GetComponentCount(
+        GxVertexAttribute.Position,
+        componentCountType);
+
+    Span<float> floats = [position.X, position.Y, position.Z];
+    for (var i = 0; i < componentCount; i++) {
+      WriteValue(bw, floats[i], axisComponentType, decimalPoint);
+    }
+  }
+
+  public static void WriteNormal(IBinaryWriter bw,
+                                 Vector3 normal,
+                                 GxComponentCountType componentCountType,
+                                 GxAxisComponentType axisComponentType,
+                                 byte decimalPoint) {
+    var componentCount = GxAttributeUtil.GetComponentCount(
+        GxVertexAttribute.Normal,
+        componentCountType);
+
+    Span<float> floats = [normal.X, normal.Y, normal.Z];
+    for (var i = 0; i < componentCount; i++) {
+      WriteValue(bw, floats[i], axisComponentType, decimalPoint);
+    }
+  }
+
+  public static void WriteTexCoord(IBinaryWriter bw,
+                                   Vector2 texCoord,
+                                   GxComponentCountType componentCountType,
+                                   GxAxisComponentType axisComponentType,
+                                   byte decimalPoint) {
+    var componentCount = GxAttributeUtil.GetComponentCount(
+        GxVertexAttribute.Tex0Coord,
+        componentCountType);
+
+    Span<float> floats = [texCoord.X, texCoord.Y];
+    for (var i = 0; i < componentCount; i++) {
+      WriteValue(bw, floats[i], axisComponentType, decimalPoint);
+    }
+  }
 }

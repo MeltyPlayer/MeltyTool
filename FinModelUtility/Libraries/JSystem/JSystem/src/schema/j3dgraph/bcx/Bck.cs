@@ -25,7 +25,7 @@ namespace jsystem.schema.j3dgraph.bcx;
 /// </summary>
 [BinarySchema]
 [Endianness(Endianness.BigEndian)]
-public partial class Bck : IBinaryDeserializable, IBcx {
+public partial class Bck : IBinaryConvertible, IBcx {
   public BckHeader Header { get; } = new();
   public ANK1Section ANK1 { get; } = new();
 
@@ -51,7 +51,7 @@ public partial class Bck : IBinaryDeserializable, IBcx {
     private readonly uint sectionCount_ = 1;
 
     [ElementCount(16)]
-    private byte[] padding_;
+    private byte[] padding_ = new byte[16];
   }
 
   public enum LoopMode : byte {
@@ -65,47 +65,116 @@ public partial class Bck : IBinaryDeserializable, IBcx {
   [BinarySchema]
   [BasePositionScope]
   [ProvideToContext]
-  public partial class ANK1Section : IBinaryDeserializable, IAnx1 {
+  public partial class ANK1Section : IBinaryConvertible, IAnx1 {
     public const string Signature = "ANK1";
     private readonly string magic_ = Signature;
+
+    [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
     private uint sectionSize_;
 
-    public LoopMode LoopMode;
-    public byte AngleMultiplier;
-    public ushort AnimLength;
-    public ushort NrJoints { get; private set; }
-    public ushort NrScale { get; private set; }
-    public ushort NrRot { get; private set; }
-    public ushort NrTrans { get; private set; }
-    public uint JointOffset;
-    public uint ScaleOffset;
-    public uint RotOffset;
-    public uint TransOffset;
+    [RScopedSize(nameof(sectionSize_), IncludedHeaderBytes = 8)]
+    private Ank1Data Data { get; } = new();
 
-    [RAtPointer(nameof(ScaleOffset))]
-    [RElementCount(nameof(NrScale))]
-    public float[] Scale;
+    [Ignore]
+    public LoopMode LoopMode => this.Data.LoopMode;
 
-    [RAtPointer(nameof(RotOffset))]
-    [RElementCount(nameof(NrRot))]
-    public short[] Rotation;
+    [Ignore]
+    public byte AngleMultiplier => this.Data.AngleMultiplier;
 
-    [RAtPointer(nameof(TransOffset))]
-    [RElementCount(nameof(NrTrans))]
-    public float[] Translation;
+    [Ignore]
+    public ushort AnimLength => this.Data.AnimLength;
 
-    [RAtPointer(nameof(JointOffset))]
-    [RElementCount(nameof(NrJoints))]
-    private AnimatedJoint[] joints_;
+    [Ignore]
+    public ushort NrJoints => this.Data.NrJoints;
+
+    [Ignore]
+    public ushort NrScale => this.Data.NrScale;
+
+    [Ignore]
+    public ushort NrRot => this.Data.NrRot;
+
+    [Ignore]
+    public ushort NrTrans => this.Data.NrTrans;
+
+    [Ignore]
+    public uint JointOffset => this.Data.JointOffset;
+
+    [Ignore]
+    public uint ScaleOffset => this.Data.ScaleOffset;
+
+    [Ignore]
+    public uint RotOffset => this.Data.RotOffset;
+
+    [Ignore]
+    public uint TransOffset => this.Data.TransOffset;
+
+    [Ignore]
+    public float[] Scale => this.Data.Scale;
+
+    [Ignore]
+    public short[] Rotation => this.Data.Rotation;
+
+    [Ignore]
+    public float[] Translation => this.Data.Translation;
 
     [Ignore]
     public int FrameCount => this.AnimLength;
 
     [Ignore]
-    public IAnimatedJoint[] Joints => this.joints_;
+    public IAnimatedJoint[] Joints => this.Data.Joints;
 
     [BinarySchema]
-    public partial class AnimatedJoint : IBinaryDeserializable, IAnimatedJoint {
+    private sealed partial class Ank1Data : IBinaryConvertible {
+      public LoopMode LoopMode;
+      public byte AngleMultiplier;
+      public ushort AnimLength;
+
+      [WElementCountOf(nameof(joints_))]
+      public ushort NrJoints { get; private set; }
+
+      [WElementCountOf(nameof(Scale))]
+      public ushort NrScale { get; private set; }
+
+      [WElementCountOf(nameof(Rotation))]
+      public ushort NrRot { get; private set; }
+
+      [WElementCountOf(nameof(Translation))]
+      public ushort NrTrans { get; private set; }
+
+      [WPointerTo(nameof(joints_))]
+      public uint JointOffset;
+
+      [WPointerTo(nameof(Scale))]
+      public uint ScaleOffset;
+
+      [WPointerTo(nameof(Rotation))]
+      public uint RotOffset;
+
+      [WPointerTo(nameof(Translation))]
+      public uint TransOffset;
+
+      [RAtPointer(nameof(ScaleOffset))]
+      [RElementCount(nameof(NrScale))]
+      public float[] Scale;
+
+      [RAtPointer(nameof(RotOffset))]
+      [RElementCount(nameof(NrRot))]
+      public short[] Rotation;
+
+      [RAtPointer(nameof(TransOffset))]
+      [RElementCount(nameof(NrTrans))]
+      public float[] Translation;
+
+      [RAtPointer(nameof(JointOffset))]
+      [RElementCount(nameof(NrJoints))]
+      private AnimatedJoint[] joints_;
+
+      [Ignore]
+      public IAnimatedJoint[] Joints => this.joints_;
+    }
+
+    [BinarySchema]
+    public partial class AnimatedJoint : IBinaryConvertible, IAnimatedJoint {
       [InjectFromContext]
       private ANK1Section parent_ { get; set; }
 
@@ -113,18 +182,19 @@ public partial class Bck : IBinaryDeserializable, IBcx {
       public AnimComponent[] axes { get; private set; }
 
       [Ignore]
-      public IJointAnim Values { get; private set; }
+      private IJointAnim? values_;
 
-      [RLogic]
-      private void SetValues_(IBinaryReader _) {
+      [Ignore]
+      public IJointAnim Values => this.values_ ??= this.BuildValues_();
+
+      private IJointAnim BuildValues_() {
         var rotScale = MathF.Pow(2, this.parent_.AngleMultiplier - 15) * MathF.PI;
-        this.Values =
-            new JointAnim(
-                this,
-                this.parent_.Scale,
-                this.parent_.Rotation,
-                this.parent_.Translation,
-                rotScale);
+        return new JointAnim(
+            this,
+            this.parent_.Scale,
+            this.parent_.Rotation,
+            this.parent_.Translation,
+            rotScale);
       }
 
       [BinarySchema]
