@@ -126,7 +126,7 @@ public partial class TileCommand : IBinaryConvertible {
   private bool IsTexturedQuad_ => this.Flags.IsTextured && this.Flags.IsQuad;
 }
 
-[BitField(IntegerType.Byte)]
+[BitFieldSchema(IntegerType.Byte)]
 public partial struct TileCommandFlags : IBinaryConvertible {
   [Bits(2)]
   public partial byte Tri2Permutation { get; set; }
@@ -147,7 +147,7 @@ public partial struct TileCommandFlags : IBinaryConvertible {
   public partial bool IsTextured { get; set; }
 }
 
-[BitField(IntegerType.UInt16)]
+[BitFieldSchema(IntegerType.UInt16)]
 [Endianness(Endianness.LittleEndian)]
 public partial struct PackedTriangle : IBinaryConvertible {
   [Bits(5)]
