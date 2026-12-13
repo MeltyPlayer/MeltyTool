@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -11,23 +12,56 @@ namespace shockwave3d.schema.w3d;
 /// </summary>
 [BinarySchema]
 [Magic("IFX\0")]
+[ChunkLoop(typeof(BlockType), IntegerType.UInt32, Align = 4)]
 public sealed partial class W3d : IBinaryDeserializable {
   public uint Version { get; set; }
   public uint Field3 { get; set; }
   public uint Size { get; set; }
 
+  [Chunk(BlockType.MATERIAL)]
+  public List<MaterialBlockData> Materials { get; } = [];
+
+  [Chunk(BlockType.TEXTURE_DECLARATION)]
+  public List<TextureDeclarationBlockData> TextureDeclarations { get; } = [];
+
+  [Chunk(BlockType.TEXTURE_DATA)]
+  public List<TextureDataBlockData> TextureDatas { get; } = [];
+
+  [Chunk(BlockType.SHADER)]
+  public List<ShaderBlockData> Shaders { get; } = [];
+
+  [Chunk(BlockType.MESH_DECLARATION)]
+  public List<MeshDeclarationBlockData> MeshDeclarations { get; } = [];
+
+  [Chunk(BlockType.MODEL_B)]
+  public List<ModelBBlockData> ModelBs { get; } = [];
+
+  [Chunk(BlockType.MESH)]
+  public List<MeshBlockData> Meshes { get; } = [];
+
+  [Chunk(BlockType.LINE_NODE)]
+  public List<LineNodeBlockData> LineNodes { get; } = [];
+
+  [Chunk(BlockType.LIGHT)]
+  public List<LightBlockData> Lights { get; } = [];
+
+  [Chunk(BlockType.NODE)]
+  public List<NodeBlockData> Nodes { get; } = [];
+
+  [Chunk(BlockType.CAMERA)]
+  public List<CameraBlockData> Cameras { get; } = [];
+
   [Ignore]
-  public IReadOnlyList<W3dBlock> Blocks { get; set; }
-
-  [RLogic]
-  private void ReadBlocks_(IBinaryReader br) {
-    var blocks = new List<W3dBlock>();
-
-    while (br.Position + 8 < br.Length) {
-      blocks.Add(br.ReadNew<W3dBlock>());
-      br.Align(4);
-    }
-
-    this.Blocks = blocks;
-  }
+  public IEnumerable<IBlockData> Blocks
+    => this.Materials.Cast<IBlockData>()
+           .Concat(this.TextureDeclarations)
+           .Concat(this.TextureDatas)
+           .Concat(this.Shaders)
+           .Concat(this.MeshDeclarations)
+           .Concat(this.ModelBs)
+           .Concat(this.Meshes)
+           .Concat(this.LineNodes)
+           .Concat(this.Lights)
+           .Concat(this.Nodes)
+           .Concat(this.Cameras);
 }
