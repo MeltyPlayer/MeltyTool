@@ -4,9 +4,8 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
+[Magic("prms")]
 public sealed partial class PrimitiveSet : IBinaryConvertible {
-  private readonly string magic_ = "prms";
-
   public uint chunkSize;
 
   // Actually an array but more than one is never used

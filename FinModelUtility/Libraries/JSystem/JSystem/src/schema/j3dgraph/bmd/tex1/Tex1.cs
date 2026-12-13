@@ -24,8 +24,7 @@ public sealed partial class Tex1Data : IBinaryConvertible {
   [WElementCountOf(nameof(textureHeaders_))]
   private ushort textureCount_;
 
-  private readonly ushort padding_ = ushort.MaxValue;
-
+  [PadStart(2, FillByte = 0xFF)]
   [WPointerToOrNull(nameof(textureHeaders_))]
   private uint textureHeaderOffset_;
 

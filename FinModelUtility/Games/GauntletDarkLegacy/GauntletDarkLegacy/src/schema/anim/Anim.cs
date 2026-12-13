@@ -11,18 +11,15 @@ namespace gdl.schema.anim;
 [Endianness(Endianness.LittleEndian)]
 public sealed partial class Anim : IBinaryDeserializable {
   private ushort ATreeCount { get; set; }
-  public ushort Version { get; set; }
+  public ushort Version { get; private set; }
   public uint ATreeInfoPointer { get; set; }
   public uint EffectCount { get; set; }
   public uint EffectPointer { get; set; }
 
-  [Ignore]
-  private bool HasPsys_ => this.Version != 0;
-
-  [RIf(nameof(HasPsys_))]
+  [RIf(nameof(Version), IfCompare.NotEqual, (ushort) 0)]
   public int? PsysCount { get; set; }
 
-  [RIf(nameof(HasPsys_))]
+  [RIf(nameof(Version), IfCompare.NotEqual, (ushort) 0)]
   public int? PsysPointer { get; set; }
 
   [RElementCount(nameof(ATreeCount))]

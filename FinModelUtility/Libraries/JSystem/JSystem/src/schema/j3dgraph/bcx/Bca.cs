@@ -38,14 +38,12 @@ public partial class Bca : IBinaryConvertible, IBcx {
 
   [BinarySchema]
   [Magic("J3D1bca1")]
+  [PadEnd(16)]
   public sealed partial class BcaHeader : IBinaryConvertible {
     [WSizeOfStream]
     private uint fileSize_;
 
     private readonly uint sectionCount_ = 1;
-
-    [ElementCount(16)]
-    private byte[] padding_ = new byte[16];
   }
 
   [BinarySchema]

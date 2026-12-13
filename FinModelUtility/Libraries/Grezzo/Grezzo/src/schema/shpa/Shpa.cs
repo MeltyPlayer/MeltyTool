@@ -11,10 +11,10 @@ using schema.binary.attributes;
 namespace grezzo.schema.shpa;
 
 [BinarySchema]
+[Magic("shpa")]
 [Endianness(Endianness.LittleEndian)]
 [AlignEnd(0x10)]
 public partial class Shpa : IBinaryConvertible {
-  private readonly string magic_ = "shpa";
   private readonly uint headerLength_ = 48;
 
   [Unknown]

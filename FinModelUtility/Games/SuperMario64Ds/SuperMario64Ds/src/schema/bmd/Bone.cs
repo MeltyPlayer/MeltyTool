@@ -29,8 +29,8 @@ public sealed partial class Bone : IBinaryDeserializable {
   public FixedPointVector3 Scale { get; set; }
 
   public EulerDegreesVector3 Rotation { get; set; }
-  private readonly short padding_ = 0;
 
+  [PadStart(2)]
   public FixedPointVector3 Translation { get; set; }
 
   private uint displayListMaterialPairCount_;

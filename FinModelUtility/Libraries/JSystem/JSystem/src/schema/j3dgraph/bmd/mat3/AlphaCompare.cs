@@ -7,6 +7,7 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.mat3;
 
 [BinarySchema]
+[PadEnd(3, FillByte = 0xFF)]
 public sealed partial class AlphaCompare : IAlphaCompare, IBinaryConvertible {
   public GxCompareType Func0 { get; set; }
 
@@ -18,8 +19,4 @@ public sealed partial class AlphaCompare : IAlphaCompare, IBinaryConvertible {
 
   [NumberFormat(NumberType.UNorm8)]
   public float Reference1 { get; set; }
-
-  public readonly byte padding1_ = byte.MaxValue;
-  public readonly byte padding2_ = byte.MaxValue;
-  public readonly byte padding3_ = byte.MaxValue;
 }

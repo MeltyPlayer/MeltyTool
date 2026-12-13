@@ -29,8 +29,8 @@ public sealed partial class CtxbHeader : IChildOf<Ctxb>, IBinaryConvertible {
   [WSizeOfStream]
   public int CtxbSize { get; private set; }
 
+  [PadEnd(4)]
   private readonly uint texCount_ = 1;
-  private readonly uint padding_ = 0;
 
   [WPointerTo(nameof(Parent.Chunk))]
   public int ChunkOffset { get; private set; }

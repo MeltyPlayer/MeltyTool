@@ -10,9 +10,9 @@ namespace nitro.schema.narc;
 ///   https://github.com/nickworonekin/narchive/blob/master/src/Narchive/Formats/NarcArchive.cs
 /// </summary>
 [BinarySchema]
+[Magic("NARC")]
 [Endianness(Endianness.LittleEndian)]
 public partial class Narc : IBinaryDeserializable {
-  private readonly string magic0_ = "NARC";
   private readonly uint magic1_ = 0x0100fffe;
 
   [WSizeOfStream]

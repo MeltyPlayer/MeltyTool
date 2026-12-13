@@ -1,13 +1,15 @@
 ﻿using fin.schema.color;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
 public sealed partial record TexMapper : IBinaryConvertible {
   public short textureId { get; set; }
-  private readonly ushort padding_ = 0;
+
+  [PadStart(2)]
   public TextureMinFilter minFilter;
   public TextureMagFilter magFilter;
   public TextureWrapMode wrapS;

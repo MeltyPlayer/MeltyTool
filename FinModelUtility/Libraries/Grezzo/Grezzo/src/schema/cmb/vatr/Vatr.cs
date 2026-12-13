@@ -4,13 +4,12 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.vatr;
 
 [BinarySchema]
+[Magic("vatr")]
 [BasePositionScope]
 [WEmitDeferredAtEnd("vatrData")]
 public partial class Vatr : IBinaryConvertible {
   [InjectFromContext]
   private Version version_ { get; set; }
-
-  private readonly string magic_ = "vatr";
 
   [WSizeOfBasePositionScope]
   public uint chunkSize;
@@ -22,10 +21,7 @@ public partial class Vatr : IBinaryConvertible {
   public readonly AttributeSlice position = new();
   public readonly AttributeSlice normal = new();
 
-  [Ignore]
-  private bool hasTangent_ => this.version_ > Version.OCARINA_OF_TIME_3D;
-
-  [RIf(nameof(hasTangent_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   public AttributeSlice? tangent;
     
   public readonly AttributeSlice color = new();

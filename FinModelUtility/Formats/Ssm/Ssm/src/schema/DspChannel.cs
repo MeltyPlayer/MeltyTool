@@ -23,8 +23,8 @@ public sealed partial class DspChannel : IBinaryDeserializable, IChildOf<Dsp> {
   public short InitialSampleHistory2 { get; set; }
   public short LoopPredictorScale { get; set; }
   public short LoopSampleHistory1 { get; set; }
+  [PadEnd(2)]
   public short LoopSampleHistory2 { get; set; }
-  private ushort padding_;
 
   [Ignore]
   public uint DataOffset

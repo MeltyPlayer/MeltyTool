@@ -7,12 +7,11 @@ using schema.binary.attributes;
 namespace grezzo.schema.csab;
 
 [BinarySchema]
+[Magic("anod")]
 [BasePositionScope]
 public sealed partial class AnimationNode : IBinaryConvertible {
   [InjectFromContext]
   private Csab parent_ { get; set; }
-
-  private readonly string magic_ = "anod";
 
   public ushort BoneIndex { get; set; }
 

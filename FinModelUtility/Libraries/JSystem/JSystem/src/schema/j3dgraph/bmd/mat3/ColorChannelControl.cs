@@ -22,6 +22,7 @@ namespace jsystem.schema.j3dgraph.bmd.mat3;
 ///   </seealso>
 /// </summary>
 [BinarySchema]
+[PadEnd(2, FillByte = 0xFF)]
 public sealed partial class ColorChannelControl : IColorChannelControl,
                                            IBinaryConvertible {
   [IntegerFormat(IntegerType.Byte)]
@@ -45,6 +46,4 @@ public sealed partial class ColorChannelControl : IColorChannelControl,
   public GxAttenuationFunction AttenuationFunction { get; set; }
 
   public GxColorSrc AmbientSrc { get; set; }
-
-  private readonly ushort padding_ = ushort.MaxValue;
 }

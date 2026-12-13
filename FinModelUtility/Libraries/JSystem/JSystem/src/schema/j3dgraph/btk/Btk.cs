@@ -12,9 +12,8 @@ namespace jsystem.schema.j3dgraph.btk;
 /// </summary>
 [Endianness(Endianness.BigEndian)]
 [BinarySchema]
+[Magic("J3D1btk1")]
 public sealed partial class Btk : IBinaryConvertible {
-  private readonly string magic1_ = "J3D1btk1";
-
   [WSizeOfStream]
   private uint fileSize_;
 
@@ -30,6 +29,6 @@ public sealed partial class Btk : IBinaryConvertible {
 }
 
 [BinarySchema]
+[Magic("TTK1")]
 public sealed partial class Ttk1 : IBinaryConvertible {
-  private readonly string magic_ = "TTK1";
 }

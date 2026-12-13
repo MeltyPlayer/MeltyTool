@@ -9,9 +9,8 @@ namespace bar.schema;
 ///   "File Table"
 /// </summary>
 [BinarySchema]
+[Magic("UVFT")]
 public sealed partial class Uvft : IBinaryConvertible {
-  private readonly string magic_ = "UVFT";
-
   [RUntilEof]
   public UvtfFileType[] FileTypes { get; set; }
 }

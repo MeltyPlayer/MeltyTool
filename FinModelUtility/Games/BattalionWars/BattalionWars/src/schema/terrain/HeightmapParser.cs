@@ -4,6 +4,7 @@ using fin.data;
 using fin.schema.color;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace modl.schema.terrain;
 
@@ -208,10 +209,9 @@ public partial class HeightmapParser : IBwHeightmap {
 
   [BinarySchema]
   private partial struct SchemaTilemapDefinition : IBinaryConvertible {
-    private readonly byte padding_ = 0;
-
     public SchemaTilemapDefinition() {}
 
+    [PadStart(1)]
     public byte Unknown { get; private set; }
 
     public ushort Offset { get; private set; }

@@ -34,35 +34,29 @@ public sealed partial class Material : IBinaryConvertible {
   [Ignore]
   public float polygonOffset => this.rawPolygonOffset_ / 65534f;
 
-  [Ignore]
-  private bool IsPastMm3d_ => this.version_ > Version.MAJORAS_MASK_3D;
-
-  [Ignore]
-  private bool IsMm3dOrEarlier_ => !this.IsPastMm3d_;
-
   [Unknown]
-  [RIf(nameof(IsPastMm3d_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.MAJORAS_MASK_3D)]
   public uint? unk0;
 
-  [RIf(nameof(IsPastMm3d_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.MAJORAS_MASK_3D)]
   private short? textureMappersUsed16_;
 
-  [RIf(nameof(IsPastMm3d_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.MAJORAS_MASK_3D)]
   private short? textureCoordsUsed16_;
 
-  [RIf(nameof(IsMm3dOrEarlier_))]
+  [RIf(nameof(version_), IfCompare.LessOrEqual, Version.MAJORAS_MASK_3D)]
   private uint? textureMappersUsed32_;
 
-  [RIf(nameof(IsMm3dOrEarlier_))]
+  [RIf(nameof(version_), IfCompare.LessOrEqual, Version.MAJORAS_MASK_3D)]
   private uint? textureCoordsUsed32_;
 
   [Ignore]
-  public uint textureMappersUsed => this.IsPastMm3d_
+  public uint textureMappersUsed => this.version_ > Version.MAJORAS_MASK_3D
       ? (uint) (this.textureMappersUsed16_ ?? 0)
       : (this.textureMappersUsed32_ ?? 0);
 
   [Ignore]
-  public uint textureCoordsUsed => this.IsPastMm3d_
+  public uint textureCoordsUsed => this.version_ > Version.MAJORAS_MASK_3D
       ? (uint) (this.textureCoordsUsed16_ ?? 0)
       : (this.textureCoordsUsed32_ ?? 0);
 

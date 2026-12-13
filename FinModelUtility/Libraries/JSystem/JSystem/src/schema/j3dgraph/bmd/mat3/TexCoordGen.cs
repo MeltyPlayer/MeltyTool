@@ -3,16 +3,17 @@
 using gx;
 
 using schema.binary;
+using schema.binary.attributes;
 
 
 namespace jsystem.schema.j3dgraph.bmd.mat3;
 
 [BinarySchema]
+[PadEnd(1, FillByte = 0xFF)]
 public sealed partial class TexCoordGen : ITexCoordGen, IBinaryConvertible {
   public GxTexGenType TexGenType { get; set; }
   public GxTexGenSrc TexGenSrc { get; set; }
   public GxTexMatrix TexMatrix { get; set; }
-  private readonly byte padding_ = byte.MaxValue;
 
   public override string ToString()
     => $"TexCoordGen<{this.TexGenType}, {this.TexGenSrc}, {this.TexMatrix}>";

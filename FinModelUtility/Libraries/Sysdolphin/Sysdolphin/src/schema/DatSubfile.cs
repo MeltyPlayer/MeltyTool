@@ -236,6 +236,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
 }
 
 [BinarySchema]
+[PadEnd(8)]
 public sealed partial class FileHeader : IBinaryConvertible {
   public uint FileSize { get; set; }
   public uint DataBlockSize { get; set; }
@@ -246,9 +247,6 @@ public sealed partial class FileHeader : IBinaryConvertible {
 
   [CharCount(4)]
   public string Version { get; set; }
-
-  public uint Padding1 { get; set; }
-  public uint Padding2 { get; set; }
 
 
   [Ignore]

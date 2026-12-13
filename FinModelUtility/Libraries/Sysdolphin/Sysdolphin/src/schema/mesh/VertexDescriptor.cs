@@ -33,7 +33,7 @@ public sealed partial class VertexDescriptor : IBinaryConvertible {
 
 
   public byte Scale { get; set; }
-  public byte Padding { get; set; }
+  [PadStart(1)]
   public ushort Stride { get; set; }
   public uint ArrayOffset { get; set; }
 }

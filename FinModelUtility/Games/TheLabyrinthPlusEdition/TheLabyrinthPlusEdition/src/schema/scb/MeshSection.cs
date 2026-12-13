@@ -34,6 +34,7 @@ public sealed partial class Vertex : IBinaryConvertible {
 }
 
 [BinarySchema]
+[PadEnd(2)]
 public sealed partial class Face : IBinaryConvertible {
   public uint MaterialId { get; set; }
 
@@ -43,7 +44,4 @@ public sealed partial class Face : IBinaryConvertible {
   public ushort Vertex0 { get; set; }
   public ushort Vertex1 { get; set; }
   public ushort Vertex2 { get; set; }
-
-  [Unknown]
-  private ushort padding_;
 }

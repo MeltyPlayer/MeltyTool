@@ -23,8 +23,7 @@ public sealed partial class Jnt1Data : IBinaryConvertible {
   [WElementCountOf(nameof(RemapTable))]
   private ushort jointCount_;
 
-  private readonly ushort padding_ = ushort.MaxValue;
-
+  [PadStart(2, FillByte = 0xFF)]
   [WPointerTo(nameof(Joints))]
   private uint jointEntryOffset_;
 

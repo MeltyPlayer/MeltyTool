@@ -25,8 +25,8 @@ public partial class Evp1 : IBinaryConvertible {
 public sealed partial class Evp1Data : IBinaryConvertible {
   [WElementCountOf(nameof(envelopeSizes_))]
   private ushort envelopeCount_;
-  private readonly ushort padding_ = ushort.MaxValue;
 
+  [PadStart(2, FillByte = 0xFF)]
   [WPointerToOrNull(nameof(envelopeSizes_))]
   private uint envelopeSizeOffset_;
 

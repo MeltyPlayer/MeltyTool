@@ -6,17 +6,17 @@ namespace gdl.schema.worlds;
 public interface IItemInstanceParams : IBinaryDeserializable;
 
 [BinarySchema]
+[PadEnd(6)]
 public sealed partial class ContainerItemInstanceParams : IItemInstanceParams {
   public uint Index { get; set; }
   public ushort Value { get; set; }
-  private readonly byte[] padding_ = new byte[6];
 }
 
 [BinarySchema]
+[PadEnd(8)]
 public sealed partial class TrapItemInstanceParams : IItemInstanceParams {
   public ushort Damage { get; set; }
   public ushort Interval { get; set; }
-  private readonly byte[] padding_ = new byte[8];
 }
 
 [BinarySchema]
@@ -29,35 +29,34 @@ public sealed partial class EnemyItemInstanceParams : IItemInstanceParams {
 }
 
 [BinarySchema]
+[PadEnd(4)]
 public sealed partial class ExitItemInstanceParams : IItemInstanceParams {
   public uint Next { get; set; }
 
   [CharCount(4)]
   public string Description { get; set; }
-
-  private readonly byte[] padding_ = new byte[4];
 }
 
 [BinarySchema]
+[PadEnd(4)]
 public sealed partial class GeneratorItemInstanceParams : IItemInstanceParams {
   public ushort Strength { get; set; }
   public ushort Ai { get; set; }
   public ushort MaxEnemies { get; set; }
   public ushort Interval { get; set; }
-  private readonly byte[] padding_ = new byte[4];
 }
 
 [BinarySchema]
+[PadEnd(8)]
 public sealed partial class ObstacleItemInstanceParams : IItemInstanceParams {
   public ushort SubType { get; set; }
   public ushort Strength { get; set; }
-  private readonly byte[] padding_ = new byte[8];
 }
 
 [BinarySchema]
+[PadEnd(10)]
 public sealed partial class PowerupItemInstanceParams : IItemInstanceParams {
   public ushort Value { get; set; }
-  private readonly byte[] padding_ = new byte[10];
 }
 
 [BinarySchema]
@@ -68,19 +67,19 @@ public sealed partial class RotatorItemInstanceParams : IItemInstanceParams {
 }
 
 [BinarySchema]
+[PadEnd(2)]
 public sealed partial class SoundItemInstanceParams : IItemInstanceParams {
   public float Radius { get; set; }
   public uint MusicArea { get; set; }
   public ushort Fade { get; set; }
   public ushort Flags { get; set; }
-  private readonly byte[] padding_ = new byte[2];
 }
 
 [BinarySchema]
+[PadEnd(4)]
 public sealed partial class TransporterItemInstanceParams : IItemInstanceParams {
   public uint Id { get; set; }
   public uint DestinationId { get; set; }
-  private readonly byte[] padding_ = new byte[4];
 }
 
 [BinarySchema]
@@ -96,6 +95,6 @@ public sealed partial class TriggerItemInstanceParams : IItemInstanceParams {
 }
 
 [BinarySchema]
+[PadEnd(12)]
 public sealed partial class UnimplementedItemInstanceParams : IItemInstanceParams {
-  private readonly byte[] padding_ = new byte[12];
 }

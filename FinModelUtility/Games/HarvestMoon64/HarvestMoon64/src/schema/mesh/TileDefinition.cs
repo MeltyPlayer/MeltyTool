@@ -105,7 +105,7 @@ public partial class TileCommand : IBinaryConvertible {
   [RIf(nameof(IsTexturedQuad_))]
   public TileUv? QuadUv { get; set; }
 
-  [RIf(nameof(IsUntextured_))]
+  [RIfNot(nameof(IsTextured_))]
   public TileSolidColor? SolidColor { get; set; }
 
   public PackedTriangle Triangle1 { get; set; }
@@ -118,9 +118,6 @@ public partial class TileCommand : IBinaryConvertible {
 
   [Ignore]
   private bool IsTextured_ => this.Flags.IsTextured;
-
-  [Ignore]
-  private bool IsUntextured_ => !this.Flags.IsTextured;
 
   [Ignore]
   private bool IsQuad_ => this.Flags.IsQuad;

@@ -23,8 +23,7 @@ public sealed partial class Drw1Data : IBinaryConvertible {
   [WElementCountOf(nameof(Data))]
   private ushort count_;
 
-  private readonly ushort padding_ = ushort.MaxValue;
-
+  [PadStart(2, FillByte = 0xFF)]
   [WPointerTo(nameof(IsWeighted))]
   private uint isWeightedOffset_;
 

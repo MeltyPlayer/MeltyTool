@@ -1,13 +1,13 @@
 ﻿using fin.schema;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace ast.schema;
 
 [BinarySchema]
+[Magic("BLCK")]
 public sealed partial class BlckHeader : IBinaryConvertible {
-  private readonly string magic_ = "BLCK";
-
   public uint BlockSizeInBytes { get; private set; }
 
   [Unknown]

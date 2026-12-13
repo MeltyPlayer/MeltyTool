@@ -21,9 +21,9 @@ public partial class Inf1 : IBinaryConvertible {
 [BinarySchema]
 public sealed partial class Inf1Data : IBinaryConvertible {
   public ushort ScalingRule;
-  private readonly ushort padding_ = ushort.MaxValue;
 
   [Unknown]
+  [PadStart(2, FillByte = 0xFF)]
   public uint Unknown2;
 
   public uint NrVertex;

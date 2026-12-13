@@ -15,8 +15,7 @@ public sealed partial class StringTable : IBinaryConvertible {
   [WElementCountOf(nameof(EntriesAndStrings))]
   private ushort entryCount_;
 
-  private readonly ushort padding_ = ushort.MaxValue;
-
+  [PadStart(2, FillByte = 0xFF)]
   [RElementCount(nameof(entryCount_))]
   public ConsecutiveLists2<StringTableEntry, StringTableString>
       EntriesAndStrings { get; } = new();

@@ -12,9 +12,8 @@ namespace mp64.schema;
 ///   https://github.com/PartyPlanner64/PartyPlanner64/blob/980d043217823d0e5901ee93d3a50e36f728db10/packages/lib/models/MTNX.ts
 /// </summary>
 [BinarySchema]
+[Magic("MTNX")]
 public sealed partial class Mtnx : IBinaryDeserializable {
-  private readonly string magic_ = "MTNX";
-
   [Unknown]
   private uint unk0_;
 

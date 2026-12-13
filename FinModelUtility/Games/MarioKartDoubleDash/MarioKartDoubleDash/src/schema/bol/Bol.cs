@@ -8,9 +8,9 @@ using schema.binary.attributes;
 namespace mkdd.schema.bol;
 
 [BinarySchema]
+[Magic("0015")]
 [Endianness(Endianness.BigEndian)]
 public partial class Bol : IBinaryDeserializable {
-  private readonly string magic_ = "0015";
   public byte TiltSetting { get; set; }
   public Rgb24 AmbientColor { get; set; }
   public Rgba32 LightColor { get; set; }
@@ -43,7 +43,7 @@ public partial class Bol : IBinaryDeserializable {
   private byte lightParamEntryCount_;
   private byte mgParamEntryCount_;
   public byte Unk1 { get; set; }
-  private readonly uint padding0_ = 0;
+  [PadStart(4)]
   private readonly uint routesOffset_ = 0x7C;
   private uint checkpointGroupingsOffset_;
   private uint pathsOffset_;
@@ -54,10 +54,8 @@ public partial class Bol : IBinaryDeserializable {
   private uint camerasOffset_;
   private uint respawnPointsOffset_;
   private uint lightParamsOffset_;
+  [PadEnd(12)]
   private uint mgParamsOffset_;
-
-  [ElementCount(12)]
-  private byte[] padding1_;
 
   [RAtPointer(nameof(objectsOffset_))]
   [RElementCount(nameof(objectEntryCount_))]

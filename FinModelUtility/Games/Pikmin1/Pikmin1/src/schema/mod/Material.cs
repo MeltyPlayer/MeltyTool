@@ -562,8 +562,7 @@ public sealed partial class TEVStage : IBinaryConvertible {
   public GxKonstColorSel KonstColorSelection { get; set; }
   public GxKonstAlphaSel KonstAlphaSelection { get; set; }
 
-  private ushort padding_ = 0;
-
+  [PadStart(2)]
   public ColorCombiner ColorCombiner { get; } = new();
   public AlphaCombiner AlphaCombiner { get; } = new();
 }

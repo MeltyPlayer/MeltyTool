@@ -9,9 +9,8 @@ public enum AstAudioFormat : ushort {
 }
 
 [BinarySchema]
+[Magic("STRM")]
 public sealed partial class StrmHeader : IBinaryConvertible {
-  private readonly string magic_ = "STRM";
-
   public uint MaybeSizeOfBlockSection { get; private set; }
 
   public AstAudioFormat Format { get; private set; }

@@ -5,6 +5,7 @@ using fin.util.hash;
 using gx;
 
 using schema.binary;
+using schema.binary.attributes;
 
 
 namespace jsystem.schema.j3dgraph.bmd.mat3;
@@ -15,11 +16,11 @@ public sealed partial class TextureMatrixInfo
       IBinaryConvertible {
   public GxTexGenType TexGenType { get; set; }
   public byte info;
-  private readonly ushort padding1_ = ushort.MaxValue;
+  [PadStart(2, FillByte = 0xFF)]
   public Vector3 Center { get; private set; }
   public Vector2 Scale { get; private set; }
   public short Rotation { get; set; }
-  public readonly ushort padding2_ = ushort.MaxValue;
+  [PadStart(2, FillByte = 0xFF)]
   public Vector2 Translation { get; private set; }
   public Matrix4x4 Matrix { get; private set; }
 

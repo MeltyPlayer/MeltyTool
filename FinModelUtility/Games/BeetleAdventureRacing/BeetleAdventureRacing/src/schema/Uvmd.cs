@@ -29,8 +29,7 @@ public sealed partial class Uvmd : IBinaryDeserializable {
 
   public byte B3 { get; set; }
 
-  private readonly byte padding_ = 0;
-
+  [PadStart(1)]
   public ushort VertexCount { get; set; }
   public ushort MaterialCount { get; set; }
   public ushort CommandCount { get; set; }

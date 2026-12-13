@@ -13,11 +13,10 @@ namespace level5.schema;
 public record XcFile(string Name, byte[] Data);
 
 [BinarySchema]
+[Magic("XPCK")]
 [BasePositionScope]
 [ProvideToContext]
 public sealed partial class Xc : IBinaryDeserializable {
-  private readonly string magic_ = "XPCK";
-
   private ushort rawFileCount_;
   private ushort rawFileInfoOffset_;
   private ushort rawFileTableOffset_;

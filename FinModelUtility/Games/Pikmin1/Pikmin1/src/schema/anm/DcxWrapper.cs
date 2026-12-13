@@ -11,24 +11,18 @@ namespace pikmin1.schema.anm {
 
   [BinarySchema]
   public sealed partial class DcxWrapper : IBinaryConvertible {
-    public AnimationFormat AnimationFormat { get; set; }
+    public AnimationFormat AnimationFormat { get; private set; }
 
-    [Ignore]
-    private bool IsDca => this.AnimationFormat == AnimationFormat.DCA;
-
-    [RIf(nameof(IsDca))]
+    [RIf(nameof(AnimationFormat), IfCompare.Equal, AnimationFormat.DCA)]
     public Dca? Dca { get; set; }
 
-    [Ignore]
-    private bool IsDck => this.AnimationFormat == AnimationFormat.DCK;
-
-    [RIf(nameof(IsDck))]
+    [RIf(nameof(AnimationFormat), IfCompare.Equal, AnimationFormat.DCK)]
     public Dck? Dck { get; set; }
 
     [Ignore]
     public IDcx Dcx
-      => this.IsDca ? this.Dca! :
-          this.IsDck ? this.Dck! :
+      => (IDcx?) this.Dca ??
+         this.Dck ??
          throw new NotSupportedException();
 
     public override string ToString() => this.Dcx.ToString()!;

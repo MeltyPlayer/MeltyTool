@@ -76,8 +76,8 @@ public sealed partial class Texture : IBinaryConvertible {
 [BinarySchema]
 public sealed partial class TextureAttributes : IBinaryConvertible {
   public ushort TextureImageIndex { get; set; }
-  private readonly ushort padding_ = 0;
 
+  [PadStart(2)]
   public ushort WrapFlags { get; set; }
 
   [Unknown]

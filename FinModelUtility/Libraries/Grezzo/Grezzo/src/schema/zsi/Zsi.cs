@@ -42,10 +42,10 @@ public partial struct ZsiCommand : IBinaryConvertible {
 }
 
 [BinarySchema]
+[Magic("ZSI")]
 [BasePositionScope]
 [ProvideToContext]
 public sealed partial class ZsiBody : IBinaryConvertible {
-  private readonly string magic_ = "ZSI";
   public byte Version { get; set; }
 
   [CharCount(12)]

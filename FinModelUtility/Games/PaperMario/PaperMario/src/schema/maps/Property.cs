@@ -39,22 +39,13 @@ public sealed partial class Property : IBinaryDeserializable {
        (IPropertyValue?) this.floatProperty_ ??
        (IPropertyValue?) this.stringProperty_;
 
-  [Ignore]
-  private bool IsInt_ => this.PropertyType is PropertyType.INT;
-
-  [RIf(nameof(IsInt_))]
+  [RIf(nameof(PropertyType), IfCompare.Equal, PropertyType.INT)]
   private IntProperty? intProperty_;
 
-  [Ignore]
-  private bool IsFloat_ => this.PropertyType is PropertyType.FLOAT;
-
-  [RIf(nameof(IsFloat_))]
+  [RIf(nameof(PropertyType), IfCompare.Equal, PropertyType.FLOAT)]
   private FloatProperty? floatProperty_;
 
-  [Ignore]
-  private bool IsString_ => this.PropertyType is PropertyType.STRING;
-
-  [RIf(nameof(IsString_))]
+  [RIf(nameof(PropertyType), IfCompare.Equal, PropertyType.STRING)]
   private StringProperty? stringProperty_;
 
   public override string ToString() => $"{this.Id}: {this.Value}";

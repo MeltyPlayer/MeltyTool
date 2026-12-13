@@ -12,9 +12,7 @@ public sealed partial class Animation : IBinaryDeserializable {
   [CharCount(16)]
   public string Name { get; set; }
 
-  [ElementCount(0x40 - 16 - 4)]
-  public byte[] Padding { get; set; }
-
+  [PadStart(0x40 - 16 - 4)]
   private uint dataOffset_;
 
   [RAtPointerOrNull(nameof(dataOffset_))]

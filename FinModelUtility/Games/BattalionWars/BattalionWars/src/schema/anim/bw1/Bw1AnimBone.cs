@@ -14,14 +14,14 @@ public sealed partial class Bw1AnimBone : IBwAnimBone, IBinaryConvertible {
   public uint PositionKeyframeCount { get; set; }
   public uint RotationKeyframeCount { get; set; }
 
-  private readonly ulong padding0_ = 0;
+  [PadStart(8)]
   public float XPosDelta { get; set; }
   public float YPosDelta { get; set; }
   public float ZPosDelta { get; set; }
   public float XPosMin { get; set; }
   public float YPosMin { get; set; }
+  [PadEnd(4)]
   public float ZPosMin { get; set; }
-  private readonly uint padding1_ = 0;
 
   public uint WeirdId { get; set; }
 }

@@ -33,12 +33,12 @@ public sealed partial class Uvtr : IBinaryDeserializable {
 
 [BinarySchema]
 public sealed partial class UvtrCell : IBinaryDeserializable {
-  public byte Flag { get; set; }
+  public byte Flag { get; private set; }
 
   [Ignore]
   public bool HasData => this.Flag != 0;
 
-  [RIf(nameof(HasData))]
+  [RIf(nameof(Flag), IfCompare.NotEqual, (byte) 0)]
   public UvtrCellData? Data { get; set; }
 }
 

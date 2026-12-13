@@ -10,9 +10,8 @@ namespace shockwave3d.schema.w3d;
 ///   https://github.com/HenriqueHartmann/speed-racer-great-plan-reimagined/blob/9dee5af5a6d0996e25fc240c31273dbd5873e3f3/tools/w3d/ifx.py
 /// </summary>
 [BinarySchema]
+[Magic("IFX\0")]
 public sealed partial class W3d : IBinaryDeserializable {
-  private readonly string magic_ = "IFX\0";
-
   public uint Version { get; set; }
   public uint Field3 { get; set; }
   public uint Size { get; set; }

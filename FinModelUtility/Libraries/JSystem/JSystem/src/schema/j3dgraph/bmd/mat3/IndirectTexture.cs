@@ -16,8 +16,7 @@ public sealed partial class IndirectTexture : IIndirectTexture, IBinaryConvertib
   [Unknown]
   public byte TevStageNum { get; set; }
 
-  private readonly ushort padding_ = ushort.MaxValue;
-
+  [PadStart(2, FillByte = 0xFF)]
   [ElementCount(4)]
   public IndTexOrder[] IndTexOrder { get; set; }
 
@@ -46,22 +45,21 @@ public sealed partial class IndTexOrder : IBinaryConvertible {
 }
 
 [BinarySchema]
+[PadEnd(3, FillByte = 0xFF)]
 public sealed partial class IndTexMatrix : IBinaryConvertible {
   public float[] OffsetMatrix { get; } = new float[2 * 3];
   public sbyte ScaleExponent { get; set; }
-  private readonly byte padding1_ = 0xff;
-  private readonly byte padding2_ = 0xff;
-  private readonly byte padding3_ = 0xff;
 }
 
 [BinarySchema]
+[PadEnd(2, FillByte = 0xFF)]
 public sealed partial class IndTexCoordScale : IBinaryConvertible {
   public byte ScaleS { get; set; }
   public byte ScaleT { get; set; }
-  private readonly ushort padding_ = ushort.MaxValue;
 }
 
 [BinarySchema]
+[PadEnd(3, FillByte = 0xFF)]
 public sealed partial class TevIndirect : IBinaryConvertible {
   public byte TevStageId { get; set; }
   public byte IndTexFormat { get; set; }
@@ -72,7 +70,4 @@ public sealed partial class TevIndirect : IBinaryConvertible {
   public byte AddPrev { get; set; }
   public byte UtcLod { get; set; }
   public byte A { get; set; }
-  private readonly byte padding1_ = byte.MaxValue;
-  private readonly byte padding2_ = byte.MaxValue;
-  private readonly byte padding3_ = byte.MaxValue;
 }

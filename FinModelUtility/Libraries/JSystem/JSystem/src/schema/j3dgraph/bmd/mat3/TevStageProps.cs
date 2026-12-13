@@ -7,9 +7,9 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.mat3;
 
 [BinarySchema]
+[PadEnd(1, FillByte = 0xFF)]
 public sealed partial class TevStageProps : ITevStageProps, IBinaryConvertible {
-  private readonly byte padding0_ = byte.MaxValue;
-
+  [PadStart(1, FillByte = 0xFF)]
   public GxCc color_a { get; set; }
   public GxCc color_b { get; set; }
   public GxCc color_c { get; set; }
@@ -35,6 +35,4 @@ public sealed partial class TevStageProps : ITevStageProps, IBinaryConvertible {
   public bool alpha_clamp { get; set; }
 
   public ColorRegister alpha_regid { get; set; }
-
-  private readonly byte padding1_ = byte.MaxValue;
 }

@@ -42,16 +42,13 @@ public partial class Bck : IBinaryConvertible, IBcx {
   public IAnx1 Anx1 => this.ANK1;
 
   [BinarySchema]
+  [Magic("J3D1bck1")]
+  [PadEnd(16)]
   public sealed partial class BckHeader : IBinaryConvertible {
-    private readonly string magic_ = "J3D1bck1";
-
     [WSizeOfStream]
     private uint fileSize_;
 
     private readonly uint sectionCount_ = 1;
-
-    [ElementCount(16)]
-    private byte[] padding_ = new byte[16];
   }
 
   public enum LoopMode : byte {

@@ -11,14 +11,13 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
+[Magic("sepd")]
 public sealed partial class Sepd : IBinaryConvertible {
   [InjectFromContext]
   private Cmb? cmb_ { get; set; }
 
   [InjectFromContext]
   private Version version_ { get; set; }
-
-  private readonly string magic_ = "sepd";
 
   public uint chunkSize;
 

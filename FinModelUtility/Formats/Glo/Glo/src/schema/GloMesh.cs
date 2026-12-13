@@ -31,8 +31,7 @@ public sealed partial class GloMesh : IBinaryConvertible {
   [NumberFormat(NumberType.UNorm8)]
   public float MeshTranslucency { get; set; }
 
-  private readonly byte padding_ = 0;
-
+  [PadStart(1)]
   public GloObjectFlags MeshFlags { get; set; }
 
   public GloMeshPointers Pointers { get; } = new();

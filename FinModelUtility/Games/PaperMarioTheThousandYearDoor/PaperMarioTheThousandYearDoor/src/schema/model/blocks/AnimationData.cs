@@ -119,7 +119,7 @@ public sealed partial class
     : IBinaryConvertible {
   public byte IndexDelta { get; set; }
   public sbyte wFrameExtDelta { get; set; }
-  private short padding_;
+  [PadStart(2)]
   public float TranslateXDelta { get; set; }
   public float TranslateYDelta { get; set; }
 }

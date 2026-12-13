@@ -8,10 +8,9 @@ namespace visceral.schema.bigfile;
 ///   https://github.com/gibbed/Gibbed.Visceral/blob/master/projects/Gibbed.Visceral.FileFormats/BigFile.cs
 /// </summary>
 [BinarySchema]
+[Magic("BIGH")]
 [Endianness(Endianness.BigEndian)]
 public partial class Bigh : IBinaryConvertible {
-  private readonly string magic_ = "BIGH";
-
   [WSizeOfStream]
   public uint TotalFileSize { get; set; }
 

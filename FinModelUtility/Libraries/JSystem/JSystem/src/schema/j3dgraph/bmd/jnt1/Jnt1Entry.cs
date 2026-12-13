@@ -41,11 +41,11 @@ public sealed partial class Jnt1Entry : IBinaryConvertible {
   public bool IgnoreParentScale { get; set; }
 
 
-  private readonly byte padding1_ = byte.MaxValue;
+  [PadStart(1, FillByte = 0xFF)]
   public Vector3 Scale { get; private set; }
   public Vector3s Rotation { get; } = new();
 
-  private readonly ushort padding2_ = ushort.MaxValue;
+  [PadStart(2, FillByte = 0xFF)]
   public Vector3 Translation { get; private set; }
 
   public float BoundingSphereDiameter { get; set; }

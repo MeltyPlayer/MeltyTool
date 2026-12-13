@@ -9,12 +9,11 @@ using schema.binary.attributes;
 namespace grezzo.schema.csab;
 
 [BinarySchema]
+[Magic("csab")]
 [BasePositionScope]
 [ProvideToContext]
 [WEmitDeferredAtEnd("anods")]
 public sealed partial class Csab : IBinaryConvertible {
-  private readonly string magic_ = "csab";
-
   [WSizeOfBasePositionScope]
   private uint size_;
 
