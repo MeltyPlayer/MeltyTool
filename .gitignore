@@ -369,6 +369,8 @@ FodyWeavers.xsd
 cli/out/**
 !cli/out/FILES WILL APPEAR HERE.txt
 
+cli/tools/universal_asset_tool/
+
 cli/roms/*.*
 cli/roms/*/extracted/**
 cli/roms/*/cache/**

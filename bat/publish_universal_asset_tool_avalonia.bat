@@ -7,6 +7,8 @@ pause
 
 set universalAssetToolBasePath=%~dp0%..\cli\tools\universal_asset_tool\
 
+if not exist "!universalAssetToolBasePath!" mkdir "!universalAssetToolBasePath!"
+
 echo Deleting old universal asset tool...
 del /q "!universalAssetToolBasePath!*"
 
