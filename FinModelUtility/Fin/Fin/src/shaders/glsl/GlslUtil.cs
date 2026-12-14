@@ -87,7 +87,6 @@ public static partial class GlslUtil {
          {GetMatricesHeaders(model)}
 
          uniform vec3 {GlslConstants.UNIFORM_CAMERA_POSITION_NAME};
-         uniform bool {GlslConstants.UNIFORM_IS_DECAL_NAME};
 
          """);
 
@@ -222,9 +221,6 @@ public static partial class GlslUtil {
                   vec4 worldPosition = {{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * skinnedPosition;
 
                   gl_Position = {{GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME}} * worldPosition;
-                  if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
-                    gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
-                  }
 
                   vertexPosition = worldPosition.xyz;
                   
@@ -256,9 +252,6 @@ public static partial class GlslUtil {
                   vec4 worldPosition = {{GlslConstants.UNIFORM_MODEL_MATRIX_NAME}} * vec4(in_Position, 1);
 
                   gl_Position = {{GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME}} * worldPosition;
-                  if ({{GlslConstants.UNIFORM_IS_DECAL_NAME}}) {
-                    gl_Position.z {{(!GlConstants.USE_REVERSED_DEPTH_BUFFER ? '-' : '+')}}= {{GlslConstants.UNIFORM_DECAL_DEPTH_AJUSTMENT_AMOUNT}} * gl_Position.w; 
-                  }
 
                   vertexPosition = worldPosition.xyz;
                   

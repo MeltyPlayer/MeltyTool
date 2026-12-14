@@ -69,6 +69,7 @@ public static partial class GlUtil {
     ResetClearColorAndClearDepth();
     ResetCulling();
     ResetDepth();
+    ResetPolygonOffset();
     ResetFlipFaces();
     ResetSsboBufferBase();
     ResetUboData();

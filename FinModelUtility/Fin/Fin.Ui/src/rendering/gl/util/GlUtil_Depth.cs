@@ -52,7 +52,7 @@ public static partial class GlUtil {
 
   private static DepthFunction ConvertFinDepthCompareTypeToGl_(
       DepthCompareType finDepthCompareType)
-    => !GlConstants.USE_REVERSED_DEPTH_BUFFER
+    => !OpenGlFeatureService.UseReversedDepthBuffer
         ? finDepthCompareType switch {
             DepthCompareType.LEqual  => DepthFunction.Lequal,
             DepthCompareType.Less    => DepthFunction.Less,

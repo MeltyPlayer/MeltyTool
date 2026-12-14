@@ -295,6 +295,7 @@ public partial class ModelRenderer {
           this.Material?.DepthMode ?? DepthMode.READ_AND_WRITE,
           this.Material?.DepthCompareType ??
           DepthCompareType.LEqual);
+      GlUtil.SetPolygonOffset(this.Material?.IsDecal ?? false);
       GlUtil.SetChannelUpdateMask(this.Material?.UpdateColorChannel ?? true,
                                   this.Material?.UpdateAlphaChannel ?? false);
 

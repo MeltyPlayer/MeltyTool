@@ -22,8 +22,6 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
 
   private IShaderUniform<Vector3> cameraPositionUniform_;
 
-  private IShaderUniform<bool> isDecalUniform_;
-
   private IShaderUniform<bool> hasSpecularUniform_;
   private IShaderUniform<float> shininessUniform_;
 
@@ -90,8 +88,6 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
 
       this.cameraPositionUniform_ = this.impl_.GetUniformVec3(
           GlslConstants.UNIFORM_CAMERA_POSITION_NAME);
-      this.isDecalUniform_ = this.impl_.GetUniformBool(
-          GlslConstants.UNIFORM_IS_DECAL_NAME);
 
       this.Setup(((TMaterial) this.Material)!, this.impl_);
     }
@@ -108,8 +104,6 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
     if (this.shininessUniform_.IsValid) {
       this.shininessUniform_.SetAndMaybeMarkDirty(shininess);
     }
-
-    this.isDecalUniform_.SetAndMaybeMarkDirty(this.Material?.IsDecal ?? false);
 
     foreach (var cachedTextureUniformData in
              this.cachedTextureUniformDatas_) {

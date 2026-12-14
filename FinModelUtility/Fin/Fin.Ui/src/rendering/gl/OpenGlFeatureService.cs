@@ -22,14 +22,24 @@ public static class OpenGlFeatureServiceTester {
 
     OpenGlFeatureService.SupportsNamedBufferStorage
         = (!OpenGlVersionService.Es &&
-           OpenGlVersionService.MajorVersion >= 4 &&
-           OpenGlVersionService.MinorVersion >= 5) ||
+           (OpenGlVersionService.MajorVersion > 4 ||
+            (OpenGlVersionService.MajorVersion == 4 &&
+             OpenGlVersionService.MinorVersion >= 5))) ||
           extensions.Contains("GL_ARB_direct_state_access");
 
     OpenGlFeatureService.SupportsSsbos
         = (!OpenGlVersionService.Es &&
-           OpenGlVersionService.MajorVersion >= 4 &&
-           OpenGlVersionService.MinorVersion >= 3) ||
+           (OpenGlVersionService.MajorVersion > 4 ||
+            (OpenGlVersionService.MajorVersion == 4 &&
+             OpenGlVersionService.MinorVersion >= 3))) ||
           extensions.Contains("GL_ARB_shader_storage_buffer_object");
+
+    OpenGlFeatureService.SupportsClipControl
+        = (!OpenGlVersionService.Es &&
+           (OpenGlVersionService.MajorVersion > 4 ||
+            (OpenGlVersionService.MajorVersion == 4 &&
+             OpenGlVersionService.MinorVersion >= 5))) ||
+          extensions.Contains("GL_ARB_clip_control") ||
+          extensions.Contains("GL_EXT_clip_control");
   }
 }

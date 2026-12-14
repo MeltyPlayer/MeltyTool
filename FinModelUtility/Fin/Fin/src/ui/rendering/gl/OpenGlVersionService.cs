@@ -8,7 +8,7 @@ public static class OpenGlVersionService {
     Es = isOpenGlEs;
 
     if (isOpenGlEs) {
-      Init(false, 3, 1);
+      Init(true, 3, 1);
     } else {
       Init(false, 4, 6);
     }

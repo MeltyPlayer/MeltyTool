@@ -22,7 +22,7 @@ public static partial class GlUtil {
     SetClearColor(Color.FromArgb(51, 128, 179));
     SetClearDepth(1.0f);
 
-    if (GlConstants.USE_REVERSED_DEPTH_BUFFER) {
+    if (OpenGlFeatureService.UseReversedDepthBuffer) {
       GL.ClipControl(ClipOrigin.LowerLeft, ClipDepthMode.ZeroToOne);
     }
   }
@@ -43,6 +43,6 @@ public static partial class GlUtil {
 
     currentState_.ClearDepth = depth;
     GL.ClearDepth(
-        !GlConstants.USE_REVERSED_DEPTH_BUFFER ? depth : 1 - depth);
+        !OpenGlFeatureService.UseReversedDepthBuffer ? depth : 1 - depth);
   }
 }

@@ -1,8 +1,12 @@
 ﻿using System.Drawing;
+using System.Numerics;
 
 using fin.animation;
 using fin.io.web;
+using fin.math.rotations;
 using fin.model;
+using fin.model.skeleton;
+using fin.model.util;
 using fin.scene;
 using fin.scene.components;
 using fin.services;
@@ -18,6 +22,9 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
 
   private ISceneInstance? scene_;
   private SceneRenderer? sceneRenderer_;
+  private Vector3? sceneBoundsCenter_;
+  private float sceneBoundsRadius_;
+  private float customSkyboxRadius_;
 
   private ISceneAreaInstance? singleArea_;
   private SceneNodeRenderer? customSkyboxRenderer_;
@@ -51,6 +58,9 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
         this.sceneRenderer_ = null;
         this.singleArea_ = null;
         this.customSkyboxRenderer_ = null;
+        this.sceneBoundsCenter_ = null;
+        this.sceneBoundsRadius_ = 0;
+        this.customSkyboxRadius_ = 0;
         this.backgroundRenderer_.BackgroundImage = null;
         this.ViewerScale = 1;
       } else {
@@ -66,6 +76,11 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
             = this.singleArea_?.CustomSkyboxObject is { } customSkyboxObject
                 ? new SceneNodeRenderer(customSkyboxObject)
             : null;
+        this.customSkyboxRadius_ = this.singleArea_?.CustomSkyboxObject != null
+            ? ComputeCustomSkyboxRadius_(this.singleArea_.CustomSkyboxObject)
+            : 0;
+
+        this.UpdateSceneBounds_(this.scene_!);
 
         var singleAreaDefinition = this.singleArea_?.Definition;
         this.backgroundRenderer_.BackgroundImage
@@ -122,16 +137,45 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
     var height = this.Height;
     GlUtil.SetViewport(new Rectangle(0, 0, width, height));
 
-    // Dynamically update the near/far planes when far away to prevent clipping.
-    var glNearPlane = this.NearPlane;
-    var glFarPlane = this.FarPlane;
-    {
+    // Dynamically update the near/far planes to tightly wrap the visible scene.
+    float glNearPlane;
+    float glFarPlane;
+    if (this.sceneBoundsCenter_ is { } rawCenter &&
+        this.sceneBoundsRadius_ > 0) {
+      var totalScale = this.GlobalScale * this.ViewerScale;
+      var worldCenter = rawCenter * totalScale;
+      var worldRadius = this.sceneBoundsRadius_ * totalScale;
+
+      var distToCenter = Vector3.Distance(this.Camera.Position, worldCenter);
+      var minNear = Math.Clamp(worldRadius * 0.002f, 1e-4f, 0.02f);
+
+      glNearPlane = distToCenter > worldRadius
+          ? MathF.Max(minNear, (distToCenter - worldRadius) * 0.9f)
+          : minNear;
+      glFarPlane = MathF.Max(glNearPlane * 2f,
+                             distToCenter + worldRadius * 1.1f);
+    } else {
+      glNearPlane = this.NearPlane;
+      glFarPlane = this.FarPlane;
+
       var distanceFromOrigin = this.Camera.Position.Length();
       var maxDistance = 10;
       if (distanceFromOrigin > maxDistance) {
         glNearPlane += distanceFromOrigin - maxDistance;
         glFarPlane += distanceFromOrigin - maxDistance;
       }
+    }
+
+    if (this.customSkyboxRadius_ > 0) {
+      glFarPlane = MathF.Max(
+          glFarPlane,
+          this.customSkyboxRadius_ * this.GlobalScale * 1.1f);
+    }
+
+    if (this.ShowGrid) {
+      glFarPlane = MathF.Max(glFarPlane, ViewerConstants.FOG_END);
+    }
+    {
 
       this.BackdropRenderer?.ViewportWidth = width;
       this.BackdropRenderer?.ViewportHeight = height;
@@ -244,5 +288,115 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
                                            this.Scene!.Definition.FileBundle));
       this.sceneRenderer_ = null;
     }
+  }
+
+  private void UpdateSceneBounds_(ISceneInstance scene) {
+    var minX = float.MaxValue;
+    var minY = float.MaxValue;
+    var minZ = float.MaxValue;
+    var maxX = float.MinValue;
+    var maxY = float.MinValue;
+    var maxZ = float.MinValue;
+    var anyPoints = false;
+
+    foreach (var node in scene.EnumerateAllNodes()) {
+      var nodeMatrix = node.Transform.WorldMatrix;
+      foreach (var animatableModel in node.EnumerateAllAnimatableModelsInSelf()) {
+        anyPoints |= FactorModelIntoBounds_(
+            animatableModel.Model,
+            animatableModel.BoneTransformManager,
+            nodeMatrix,
+            ref minX,
+            ref minY,
+            ref minZ,
+            ref maxX,
+            ref maxY,
+            ref maxZ);
+      }
+    }
+
+    if (!anyPoints) {
+      this.sceneBoundsCenter_ = null;
+      this.sceneBoundsRadius_ = 0;
+      return;
+    }
+
+    var rawCenter = new Vector3((minX + maxX) * 0.5f,
+                                (minY + maxY) * 0.5f,
+                                (minZ + maxZ) * 0.5f);
+    var dimensions = new Vector3(maxX - minX, maxY - minY, maxZ - minZ);
+    var sceneRotation = Matrix4x4.CreateRotationX(90 * FinTrig.DEG_2_RAD);
+
+    this.sceneBoundsCenter_ = Vector3.Transform(rawCenter, sceneRotation);
+    this.sceneBoundsRadius_ = dimensions.Length() * 0.5f;
+  }
+
+  private static float ComputeCustomSkyboxRadius_(
+      ISceneNodeInstance customSkyboxObject) {
+    var maxRadiusSq = 0f;
+    foreach (var node in customSkyboxObject.EnumerateSelfAndDescendants()) {
+      var nodeMatrix = node.Transform.WorldMatrix;
+      foreach (var animatableModel in node.EnumerateAllAnimatableModelsInSelf()) {
+        var btm = animatableModel.BoneTransformManager;
+        foreach (var vertex in animatableModel.Model.Skin.Vertices) {
+          btm.ProjectVertexPosition(vertex, out var position);
+          var worldPos = Vector3.Transform(position, nodeMatrix);
+          maxRadiusSq = MathF.Max(maxRadiusSq, worldPos.LengthSquared());
+        }
+      }
+    }
+
+    return MathF.Sqrt(maxRadiusSq);
+  }
+
+  private static bool FactorModelIntoBounds_(
+      IReadOnlyModel model,
+      IReadOnlyBoneTransformManager boneTransformManager,
+      in Matrix4x4 nodeMatrix,
+      ref float minX,
+      ref float minY,
+      ref float minZ,
+      ref float maxX,
+      ref float maxY,
+      ref float maxZ) {
+    var anyPoints = false;
+    foreach (var vertex in model.Skin.Vertices) {
+      anyPoints = true;
+      boneTransformManager.ProjectVertexPosition(vertex, out var position);
+      var worldPos = Vector3.Transform(position, nodeMatrix);
+
+      minX = MathF.Min(minX, worldPos.X);
+      maxX = MathF.Max(maxX, worldPos.X);
+      minY = MathF.Min(minY, worldPos.Y);
+      maxY = MathF.Max(maxY, worldPos.Y);
+      minZ = MathF.Min(minZ, worldPos.Z);
+      maxZ = MathF.Max(maxZ, worldPos.Z);
+    }
+
+    if (!anyPoints) {
+      var boneQueue = new Queue<IReadOnlyBone>();
+      boneQueue.Enqueue(model.Skeleton.Root);
+
+      while (boneQueue.Count > 0) {
+        anyPoints = true;
+        var bone = boneQueue.Dequeue();
+        var xyz = new Vector3();
+        boneTransformManager.ProjectPosition(bone, ref xyz);
+        var worldPos = Vector3.Transform(xyz, nodeMatrix);
+
+        minX = MathF.Min(minX, worldPos.X);
+        maxX = MathF.Max(maxX, worldPos.X);
+        minY = MathF.Min(minY, worldPos.Y);
+        maxY = MathF.Max(maxY, worldPos.Y);
+        minZ = MathF.Min(minZ, worldPos.Z);
+        maxZ = MathF.Max(maxZ, worldPos.Z);
+
+        foreach (var child in bone.Children) {
+          boneQueue.Enqueue(child);
+        }
+      }
+    }
+
+    return anyPoints;
   }
 }

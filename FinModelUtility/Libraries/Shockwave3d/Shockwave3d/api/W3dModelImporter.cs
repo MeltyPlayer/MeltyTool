@@ -112,8 +112,9 @@ public sealed class W3dModelImporter
     }
 
     var lazyMaterials
-        = new LazyDictionary<string, IReadOnlyMaterial?>(shaderName
-              => {
+        = new LazyDictionary<(string shaderName, bool isDecal),
+            IReadOnlyMaterial?>(tuple => {
+          var (shaderName, isDecal) = tuple;
           if (string.IsNullOrEmpty(shaderName)) {
             return null;
           }
@@ -124,9 +125,12 @@ public sealed class W3dModelImporter
 
           IMaterial? material = null;
           if (shaderBlock?.TextureName != null &&
-              texturesByName.TryGetValue(shaderBlock.TextureName, out var texture)) {
+              texturesByName.TryGetValue(shaderBlock.TextureName,
+                                         out var texture)) {
             material = finModel.MaterialManager.AddTextureMaterial(texture);
-            material.IsDecal = texture.TransparencyType is not TransparencyType.OPAQUE;
+            material.IsDecal =
+                isDecal ||
+                texture.TransparencyType is not TransparencyType.OPAQUE;
           } else {
             string matName = shaderBlock?.MaterialName ?? shaderName;
             if (blockDataDictionary.TryToGetByNameAndType<MaterialBlockData>(
@@ -134,6 +138,7 @@ public sealed class W3dModelImporter
                     out var matBlock)) {
               material = finModel.MaterialManager.AddColorMaterial(
                   ToColor_(matBlock.DiffuseColor, matBlock.Opacity));
+              material.IsDecal = isDecal;
             }
           }
 
@@ -156,7 +161,19 @@ public sealed class W3dModelImporter
       var finBone = parentFinBone.AddChild(nodeBlockData.Transform);
       finBone.Name = nodeBlockData.Name;
 
-      if (!string.IsNullOrEmpty(nodeBlockData.MeshName) &&
+      var isHavokMesh =
+          nodeBlockData.Name.Contains("havok",
+                                      StringComparison.OrdinalIgnoreCase) ||
+          nodeBlockData.MeshName.Contains("havok",
+                                          StringComparison.OrdinalIgnoreCase);
+      var isDecalMesh =
+          nodeBlockData.Name.Contains("decal",
+                                      StringComparison.OrdinalIgnoreCase) ||
+          nodeBlockData.MeshName.Contains("decal",
+                                          StringComparison.OrdinalIgnoreCase);
+
+      if (!isHavokMesh &&
+          !string.IsNullOrEmpty(nodeBlockData.MeshName) &&
           blockDataDictionary.TryToGetByNameAndType<MeshDeclarationBlockData>(
             nodeBlockData.MeshName,
             out var meshDeclarationBlockData)) {
@@ -186,7 +203,8 @@ public sealed class W3dModelImporter
 
           var submeshMaterials
               = w3dMesh.Submeshes
-                       .Select(subMesh => lazyMaterials[subMesh.ShaderName])
+                       .Select(subMesh => lazyMaterials[
+                                   (subMesh.ShaderName, isDecalMesh)])
                        .ToArray();
 
           var verticesByKey

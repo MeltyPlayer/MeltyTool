@@ -58,6 +58,7 @@ public static partial class GlUtil {
     SetCulling(state.CurrentCullingMode);
     SetDepth(state.DepthModeAndCompareType.Item1,
              state.DepthModeAndCompareType.Item2);
+    SetPolygonOffset(state.IsDecal);
     SetFlipFaces(state.FlipFaces);
 
     for (var i = 0; i < state.CurrentSsboBufferBaseIdByIndex.Length; ++i) {
