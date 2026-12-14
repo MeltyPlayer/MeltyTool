@@ -20,7 +20,7 @@ public class RenderFaceToFboTickComponent : ISceneNodeTickComponent {
   private ExpressionQueueManager expressionQueueManager_;
   private Expression[] expressions_;
 
-  private ViewMatricesUbo viewMatricesUbo_;
+  private ViewMatricesUbo? viewMatricesUbo_;
 
   private (Expression expression, float weight)[] weightedExpressions_
       = new (Expression expression, float weight)[2];
@@ -40,7 +40,7 @@ public class RenderFaceToFboTickComponent : ISceneNodeTickComponent {
   public void Dispose() {
     this.faceRenderer_.Dispose();
     this.fbo_?.Dispose();
-    this.viewMatricesUbo_.Dispose();
+    this.viewMatricesUbo_?.Dispose();
   }
 
   public void Tick(ISceneNodeInstance self) {
@@ -95,5 +95,6 @@ public class RenderFaceToFboTickComponent : ISceneNodeTickComponent {
     GlTransform.PopMatrix();
 
     this.viewMatricesUbo_.UpdateData();
+    this.viewMatricesUbo_.Bind();
   }
 }

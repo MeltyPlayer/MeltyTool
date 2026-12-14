@@ -247,6 +247,7 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
     this.viewMatricesUbo_.Bind();
 
     this.RenderSkybox_();
+    this.viewMatricesUbo_.Bind();
     this.RenderScene_();
 
     GlUtil.MarkEndOfFrame();

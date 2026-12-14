@@ -125,5 +125,6 @@ public sealed class TalentStudioBackdropRenderer : IOrthoRenderable {
     GlTransform.PopMatrix();
 
     this.viewMatricesUbo_.UpdateData();
+    this.viewMatricesUbo_.Bind();
   }
 }
