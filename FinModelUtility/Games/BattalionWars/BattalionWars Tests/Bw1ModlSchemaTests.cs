@@ -47,7 +47,14 @@ public sealed class Bw1ModlSchemaTests {
       Assert.That(locatorNode.IsHidden, Is.False);
 
       var shadowNode = new Bw1Node(0) { NodeId = 32 };
+      Assert.That(shadowNode.IsCollision, Is.False);
       Assert.That(shadowNode.IsHidden, Is.True);
+
+      foreach (var collisionId in new uint[] { 1, 31, 150, 151 }) {
+        var collisionNode = new Bw1Node(0) { NodeId = collisionId };
+        Assert.That(collisionNode.IsCollision, Is.True);
+        Assert.That(collisionNode.IsHidden, Is.True);
+      }
 
       var mat0 = (Bw1Material) rootNode.Materials[0];
       Assert.That(mat0.MaterialColor, Is.EqualTo(0xFFFFFFFFu));

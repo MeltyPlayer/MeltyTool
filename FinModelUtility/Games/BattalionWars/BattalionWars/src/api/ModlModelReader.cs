@@ -2,17 +2,23 @@
 using System.Numerics;
 
 using fin.animation.keyframes;
+using fin.color;
 using fin.data.dictionaries;
 using fin.data.lazy;
 using fin.data.parallel;
 using fin.data.queues;
 using fin.image;
+using fin.image.util;
 using fin.io;
+using fin.language.equations.fixedFunction;
+using fin.language.equations.fixedFunction.util;
 using fin.model;
 using fin.model.impl;
 using fin.model.io.importers;
 using fin.model.util;
 using fin.util.enumerables;
+
+using gx;
 
 using modl.schema.anim;
 using modl.schema.anim.bw1;
@@ -86,7 +92,8 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
 
     var textureImagesByName
         = ParallelUtil.ToDictionaryParallelized(
-            bwModel.Nodes.SelectMany(n => n.Materials)
+            bwModel.Nodes.Where(n => !n.IsHidden)
+                   .SelectMany(n => n.Materials)
                    .SelectMany(m => m.Texture1.Yield().Concat(m.Texture2))
                    .Where(t => t != "")
                    .Distinct()
@@ -95,7 +102,9 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
             textureName => {
               if (texrFilesByName.TryGetValue(textureName,
                                               out var textureFile)) {
-                files.Add(textureFile);
+                lock (files) {
+                  files.Add(textureFile);
+                }
                 var texr = gameVersion == GameVersion.BW2
                     ? (ITexr) textureFile.ReadNew<Gtxd>()
                     : textureFile.ReadNew<Text>();
@@ -161,40 +170,80 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
                             finBonesByIdentifier);
       }
 
-      var lazyFinTextures = new LazyCaseInvariantStringDictionary<IReadOnlyTexture>(
-          textureName => {
-            var image = textureImagesByName[textureName];
+      var lazyBw2Textures =
+          new LazyCaseInvariantStringDictionary<IReadOnlyTexture>(
+              textureName => {
+                var image = textureImagesByName[textureName];
+
+                var finTexture = model.MaterialManager.CreateTexture(image);
+                finTexture.Name = textureName;
+
+                // TODO: Need to handle wrapping
+                finTexture.WrapModeU = WrapMode.REPEAT;
+                finTexture.WrapModeV = WrapMode.REPEAT;
+
+                return finTexture;
+              });
+
+      var lazyBw2Materials
+          = new LazyCaseInvariantStringDictionary<IReadOnlyMaterial>(
+              texture1Name => {
+                var finTexture = lazyBw2Textures[texture1Name];
+                return model.MaterialManager.AddTextureMaterial(finTexture);
+              });
+
+      var lazyBw1Textures = new LazyDictionary<Bw1TextureKey, IReadOnlyTexture>(
+          key => {
+            var image = textureImagesByName[key.TextureName];
 
             var finTexture = model.MaterialManager.CreateTexture(image);
-            finTexture.Name = textureName;
-
-            // TODO: Need to handle wrapping
-            finTexture.WrapModeU = WrapMode.REPEAT;
-            finTexture.WrapModeV = WrapMode.REPEAT;
+            finTexture.Name = key.TextureName;
+            finTexture.WrapModeU = key.WrapModeU;
+            finTexture.WrapModeV = key.WrapModeV;
+            finTexture.UvType = key.UvType;
 
             return finTexture;
           });
 
-      var lazyFinMaterials
-          = new LazyCaseInvariantStringDictionary<IReadOnlyMaterial>(
-              texture1Name => {
-                var finTexture = lazyFinTextures[texture1Name];
-                return model.MaterialManager.AddTextureMaterial(finTexture);
-              });
+      var gxFixedFunctionBlending = new GxFixedFunctionBlending();
+      var lazyBw1Materials = new LazyDictionary<Bw1MaterialKey, IReadOnlyMaterial>(
+          key => CreateBw1FixedFunctionMaterial_(model,
+                                                 key,
+                                                 lazyBw1Textures,
+                                                 gxFixedFunctionBlending));
 
+      IHiddenMaterial? hiddenMaterial = null;
       foreach (var modlNode in bwModel.Nodes) {
-        if (modlNode.IsHidden) {
-          continue;
-        }
-
-        var finMaterials
-            = modlNode
-              .Materials
-              .Select(modlMaterial => lazyFinMaterials[modlMaterial.Texture1])
-              .ToArray();
+        IReadOnlyMaterial[]? bw2FinMaterials =
+            !modlNode.IsHidden && gameVersion == GameVersion.BW2
+                ? modlNode
+                  .Materials
+                  .Select(modlMaterial => lazyBw2Materials[modlMaterial.Texture1])
+                  .ToArray()
+                : null;
 
         foreach (var modlMesh in modlNode.Meshes) {
-          var finMaterial = finMaterials[modlMesh.MaterialIndex];
+          var hasVertexColors =
+              !modlNode.IsHidden &&
+              gameVersion == GameVersion.BW1 &&
+              modlNode.Colors.Count > 0 &&
+              modlMesh.TriangleStrips.Any(
+                  ts => ts.VertexAttributeIndicesList.Any(
+                      v => v.Color0Index != null));
+
+          IReadOnlyMaterial finMaterial;
+          if (modlNode.IsHidden) {
+            finMaterial = hiddenMaterial ??=
+                model.MaterialManager.AddHiddenMaterial();
+          } else {
+            var modlMaterial =
+                modlNode.Materials[(int) modlMesh.MaterialIndex];
+            finMaterial = gameVersion == GameVersion.BW1
+                ? lazyBw1Materials[
+                    Bw1MaterialKey.From((Bw1Material) modlMaterial,
+                                        hasVertexColors)]
+                : bw2FinMaterials![modlMesh.MaterialIndex];
+          }
 
           foreach (var triangleStrip in modlMesh.TriangleStrips) {
             var vertices =
@@ -218,6 +267,13 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
                 vertex.SetLocalNormal(flipSign * normal.X,
                                       normal.Y,
                                       normal.Z);
+              }
+
+              if (hasVertexColors) {
+                var color = vertexAttributeIndices.Color0Index != null
+                    ? modlNode.Colors[vertexAttributeIndices.Color0Index.Value]
+                    : FinColor.FromRgbaBytes(255, 255, 255, 255);
+                vertex.SetColor(color);
               }
 
               if (vertexAttributeIndices.NodeIndex != null) {
@@ -416,5 +472,248 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
               (int) animBone.RotationKeyframeCount);
       fbtRotations.SetAllKeyframes(rotationFrames);
     }
+  }
+
+  private readonly record struct Bw1TextureKey(
+      string TextureName,
+      WrapMode WrapModeU,
+      WrapMode WrapModeV,
+      UvType UvType);
+
+  private readonly record struct Bw1MaterialKey(
+      string Texture1,
+      string Texture2,
+      uint MaterialColor,
+      byte WrapMode0,
+      byte WrapMode1,
+      byte BlendMode0,
+      ushort ShaderCategory,
+      ushort CullMode,
+      bool ReflectionEnable,
+      ushort LightingFlags,
+      bool HasVertexColors) {
+    public static Bw1MaterialKey From(Bw1Material material,
+                                      bool hasVertexColors) {
+      byte wrapMode0 = 0;
+      byte wrapMode1 = 0;
+      byte blendMode0 = 4;
+      ushort shaderCategory = 4;
+      ushort cullMode = 1;
+      var reflectionEnable = false;
+      ushort lightingFlags = 0;
+
+      var count = Math.Min((int) material.PropertyCount,
+                           material.Properties.Length);
+      for (var i = 0; i < count; ++i) {
+        var prop = material.Properties[i];
+        switch (prop.Key) {
+          case Bw1MaterialPropertyKey.WRAP_MODE: {
+            var slotValue = prop.AsSlotValue;
+            if (slotValue.Slot == 0) {
+              wrapMode0 = slotValue.Mode;
+            } else if (slotValue.Slot == 1) {
+              wrapMode1 = slotValue.Mode;
+            }
+            break;
+          }
+          case Bw1MaterialPropertyKey.BLEND_MODE: {
+            var slotValue = prop.AsSlotValue;
+            if (slotValue.Slot == 0) {
+              blendMode0 = slotValue.Mode;
+            }
+            break;
+          }
+          case Bw1MaterialPropertyKey.SHADER_CATEGORY: {
+            shaderCategory = prop.Value;
+            break;
+          }
+          case Bw1MaterialPropertyKey.CULL_MODE: {
+            cullMode = prop.Value;
+            break;
+          }
+          case Bw1MaterialPropertyKey.REFLECTION_ENABLE: {
+            reflectionEnable = prop.Value != 0;
+            break;
+          }
+          case Bw1MaterialPropertyKey.LIGHTING_FLAGS: {
+            lightingFlags = prop.Value;
+            break;
+          }
+        }
+      }
+
+      return new Bw1MaterialKey(
+          material.Texture1,
+          material.Texture2,
+          material.MaterialColor,
+          wrapMode0,
+          wrapMode1,
+          blendMode0,
+          shaderCategory,
+          cullMode,
+          reflectionEnable,
+          lightingFlags,
+          hasVertexColors);
+    }
+  }
+
+  private static (WrapMode u, WrapMode v) DecodeWrapMode_(byte mode)
+    => ((mode & 0x01) != 0 ? WrapMode.CLAMP : WrapMode.REPEAT,
+        (mode & 0x04) != 0 ? WrapMode.CLAMP : WrapMode.REPEAT);
+
+  private static IReadOnlyMaterial CreateBw1FixedFunctionMaterial_(
+      IModel model,
+      Bw1MaterialKey key,
+      ILazyDictionary<Bw1TextureKey, IReadOnlyTexture> lazyTextures,
+      GxFixedFunctionBlending gxFixedFunctionBlending) {
+    var finMaterial = model.MaterialManager.AddFixedFunctionMaterial();
+
+    var useReflection = (key.ReflectionEnable || key.ShaderCategory == 3) &&
+                        !string.IsNullOrEmpty(key.Texture2);
+    finMaterial.Name = !string.IsNullOrEmpty(key.Texture1)
+        ? useReflection ? $"{key.Texture1}_{key.Texture2}" : key.Texture1
+        : "material";
+
+    finMaterial.CullingMode = key.CullMode switch {
+        0 => CullingMode.SHOW_BOTH,
+        2 => CullingMode.SHOW_BACK_ONLY,
+        _ => CullingMode.SHOW_FRONT_ONLY,
+    };
+
+    switch (key.BlendMode0) {
+      case 2: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.SRC_ALPHA,
+            GxBlendFactor.ONE,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_ONLY;
+        break;
+      }
+      case 3: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.SUBTRACT,
+            GxBlendFactor.SRC_ALPHA,
+            GxBlendFactor.ONE,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_ONLY;
+        break;
+      }
+      case 5: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.ONE_MINUS_SRC_ALPHA,
+            GxBlendFactor.SRC_ALPHA,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+      case 6: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.ONE,
+            GxBlendFactor.SRC_ALPHA,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+      case 7: {
+        finMaterial.SetBlending(BlendEquation.ADD,
+                                BlendFactor.ZERO,
+                                BlendFactor.ONE,
+                                LogicOp.COPY);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+      default: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.SRC_ALPHA,
+            GxBlendFactor.ONE_MINUS_SRC_ALPHA,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+    }
+
+    var ignoreLights = key.LightingFlags == 1;
+    finMaterial.IgnoreLights = ignoreLights;
+
+    var equations = finMaterial.Equations;
+    var colorOps = equations.ColorOps;
+    var scalarOps = equations.ScalarOps;
+
+    IColorValue rasColor = colorOps.One;
+    IScalarValue matAlpha = scalarOps.One;
+    if (key.MaterialColor != 0xFFFFFFFFu) {
+      var r = (byte) (key.MaterialColor & 0xFF) / 255f;
+      var g = (byte) ((key.MaterialColor >> 8) & 0xFF) / 255f;
+      var b = (byte) ((key.MaterialColor >> 16) & 0xFF) / 255f;
+      var a = (byte) ((key.MaterialColor >> 24) & 0xFF) / 255f;
+      rasColor = equations.CreateColorConstant(r, g, b);
+      matAlpha = equations.CreateScalarConstant(a);
+    }
+
+    var rasAlpha = matAlpha;
+    if (key.HasVertexColors) {
+      var vertexColor0 = equations.CreateOrGetColorInput(
+          FixedFunctionSource.VERTEX_COLOR_0);
+      var vertexAlpha0 = equations.CreateOrGetScalarInput(
+          FixedFunctionSource.VERTEX_ALPHA_0);
+      rasColor = colorOps.Multiply(rasColor, vertexColor0);
+      rasAlpha = scalarOps.Multiply(rasAlpha, vertexAlpha0);
+    }
+
+    IReadOnlyTexture? finTex1 = null;
+    IColorValue tex1Color = colorOps.Zero;
+    IScalarValue tex1Alpha = scalarOps.Zero;
+    if (!string.IsNullOrEmpty(key.Texture1)) {
+      var (wrapU0, wrapV0) = DecodeWrapMode_(key.WrapMode0);
+      finTex1 = lazyTextures[
+          new Bw1TextureKey(key.Texture1, wrapU0, wrapV0, UvType.STANDARD)];
+      (tex1Color, tex1Alpha) = finMaterial.AddTextureSourceColorAlpha(finTex1);
+    }
+
+    IColorValue surfaceColor;
+    IScalarValue surfaceAlpha;
+    if (useReflection) {
+      var (wrapU1, wrapV1) = DecodeWrapMode_(key.WrapMode1);
+      var finTex2 = lazyTextures[
+          new Bw1TextureKey(key.Texture2, wrapU1, wrapV1, UvType.SPHERICAL)];
+      var tex2Color = finMaterial.AddTextureSourceColor(finTex2);
+
+      surfaceColor = colorOps.Multiply(
+          colorOps.MixWithScalar(tex1Color, tex2Color, rasAlpha),
+          rasColor);
+      surfaceAlpha = finTex1 is { TransparencyType: TransparencyType.OPAQUE } &&
+                     matAlpha.IsOne()
+          ? scalarOps.One
+          : scalarOps.Multiply(tex1Alpha, matAlpha);
+    } else {
+      surfaceColor = colorOps.Multiply(tex1Color, rasColor);
+      surfaceAlpha = finTex1 is { TransparencyType: TransparencyType.OPAQUE } &&
+                     rasAlpha.IsOne()
+          ? scalarOps.One
+          : scalarOps.Multiply(tex1Alpha, rasAlpha);
+    }
+
+    var (finalColor, finalAlpha) = ignoreLights
+        ? (surfaceColor, surfaceAlpha)
+        : equations.GenerateLighting((surfaceColor, surfaceAlpha),
+                                     colorOps.One);
+    equations.SetOutputColorAlpha((finalColor, finalAlpha));
+
+    if (!finalAlpha.IsOne()) {
+      finMaterial.SetAlphaCompare(AlphaCompareType.Greater, 0);
+    } else {
+      finMaterial.DisableAlphaCompare();
+    }
+
+    return finMaterial;
   }
 }

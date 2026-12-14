@@ -36,10 +36,15 @@ public static class HeadlessGl {
   }
 
   private static void MakeCurrent_() {
+    var isFirstInit = headlessWindow_ == null;
     InitIfNull_();
 
     GlUtil.SwitchContext(headlessWindow_?.Context);
-    GlUtil.InitGl();
+    if (isFirstInit) {
+      GlUtil.InitGl();
+    } else {
+      GlUtil.ResetGl();
+    }
   }
 
   private static void InitIfNull_() {

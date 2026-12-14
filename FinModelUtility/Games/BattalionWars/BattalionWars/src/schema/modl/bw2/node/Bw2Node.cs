@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 
+using fin.color;
 using fin.schema;
 using fin.util.asserts;
 
@@ -237,6 +238,8 @@ public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
       this.Normals.Add(br.ReadNew<VertexNormal>());
     }
   }
+
+  public List<IColor> Colors { get; } = [];
 
   public List<BwMesh> Meshes { get; } = [];
 

@@ -10,8 +10,10 @@ namespace modl.schema.modl.bw1.node;
 /// </summary>
 public enum Bw1MaterialPropertyKey : ushort {
   /// <summary>
-  ///   Texture wrap mode (0x801D1508 / file 0x1CE508): <c>slot = val &gt;&gt; 8</c>, stored at <c>mat[0x1E+slot]</c>,
-  ///   bound via 0x801E2214 -> 0x80164FD4 (GXInitTexObjWrapMode).
+  ///   Texture wrap mode (0x801D1508 / file 0x1CE508): <c>slot = val &gt;&gt; 8</c>, stored at <c>mat[0x1E+slot]</c>.
+  ///   At 0x801D1D08 (file 0x1CED08), bit 0 is inverted ClampU (<c>(mode ^ 1) &amp; 1</c>) and bit 2 is inverted
+  ///   ClampV (<c>((mode ^ 4) &gt;&gt; 2) &amp; 1</c>), so 0 maps to GX_REPEAT on both axes via
+  ///   0x801E2214 -> 0x80164FD4 (GXInitTexObjWrapMode).
   /// </summary>
   WRAP_MODE = 1,
 
@@ -27,9 +29,10 @@ public enum Bw1MaterialPropertyKey : ushort {
   SHADER_CATEGORY = 3,
 
   /// <summary>
-  ///   Z-mode (0x801D1538 / file 0x1CE538) via 0x801D1F40 (file 0x1CEF40) -> <c>mat[0x13]</c> (0->0, 2->1, 1/other->2; bound via 0x80163768).
+  ///   Cull mode (0x801D1538 / file 0x1CE538) via 0x801D1F40 (file 0x1CEF40) -> <c>mat[0x13]</c> (0->0 GX_CULL_NONE,
+  ///   2->1 GX_CULL_FRONT, 1/other->2 GX_CULL_BACK; bound via 0x80163768 / file 0x160768 GXSetCullMode).
   /// </summary>
-  Z_MODE = 5,
+  CULL_MODE = 5,
 
   /// <summary>
   ///   Reflection/envmap enable (0x801D1580 / file 0x1CE580): if != 0, <c>mat[0x12] |= 0x38</c>, texgen via 0x801D1E80 &amp; 0x801D4D64.
@@ -38,7 +41,7 @@ public enum Bw1MaterialPropertyKey : ushort {
 
   /// <summary>
   ///   Lighting/flags (0x801D1598 / file 0x1CE598): if != 0, <c>mat[0x12] |= 0x08</c>;
-  ///   if == 1, clears <c>mat[0x12] &amp; 0x02</c> to disable dynamic lighting at 0x801D314C (file 0x1D014C).
+  ///   if == 1, clears <c>mat[0x12] &amp; 0x02</c> to disable dynamic lighting at 0x801D24EC / 0x801D314C (file 0x1CF4EC / 0x1D014C).
   /// </summary>
   LIGHTING_FLAGS = 7,
 }

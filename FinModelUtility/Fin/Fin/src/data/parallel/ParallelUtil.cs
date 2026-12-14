@@ -21,7 +21,9 @@ public static class ParallelUtil {
           var key = keySelector(input);
           var value = valueSelector(input);
 
-          dictionary[key] = value;
+          lock (dictionary) {
+            dictionary[key] = value;
+          }
         });
 
     return dictionary;

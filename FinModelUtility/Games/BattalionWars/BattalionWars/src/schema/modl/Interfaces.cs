@@ -1,4 +1,5 @@
-﻿using fin.data.dictionaries;
+﻿using fin.color;
+using fin.data.dictionaries;
 
 using modl.schema.modl.common;
 
@@ -22,6 +23,7 @@ public interface IBwNode {
   VertexUv[][] UvMaps { get; }
   List<VertexPosition> Positions { get; }
   List<VertexNormal> Normals { get; }
+  List<IColor> Colors { get; }
 }
 
 public interface IBwMaterial {

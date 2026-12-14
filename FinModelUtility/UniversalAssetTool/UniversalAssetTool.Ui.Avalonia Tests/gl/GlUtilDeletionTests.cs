@@ -76,5 +76,46 @@ public sealed class GlUtilDeletionTests {
       GlUtil.ClearCurrentThreadContext();
     }
   }
+
+  [Test]
+  public void TestCurrentStateIsThreadLocalAcrossConcurrentContexts() {
+    var ctxMain = new object();
+    var ctxWorker = new object();
+    try {
+      GlUtil.SwitchContext(ctxMain);
+      var mainState = GlUtil.CurrentState;
+
+      using var workerSwitched = new ManualResetEventSlim();
+      using var allowWorkerExit = new ManualResetEventSlim();
+      GlState? workerState = null;
+
+      var workerTask = Task.Run(() => {
+        try {
+          GlUtil.SwitchContext(ctxWorker);
+          workerState = GlUtil.CurrentState;
+          workerSwitched.Set();
+          allowWorkerExit.Wait();
+        } finally {
+          GlUtil.ClearCurrentThreadContext();
+        }
+      });
+
+      workerSwitched.Wait();
+      Assert.That(GlUtil.CurrentState, Is.SameAs(mainState));
+      Assert.That(workerState, Is.Not.Null.And.Not.SameAs(mainState));
+
+      allowWorkerExit.Set();
+      workerTask.GetAwaiter().GetResult();
+      Assert.That(GlUtil.CurrentState, Is.SameAs(mainState));
+    } finally {
+      GlUtil.ClearCurrentThreadContext();
+    }
+  }
+
+  [Test]
+  public void TestResetGlWithNoCurrentContextDoesNotThrow() {
+    GlUtil.ClearCurrentThreadContext();
+    Assert.DoesNotThrow(GlUtil.ResetGl);
+  }
 }
 

@@ -65,6 +65,10 @@ public static partial class GlUtil {
   }
 
   public static void ResetGl() {
+    if (currentState_ == null) {
+      return;
+    }
+
     DrainPendingDeletions();
 
     GL.Enable(EnableCap.PrimitiveRestartFixedIndex);

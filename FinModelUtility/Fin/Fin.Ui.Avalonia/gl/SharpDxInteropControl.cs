@@ -282,6 +282,10 @@ public class SharpDxInteropControl : Control {
   }
 
   protected void FreeGraphicsResources() {
+    if (this.openTkWindow_ != null) {
+      GlUtil.SwitchContext(this.openTkWindow_.Context);
+    }
+
     if (this.swapchain_ is not null) {
       this.swapchain_.Dispose();
       this.swapchain_ = null;
@@ -295,7 +299,6 @@ public class SharpDxInteropControl : Control {
     Utilities.Dispose(ref this.device_);
 
     if (this.openTkWindow_ != null) {
-      GlUtil.SwitchContext(this.openTkWindow_.Context);
       this.teardownGl_();
       GlUtil.DrainPendingDeletions();
       this.openTkWindow_.Context.MakeNoneCurrent();

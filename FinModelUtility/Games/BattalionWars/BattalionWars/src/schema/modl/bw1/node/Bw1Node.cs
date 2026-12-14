@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 
+using fin.color;
 using fin.schema;
 using fin.schema.data;
 using fin.util.asserts;
@@ -107,8 +108,10 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
   public uint UnusedHeaderCount { get; private set; }
 
   // Node_Render (0x801D4A20 / file 0x1D1A20) skips NodeId == 32 (0x20, shadow-volume nodes);
-  // nodes with IDs >= 0x80 (e.g. 0x86..0x89, 0x96, 0x97, 0x9D) are visible geometry.
-  public bool IsHidden => this.NodeId == SHADOW_VOLUME_NODE_ID;
+  // 0x801D5E94 / 0x800C754C identify NodeId 1, 31, 150, 151 as collision proxy nodes.
+  public bool IsCollision => this.NodeId is 1 or 31 or 150 or 151;
+
+  public bool IsHidden => this.NodeId == SHADOW_VOLUME_NODE_ID || this.IsCollision;
 
   public BwTransform Transform { get; } = new();
 
@@ -276,7 +279,9 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
           break;
         }
         case "VCOL": {
-          br.Position += sectionSize;
+          const int colorSize = 4;
+          Asserts.Equal(0u, sectionSize % colorSize);
+          this.ReadColors_(br, sectionSize / colorSize);
           break;
         }
         case "ANIM": {
@@ -296,7 +301,7 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
             Asserts.Equal(0u, header);
             var keyframeBytes = sequSize - 4;
             const int keyframeSize = 0x30;
-            Asserts.Equal(0, keyframeBytes % keyframeSize);
+            Asserts.Equal(0L, keyframeBytes % keyframeSize);
             this.EmbeddedAnimSequences.Add(
                 br.ReadNews<Bw1NodeAnimKeyframe>((int) (keyframeBytes / keyframeSize)));
           }
@@ -360,6 +365,18 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
     => this.Normals.AddRange(
         br.ReadNews<VertexNormal>((int) vertexCount));
 
+  public List<IColor> Colors { get; } = [];
+
+  private void ReadColors_(IBinaryReader br, uint colorCount) {
+    for (var i = 0; i < colorCount; ++i) {
+      var r = br.ReadByte();
+      var g = br.ReadByte();
+      var b = br.ReadByte();
+      var a = br.ReadByte();
+      this.Colors.Add(FinColor.FromRgbaBytes(r, g, b, a));
+    }
+  }
+
   public List<BwMesh> Meshes { get; } = [];
 
   private void ReadOpcodes_(IBinaryReader br,
@@ -397,6 +414,9 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
                     v => new BwVertexAttributeIndices {
                         PositionIndex = v.PositionIndex,
                         NormalIndex = v.NormalIndex,
+                        Color0Index = v.Color0IndexOrValue is { IsT0: true } c0
+                            ? c0.AsT0
+                            : null,
                         NodeIndex = v.JointIndex != null
                             ? posMatIdxMap[v.JointIndex.Value]
                             : null,

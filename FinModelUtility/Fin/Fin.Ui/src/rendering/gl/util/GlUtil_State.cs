@@ -19,9 +19,11 @@ public static partial class GlUtil {
 
   private static NullFriendlyDictionary<object?, GlState> stateByKey_ = new();
 
-  private static Stack<GlState> stateStack_ = new();
+  [ThreadStatic]
+  private static Stack<GlState>? stateStack_;
 
-  private static GlState currentState_;
+  [ThreadStatic]
+  private static GlState? currentState_;
 
   [ThreadStatic]
   private static object? currentThreadContextKey_;
@@ -62,8 +64,11 @@ public static partial class GlUtil {
     DrainPendingDeletions();
   }
 
-  public static void ClearCurrentThreadContext()
-    => currentThreadContextKey_ = null;
+  public static void ClearCurrentThreadContext() {
+    currentThreadContextKey_ = null;
+    currentState_ = null;
+    stateStack_?.Clear();
+  }
 
   public static bool IsCurrentContext(GlState? ownerState) {
     var threadKey = currentThreadContextKey_;
@@ -118,12 +123,13 @@ public static partial class GlUtil {
   }
 
   public static void PushState() {
-    stateStack_.Push(currentState_);
-    currentState_ = currentState_ with { };
+    stateStack_ ??= new();
+    stateStack_.Push(currentState_!);
+    currentState_ = currentState_! with { };
   }
 
   public static void PopState() {
-    var previousState = stateStack_.Pop();
+    var previousState = stateStack_!.Pop();
     ReapplyState_(previousState);
     currentState_ = previousState;
   }
