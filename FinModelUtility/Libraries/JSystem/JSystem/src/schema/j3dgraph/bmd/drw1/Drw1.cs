@@ -30,7 +30,7 @@ public sealed partial class Drw1Data : IBinaryConvertible {
   [WPointerTo(nameof(Data))]
   private uint dataOffset_;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   [RElementCount(nameof(count_))]
   [RAtPointer(nameof(isWeightedOffset_))]
   public bool[] IsWeighted { get; set; }

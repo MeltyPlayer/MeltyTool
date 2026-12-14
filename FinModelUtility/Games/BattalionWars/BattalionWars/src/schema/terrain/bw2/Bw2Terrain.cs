@@ -9,6 +9,7 @@ namespace modl.schema.terrain.bw1;
 [BinarySchema]
 [Transform<GZipBinaryTransform>]
 [Chunks]
+[Assert(nameof(AreMaterialCountsValid_))]
 public sealed partial class Bw2Terrain : IBwTerrain, IBinaryConvertible {
   // Section tags are stored little-endian reversed on disk ("TERR", "CHNK", "CMAP", "MATL").
   [ChunkCase("RRET")]
@@ -22,6 +23,14 @@ public sealed partial class Bw2Terrain : IBwTerrain, IBinaryConvertible {
 
   [ChunkCase("LTAM")]
   public partial MatlTerrainChunkData? Matl { get; }
+
+  [ChunkDefault]
+  public partial IReadOnlyList<ChunkEntry<string, byte[]>> UnknownChunks { get; }
+
+  private bool AreMaterialCountsValid_()
+    => this.Terr != null &&
+       this.Matl != null &&
+       this.Terr.MaterialCount == this.Matl.Materials.Length;
 
   [Ignore]
   private IBwHeightmap? heightmap_;

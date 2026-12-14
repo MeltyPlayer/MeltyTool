@@ -508,7 +508,7 @@ public sealed class CmbModelBuilder {
           foreach (var finVertex in finVertices) {
             morphTarget.SetNewLocalNormal(
                 finVertex,
-                new Vector3(normal.NrmX, normal.NrmY, normal.NrmZ));
+                normal.Normal);
           }
         }
       }

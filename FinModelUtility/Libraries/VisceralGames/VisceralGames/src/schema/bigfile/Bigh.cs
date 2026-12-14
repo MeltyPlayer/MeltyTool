@@ -23,8 +23,8 @@ public partial class Bigh : IBinaryConvertible {
 }
 
 [BinarySchema]
-public sealed partial class BighEntryInfo : IBinaryConvertible {
-  public uint Offset { get; set; }
-  public uint Size { get; set; }
-  public uint NameHash { get; set; }
+public sealed partial class BighEntryInfo : IBinaryConvertible<BighEntryInfo> {
+  public uint Offset { get; init; }
+  public uint Size { get; init; }
+  public uint NameHash { get; init; }
 }

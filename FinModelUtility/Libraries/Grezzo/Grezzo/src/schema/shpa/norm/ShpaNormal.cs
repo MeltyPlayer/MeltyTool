@@ -1,3 +1,5 @@
+using System.Numerics;
+
 using schema.binary;
 using schema.binary.attributes;
 
@@ -6,22 +8,8 @@ namespace grezzo.schema.shpa.norm;
 [BinarySchema]
 public sealed partial class ShpaNormal : IBinaryConvertible {
   [NumberFormat(NumberType.SNorm16)]
-  public float NrmX { get; set; }
+  public Vector3 Normal { get; set; }
 
   [NumberFormat(NumberType.SNorm16)]
-  public float NrmY { get; set; }
-
-  [NumberFormat(NumberType.SNorm16)]
-  public float NrmZ { get; set; }
-
-
-  [NumberFormat(NumberType.SNorm16)]
-  public float TangentX { get; set; }
-
-  [NumberFormat(NumberType.SNorm16)]
-  public float TangentY { get; set; }
-
-  [NumberFormat(NumberType.SNorm16)]
-  public float TangentZ { get; set; }
-
+  public Vector3 Tangent { get; set; }
 }

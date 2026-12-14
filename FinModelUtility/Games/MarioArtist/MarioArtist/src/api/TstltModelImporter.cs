@@ -209,13 +209,13 @@ public sealed class TstltModelImporter
     permMeshToJoint.M33 = 0;
     var permJointToMesh = Matrix4x4.Transpose(permMeshToJoint);
 
-    var neckMatrix = Matrix4x4.Transpose(
-        joints[(int) JointIndex.BODY_HEAD_ADAPTER].matrix);
+    var neckMatrix =
+        joints[(int) JointIndex.BODY_HEAD_ADAPTER].matrix;
     var headRawInHeadSpaceByJoint = new Dictionary<Joint, Matrix4x4>();
     var headCleanInHeadSpaceByJoint = new Dictionary<Joint, Matrix4x4>();
 
     foreach (var joint in joints) {
-      var matrix = Matrix4x4.Transpose(joint.matrix);
+      var matrix = joint.matrix;
 
       // Have to do this to flip the scale correctly. Decomposing, replacing
       // the rotation, and then recomposing does not preserve the rotation.

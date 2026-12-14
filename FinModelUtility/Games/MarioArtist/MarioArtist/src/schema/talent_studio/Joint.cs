@@ -17,7 +17,7 @@ public sealed partial class Joint : IBinaryDeserializable {
 
   public byte index;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isFlipped;
 
   public ushort unk6;
@@ -26,6 +26,7 @@ public sealed partial class Joint : IBinaryDeserializable {
   public byte previousIndex;
   public byte nextIndex;
 
+  [ColumnMajor]
   public Matrix4x4 matrix;
 
   [ElementCount(12)]

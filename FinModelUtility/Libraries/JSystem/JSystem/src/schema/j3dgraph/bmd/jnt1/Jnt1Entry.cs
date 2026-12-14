@@ -37,7 +37,7 @@ public enum JointType : ushort {
 public sealed partial class Jnt1Entry : IBinaryConvertible {
   public JointType JointType { get; set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool IgnoreParentScale { get; set; }
 
 

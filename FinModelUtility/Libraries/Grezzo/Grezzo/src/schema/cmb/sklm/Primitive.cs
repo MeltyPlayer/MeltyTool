@@ -13,88 +13,30 @@ public sealed partial class Primitive : IBinaryConvertible {
 
   public uint chunkSize;
 
-  [IntegerFormat(IntegerType.UInt32)]
+  [IntegerFormat<uint>]
   public bool isVisible;
 
   // Other modes don't exist in OoT3D's shader so we'd never know
   public PrimitiveMode primitiveMode;
   public DataType dataType;
 
+  [Ignore]
+  private IntegerType IndexWidth_ => this.dataType switch {
+      DataType.UByte  => IntegerType.Byte,
+      DataType.UShort => IntegerType.UInt16,
+      _               => throw new NotImplementedException(),
+  };
+
   [WElementCountOf(nameof(indices))]
   private ushort indicesCount_;
 
-  [Ignore]
+  [WPointerTo(nameof(indices), BaseQueue = "faceIndices", BytesPerUnit = 2)]
   private ushort offset_;
 
-  [Ignore]
-  private WriterLabel indicesLabel_;
-
-  [Ignore]
+  [RAtPointer(nameof(offset_), Base = nameof(header_.faceIndicesOffset), BytesPerUnit = 2)]
+  [WDeferTo("faceIndices")]
+  [AlignStart(2)]
+  [RElementCount(nameof(indicesCount_))]
+  [IntegerFormat(nameof(IndexWidth_))]
   public uint[] indices { get; set; } = [];
-
-  [RLogic]
-  private void ReadOffsetAndIndices_(IBinaryReader br) {
-    this.offset_ = br.ReadUInt16();
-
-    br.ScopedReadAt(
-        this.header_.faceIndicesOffset + 2L * this.offset_,
-        () => {
-          this.indices = new uint[this.indicesCount_];
-          switch (this.dataType) {
-            case DataType.UByte: {
-              for (var i = 0; i < this.indicesCount_; ++i) {
-                this.indices[i] = br.ReadByte();
-              }
-
-              break;
-            }
-            case DataType.UShort: {
-              for (var i = 0; i < this.indicesCount_; ++i) {
-                this.indices[i] = br.ReadUInt16();
-              }
-
-              break;
-            }
-            default: {
-              throw new NotImplementedException();
-            }
-          }
-        });
-  }
-
-  [WLogic]
-  private void WriteOffsetAndIndices_(IBinaryWriter bw) {
-    this.indicesLabel_ = bw.CreateLabel();
-    bw.WritePointerToLabelRelativeToQueue(
-        IntegerType.UInt16,
-        this.indicesLabel_,
-        "faceIndices",
-        bytesPerUnit: 2);
-
-    bw.DeferToQueue(
-        "faceIndices",
-        bw2 => {
-          bw2.Align(2);
-          bw2.MarkLabel(this.indicesLabel_);
-          switch (this.dataType) {
-            case DataType.UByte: {
-              foreach (var index in this.indices) {
-                bw2.WriteByte((byte) index);
-              }
-
-              break;
-            }
-            case DataType.UShort: {
-              foreach (var index in this.indices) {
-                bw2.WriteUInt16((ushort) index);
-              }
-
-              break;
-            }
-            default: {
-              throw new NotImplementedException();
-            }
-          }
-        });
-  }
 }

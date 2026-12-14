@@ -9,12 +9,18 @@ namespace level5.schema;
 
 public record XcFile(string Name, byte[] Data);
 
+[BitFieldSchema(IntegerType.UInt16, AllowUnusedBits = true)]
+public partial struct XcFileCountField : IBinaryDeserializable {
+  [Bits(12)]
+  public partial ushort FileCount { get; private set; }
+}
+
 [BinarySchema]
 [Magic("XPCK")]
 [BasePositionScope]
 [ProvideToContext]
 public sealed partial class Xc : IBinaryDeserializable {
-  private ushort rawFileCount_;
+  private XcFileCountField fileCountField_;
   private ushort rawFileInfoOffset_;
   private ushort rawFileTableOffset_;
   private ushort rawDataOffset_;
@@ -22,28 +28,16 @@ public sealed partial class Xc : IBinaryDeserializable {
   private ushort rawFilenameTableSize_;
 
   [Ignore]
-  private int FileCount_ => this.rawFileCount_ & 0xfff;
-
-  [Ignore]
-  private int FileInfoOffset_ => this.rawFileInfoOffset_ * 4;
-
-  [Ignore]
-  private int FileTableOffset_ => this.rawFileTableOffset_ * 4;
-
-  [Ignore]
   public int DataOffset => this.rawDataOffset_ * 4;
 
-  [Ignore]
-  private int FilenameTableSize_ => this.rawFilenameTableSize_ * 4;
-
-  [RAtPointer(nameof(FileInfoOffset_))]
-  [RElementCount(nameof(FileCount_))]
+  [RAtPointer(nameof(rawFileInfoOffset_), BytesPerUnit = 4)]
+  [RElementCount(nameof(fileCountField_.FileCount))]
   private XcFileInfoEntry[] fileInfoEntries_;
 
-  [RAtPointer(nameof(FileTableOffset_))]
-  [RScopedSize(nameof(FilenameTableSize_))]
+  [RAtPointer(nameof(rawFileTableOffset_), BytesPerUnit = 4)]
+  [RScopedSize(nameof(rawFilenameTableSize_), BytesPerUnit = 4)]
   [Transform<XcNameTableTransform>]
-  [RElementCount(nameof(FileCount_))]
+  [RElementCount(nameof(fileCountField_.FileCount))]
   [NullTerminated]
   private string[] fileNames_;
 

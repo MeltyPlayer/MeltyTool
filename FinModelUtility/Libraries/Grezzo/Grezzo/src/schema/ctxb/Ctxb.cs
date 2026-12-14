@@ -59,10 +59,10 @@ public sealed partial class CtxbTexEntry : IBinaryConvertible {
 
   public ushort mimapCount { get; private set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool IsEtc1 { get; private set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool IsCubemap { get; private set; }
 
   public ushort Width { get; private set; }
