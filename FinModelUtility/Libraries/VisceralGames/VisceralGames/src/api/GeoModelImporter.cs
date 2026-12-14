@@ -85,11 +85,11 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
     var lazyTextureByChannelDictionary
         = new LazyDictionary<MtlbChannel?, ITexture?>(
             channel => {
-              if (channel == null) {
+              if (channel?.TextureId is not { } textureId) {
                 return null;
               }
 
-              return lazyTextureByIdDictionary[(uint) channel.IdValues![1]];
+              return lazyTextureByIdDictionary[textureId];
               //return lazyTextureByPathDictionary[channel.Path];
             });
     var lazyMtlbDictionary = new LazyDictionary<uint, IReadOnlyList<Mtlb>>(
@@ -206,7 +206,9 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
     var geo = geoFile.ReadNew<Geo>();
 
     foreach (var geoBone in geo.Bones) {
-      finBones[geoBone.Id].Name = geoBone.Name;
+      if (geoBone.Id < finBones.Length) {
+        finBones[geoBone.Id].Name = geoBone.Name;
+      }
     }
 
     var finSkin = finModel.Skin;
@@ -227,25 +229,31 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
                     var vertex = finSkin.AddVertex(geoVertex.Position);
 
                     var boneWeights =
-                        geoVertex.Weights
-                                 .Select((weight, i)
-                                             => (geoVertex.Bones[i], weight))
-                                 .Where(boneWeight => boneWeight.weight > 0)
-                                 .Select(boneWeight
-                                             => new BoneWeight(
-                                                 finBones[
-                                                     geo.Bones[
-                                                             boneWeight
-                                                                 .Item1]
-                                                         .Id],
-                                                 null,
-                                                 boneWeight.Item2))
-                                 .ToArray();
+                        geoVertex.Bones.Count > 0 && finBones.Length > 0
+                            ? geoVertex.Weights
+                                       .Select((weight, i)
+                                                   => (geoVertex.Bones[i],
+                                                       weight))
+                                       .Where(boneWeight
+                                                  => boneWeight.weight > 0)
+                                       .Select(boneWeight
+                                                   => new BoneWeight(
+                                                       finBones[
+                                                           geo.Bones[
+                                                                   boneWeight
+                                                                       .Item1]
+                                                               .Id],
+                                                       null,
+                                                       boneWeight.Item2))
+                                       .ToArray()
+                            : [];
 
-                    vertex.SetBoneWeights(
-                        finSkin.GetOrCreateBoneWeights(
-                            VertexSpace.RELATIVE_TO_WORLD,
-                            boneWeights));
+                    if (boneWeights.Length > 0) {
+                      vertex.SetBoneWeights(
+                          finSkin.GetOrCreateBoneWeights(
+                              VertexSpace.RELATIVE_TO_WORLD,
+                              boneWeights));
+                    }
 
                     vertex.SetLocalNormal(geoVertex.Normal);
                     vertex.SetLocalTangent(geoVertex.Tangent);

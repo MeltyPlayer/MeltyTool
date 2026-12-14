@@ -230,21 +230,6 @@ public static partial class GlslUtil {
               vertexSrc.AppendLine(
                   $"mat3 vertexNormalModelMatrix = mat3({GlslConstants.UNIFORM_MODEL_MATRIX_NAME}) * mat3(mergedBoneMatrix);");
             }
-
-            if (hasNormals) {
-              vertexSrc.AppendLine(
-                  "vertexNormal = normalize(vertexNormalModelMatrix * in_Normal);");
-            }
-
-            if (hasTangents) {
-              vertexSrc.AppendLine(
-                  "tangent = normalize(vertexNormalModelMatrix * in_Tangent);");
-            }
-
-            if (hasBinormals) {
-              vertexSrc.AppendLine(
-                  "binormal = cross(vertexNormal, tangent);");
-            }
           } else {
             vertexSrc.AppendLine(
                 $$"""
@@ -261,21 +246,21 @@ public static partial class GlslUtil {
               vertexSrc.AppendLine(
                   $"mat3 vertexNormalModelMatrix = mat3({GlslConstants.UNIFORM_MODEL_MATRIX_NAME});");
             }
+          }
 
-            if (hasNormals) {
-              vertexSrc.AppendLine(
-                  "vertexNormal = normalize(vertexNormalModelMatrix * in_Normal);");
-            }
+          if (hasNormals) {
+            vertexSrc.AppendLine(
+                "vertexNormal = normalize(vertexNormalModelMatrix * in_Normal);");
+          }
 
-            if (hasTangents) {
-              vertexSrc.AppendLine(
-                  "tangent = normalize(vertexNormalModelMatrix * in_Tangent);");
-            }
+          if (hasTangents) {
+            vertexSrc.AppendLine(
+                "tangent = normalize(vertexNormalModelMatrix * in_Tangent.xyz);");
+          }
 
-            if (hasBinormals) {
-              vertexSrc.AppendLine(
-                  "binormal = cross(vertexNormal, tangent);");
-            }
+          if (hasBinormals) {
+            vertexSrc.AppendLine(
+                "binormal = cross(vertexNormal, tangent);");
           }
 
           for (var i = 0; i < usedUvs.Length; ++i) {

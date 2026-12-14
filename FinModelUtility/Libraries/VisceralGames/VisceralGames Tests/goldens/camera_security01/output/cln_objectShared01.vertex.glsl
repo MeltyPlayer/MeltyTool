@@ -35,7 +35,7 @@ void main() {
 
   mat3 vertexNormalModelMatrix = mat3(modelMatrix) * mat3(mergedBoneMatrix);
   vertexNormal = normalize(vertexNormalModelMatrix * in_Normal);
-  tangent = normalize(vertexNormalModelMatrix * in_Tangent);
+  tangent = normalize(vertexNormalModelMatrix * in_Tangent.xyz);
   binormal = cross(vertexNormal, tangent);
   uv0 = in_Uv0;
 }

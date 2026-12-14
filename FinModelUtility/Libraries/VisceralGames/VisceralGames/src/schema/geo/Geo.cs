@@ -1,6 +1,7 @@
 using System.Numerics;
 
 using fin.schema;
+using fin.util.asserts;
 
 using schema.binary;
 
@@ -8,7 +9,13 @@ using visceral.api;
 
 namespace visceral.schema.geo;
 
+public enum GeoVersion : uint {
+  DEAD_SPACE_1 = 0x21,
+  DEAD_SPACE_3 = 0x32,
+}
+
 public sealed class Geo : IBinaryDeserializable {
+  public GeoVersion Version { get; private set; }
   public string ModelName { get; set; }
 
   public IReadOnlyList<Bone> Bones { get; set; }
@@ -18,8 +25,16 @@ public sealed class Geo : IBinaryDeserializable {
   public void Read(IBinaryReader br) {
     br.AssertString("MGAE");
 
-    br.Position += 8;
-    br.AssertUInt32((uint) br.Length);
+    this.Version = (GeoVersion) br.ReadUInt32();
+    Asserts.True(this.Version is GeoVersion.DEAD_SPACE_1
+                                 or GeoVersion.DEAD_SPACE_3,
+                 $"Unsupported MGAE version: 0x{(uint) this.Version:X}");
+
+    br.Position += 4;
+    var totalLength = br.ReadUInt32();
+    if (this.Version == GeoVersion.DEAD_SPACE_1) {
+      Asserts.Equal((uint) br.Length, totalLength);
+    }
 
     br.Position += 0x10;
 
@@ -47,52 +62,117 @@ public sealed class Geo : IBinaryDeserializable {
     var uvBufferInfoOffset = br.ReadUInt32();
     var faceBufferInfoOffset = br.ReadUInt32();
 
+    ReadBufferInfos_(br,
+                     uvBufferInfoOffset,
+                     uvBufferInfoCount,
+                     out var nonZeroOffsetBuffers,
+                     out var zeroOffsetSkinnedBuffers);
 
+    this.Bones = ReadBones_(br,
+                            this.Version,
+                            boneDataOffset,
+                            boneOffset,
+                            boneCount);
+
+    var meshes = new List<Mesh>((int) meshCount);
+    for (var i = 0; i < meshCount; i++) {
+      var header = ReadMeshHeader_(br,
+                                   this.Version,
+                                   tableOffset,
+                                   i,
+                                   nonZeroOffsetBuffers,
+                                   zeroOffsetSkinnedBuffers);
+
+      var vertices = ReadVertices_(br, header, boneCount);
+      ReadUvBuffer_(br, header, vertices);
+      var faces = ReadFaces_(br, header);
+
+      meshes.Add(new Mesh {
+          Name = header.Name,
+          MtlbId = header.MtlbId,
+          BaseVertexIndex = header.BaseVertexIndex,
+          Vertices = vertices,
+          Faces = faces,
+      });
+    }
+
+    this.Meshes = meshes;
+  }
+
+  private static void ReadBufferInfos_(
+      IBinaryReader br,
+      uint uvBufferInfoOffset,
+      ushort uvBufferInfoCount,
+      out IReadOnlyList<VertexBufferInfo> nonZeroOffsetBuffers,
+      out IReadOnlyList<VertexBufferInfo> zeroOffsetSkinnedBuffers) {
     br.Position = uvBufferInfoOffset;
-    var uvBufferInfoList = new List<(uint Offset, ushort Size)>();
+
+    var nonZero = new List<VertexBufferInfo>();
+    var zeroSkinned = new List<VertexBufferInfo>();
     for (var i = 0; i < uvBufferInfoCount; ++i) {
-      var uvBufferLength = br.ReadUInt32();
-      var totalUvBufferCount = br.ReadUInt32();
-      var uvSize = br.ReadUInt16();
-      var unkUvStuff = br.ReadBytes(2);
-      var uvBufferOffset = br.ReadUInt32();
-      if (uvBufferOffset != 0) {
-        uvBufferInfoList.Add((uvBufferOffset, uvSize));
+      var length = br.ReadUInt32();
+      var count = br.ReadUInt32();
+      var stride = br.ReadUInt16();
+      var flags = br.ReadUInt16();
+      var offset = br.ReadUInt32();
+
+      var info = new VertexBufferInfo(length, count, stride, flags, offset);
+      if (offset != 0) {
+        nonZero.Add(info);
+      } else if ((flags & 0x0100) != 0) {
+        zeroSkinned.Add(info);
       }
     }
-    var uvBufferOffsets = uvBufferInfoList.Select(u => u.Offset).ToArray();
-    var uvSizes = uvBufferInfoList.Select(u => u.Size).ToArray();
 
+    nonZeroOffsetBuffers = nonZero;
+    zeroOffsetSkinnedBuffers = zeroSkinned;
+  }
 
+  private static IReadOnlyList<Bone> ReadBones_(
+      IBinaryReader br,
+      GeoVersion version,
+      uint boneDataOffset,
+      uint boneOffset,
+      uint boneCount) {
     br.Position = boneDataOffset;
-    var bones = new List<Bone>();
+    var bones = new List<Bone>((int) boneCount);
+
     for (var i = 0; i < boneCount; ++i) {
-      var boneName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
-      br.Position += 8;
+      string boneName;
+      if (version == GeoVersion.DEAD_SPACE_1) {
+        boneName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
+        br.Position += 8;
+      } else {
+        var nameHash = br.ReadUInt32();
+        boneName = $"0x{nameHash:x8}";
+      }
+
       var someId = br.ReadUInt32();
+      var matrix = boneOffset != 0
+          ? br.ScopedReadAt(boneOffset + 64L * i, br.ReadMatrix4x4)
+          : Matrix4x4.Identity;
 
-      var matrix
-          = br.ScopedReadAt(boneOffset + 64L * i, br.ReadMatrix4x4);
-
-      bones.Add(new Bone { Name = boneName, Matrix = matrix, Id = someId, });
+      bones.Add(new Bone { Name = boneName, Matrix = matrix, Id = someId });
     }
 
-    this.Bones = bones;
+    return bones;
+  }
 
-
-    var meshes = new List<Mesh>();
-    for (var i = 0; i < meshCount; i++) {
-      br.Position = tableOffset + 0xA0 * i;
+  private static MeshHeader ReadMeshHeader_(
+      IBinaryReader br,
+      GeoVersion version,
+      uint tableOffset,
+      int index,
+      IReadOnlyList<VertexBufferInfo> nonZeroOffsetBuffers,
+      IReadOnlyList<VertexBufferInfo> zeroOffsetSkinnedBuffers) {
+    if (version == GeoVersion.DEAD_SPACE_1) {
+      br.Position = tableOffset + 0xA0 * index;
 
       var meshName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
-
       br.Position += 8;
-
       var mtlbId = br.ReadUInt32();
 
-      br.Position += 0x10;
-      br.Position += 0x10;
-
+      br.Position += 0x20;
       var polyInfoOffset = br.ReadUInt32();
       br.Position += 0x4;
 
@@ -103,12 +183,9 @@ public sealed class Geo : IBinaryDeserializable {
       br.Position += 0x4;
 
       var boneIdMappingOffset = br.ReadUInt32();
+      br.Position += 0x18;
 
-      br.Position += 0x4;
-      br.Position += 0x10;
-      br.Position += 0x4;
-
-      var uvIndex = br.ReadUInt32();
+      var uvIndex = br.ReadInt32();
 
       br.Position = polyInfoOffset;
       var faceCount = br.ReadUInt32();
@@ -116,78 +193,194 @@ public sealed class Geo : IBinaryDeserializable {
       var baseVertexIndex = br.ReadUInt16();
       var vertexCount = br.ReadUInt16();
 
-      var allBoneIds
-          = br.ScopedReadAt(boneIdMappingOffset,
-                         () => br.ReadBytes(2 * boneCount));
+      return new MeshHeader(
+          meshName,
+          mtlbId,
+          baseVertexIndex,
+          vertexCount,
+          faceCount,
+          vertOffset,
+          faceOffset,
+          boneIdMappingOffset,
+          nonZeroOffsetBuffers[uvIndex],
+          VbStride: 20,
+          HasBoneWeights: true);
+    }
 
-      br.Position = vertOffset;
-      var vertices = new List<Vertex>();
-      for (var v = 0; v < vertexCount; v++) {
-        var position = new Vector3 {
-            X = br.ReadSingle(),
-            Y = br.ReadSingle(),
-            Z = br.ReadSingle()
-        };
+    br.Position = tableOffset + 0xC0 * index;
 
+    var ds3MeshName = br.ScopedReadNullTerminatedStringAt(br.ReadUInt32());
+    br.Position += 8;
+    var ds3MtlbId = br.ReadUInt32();
+
+    br.Position += 0x10; // bounds vec4
+    br.Position += 0x4;  // bounds/poly offset
+    br.Position += 0xC;  // flags / stride summary
+
+    var ds3FaceCount = br.ReadUInt32();
+    br.Position += 4;    // firstFaceIndex
+    var ds3VertexCount = br.ReadUInt16();
+    var ds3BaseVertexIndex = br.ReadUInt16();
+    br.Position += 8;    // triCount + base/max vertex range
+
+    var ds3BoneIdMappingOffset = br.ReadUInt32();
+    br.Position += 0x18; // +0x48..+0x5F
+    br.Position += 4;    // +0x60 faceBufferIndex
+
+    var staticVbIndex = br.ReadInt32();
+    var skinnedVbIndex = br.ReadInt32();
+    var ds3UvIndex = br.ReadInt32();
+    br.Position += 0x14; // +0x70..+0x83
+
+    var ds3VertOffset = br.ReadUInt32();
+    var ds3FaceOffset = br.ReadUInt32();
+
+    var hasBoneWeights = skinnedVbIndex != -1;
+    var vbInfo = hasBoneWeights
+        ? zeroOffsetSkinnedBuffers[skinnedVbIndex]
+        : nonZeroOffsetBuffers[staticVbIndex];
+
+    return new MeshHeader(
+        ds3MeshName,
+        ds3MtlbId,
+        ds3BaseVertexIndex,
+        ds3VertexCount,
+        ds3FaceCount,
+        ds3VertOffset,
+        ds3FaceOffset,
+        ds3BoneIdMappingOffset,
+        nonZeroOffsetBuffers[ds3UvIndex],
+        vbInfo.Stride,
+        hasBoneWeights);
+  }
+
+  private static List<Vertex> ReadVertices_(
+      IBinaryReader br,
+      in MeshHeader header,
+      uint boneCount) {
+    byte[] allBoneIds = [];
+    if (header.HasBoneWeights && header.BoneIdMappingOffset != 0) {
+      var readCount = (int) Math.Min(
+          2 * boneCount,
+          Math.Max(0, br.Length - header.BoneIdMappingOffset));
+      allBoneIds = br.ScopedReadAt(header.BoneIdMappingOffset,
+                                   () => br.ReadBytes(readCount));
+    }
+
+    br.Position = header.VertOffset;
+    var vertices = new List<Vertex>(header.VertexCount);
+    for (var v = 0; v < header.VertexCount; v++) {
+      var position = br.ReadVector3();
+
+      var normal = Vector3.UnitZ;
+      var tangent = Vector4.UnitX;
+      if (header.VbStride >= 20) {
         var normalInt = br.ReadUInt32();
         var tangentInt = br.ReadUInt32();
-
-        var normal = PackedVectorUtil.ExtractNormalFromUInt32(normalInt);
-        var tangent
-            = PackedVectorUtil.ExtractTangentFromUInt32(tangentInt);
-
-        var boneIds = br.ReadBytes(4)
-                        .Select(id => allBoneIds[2 * id])
-                        .ToArray();
-
-        var weights = br.ReadUNorm16s(4);
-
-        vertices.Add(new Vertex {
-            Position = position,
-            Normal = normal,
-            Tangent = tangent,
-            Bones = boneIds,
-            Weights = weights,
-        });
+        normal = PackedVectorUtil.ExtractNormalFromUInt32(normalInt);
+        tangent = PackedVectorUtil.ExtractTangentFromUInt32(tangentInt);
       }
 
-      var uvSize = uvSizes[uvIndex];
-      for (var u = 0; u < vertexCount; ++u) {
-        br.Position = uvBufferOffsets[uvIndex] + (baseVertexIndex + u) * uvSize;
-
-        var vertex = vertices[u];
-        vertex.Uv = new Vector2 {
-            X = br.ReadSingle(),
-            Y = br.ReadSingle()
-        };
-
-        if (uvSize == 20) {
-          vertex.Uv2 = new Vector2 {
-              X = br.ReadSingle(),
-              Y = br.ReadSingle()
-          };
-          vertex.Color = br.ReadUInt32();
-        }
+      byte[] boneIds = [];
+      float[] weights = [];
+      if (header.HasBoneWeights) {
+        boneIds = br.ReadBytes(4)
+                    .Select(id => {
+                      var mapIndex = 2 * id + 1;
+                      return mapIndex < allBoneIds.Length
+                          ? allBoneIds[mapIndex]
+                          : (byte) 0;
+                    })
+                    .ToArray();
+        weights = br.ReadUNorm16s(4);
       }
 
-      br.Position = faceOffset;
-      var faces = new List<Face>();
-      for (var f = 0; f < faceCount / 3; ++f) {
-        var vertexIndices = br.ReadUInt16s(3);
-        faces.Add(new Face { Indices = vertexIndices, });
-      }
-
-      meshes.Add(new Mesh {
-          Name = meshName,
-          MtlbId = mtlbId,
-          BaseVertexIndex = baseVertexIndex,
-          Vertices = vertices,
-          Faces = faces,
+      vertices.Add(new Vertex {
+          Position = position,
+          Normal = normal,
+          Tangent = tangent,
+          Bones = boneIds,
+          Weights = weights,
       });
     }
 
-    this.Meshes = meshes;
+    return vertices;
   }
+
+  private static void ReadUvBuffer_(
+      IBinaryReader br,
+      in MeshHeader header,
+      List<Vertex> vertices) {
+    var uvInfo = header.UvBufferInfo;
+    if (uvInfo.Offset == 0) {
+      return;
+    }
+
+    // DS3 archives split UV/color buffers into MeshVolatile; guard if omitted.
+    var uvEndOffset = uvInfo.Offset +
+                      (long) (header.BaseVertexIndex + header.VertexCount) *
+                      uvInfo.Stride;
+    if (uvEndOffset > br.Length) {
+      return;
+    }
+
+    var normalsInUvBuffer = header.VbStride < 20;
+    for (var u = 0; u < header.VertexCount; ++u) {
+      br.Position = uvInfo.Offset + (header.BaseVertexIndex + u) * uvInfo.Stride;
+
+      var vertex = vertices[u];
+      vertex.Uv = br.ReadVector2();
+
+      if (normalsInUvBuffer && uvInfo.Stride >= 16) {
+        var normalInt = br.ReadUInt32();
+        var tangentInt = br.ReadUInt32();
+        vertex.Normal = PackedVectorUtil.ExtractNormalFromUInt32(normalInt);
+        vertex.Tangent = PackedVectorUtil.ExtractTangentFromUInt32(tangentInt);
+
+        if (uvInfo.Stride >= 28) {
+          vertex.Uv2 = br.ReadVector2();
+        }
+        if (uvInfo.Stride >= 20) {
+          vertex.Color = br.ReadUInt32();
+        }
+      } else if (uvInfo.Stride == 12) {
+        vertex.Color = br.ReadUInt32();
+      } else if (uvInfo.Stride == 20) {
+        vertex.Uv2 = br.ReadVector2();
+        vertex.Color = br.ReadUInt32();
+      }
+    }
+  }
+
+  private static List<Face> ReadFaces_(IBinaryReader br, in MeshHeader header) {
+    br.Position = header.FaceOffset;
+    var faceTriCount = (int) (header.FaceCount / 3);
+    var faces = new List<Face>(faceTriCount);
+    for (var f = 0; f < faceTriCount; ++f) {
+      faces.Add(new Face { Indices = br.ReadUInt16s(3) });
+    }
+    return faces;
+  }
+
+  private readonly record struct VertexBufferInfo(
+      uint Length,
+      uint Count,
+      ushort Stride,
+      ushort Flags,
+      uint Offset);
+
+  private readonly record struct MeshHeader(
+      string Name,
+      uint MtlbId,
+      ushort BaseVertexIndex,
+      ushort VertexCount,
+      uint FaceCount,
+      uint VertOffset,
+      uint FaceOffset,
+      uint BoneIdMappingOffset,
+      VertexBufferInfo UvBufferInfo,
+      ushort VbStride,
+      bool HasBoneWeights);
 
   public sealed class Bone {
     public required string Name { get; init; }
@@ -205,8 +398,8 @@ public sealed class Geo : IBinaryDeserializable {
 
   public sealed class Vertex {
     public required Vector3 Position { get; init; }
-    public required Vector3 Normal { get; init; }
-    public required Vector4 Tangent { get; init; }
+    public required Vector3 Normal { get; set; }
+    public required Vector4 Tangent { get; set; }
     public Vector2 Uv { get; set; }
     public Vector2? Uv2 { get; set; }
     public uint? Color { get; set; }

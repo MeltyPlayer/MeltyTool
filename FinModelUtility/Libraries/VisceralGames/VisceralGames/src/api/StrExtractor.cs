@@ -72,76 +72,89 @@ public sealed class StrExtractor {
       }
     }
 
-    var uniqueHeaderBlocks
-        = headerBlocks.DistinctBy(h => h.fileInfo.FileName.ToLowerInvariant());
+    // DS3 splits .geo assets across paired Mesh and MeshVolatile header blocks
+    // that share a FileName; keep one block per (FileName, TypeName) ordered
+    // with MeshVolatile appended at the end.
+    var groupedHeaderBlocks =
+        headerBlocks
+            .GroupBy(h => h.fileInfo.FileName.ToLowerInvariant())
+            .Select(g => g
+                         .DistinctBy(h => h.fileInfo.TypeName)
+                         .OrderBy(h => h.fileInfo.TypeName == "MeshVolatile"
+                                      ? 1
+                                      : 0)
+                         .ToArray());
 
     var refPackDecompressor = new RefPackArrayToArrayDecompressor();
     await Parallel.ForEachAsync(
-                      uniqueHeaderBlocks,
+                      groupedHeaderBlocks,
                       new ParallelOptions { MaxDegreeOfParallelism = -1, },
-                      async (tuple, cancellationToken) => {
-                        var (fileInfo, initialIndex) = tuple;
-
-                        var i = initialIndex + 1;
+                      async (fileBlocks, cancellationToken) => {
+                        var firstInfo = fileBlocks[0].fileInfo;
                         ISystemFile outputFile =
                             new FinFile(
                                 Path.Join(outputDir.FullPath,
-                                          fileInfo.FileName));
+                                          firstInfo.FileName));
                         if (outputFile.Exists) {
                           return;
                         }
 
                         outputFile.AssertGetParent().Create();
 
+                        var totalSize =
+                            fileBlocks.Sum(b => (long) b.fileInfo.TotalSize);
                         await using var output = FinFileSystem.File.Open(
                             outputFile.FullPath,
                             new FileStreamOptions {
                                 Mode = FileMode.Create,
                                 Access = FileAccess.Write,
                                 BufferSize = 0,
-                                PreallocationSize = fileInfo.TotalSize,
+                                PreallocationSize = totalSize,
                                 Options = FileOptions.SequentialScan |
                                           FileOptions.Asynchronous |
                                           FileOptions.WriteThrough,
                             });
 
-                        var readSize = 0L;
-                        while (readSize < fileInfo.TotalSize) {
-                          var leftSize = fileInfo.TotalSize - readSize;
+                        foreach (var (fileInfo, initialIndex) in fileBlocks) {
+                          var i = initialIndex + 1;
+                          var readSize = 0L;
+                          while (readSize < fileInfo.TotalSize) {
+                            var leftSize = fileInfo.TotalSize - readSize;
 
-                          var dataInfo = contentBlocks[i];
-                          switch (dataInfo.Data) {
-                            case UncompressedData uncompressedData: {
-                              var data = uncompressedData.Bytes;
-                              var writeSize = Math.Min(leftSize, data.Length);
-                              await output.WriteAsync(data,
-                                0,
-                                (int) writeSize,
-                                cancellationToken);
-                              readSize += writeSize;
+                            var dataInfo = contentBlocks[i];
+                            switch (dataInfo.Data) {
+                              case UncompressedData uncompressedData: {
+                                var data = uncompressedData.Bytes;
+                                var writeSize = Math.Min(leftSize, data.Length);
+                                await output.WriteAsync(data,
+                                  0,
+                                  (int) writeSize,
+                                  cancellationToken);
+                                readSize += writeSize;
 
-                              break;
+                                break;
+                              }
+                              case RefPackCompressedData compressedData: {
+                                Asserts.True(
+                                    refPackDecompressor.TryDecompress(
+                                        compressedData.RawBytes,
+                                        out var data));
+                                var writeSize = Math.Min(leftSize,
+                                  (uint) data.Length);
+                                await output.WriteAsync(data,
+                                  0,
+                                  (int) writeSize,
+                                  cancellationToken);
+                                readSize += writeSize;
+
+                                break;
+                              }
+                              default:
+                                throw new InvalidOperationException();
                             }
-                            case RefPackCompressedData compressedData: {
-                              Asserts.True(
-                                  refPackDecompressor.TryDecompress(
-                                      compressedData.RawBytes,
-                                      out var data));
-                              var writeSize = Math.Min(leftSize,
-                                (uint) data.Length);
-                              await output.WriteAsync(data,
-                                0,
-                                (int) writeSize,
-                                cancellationToken);
-                              readSize += writeSize;
 
-                              break;
-                            }
-                            default:
-                              throw new InvalidOperationException();
+                            ++i;
                           }
-
-                          ++i;
                         }
 
                         await output.FlushAsync(cancellationToken);
