@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 
 using fin.util.asserts;
@@ -14,16 +13,26 @@ namespace fin.data.dictionaries;
 /// </summary>
 public sealed class NullFriendlyDictionary<TKey, TValue>
     : IFinDictionary<TKey, TValue> {
+  private readonly object nullLock_ = new();
   private readonly ConcurrentDictionary<TKey, TValue> impl_ = new();
 
   private bool hasNull_;
-  private TValue nullValue_;
+  private TValue nullValue_ = default!;
 
-  public int Count => this.Keys.Count();
+  public int Count {
+    get {
+      lock (this.nullLock_) {
+        return this.impl_.Count + (this.hasNull_ ? 1 : 0);
+      }
+    }
+  }
 
   public void Clear() {
-    this.impl_.Clear();
-    this.hasNull_ = false;
+    lock (this.nullLock_) {
+      this.impl_.Clear();
+      this.hasNull_ = false;
+      this.nullValue_ = default!;
+    }
   }
 
   public IEnumerable<TKey?> Keys {
@@ -32,7 +41,7 @@ public sealed class NullFriendlyDictionary<TKey, TValue>
         yield return key;
       }
 
-      if (this.hasNull_) {
+      if (this.TryGetNull_(out _)) {
         yield return default;
       }
     }
@@ -44,20 +53,22 @@ public sealed class NullFriendlyDictionary<TKey, TValue>
         yield return value;
       }
 
-      if (this.hasNull_) {
-        yield return this.nullValue_;
+      if (this.TryGetNull_(out var nullValue)) {
+        yield return nullValue;
       }
     }
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public bool ContainsKey(TKey key)
-    => key == null ? this.hasNull_ : this.impl_.ContainsKey(key);
+    => key == null ? this.TryGetNull_(out _) : this.impl_.ContainsKey(key);
 
   public void Add(TKey key, TValue value) {
     if (key == null) {
-      this.hasNull_ = true;
-      this.nullValue_ = value;
+      lock (this.nullLock_) {
+        this.hasNull_ = true;
+        this.nullValue_ = value;
+      }
     } else {
       this.impl_[key] = value;
     }
@@ -65,28 +76,36 @@ public sealed class NullFriendlyDictionary<TKey, TValue>
 
   public TValue GetOrAdd(TKey key, Func<TKey, TValue> createHandler) {
     if (key == null) {
-      if (this.hasNull_) {
-        return this.nullValue_;
-      }
+      lock (this.nullLock_) {
+        if (this.hasNull_) {
+          return this.nullValue_;
+        }
 
-      this.hasNull_ = true;
-      return this.nullValue_ = createHandler(default!);
+        var created = createHandler(default!);
+        this.nullValue_ = created;
+        this.hasNull_ = true;
+        return created;
+      }
     }
 
     return this.impl_.GetOrAdd(key, createHandler);
   }
 
+  public bool TryGetValue(TKey key, out TValue value) {
+    if (key == null) {
+      return this.TryGetNull_(out value);
+    }
+
+    return this.impl_.TryGetValue(key, out value!);
+  }
+
   public TValue this[TKey key] {
     get {
-      if (!this.ContainsKey(key)) {
+      if (!this.TryGetValue(key, out var value)) {
         Asserts.Fail($"Expected to find key {key} in dictionary!");
       }
 
-      if (key == null) {
-        return this.nullValue_;
-      }
-
-      return this.impl_[key];
+      return value;
     }
     set => this.Add(key, value);
   }
@@ -95,16 +114,33 @@ public sealed class NullFriendlyDictionary<TKey, TValue>
   public bool Remove(TKey key) => this.Remove(key, out _);
 
   public bool Remove(TKey key, out TValue value) {
-    bool didRemove;
     if (key == null) {
-      didRemove = this.hasNull_;
-      value = this.nullValue_;
-      this.hasNull_ = false;
-    } else {
-      didRemove = this.impl_.Remove(key, out value!);
+      lock (this.nullLock_) {
+        if (!this.hasNull_) {
+          value = default!;
+          return false;
+        }
+
+        value = this.nullValue_;
+        this.hasNull_ = false;
+        this.nullValue_ = default!;
+        return true;
+      }
     }
 
-    return didRemove;
+    return this.impl_.TryRemove(key, out value!);
+  }
+
+  private bool TryGetNull_(out TValue value) {
+    lock (this.nullLock_) {
+      if (this.hasNull_) {
+        value = this.nullValue_;
+        return true;
+      }
+
+      value = default!;
+      return false;
+    }
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -116,8 +152,8 @@ public sealed class NullFriendlyDictionary<TKey, TValue>
       yield return (key, value);
     }
 
-    if (this.hasNull_) {
-      yield return (default!, this.nullValue_);
+    if (this.TryGetNull_(out var nullValue)) {
+      yield return (default!, nullValue);
     }
   }
 }

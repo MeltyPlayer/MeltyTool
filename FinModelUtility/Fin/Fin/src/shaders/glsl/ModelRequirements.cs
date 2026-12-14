@@ -6,15 +6,15 @@ using fin.util.enumerables;
 namespace fin.shaders.glsl;
 
 public interface IModelRequirements {
-  public bool HasNormals { get; }
-  public bool HasTangents { get; }
+  public bool HasNormals { get; init; }
+  public bool HasTangents { get; init; }
 
-  public uint NumUvs { get; }
-  public uint NumColors { get; }
-  public uint NumBones { get; }
+  public uint NumUvs { get; init; }
+  public uint NumColors { get; init; }
+  public uint NumBones { get; init; }
 }
 
-public sealed class ModelRequirements : IModelRequirements {
+public sealed record ModelRequirements : IModelRequirements {
   public static IModelRequirements FromModel(IReadOnlyModel model)
     => new ModelRequirements(model);
 
@@ -68,10 +68,10 @@ public sealed class ModelRequirements : IModelRequirements {
     this.NumBones = (uint) skin.BoneWeights.MaxOrDefault(b => b.Weights.Count);
   }
 
-  public bool HasNormals { get; }
-  public bool HasTangents { get; }
+  public bool HasNormals { get; init; }
+  public bool HasTangents { get; init; }
 
-  public uint NumUvs { get; }
-  public uint NumColors { get; }
-  public uint NumBones { get; }
+  public uint NumUvs { get; init; }
+  public uint NumColors { get; init; }
+  public uint NumBones { get; init; }
 }
