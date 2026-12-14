@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Numerics;
 
 using fin.animation.keyframes;
 using fin.animation.types.quaternion;
@@ -44,6 +45,7 @@ public sealed class BnkReader {
     SHORT_GRADIENT = 0x7,
     SINGLETON_0 = 0xC,
     SINGLETON_1 = 0xD,
+    BITSET = 0xE,
   }
 
   public void ReadBnk(IModel model,
@@ -126,23 +128,51 @@ public sealed class BnkReader {
                                   IReadOnlyStandaloneFile? rcbFile,
                                   IBone[] bones,
                                   IModelAnimation finAnimation) {
+    var animDataStart = bnkBr.Position;
     var unkHash = bnkBr.ReadUInt32();
     var maybeVersion = bnkBr.ReadUInt32();
-    var isLooping = bnkBr.ReadUInt32() != 0;
-    var unk4 = bnkBr.ReadUInt16();
-    var extraAxisCount = bnkBr.ReadUInt16();
-    var unk6 = bnkBr.ReadUInt32();
 
-    var someHashFromRcb = bnkBr.ReadUInt32();
-    var standaloneCommandPrefix = bnkBr.ReadUInt32();
+    uint standaloneCommandPrefix;
+    ushort extraAxisCount;
+    uint someHashFromRcb;
+    bool isLooping;
+    uint animationType;
+    bool hasScale = false;
+    bool usesHalfAngleExpMap = false;
 
-    bnkBr.Position += 4;
+    if (maybeVersion == 0xC) {
+      standaloneCommandPrefix = bnkBr.ReadUInt32();
+      bnkBr.Position += 4;
+      extraAxisCount = (ushort) bnkBr.ReadUInt32();
+      bnkBr.Position += 4;
+      someHashFromRcb = bnkBr.ReadUInt32();
+      isLooping = bnkBr.ReadUInt32() != 0;
+      bnkBr.Position += 12; // f20 (float) + u24 (axis flags) + u28
 
-    var animationType = bnkBr.ReadUInt16();
-    var unk7 = bnkBr.ReadUInt16();
+      var flagsAndType = bnkBr.ReadUInt32();
+      animationType = flagsAndType & 0xFFFF;
+      hasScale = (flagsAndType & 0x80000000) == 0;
+      usesHalfAngleExpMap = animationType == 4;
 
-    // These are unknown
-    bnkBr.Position += 4 * 3;
+      // Skip remaining v0xC header fields (event count/offset + alignment padding) to +0x40.
+      bnkBr.Position = animDataStart + 0x40;
+    } else {
+      isLooping = bnkBr.ReadUInt32() != 0;
+      var unk4 = bnkBr.ReadUInt16();
+      extraAxisCount = bnkBr.ReadUInt16();
+      var unk6 = bnkBr.ReadUInt32();
+
+      someHashFromRcb = bnkBr.ReadUInt32();
+      standaloneCommandPrefix = bnkBr.ReadUInt32();
+
+      bnkBr.Position += 4;
+
+      animationType = bnkBr.ReadUInt16();
+      var unk7 = bnkBr.ReadUInt16();
+
+      // These are unknown
+      bnkBr.Position += 4 * 3;
+    }
 
     using var rcbEr =
         new SchemaBinaryReader(rcbFile.OpenRead(),
@@ -177,14 +207,18 @@ public sealed class BnkReader {
             rcbEr.ReadBytes(
                 (int) Math.Ceiling(bitMaskLength / 8f)));
 
-    if (animationType == 1) {
+    if (animationType is 1 or 3 or 4) {
       ReadAnimationType1_(finAnimation,
                           bnkBr,
                           bones,
                           bitMaskArray,
                           bitMaskLength,
                           standaloneCommandPrefix,
-                          extraAxisCount);
+                          extraAxisCount,
+                          isV12: maybeVersion == 0xC,
+                          hasBlockByteSize: animationType is 3 or 4,
+                          hasScale: hasScale,
+                          usesHalfAngleExpMap: usesHalfAngleExpMap);
     } else if (animationType == 0) {
       ReadAnimationType0_(finAnimation,
                           bnkBr,
@@ -541,8 +575,119 @@ public sealed class BnkReader {
       BitArray bitMaskArray,
       uint bitMaskLength,
       uint standaloneCommandPrefix,
-      ushort extraAxisCount) {
-    var totalFrames = 1;
+      ushort extraAxisCount,
+      bool isV12,
+      bool hasBlockByteSize,
+      bool hasScale,
+      bool usesHalfAngleExpMap) {
+    var expectedFrames = isV12 ? Math.Max((int) standaloneCommandPrefix, 1) : 1;
+    var totalFrames = expectedFrames;
+
+    List<(int frame, float value)> ReadAxisKeyframes() {
+      var keys = new List<(int frame, float value)>();
+
+      var command = bnkBr.ReadUInt16();
+      var upper = command >> 4;
+      var lower = command & 0xF;
+
+      if (upper == standaloneCommandPrefix) {
+        var keyframeType = (KeyframeType) lower;
+        bnkBr.Position -= 1;
+
+        var frame = 0;
+        foreach (var keyframeValue in
+                 this.ReadKeyframeValuesOfType_(
+                     bnkBr,
+                     keyframeType,
+                     (int) standaloneCommandPrefix)) {
+          keys.Add((frame++, keyframeValue));
+          totalFrames = Math.Max(totalFrames, frame);
+        }
+
+        return keys;
+      }
+
+      if (lower != 5) {
+        throw new NotImplementedException(
+            $"Unsupported BNK axis command 0x{command:X4} (expected prefix 0x{standaloneCommandPrefix:X}).");
+      }
+
+      var keyframeCount = upper;
+      if (hasBlockByteSize) {
+        bnkBr.Position += 2;
+      }
+
+      var blockFrame = 0;
+      for (var k = 0; k < keyframeCount; ++k) {
+        var lengthAndKeyframeType = bnkBr.ReadUInt16();
+
+        var keyframeLength = lengthAndKeyframeType >> 4;
+        var keyframeType =
+            (KeyframeType) (lengthAndKeyframeType & 0xF);
+
+        bnkBr.Position -= 1;
+
+        var startingKeyframe = blockFrame;
+        foreach (var keyframeValue in
+                 this.ReadKeyframeValuesOfType_(
+                     bnkBr,
+                     keyframeType,
+                     keyframeLength)) {
+          keys.Add((blockFrame++, keyframeValue));
+        }
+
+        // v12 chunks share their boundary endpoint frame with the next chunk.
+        blockFrame = startingKeyframe +
+                     (isV12 ? Math.Max(keyframeLength - 1, 1) : keyframeLength);
+        totalFrames = Math.Max(totalFrames, blockFrame);
+      }
+
+      return keys;
+    }
+
+    static Quaternion ExpMapToQuaternion(float vx, float vy, float vz) {
+      var halfAngleSq = vx * vx + vy * vy + vz * vz;
+      if (halfAngleSq == 0f) {
+        return Quaternion.Identity;
+      }
+
+      var halfAngle = MathF.Sqrt(halfAngleSq);
+      var scale = halfAngle > 1e-4f
+                      ? MathF.Sin(halfAngle) / halfAngle
+                      : 1f - halfAngleSq / 6f;
+      return Quaternion.Normalize(
+          new Quaternion(vx * scale,
+                         vy * scale,
+                         vz * scale,
+                         MathF.Cos(halfAngle)));
+    }
+
+    static float[] EvaluateAxisDense(
+        List<(int frame, float value)> keys,
+        int frameCount) {
+      var result = new float[frameCount];
+      if (keys.Count == 0) {
+        return result;
+      }
+
+      var cursor = 0;
+      for (var f = 0; f < frameCount; ++f) {
+        while (cursor + 1 < keys.Count && keys[cursor + 1].frame <= f) {
+          ++cursor;
+        }
+
+        var (f0, v0) = keys[cursor];
+        if (cursor + 1 >= keys.Count || f <= f0) {
+          result[f] = v0;
+        } else {
+          var (f1, v1) = keys[cursor + 1];
+          var span = f1 - f0;
+          result[f] = span > 0 ? v0 + (v1 - v0) * ((f - f0) / (float) span) : v1;
+        }
+      }
+
+      return result;
+    }
 
     for (var b = 0; b < bitMaskLength; ++b) {
       var isActive = bitMaskArray[b];
@@ -551,94 +696,103 @@ public sealed class BnkReader {
       }
 
       var boneTracks = finAnimation.GetOrCreateBoneTracks(bones[b]);
-      var rotations = boneTracks.UseSeparateQuaternionKeyframes();
       var translations = boneTracks.UseSeparateTranslationKeyframes();
       var scales = boneTracks.UseSeparateScaleKeyframes();
 
-      void ReadAxis(AxisType axisType) {
-        void SetKeyframe(int frame, float value) {
-          totalFrames = Math.Max(totalFrames, frame + 1);
+      ISeparateQuaternionKeyframes<Keyframe<float>>? separateRotations = null;
+      ICombinedQuaternionKeyframes<Keyframe<Quaternion>>? combinedRotations =
+          null;
+      if (usesHalfAngleExpMap) {
+        combinedRotations = boneTracks.UseCombinedQuaternionKeyframes();
+      } else {
+        separateRotations = boneTracks.UseSeparateQuaternionKeyframes();
+      }
 
-          switch (axisType) {
-            case AxisType.ROT_X:
-            case AxisType.ROT_Y:
-            case AxisType.ROT_Z:
-            case AxisType.ROT_W: {
-              rotations.Axes[axisType - AxisType.ROT_X]
-                       .SetKeyframe(frame, value);
-              break;
+      List<(int frame, float value)> expRotX = [];
+      List<(int frame, float value)> expRotY = [];
+      List<(int frame, float value)> expRotZ = [];
+
+      void DecodeAxis(AxisType axisType) {
+        var keys = ReadAxisKeyframes();
+
+        switch (axisType) {
+          case AxisType.ROT_X:
+          case AxisType.ROT_Y:
+          case AxisType.ROT_Z:
+          case AxisType.ROT_W: {
+            if (usesHalfAngleExpMap) {
+              if (axisType == AxisType.ROT_X) {
+                expRotX = keys;
+              } else if (axisType == AxisType.ROT_Y) {
+                expRotY = keys;
+              } else if (axisType == AxisType.ROT_Z) {
+                expRotZ = keys;
+              }
+            } else {
+              var axis = separateRotations!.Axes[axisType - AxisType.ROT_X];
+              foreach (var (f, v) in keys) {
+                axis.SetKeyframe(f, v);
+              }
             }
-            case AxisType.POS_X:
-            case AxisType.POS_Y:
-            case AxisType.POS_Z: {
-              translations.Axes[axisType - AxisType.POS_X]
-                          .SetKeyframe(frame, value);
-              break;
-            }
-            case AxisType.SCALE_X:
-            case AxisType.SCALE_Y:
-            case AxisType.SCALE_Z: {
-              scales.Axes[axisType - AxisType.SCALE_X]
-                    .SetKeyframe(frame, value);
-              break;
-            }
+
+            break;
           }
-        }
-
-        var command = bnkBr.ReadUInt16();
-        var upper = command >> 4;
-        var lower = command & 0xF;
-
-        if (upper == standaloneCommandPrefix) {
-          var keyframeType = (KeyframeType) lower;
-          bnkBr.Position -= 1;
-
-          var frame = 0;
-          foreach (var keyframeValue in
-                   this.ReadKeyframeValuesOfType_(
-                       bnkBr,
-                       keyframeType,
-                       (int) standaloneCommandPrefix)) {
-            SetKeyframe(frame++, keyframeValue);
-          }
-        } else if (lower == 5) {
-          var keyframeCount = upper;
-
-          var frame = 0;
-          for (var k = 0; k < keyframeCount; ++k) {
-            var lengthAndKeyframeType = bnkBr.ReadUInt16();
-
-            var keyframeLength = lengthAndKeyframeType >> 4;
-            var keyframeType =
-                (KeyframeType) (lengthAndKeyframeType & 0xF);
-
-            bnkBr.Position -= 1;
-
-            var startingKeyframe = frame;
-            foreach (var keyframeValue in
-                     this.ReadKeyframeValuesOfType_(
-                         bnkBr,
-                         keyframeType,
-                         keyframeLength)) {
-              SetKeyframe(frame++, keyframeValue);
+          case AxisType.POS_X:
+          case AxisType.POS_Y:
+          case AxisType.POS_Z: {
+            var axis = translations.Axes[axisType - AxisType.POS_X];
+            foreach (var (f, v) in keys) {
+              axis.SetKeyframe(f, v);
             }
 
-            frame = startingKeyframe + keyframeLength;
-            totalFrames = Math.Max(totalFrames, frame);
+            break;
           }
-        } else {
-          throw new NotImplementedException();
+          case AxisType.SCALE_X:
+          case AxisType.SCALE_Y:
+          case AxisType.SCALE_Z: {
+            var axis = scales.Axes[axisType - AxisType.SCALE_X];
+            foreach (var (f, v) in keys) {
+              axis.SetKeyframe(f, v);
+            }
+
+            break;
+          }
         }
       }
 
-      if (b > 0) {
+      if (!isV12 && b > 0) {
         for (var a = 7; a < 7 + extraAxisCount; ++a) {
-          ReadAxis((AxisType) a);
+          DecodeAxis((AxisType) a);
         }
       }
 
-      for (var a = 0; a < 7; ++a) {
-        ReadAxis((AxisType) a);
+      var axisCount = isV12 && hasScale ? 10 : 7;
+      for (var a = 0; a < axisCount; ++a) {
+        DecodeAxis((AxisType) a);
+      }
+
+      if (usesHalfAngleExpMap && combinedRotations != null) {
+        if (expRotX.Count <= 1 && expRotY.Count <= 1 && expRotZ.Count <= 1) {
+          combinedRotations.SetKeyframe(
+              0,
+              ExpMapToQuaternion(expRotX.Count > 0 ? expRotX[0].value : 0f,
+                                 expRotY.Count > 0 ? expRotY[0].value : 0f,
+                                 expRotZ.Count > 0 ? expRotZ[0].value : 0f));
+        } else {
+          var maxFrame = 1;
+          if (expRotX.Count > 0) maxFrame = Math.Max(maxFrame, expRotX[^1].frame + 1);
+          if (expRotY.Count > 0) maxFrame = Math.Max(maxFrame, expRotY[^1].frame + 1);
+          if (expRotZ.Count > 0) maxFrame = Math.Max(maxFrame, expRotZ[^1].frame + 1);
+
+          var vx = EvaluateAxisDense(expRotX, maxFrame);
+          var vy = EvaluateAxisDense(expRotY, maxFrame);
+          var vz = EvaluateAxisDense(expRotZ, maxFrame);
+          for (var f = 0; f < maxFrame; ++f) {
+            combinedRotations.SetKeyframe(
+                f,
+                ExpMapToQuaternion(vx[f], vy[f], vz[f]));
+          }
+        }
       }
     }
 
@@ -660,6 +814,15 @@ public sealed class BnkReader {
       case KeyframeType.SINGLETON_1: {
         br.Position += 1;
         yield return 1;
+        break;
+      }
+      case KeyframeType.BITSET: {
+        br.Position += 1;
+        var byteCount = (keyframeLength + 7) / 8;
+        var bytes = br.ReadBytes(byteCount);
+        for (var i = 0; i < keyframeLength; ++i) {
+          yield return ((bytes[i >> 3] >> (i & 7)) & 1) != 0 ? 1f : 0f;
+        }
         break;
       }
       case KeyframeType.ONLY_KEYFRAME:
