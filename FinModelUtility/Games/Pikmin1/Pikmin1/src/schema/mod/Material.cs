@@ -149,47 +149,77 @@ public sealed partial class PolygonColorInfo
 
 [BinarySchema]
 public sealed partial record LightingInfo : IBinaryConvertible {
-  public uint lightingInfoFlags;
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  public partial struct LightingFlags : IBinaryConvertible {
+    [Bits(1)]
+    public partial bool LightingEnabledForColor0 { get; set; }
+
+    [Bits(1)]
+    public partial bool LightingEnabledForColor1 { get; set; }
+
+    [Bits(1)]
+    public partial bool LightingEnabledForAlpha0 { get; set; }
+
+    [Bits(2)]
+    public partial GxDiffuseFunction DiffuseFunctionForColor0 { get; set; }
+
+    [Bits(2)]
+    public partial GxDiffuseFunction DiffuseFunctionForAlpha0 { get; set; }
+
+    [Bits(2)]
+    public partial GxDiffuseFunction DiffuseFunctionForColor1 { get; set; }
+
+    [Bits(1)]
+    public partial GxColorSrc AmbientColorSrcForColor0 { get; set; }
+
+    [Bits(1)]
+    public partial GxColorSrc AmbientColorSrcForAlpha0 { get; set; }
+
+    [Bits(1)]
+    public partial GxColorSrc MaterialColorSrcForColor0 { get; set; }
+
+    [Bits(1)]
+    public partial GxColorSrc MaterialColorSrcForAlpha0 { get; set; }
+  }
+
+  public LightingFlags Flags { get; set; }
 
   [Ignore]
-  public bool LightingEnabledForColor0
-    => this.lightingInfoFlags.GetBit(0);
+  public bool LightingEnabledForColor0 => this.Flags.LightingEnabledForColor0;
 
   [Ignore]
-  public bool LightingEnabledForColor1
-    => this.lightingInfoFlags.GetBit(1);
+  public bool LightingEnabledForColor1 => this.Flags.LightingEnabledForColor1;
 
   [Ignore]
-  public bool LightingEnabledForAlpha0
-    => this.lightingInfoFlags.GetBit(2);
+  public bool LightingEnabledForAlpha0 => this.Flags.LightingEnabledForAlpha0;
 
   [Ignore]
   public GxDiffuseFunction DiffuseFunctionForColor0
-    => (GxDiffuseFunction) this.lightingInfoFlags.ExtractFromRight(3, 2);
+    => this.Flags.DiffuseFunctionForColor0;
 
   [Ignore]
   public GxDiffuseFunction DiffuseFunctionForAlpha0
-    => (GxDiffuseFunction) this.lightingInfoFlags.ExtractFromRight(5, 2);
+    => this.Flags.DiffuseFunctionForAlpha0;
 
   [Ignore]
   public GxDiffuseFunction DiffuseFunctionForColor1
-    => (GxDiffuseFunction) this.lightingInfoFlags.ExtractFromRight(7, 2);
+    => this.Flags.DiffuseFunctionForColor1;
 
   [Ignore]
   public GxColorSrc AmbientColorSrcForColor0
-    => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(9, 1);
+    => this.Flags.AmbientColorSrcForColor0;
 
   [Ignore]
   public GxColorSrc AmbientColorSrcForAlpha0
-    => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(10, 1);
+    => this.Flags.AmbientColorSrcForAlpha0;
 
   [Ignore]
   public GxColorSrc MaterialColorSrcForColor0
-    => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(11, 1);
+    => this.Flags.MaterialColorSrcForColor0;
 
   [Ignore]
   public GxColorSrc MaterialColorSrcForAlpha0
-    => (GxColorSrc) this.lightingInfoFlags.ExtractFromRight(12, 1);
+    => this.Flags.MaterialColorSrcForAlpha0;
 
   [Unknown]
   public float unknown2 = 0;
@@ -202,60 +232,97 @@ public enum PeInfoFlags : int {
 
 [BinarySchema]
 public sealed partial record PeInfo : IBinaryConvertible {
+  [BitFieldSchema<uint>]
+  public partial struct AlphaCompareFunctionBits : IBinaryConvertible {
+    [Bits(4)]
+    public partial GxCompareType CompareType0 { get; set; }
+
+    [Bits(8)]
+    public partial float Reference0 { get; set; }
+
+    [PadBits(4)]
+    [Bits(4)]
+    public partial GxAlphaOp AlphaCompareOp { get; set; }
+
+    [Bits(4)]
+    public partial GxCompareType CompareType1 { get; set; }
+
+    [Bits(8)]
+    public partial float Reference1 { get; set; }
+  }
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  public partial struct ZModeBits : IBinaryConvertible {
+    [Bits(1)]
+    public partial bool Enable { get; set; }
+
+    [Bits(1)]
+    public partial bool WriteNewIntoBuffer { get; set; }
+
+    [PadBits(6)]
+    [Bits(8)]
+    public partial GxCompareType DepthCompareType { get; set; }
+  }
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  public partial struct BlendModeBits : IBinaryConvertible {
+    [Bits(4)]
+    public partial GxBlendMode BlendMode { get; set; }
+
+    [Bits(4)]
+    public partial GxBlendFactor SrcFactor { get; set; }
+
+    [Bits(4)]
+    public partial GxBlendFactor DstFactor { get; set; }
+
+    [Bits(4)]
+    public partial GxLogicOp LogicOp { get; set; }
+  }
+
   public PeInfoFlags Flags = 0;
 
-  public int AlphaCompareFunctionBits { get; set; }
+  public AlphaCompareFunctionBits AlphaCompareFunction { get; set; }
 
   [Ignore]
-  public GxCompareType CompareType0
-    => (GxCompareType) ((this.AlphaCompareFunctionBits >> 0) & 0xF);
+  public GxCompareType CompareType0 => this.AlphaCompareFunction.CompareType0;
 
   [Ignore]
-  public float Reference0
-    => ((this.AlphaCompareFunctionBits >> 4) & 0xFF) / 255f;
+  public float Reference0 => this.AlphaCompareFunction.Reference0;
 
   [Ignore]
-  public GxAlphaOp AlphaCompareOp
-    => (GxAlphaOp) ((this.AlphaCompareFunctionBits >> 16) & 0xF);
+  public GxAlphaOp AlphaCompareOp => this.AlphaCompareFunction.AlphaCompareOp;
 
   [Ignore]
-  public GxCompareType CompareType1
-    => (GxCompareType) ((this.AlphaCompareFunctionBits >> 20) & 0xF);
+  public GxCompareType CompareType1 => this.AlphaCompareFunction.CompareType1;
 
   [Ignore]
-  public float Reference1
-    => ((this.AlphaCompareFunctionBits >> 24) & 0xFF) / 255f;
+  public float Reference1 => this.AlphaCompareFunction.Reference1;
 
 
-  public int ZModeBits = 0;
-
-  [Ignore]
-  public bool Enable => ((this.ZModeBits >> 0) & 0x1) == 0x1;
+  public ZModeBits ZMode;
 
   [Ignore]
-  public bool WriteNewIntoBuffer => ((this.ZModeBits >> 1) & 0x1) == 0x1;
+  public bool Enable => this.ZMode.Enable;
 
   [Ignore]
-  public GxCompareType DepthCompareType
-    => (GxCompareType) ((this.ZModeBits >> 8) & 0xFF);
-
-  public int BlendModeBits { get; set; }
+  public bool WriteNewIntoBuffer => this.ZMode.WriteNewIntoBuffer;
 
   [Ignore]
-  public GxBlendMode BlendMode =>
-      (GxBlendMode) ((this.BlendModeBits >> 0) & 0xF);
+  public GxCompareType DepthCompareType => this.ZMode.DepthCompareType;
+
+  public BlendModeBits BlendModeInfo { get; set; }
 
   [Ignore]
-  public GxBlendFactor SrcFactor =>
-      (GxBlendFactor) ((this.BlendModeBits >> 4) & 0xF);
+  public GxBlendMode BlendMode => this.BlendModeInfo.BlendMode;
 
   [Ignore]
-  public GxBlendFactor DstFactor =>
-      (GxBlendFactor) ((this.BlendModeBits >> 8) & 0xF);
+  public GxBlendFactor SrcFactor => this.BlendModeInfo.SrcFactor;
 
   [Ignore]
-  public GxLogicOp LogicOp =>
-      (GxLogicOp) ((this.BlendModeBits >> 12) & 0xF);
+  public GxBlendFactor DstFactor => this.BlendModeInfo.DstFactor;
+
+  [Ignore]
+  public GxLogicOp LogicOp => this.BlendModeInfo.LogicOp;
 };
 
 [BinarySchema]
@@ -419,7 +486,7 @@ public record Material : IBinaryConvertible {
   }
 
   public override string ToString()
-    => $"[{this.flags}] --> lightingFlags:{this.LightingInfo.lightingInfoFlags}, peFlags:{this.peInfo.Flags}, writeDepth:{this.peInfo.WriteNewIntoBuffer}, priority:{this.unknown1}";
+    => $"[{this.flags}] --> lightingFlags:{this.LightingInfo.Flags.RawValue}, peFlags:{this.peInfo.Flags}, writeDepth:{this.peInfo.WriteNewIntoBuffer}, priority:{this.unknown1}";
 }
 
 [BinarySchema]

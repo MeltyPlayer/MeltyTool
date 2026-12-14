@@ -18,7 +18,7 @@ public static class TextureParamsUtil {
   public static TextureParams GetParams(Material material,
                                         Texture texture) {
     var mergedTextureParamsValue
-        = material.TextureParameters | texture.Parameters;
+        = material.TextureParameters | texture.Parameters.RawValue;
 
     var textureParams = new TextureParams();
 

@@ -1,5 +1,3 @@
-using fin.math;
-
 using schema.binary;
 using schema.binary.attributes;
 
@@ -13,6 +11,16 @@ public enum TextureType {
   TEX_4X4 = 5,
   A5_I3 = 6,
   DIRECT = 7
+}
+
+[BitFieldSchema<uint>(AllowUnusedBits = true)]
+public partial struct TextureParametersBits : IBinaryDeserializable {
+  [PadBits(26)]
+  [Bits(3)]
+  public partial TextureType TextureType { get; set; }
+
+  [Bits(1)]
+  public partial bool UseTransparentColor0 { get; set; }
 }
 
 /// <summary>
@@ -33,14 +41,13 @@ public sealed partial class Texture : IBinaryDeserializable {
   public ushort Width { get; set; }
   public ushort Height { get; set; }
 
-  public uint Parameters { get; set; }
+  public TextureParametersBits Parameters { get; set; }
 
   [Ignore]
-  public TextureType TextureType
-    => (TextureType) this.Parameters.ExtractFromRight(26, 3);
+  public TextureType TextureType => this.Parameters.TextureType;
 
   [Ignore]
-  public bool UseTransparentColor0 => this.Parameters.GetBit(29);
+  public bool UseTransparentColor0 => this.Parameters.UseTransparentColor0;
 
   [Ignore]
   private uint TrueDataLength_ {

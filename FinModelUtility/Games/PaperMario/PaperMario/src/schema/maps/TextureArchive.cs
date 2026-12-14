@@ -25,25 +25,73 @@ public enum ImageStorageType : byte {
   TWO_DIFFERENT_SETTINGS,
 }
 
+[BitFieldSchema<uint>]
+public partial struct TextureDimensionAttr : IBinaryDeserializable {
+  [Bits(16)]
+  public partial ushort Primary { get; set; }
+
+  [Bits(16)]
+  public partial ushort Secondary { get; set; }
+}
+
+[BitFieldSchema<uint>(AllowUnusedBits = true)]
+public partial struct TextureAttr2 : IBinaryDeserializable {
+  [Bits(4)]
+  public partial N64ColorFormat Format0 { get; set; }
+
+  [Bits(4)]
+  public partial N64ColorFormat Format1 { get; set; }
+
+  [Bits(8)]
+  public partial byte CombineMode { get; set; }
+
+  [Bits(4)]
+  public partial ImageStorageType ImageStorageType { get; set; }
+}
+
+[BitFieldSchema<uint>]
+public partial struct TextureAttr3 : IBinaryDeserializable {
+  [Bits(4)]
+  public partial byte TexFilter { get; set; }
+
+  [PadBits(4)]
+  [Bits(4)]
+  public partial F3dWrapMode WrapModeT0 { get; set; }
+
+  [Bits(4)]
+  public partial F3dWrapMode WrapModeT1 { get; set; }
+
+  [Bits(4)]
+  public partial F3dWrapMode WrapModeS0 { get; set; }
+
+  [Bits(4)]
+  public partial F3dWrapMode WrapModeS1 { get; set; }
+
+  [Bits(4)]
+  public partial BitsPerTexel Size0 { get; set; }
+
+  [Bits(4)]
+  public partial BitsPerTexel Size1 { get; set; }
+}
+
 [BinarySchema]
 public sealed partial class TextureEnvironment : IBinaryDeserializable {
   [CharCount(0x20)]
   public string Name { get; set; }
 
-  public uint Attr0 { get; set; }
-  public uint Attr1 { get; set; }
-  public uint Attr2 { get; set; }
-  public uint Attr3 { get; set; }
+  public TextureDimensionAttr Attr0 { get; set; }
+  public TextureDimensionAttr Attr1 { get; set; }
+  public TextureAttr2 Attr2 { get; set; }
+  public TextureAttr3 Attr3 { get; set; }
 
   [Ignore]
-  public ImageStorageType ImageStorageType
-    => (ImageStorageType) ((this.Attr2 >>> 16) & 0xF);
+  public ImageStorageType ImageStorageType => this.Attr2.ImageStorageType;
 
   [Ignore]
-  public byte CombineMode => (byte) ((this.Attr2 >>> 8) & 0xFF);
+  public byte CombineMode => this.Attr2.CombineMode;
 
   [Ignore]
-  public byte TexFilter => (byte) (this.Attr3 & 0xF);
+  public byte TexFilter => this.Attr3.TexFilter;
 
   [Ignore]
   public (Image, Image?) Images { get; set; }
@@ -55,10 +103,12 @@ public sealed partial class TextureEnvironment : IBinaryDeserializable {
         this.Images = (
             Image.CreateOneFromAttrs(
                 br,
-                (ushort) this.Attr0,
-                (ushort) this.Attr1,
-                this.Attr2,
-                this.Attr3),
+                this.Attr0.Primary,
+                this.Attr1.Primary,
+                this.Attr2.Format0,
+                this.Attr3.Size0,
+                this.Attr3.WrapModeS0,
+                this.Attr3.WrapModeT0),
             null
         );
         break;
@@ -66,9 +116,8 @@ public sealed partial class TextureEnvironment : IBinaryDeserializable {
       case ImageStorageType.MIPMAPS: {
         var mipmapCount = 0;
 
-        var size = (BitsPerTexel) ((this.Attr3 >>> 24) & 0xF);
-        var widthCap = 32 >>> (int) size;
-        var widthIter = (ushort) this.Attr0;
+        var widthCap = 32 >>> (int) this.Attr3.Size0;
+        var widthIter = this.Attr0.Primary;
         while (true) {
           ++mipmapCount;
           if (widthIter < widthCap) {
@@ -81,10 +130,12 @@ public sealed partial class TextureEnvironment : IBinaryDeserializable {
         this.Images = (
             Image.CreateOneFromAttrs(
                 br,
-                (ushort) this.Attr0,
-                (ushort) this.Attr1,
-                this.Attr2,
-                this.Attr3,
+                this.Attr0.Primary,
+                this.Attr1.Primary,
+                this.Attr2.Format0,
+                this.Attr3.Size0,
+                this.Attr3.WrapModeS0,
+                this.Attr3.WrapModeT0,
                 mipmapCount),
             null
         );
@@ -93,26 +144,32 @@ public sealed partial class TextureEnvironment : IBinaryDeserializable {
       case ImageStorageType.TWO_SAME_SETTINGS: {
         this.Images = Image.CreateTwoFromAttrs(
             br,
-            (ushort) this.Attr0,
-            (ushort) this.Attr1,
-            this.Attr2,
-            this.Attr3);
+            this.Attr0.Primary,
+            this.Attr1.Primary,
+            this.Attr2.Format0,
+            this.Attr3.Size0,
+            this.Attr3.WrapModeS0,
+            this.Attr3.WrapModeT0);
         break;
       }
       case ImageStorageType.TWO_DIFFERENT_SETTINGS: {
         this.Images = (
             Image.CreateOneFromAttrs(
                 br,
-                (ushort) this.Attr0,
-                (ushort) this.Attr1,
-                this.Attr2,
-                this.Attr3),
+                this.Attr0.Primary,
+                this.Attr1.Primary,
+                this.Attr2.Format0,
+                this.Attr3.Size0,
+                this.Attr3.WrapModeS0,
+                this.Attr3.WrapModeT0),
             Image.CreateOneFromAttrs(
                 br,
-                (ushort) (this.Attr0 >>> 16),
-                (ushort) (this.Attr1 >>> 16),
-                this.Attr2 >>> 4,
-                this.Attr3 >>> 4)
+                this.Attr0.Secondary,
+                this.Attr1.Secondary,
+                this.Attr2.Format1,
+                this.Attr3.Size1,
+                this.Attr3.WrapModeS1,
+                this.Attr3.WrapModeT1)
             );
         break;
       }
@@ -131,11 +188,11 @@ public sealed class Image {
       IBinaryReader br,
       ushort width,
       ushort height,
-      uint attr2,
-      uint attr3,
+      N64ColorFormat format,
+      BitsPerTexel size,
+      F3dWrapMode wrapModeS,
+      F3dWrapMode wrapModeT,
       int mipmapCount = 1) {
-    var (format, size, wrapModeS, wrapModeT) = SplitAttrs_(attr2, attr3);
-
     var mipmaps = new IImage[mipmapCount];
     N64ImageParser.ParseMultiple(mipmaps, format, size, br, width, height, true);
 
@@ -150,11 +207,11 @@ public sealed class Image {
       IBinaryReader br,
       ushort width,
       ushort height,
-      uint attr2,
-      uint attr3) {
+      N64ColorFormat format,
+      BitsPerTexel size,
+      F3dWrapMode wrapModeS,
+      F3dWrapMode wrapModeT) {
     height >>>= 1;
-
-    var (format, size, wrapModeS, wrapModeT) = SplitAttrs_(attr2, attr3);
 
     var images = new IImage[2];
     N64ImageParser.ParseMultiple(images, format, size, br, width, height);
@@ -168,18 +225,6 @@ public sealed class Image {
         WrapModeS = wrapModeS,
         WrapModeT = wrapModeT,
     });
-  }
-
-  private static (N64ColorFormat format, BitsPerTexel size, F3dWrapMode
-      wrapModeS, F3dWrapMode wrapModeT)
-      SplitAttrs_(uint attr2, uint attr3) {
-    var format = (N64ColorFormat) (attr2 & 0xF);
-    var size = (BitsPerTexel) ((attr3 >>> 24) & 0xF);
-
-    var wrapModeS = (F3dWrapMode) ((attr3 >>> 16) & 0xF);
-    var wrapModeT = (F3dWrapMode) ((attr3 >>> 8) & 0xF);
-
-    return (format, size, wrapModeS, wrapModeT);
   }
 
   private Image() { }
