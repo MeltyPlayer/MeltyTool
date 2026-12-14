@@ -9,7 +9,6 @@ layout (std140, binding = 2) uniform CurrentMatrices {
 };
 
 uniform vec3 cameraPosition;
-uniform bool isDecal;
 
 layout(location = 0) in vec3 in_Position;
 layout(location = 1) in int in_BoneIds;
@@ -26,9 +25,6 @@ void main() {
   vec4 worldPosition = modelMatrix * skinnedPosition;
 
   gl_Position = projectionViewMatrix * worldPosition;
-  if (isDecal) {
-    gl_Position.z += .00001 * gl_Position.w; 
-  }
 
   vertexPosition = worldPosition.xyz;
 

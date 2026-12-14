@@ -35,7 +35,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
 	
-    <ProjectReference Include="$(SolutionDir)/Fin/Fin.Testing/Fin.Testing.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Fin/Fin.Testing/Fin.Testing.csproj" />
   </ItemGroup>
   
   <ItemGroup>
