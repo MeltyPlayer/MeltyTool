@@ -1,12 +1,9 @@
 using fin.data.dictionaries;
-using fin.compression;
 
 using level5.decompression;
 
 using schema.binary;
 using schema.binary.attributes;
-
-using LzssDecompressor = level5.decompression.LzssDecompressor;
 
 namespace level5.schema;
 
@@ -44,30 +41,24 @@ public sealed partial class Xc : IBinaryDeserializable {
   private XcFileInfoEntry[] fileInfoEntries_;
 
   [RAtPointer(nameof(FileTableOffset_))]
-  [RElementCount(nameof(FilenameTableSize_))]
-  private byte[] rawNameTable_;
+  [RScopedSize(nameof(FilenameTableSize_))]
+  [Transform<XcNameTableTransform>]
+  [RElementCount(nameof(FileCount_))]
+  [NullTerminated]
+  private string[] fileNames_;
 
   [Ignore]
   public ListDictionary<string, XcFile> FilesByExtension { get; } = new();
 
   [RLogic]
-  private void ReadNameTable_(IBinaryReader br) {
-    var hashToData = new Dictionary<uint, byte[]>();
+  private void ReadNameTable_(IBinaryReader _) {
+    var hashToData = new Dictionary<uint, byte[]>(this.fileInfoEntries_.Length);
     foreach (var entry in this.fileInfoEntries_) {
       hashToData.Add(entry.NameCrc, entry.Data);
     }
 
-    if (!new ZlibArrayToArrayDecompressor().TryDecompress(this.rawNameTable_,
-                                                         out var nameTable)) {
-      nameTable = new LzssDecompressor().Decompress(this.rawNameTable_);
-    }
-
     this.FilesByExtension.Clear();
-    using var nt = new SchemaBinaryReader(new MemoryStream(nameTable),
-                                          br.Endianness);
-    for (int i = 0; i < this.FileCount_; i++) {
-      var name = nt.ReadNullTerminatedString();
-
+    foreach (var name in this.fileNames_) {
       var crc = Crc32.Crc32C(name);
       if (hashToData.TryGetValue(crc, out var data)) {
         this.FilesByExtension.Add(Path.GetExtension(name),

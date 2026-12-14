@@ -1,5 +1,4 @@
-﻿using System.IO.Compression;
-using System.Reflection;
+﻿using System.Reflection;
 
 using fin.io;
 using fin.testing;
@@ -27,18 +26,7 @@ public sealed class OutModelGoldenTests
       IFileHierarchyDirectory goldenDirectory) {
     var bundle = this.GetFileBundleFromDirectory(
         goldenDirectory.AssertGetExistingSubdir("input"));
-    Stream stream;
-    if (bundle.GameVersion == GameVersion.BW2) {
-      using var gz = new GZipStream(
-          bundle.OutFile.OpenRead(),
-          CompressionMode.Decompress);
-      stream = new MemoryStream();
-      gz.CopyTo(stream);
-      stream.Position = 0;
-    } else {
-      stream = bundle.OutFile.OpenRead();
-    }
-
+    using var stream = bundle.OutFile.OpenRead();
     using var br = new SchemaBinaryReader(stream, Endianness.LittleEndian);
     if (bundle.GameVersion == GameVersion.BW2) {
       var terrain = br.ReadNew<Bw2Terrain>();

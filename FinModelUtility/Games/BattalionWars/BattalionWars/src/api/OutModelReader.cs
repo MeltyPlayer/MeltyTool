@@ -1,5 +1,4 @@
 ﻿using System.Drawing;
-using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
@@ -74,19 +73,7 @@ public sealed class OutModelImporter
       float terrainLightScale = 1) {
     var isBw2 = gameVersion == GameVersion.BW2;
 
-    Stream stream;
-    if (isBw2) {
-      using var gZipStream =
-          new GZipStream(outFile.OpenRead(),
-                         CompressionMode.Decompress);
-
-      stream = new MemoryStream();
-      gZipStream.CopyTo(stream);
-      stream.Position = 0;
-    } else {
-      stream = outFile.OpenRead();
-    }
-
+    using var stream = outFile.OpenRead();
     using var br = new SchemaBinaryReader(stream, Endianness.LittleEndian);
 
     var terrain = bwTerrain =

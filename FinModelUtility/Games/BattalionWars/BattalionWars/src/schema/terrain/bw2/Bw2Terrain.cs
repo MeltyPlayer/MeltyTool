@@ -1,4 +1,5 @@
-﻿using fin.util.asserts;
+﻿using fin.compression;
+using fin.util.asserts;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -6,6 +7,7 @@ using schema.binary.attributes;
 namespace modl.schema.terrain.bw1;
 
 [BinarySchema]
+[Transform<GZipBinaryTransform>]
 [Chunks]
 public sealed partial class Bw2Terrain : IBwTerrain, IBinaryConvertible {
   // Section tags are stored little-endian reversed on disk ("TERR", "CHNK", "CMAP", "MATL").

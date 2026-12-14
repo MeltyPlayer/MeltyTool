@@ -21,11 +21,7 @@ public sealed class NsbmdModelImporter
         Files = files,
     };
 
-    var nsbmdData
-        = new Lz77Decompressor().Decompress(nsbmdFile.OpenReadAsBinary());
-
-    var ms = new MemoryStream(nsbmdData);
-    var br = new SchemaBinaryReader(ms);
+    using var br = nsbmdFile.OpenReadAsBinary();
     var nsbmd = br.ReadNew<Nsbmd>();
 
     return model;
@@ -33,6 +29,7 @@ public sealed class NsbmdModelImporter
 }
 
 [BinarySchema]
+[Transform<Lz77BinaryTransform>]
 public sealed partial class Nsbmd : IBinaryDeserializable {
   public uint SectionSize { get; set; }
   public uint RenderCommandsOffset { get; set; }

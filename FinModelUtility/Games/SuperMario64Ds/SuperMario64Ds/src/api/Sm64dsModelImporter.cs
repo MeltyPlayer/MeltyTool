@@ -1,7 +1,6 @@
 ﻿using System.Numerics;
 
 using fin.animation.keyframes;
-using fin.compression;
 using fin.data.dictionaries;
 using fin.data.lazy;
 using fin.data.queues;
@@ -36,9 +35,7 @@ public sealed class Sm64dsModelImporter
         Files = files,
     };
 
-    using var bmdRawBr = bmdFile.OpenReadAsBinary();
-    var bmdBr
-        = new SchemaBinaryReader(new Lz77Decompressor().Decompress(bmdRawBr));
+    using var bmdBr = bmdFile.OpenReadAsBinary();
     var bmd = bmdBr.ReadNew<Bmd>();
 
     // Set up bones
@@ -290,9 +287,7 @@ public sealed class Sm64dsModelImporter
     // Set up animations
     if (fileBundle.BcaFiles != null) {
       foreach (var bcaFile in fileBundle.BcaFiles) {
-        using var bcaRawBr = bcaFile.OpenReadAsBinary();
-        var bcaBr = new SchemaBinaryReader(
-            new Lz77Decompressor().Decompress(bcaRawBr));
+        using var bcaBr = bcaFile.OpenReadAsBinary();
         var bca = bcaBr.ReadNew<Bca>();
 
         var finAnimation = model.AnimationManager.AddAnimation();
