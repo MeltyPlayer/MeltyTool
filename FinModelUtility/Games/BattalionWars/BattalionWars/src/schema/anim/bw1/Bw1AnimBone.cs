@@ -7,7 +7,7 @@ namespace modl.schema.anim.bw1;
 
 [BinarySchema]
 public sealed partial class Bw1AnimBone : IBwAnimBone, IBinaryConvertible {
-  public string GetIdentifier() => Bw1Node.GetIdentifier(this.WeirdId);
+  public string GetIdentifier() => Bw1Node.GetIdentifier(this.NodeId);
 
   [CharCount(16)] public string Name { get; set; }
 
@@ -23,5 +23,5 @@ public sealed partial class Bw1AnimBone : IBwAnimBone, IBinaryConvertible {
   [PadEnd(4)]
   public float ZPosMin { get; set; }
 
-  public uint WeirdId { get; set; }
+  public uint NodeId { get; set; }
 }

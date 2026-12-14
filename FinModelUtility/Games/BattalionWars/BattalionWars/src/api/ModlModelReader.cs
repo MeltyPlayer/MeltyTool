@@ -292,7 +292,7 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     finAnimation.FrameRate = 30;
     finAnimation.FrameCount = maxFrameCount;
 
-    // Each modl node binds to the FIRST matching anim bone by WeirdId; duplicate
+    // Each modl node binds to the FIRST matching anim bone by NodeId; duplicate
     // anim bone entries (e.g. FVDIEWATER.anim wid=41) must not overwrite earlier ones:
     //   main.dol file 0x1C635C..0x1C645C (RAM 0x801C935C..0x801C945C).
     // Apply exact identifier matches first, then fallbacks, so heuristic fallbacks
