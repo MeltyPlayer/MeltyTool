@@ -50,6 +50,11 @@ public class AnimationsPanelViewModel : BViewModel {
       => this.RaiseAndSetIfChanged(ref field, value);
   }
 
+  public void SelectAnimation(IReadOnlyAnimation? animation) {
+    this.AnimationList.SelectAnimation(animation);
+    this.SelectedAnimation = this.AnimationList.SelectedAnimationViewModel;
+  }
+
   public AnimationViewModel? SelectedAnimation {
     get;
     set {

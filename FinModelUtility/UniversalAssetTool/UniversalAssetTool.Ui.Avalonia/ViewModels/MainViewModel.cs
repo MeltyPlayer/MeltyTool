@@ -96,6 +96,7 @@ public sealed class MainViewModel : BViewModel {
             var animationsPanel = modelPanelViewModel.AnimationsPanel;
             animationsPanel.AnimationPlaybackManager
                 = animationPlaybackManager;
+            animationsPanel.SelectAnimation(animatableModel.Animation);
             animationsPanel.OnAnimationSelected
                 += (_, animation)
                     => animatableModel.Animation

@@ -3,7 +3,11 @@
 using fin.model.impl;
 using fin.util.asserts;
 
+using NUnit.Framework;
+
 using uni.ui.avalonia.helpers;
+
+using Assert = NUnit.Framework.Assert;
 
 namespace uni.ui.avalonia.resources.animation;
 
@@ -32,5 +36,23 @@ public class AnimationListTests {
             "xyz"
         ],
         textureList.GetAnimationNames());
+  }
+
+  [AvaloniaTest]
+  public void TestSelectAnimationPreservesTargetInsteadOfFirstAlphabetical() {
+    var model = ModelImpl.CreateForViewer();
+    var am = model.AnimationManager;
+
+    var animA = am.AddAnimation();
+    animA.Name = "a_cutscene";
+
+    var animZ = am.AddAnimation();
+    animZ.Name = "z_idle";
+
+    var vm = new AnimationListViewModel { Animations = am.Animations };
+    Assert.That(vm.SelectedAnimationViewModel?.Animation, Is.SameAs(animA));
+
+    vm.SelectAnimation(animZ);
+    Assert.That(vm.SelectedAnimationViewModel?.Animation, Is.SameAs(animZ));
   }
 }

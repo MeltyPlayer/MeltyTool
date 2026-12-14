@@ -7,6 +7,7 @@ using fin.model;
 using fin.model.skeleton;
 using fin.model.skeleton.boneTransformViews;
 using fin.model.skin;
+using fin.model.util;
 using fin.scene;
 using fin.scene.components;
 using fin.ui.rendering.gl.model;
@@ -50,7 +51,7 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
     };
 
     this.Animation =
-        this.Model.AnimationManager.Animations.FirstOrDefault();
+        DefaultAnimationSelector.SelectDefaultAnimation(this.Model);
     this.AnimationPlaybackManager.IsPlaying = true;
 
     this.TextureTransformManager = new TextureTransformManager();

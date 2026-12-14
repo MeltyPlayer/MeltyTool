@@ -58,6 +58,18 @@ public class AnimationListViewModel : BViewModel {
         ref field,
         value);
   }
+
+  public void SelectAnimation(IReadOnlyAnimation? animation) {
+    if (animation == null) {
+      return;
+    }
+
+    var match = this.AnimationViewModels.FirstOrDefault(
+        vm => ReferenceEquals(vm.Animation, animation));
+    if (match != null) {
+      this.SelectedAnimationViewModel = match;
+    }
+  }
 }
 
 public sealed class AnimationViewModel : BViewModel {

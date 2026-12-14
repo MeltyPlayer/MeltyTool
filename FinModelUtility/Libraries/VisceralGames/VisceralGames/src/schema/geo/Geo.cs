@@ -83,8 +83,8 @@ public sealed class Geo : IBinaryDeserializable {
                                    nonZeroOffsetBuffers,
                                    zeroOffsetSkinnedBuffers);
 
-      var vertices = ReadVertices_(br, header, boneCount);
-      ReadUvBuffer_(br, header, vertices);
+      var vertices = ReadVertices_(br, this.Version, header, boneCount);
+      ReadUvBuffer_(br, this.Version, header, vertices);
       var faces = ReadFaces_(br, header);
 
       meshes.Add(new Mesh {
@@ -256,6 +256,7 @@ public sealed class Geo : IBinaryDeserializable {
 
   private static List<Vertex> ReadVertices_(
       IBinaryReader br,
+      GeoVersion version,
       in MeshHeader header,
       uint boneCount) {
     byte[] allBoneIds = [];
@@ -277,8 +278,8 @@ public sealed class Geo : IBinaryDeserializable {
       if (header.VbStride >= 20) {
         var normalInt = br.ReadUInt32();
         var tangentInt = br.ReadUInt32();
-        normal = PackedVectorUtil.ExtractNormalFromUInt32(normalInt);
-        tangent = PackedVectorUtil.ExtractTangentFromUInt32(tangentInt);
+        normal = ExtractNormal_(version, normalInt);
+        tangent = ExtractTangent_(version, tangentInt);
       }
 
       byte[] boneIds = [];
@@ -309,6 +310,7 @@ public sealed class Geo : IBinaryDeserializable {
 
   private static void ReadUvBuffer_(
       IBinaryReader br,
+      GeoVersion version,
       in MeshHeader header,
       List<Vertex> vertices) {
     var uvInfo = header.UvBufferInfo;
@@ -329,28 +331,41 @@ public sealed class Geo : IBinaryDeserializable {
       br.Position = uvInfo.Offset + (header.BaseVertexIndex + u) * uvInfo.Stride;
 
       var vertex = vertices[u];
-      vertex.Uv = br.ReadVector2();
-
       if (normalsInUvBuffer && uvInfo.Stride >= 16) {
-        var normalInt = br.ReadUInt32();
-        var tangentInt = br.ReadUInt32();
-        vertex.Normal = PackedVectorUtil.ExtractNormalFromUInt32(normalInt);
-        vertex.Tangent = PackedVectorUtil.ExtractTangentFromUInt32(tangentInt);
-
-        if (uvInfo.Stride >= 28) {
-          vertex.Uv2 = br.ReadVector2();
-        }
         if (uvInfo.Stride >= 20) {
           vertex.Color = br.ReadUInt32();
         }
-      } else if (uvInfo.Stride == 12) {
-        vertex.Color = br.ReadUInt32();
-      } else if (uvInfo.Stride == 20) {
-        vertex.Uv2 = br.ReadVector2();
-        vertex.Color = br.ReadUInt32();
+
+        vertex.Uv = br.ReadVector2();
+        if (uvInfo.Stride >= 28) {
+          vertex.Uv2 = br.ReadVector2();
+        }
+
+        var normalInt = br.ReadUInt32();
+        var tangentInt = br.ReadUInt32();
+        vertex.Normal = ExtractNormal_(version, normalInt);
+        vertex.Tangent = ExtractTangent_(version, tangentInt);
+      } else {
+        vertex.Uv = br.ReadVector2();
+        if (uvInfo.Stride == 12) {
+          vertex.Color = br.ReadUInt32();
+        } else if (uvInfo.Stride == 20) {
+          vertex.Uv2 = br.ReadVector2();
+          vertex.Color = br.ReadUInt32();
+        }
       }
     }
   }
+
+  private static Vector3 ExtractNormal_(GeoVersion version, uint value)
+    => version == GeoVersion.DEAD_SPACE_3
+        ? PackedVectorUtil.ExtractUNorm8x4NormalFromUInt32(value)
+        : PackedVectorUtil.ExtractNormalFromUInt32(value);
+
+  private static Vector4 ExtractTangent_(GeoVersion version, uint value)
+    => version == GeoVersion.DEAD_SPACE_3
+        ? PackedVectorUtil.ExtractUNorm8x4TangentFromUInt32(value)
+        : PackedVectorUtil.ExtractTangentFromUInt32(value);
 
   private static List<Face> ReadFaces_(IBinaryReader br, in MeshHeader header) {
     br.Position = header.FaceOffset;

@@ -43,7 +43,9 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
                .SelectMany(
                    id => bnkFileIdsDictionary.TryToLookUpBnks(id, out var bnks)
                        ? bnks
-                       : []);
+                       : [])
+               .DistinctBy(f => f.FullPath, StringComparer.OrdinalIgnoreCase)
+               .OrderBy(GetBnkPriority_);
 
       foreach (var bnkFile in bnkFiles) {
         files.Add(bnkFile);
@@ -295,4 +297,25 @@ public sealed class GeoModelImporter : IModelImporter<GeoModelImporter, GeoModel
 
   public Matrix4x4 GetMatrixFromBone_(in Matrix4x4 matrix)
     => matrix.AssertInvert();
+
+  private static int GetBnkPriority_(IReadOnlyTreeFile bnkFile) {
+    var fullPath = bnkFile.FullPath;
+    if (fullPath.Contains(@"\se\", StringComparison.OrdinalIgnoreCase) ||
+        fullPath.Contains("/se/", StringComparison.OrdinalIgnoreCase)) {
+      return 2;
+    }
+
+    var name = bnkFile.NameWithoutExtension;
+    if (name.Contains("_se_", StringComparison.OrdinalIgnoreCase) ||
+        name.StartsWith("se_", StringComparison.OrdinalIgnoreCase)) {
+      return 2;
+    }
+
+    if (name.Contains("coremot", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("coremove", StringComparison.OrdinalIgnoreCase)) {
+      return 0;
+    }
+
+    return 1;
+  }
 }
