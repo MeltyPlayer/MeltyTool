@@ -1,8 +1,4 @@
 using System;
-using System.Collections.Generic;
-
-using schema.binary;
-using schema.binary.attributes;
 
 namespace pikmin1.schema.mod;
 
@@ -72,39 +68,4 @@ public static class Chunk {
         ChunkId.END_OF_FILE     => "End Of File",
         _                       => throw new ArgumentOutOfRangeException(nameof(id), id, null)
     };
-}
-
-[BinarySchema]
-public sealed partial class ChunkData : IBinaryConvertible {
-  [IntegerFormat<uint>]
-  public ChunkId Id { get; private set; }
-
-  [ElementCount<int>]
-  public byte[] Data { get; private set; }
-}
-
-public sealed class ModSectionData : IBinaryConvertible {
-  public List<ChunkData> Chunks { get; } = [];
-  public List<byte> EofBytes { get; } = [];
-
-  public void Read(IBinaryReader br) {
-    var opcodes = new HashSet<uint>();
-
-    while (!opcodes.Contains(0xFFFF)) {
-      var chunkData = new ChunkData();
-      chunkData.Read(br);
-
-      this.Chunks.Add(chunkData);
-
-      opcodes.Add((uint) chunkData.Id);
-    }
-
-    while (!br.Eof) {
-      this.EofBytes.Add(br.ReadByte());
-    }
-  }
-
-  public void Write(IBinaryWriter bw) {
-    throw new NotImplementedException();
-  }
 }

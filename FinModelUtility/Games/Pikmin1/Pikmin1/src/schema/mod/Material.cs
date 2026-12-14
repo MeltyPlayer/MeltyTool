@@ -45,13 +45,9 @@ public sealed partial class KeyInfoU8 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class KeyInfoF32 : IBinaryConvertible {
-  [Unknown]
   public float Value = 0;
 
-  [Unknown]
   public float InTangent = 0;
-
-  [Unknown]
   public float OutTangent = 0;
 
   public new string? ToString()
@@ -73,7 +69,6 @@ public sealed partial class KeyInfoS10 : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class ColorAnimationInfo : IBinaryConvertible {
-  [Unknown]
   public int Index = 0;
 
   public readonly KeyInfoU8 R = new();
@@ -83,7 +78,6 @@ public sealed partial class ColorAnimationInfo : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class AlphaAnimationInfo : IBinaryConvertible {
-  [Unknown]
   public int Index = 0;
 
   public readonly KeyInfoU8 A = new();
@@ -94,17 +88,12 @@ public sealed partial class PolygonColorInfo
     : IBinaryConvertible, IEquatable<PolygonColorInfo> {
   public Rgba32 DiffuseColour { get; set; }
 
-  [Unknown]
   public int AnimationLength = 0;
-
-  [Unknown]
   public float AnimationSpeed = 0;
 
-  [Unknown]
   [ElementCount<uint>]
   public ColorAnimationInfo[] ColorAnimationInfo;
 
-  [Unknown]
   [ElementCount<uint>]
   public AlphaAnimationInfo[] AlphaAnimationInfo;
 
@@ -356,7 +345,6 @@ public sealed partial class TextureData
   [Unknown]
   public byte unknown7 = 0;
 
-  [Unknown]
   public uint TextureMatrixIdx = 0;
 
   public int AnimationLength = 0;
@@ -497,7 +485,6 @@ public sealed partial class TextureInfo : IBinaryConvertible, IEquatable<Texture
   [Unknown]
   public Vector3 unknown2;
 
-  [Unknown]
   [ElementCount<uint>]
   public TexGenData[] TexGenData = [];
 
@@ -566,7 +553,6 @@ public sealed partial class TEVInfo : IBinaryConvertible {
 
 [BinarySchema]
 public sealed partial class TEVColReg : IBinaryConvertible {
-  [Unknown]
   public readonly RgbaS10 Color = new();
 
   [Unknown]

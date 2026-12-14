@@ -1,3 +1,5 @@
+using fin.schema;
+
 using schema.binary;
 using schema.binary.attributes;
 
@@ -30,5 +32,6 @@ public sealed partial class StrmHeader : IBinaryConvertible {
   public uint LoopEnd { get; private set; }
 
   // 0x20
+  [Unknown]
   public byte[] Unknowns { get; } = new byte[0x20];
 }

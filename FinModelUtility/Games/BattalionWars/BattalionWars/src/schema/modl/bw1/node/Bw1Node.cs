@@ -33,7 +33,6 @@ public sealed class Bw1Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
 
   public string GetIdentifier() => GetIdentifier(this.WeirdId);
 
-  [Unknown]
   public void Read(IBinaryReader br) {
     SectionHeaderUtil.AssertNameAndReadSize(br, "NODE", out var nodeSize);
     var nodeStart = br.Position;

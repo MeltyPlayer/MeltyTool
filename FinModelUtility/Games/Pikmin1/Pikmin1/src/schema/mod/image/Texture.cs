@@ -83,6 +83,5 @@ public sealed partial class TextureAttributes : IBinaryConvertible {
   [Unknown]
   public ushort Unk1 { get; set; }
 
-  [Unknown]
   public float WidthPercent { get; set; }
 }

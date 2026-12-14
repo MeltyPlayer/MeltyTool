@@ -1,4 +1,6 @@
-﻿using schema.binary;
+﻿using fin.schema;
+
+using schema.binary;
 using schema.binary.attributes;
 
 namespace pm.schema.maps;
@@ -13,6 +15,7 @@ public sealed partial class Background : IBinaryConvertible {
 
   public uint ImageRamAddress { get; set; }
   public uint PaletteRamAddress { get; set; }
+  [Unknown]
   public uint Unk { get; set; }
   public ushort Width { get; set; }
   public ushort Height { get; set; }
