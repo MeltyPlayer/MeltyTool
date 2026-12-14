@@ -19,7 +19,7 @@ public sealed partial class StrmHeader : IBinaryConvertible {
 
   public ushort ChannelCount { get; private set; }
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public bool IsLooping { get; private set; }
 
   // 0x10

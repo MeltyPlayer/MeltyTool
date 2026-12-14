@@ -10,7 +10,7 @@ namespace jsystem.schema.j3dgraph.bmd.mat3;
 
 [BinarySchema]
 public sealed partial class IndirectTexture : IIndirectTexture, IBinaryConvertible {
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool HasLookup { get; set; }
 
   [Unknown]

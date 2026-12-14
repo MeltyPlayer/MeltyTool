@@ -11,22 +11,22 @@ public sealed partial class Material : IBinaryConvertible {
   [InjectFromContext]
   private Version version_ { get; set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isFragmentLightingEnabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isVertexLightingEnabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool IsFogEnabled { get; set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public RenderLayer RenderLayer { get; set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public CullMode faceCulling;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isPolygonOffsetEnabled;
 
   private short rawPolygonOffset_;
@@ -77,36 +77,36 @@ public sealed partial class Material : IBinaryConvertible {
 
   public readonly float[] bufferColor = new float[4];
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public BumpTexture bumpTexture;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public BumpMode bumpMode;
 
-  [IntegerFormat(IntegerType.UInt32)]
+  [IntegerFormat<uint>]
   public bool isBumpRenormalized;
 
   public LayerConfig layerConfig;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public FresnelConfig fresnelSelector;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isClampHighlight;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isDistribution0Enabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isDistribution1Enabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isGeometricFactor0Enabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isGeometricFactor1Enabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isReflectionEnabled;
 
   public readonly Sampler distibution0Sampler = new();
@@ -121,7 +121,7 @@ public sealed partial class Material : IBinaryConvertible {
   [ElementCount(6)]
   public short[] texEnvStagesIndices = new short[6];
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool alphaTestEnabled;
 
   private byte rawAlphaTestReferenceValue_;
@@ -129,38 +129,38 @@ public sealed partial class Material : IBinaryConvertible {
   [Ignore]
   public float alphaTestReferenceValue => this.rawAlphaTestReferenceValue_ / 255f;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public TestFunc alphaTestFunction;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool depthTestEnabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool depthWriteEnabled;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public TestFunc depthTestFunction;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public BlendMode blendMode;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool LogicOpEnabled { get; set; }
 
   public ushort LogicOp { get; set; }
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public BlendFactor colorSrcFunc;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public BlendFactor colorDstFunc;
 
   public BlendEquation colorEquation;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public BlendFactor alphaSrcFunc;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public BlendFactor alphaDstFunc;
 
   public BlendEquation alphaEquation;
@@ -172,7 +172,7 @@ public sealed partial class Material : IBinaryConvertible {
     => this.version_.SupportsStencilBuffer();
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   private bool? stencilEnabled_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
@@ -185,19 +185,19 @@ public sealed partial class Material : IBinaryConvertible {
   private byte? stencilBuffer_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   private TestFunc? stencilFunc_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   private StencilTestOp? stencilFailOp_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   private StencilTestOp? stencilZFailOp_;
 
   [RIf(nameof(SupportsStencilBuffer_))]
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   private StencilTestOp? stencilZPassOp_;
 
   [RIf(nameof(SupportsStencilBuffer_))]

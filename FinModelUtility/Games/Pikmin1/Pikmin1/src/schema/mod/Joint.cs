@@ -22,6 +22,6 @@ public sealed partial class Joint : IBinaryConvertible {
   public Vector3 rotation { get; set; }
   public Vector3 position { get; set; }
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public JointMatPoly[] matpolys;
 }

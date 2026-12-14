@@ -7,6 +7,6 @@ namespace hm64.schema.objects;
 public partial class Group : IBinaryConvertible {
   public byte SpriteIndex { get; set; }
 
-  [ElementCount(IntegerType.Byte)]
+  [ElementCount<byte>]
   public Instance[] Instances { get; set; }
 }

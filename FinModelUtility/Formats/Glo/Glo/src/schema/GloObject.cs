@@ -5,9 +5,9 @@ namespace glo.schema;
 
 [BinarySchema]
 public sealed partial class GloObject : IBinaryConvertible {
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloAnimSeg[] AnimSegs { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloMesh[] Meshes { get; set; }
 }

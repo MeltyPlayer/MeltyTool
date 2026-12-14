@@ -13,10 +13,10 @@ public sealed partial class Texture : IBinaryConvertible {
   public uint dataLength { get; private set; }
   public ushort mimapCount { get; private set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isEtc1 { get; private set; }
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool isCubemap { get; private set; }
 
   public ushort width { get; private set; }

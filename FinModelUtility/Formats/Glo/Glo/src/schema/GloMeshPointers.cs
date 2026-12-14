@@ -5,9 +5,9 @@ namespace glo.schema;
 
 [BinarySchema]
 public sealed partial class GloMeshPointers : IBinaryConvertible {
-  [If(IntegerType.UInt16)]
+  [If<ushort>]
   public GloMesh? Child { get; set; }
 
-  [If(IntegerType.UInt16)]
+  [If<ushort>]
   public GloMesh? Next { get; set; }
 }

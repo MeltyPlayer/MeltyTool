@@ -51,7 +51,7 @@ public enum JutTransparency : byte {
 [BinarySchema]
 [BasePositionScope]
 public partial class Bti : IBinaryConvertible {
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public GxTextureFormat Format;
 
   public JutTransparency AlphaSetting;
@@ -60,10 +60,10 @@ public partial class Bti : IBinaryConvertible {
   public GxWrapMode WrapS;
   public GxWrapMode WrapT;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool PalettesEnabled;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public GxPaletteFormat PaletteFormat;
 
   [WElementCountOf(nameof(PaletteEntries))]

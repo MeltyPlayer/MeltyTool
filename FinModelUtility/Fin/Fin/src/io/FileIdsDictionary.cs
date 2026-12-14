@@ -81,13 +81,13 @@ public partial class FileIdsDictionary : IFileIdsDictionary {
   private sealed partial class FileIdsPair : IBinaryConvertible {
     public uint Id { get; set; }
 
-    [ElementCount(IntegerType.UInt16)]
+    [ElementCount<ushort>]
     public SizedString[] FilePaths { get; set; }
   }
 
   [BinarySchema]
   private sealed partial class SizedString : IBinaryConvertible {
-    [CharCount(IntegerType.UInt16)]
+    [CharCount<ushort>]
     public string FilePath { get; set; }
   }
 }

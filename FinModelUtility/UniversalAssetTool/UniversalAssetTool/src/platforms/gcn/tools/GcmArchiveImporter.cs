@@ -145,7 +145,7 @@ public partial class GcmArchiveImporter
 
   [BinarySchema]
   private partial class FileEntry : IBinaryConvertible {
-    [IntegerFormat(IntegerType.Byte)]
+    [IntegerFormat<byte>]
     public bool IsDirectory { get; set; }
 
     [IntegerFormat(IntegerType.UInt24)]

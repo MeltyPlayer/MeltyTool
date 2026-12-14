@@ -25,7 +25,7 @@ namespace jsystem.schema.j3dgraph.bmd.mat3;
 [PadEnd(2, FillByte = 0xFF)]
 public sealed partial class ColorChannelControl : IColorChannelControl,
                                            IBinaryConvertible {
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool LightingEnabled { get; set; }
 
   public GxColorSrc MaterialSrc { get; set; }

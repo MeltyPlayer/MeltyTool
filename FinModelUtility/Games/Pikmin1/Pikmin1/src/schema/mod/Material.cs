@@ -101,11 +101,11 @@ public sealed partial class PolygonColorInfo
   public float AnimationSpeed = 0;
 
   [Unknown]
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public ColorAnimationInfo[] ColorAnimationInfo;
 
   [Unknown]
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public AlphaAnimationInfo[] AlphaAnimationInfo;
 
   public bool Equals(PolygonColorInfo? other) {
@@ -271,10 +271,10 @@ public sealed partial class TextureData
     : IBinaryConvertible, IEquatable<TextureData> {
   public int TexAttrIndex = 0;
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public GxWrapMode WrapModeS { get; set; }
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public GxWrapMode WrapModeT { get; set; }
 
   [Unknown]
@@ -300,13 +300,13 @@ public sealed partial class TextureData
   public Vector2 Translation { get; private set; }
   public Vector2 Center { get; private set; }
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TextureAnimationData[] ScaleAnimationData;
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TextureAnimationData[] RotationAnimationData;
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TextureAnimationData[] TranslationAnimationData;
 
   public bool Equals(TextureData? other) {
@@ -431,10 +431,10 @@ public sealed partial class TextureInfo : IBinaryConvertible, IEquatable<Texture
   public Vector3 unknown2;
 
   [Unknown]
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TexGenData[] TexGenData = [];
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TextureData[] TexturesInMaterial = [];
 
   public bool Equals(TextureInfo? other) {
@@ -493,7 +493,7 @@ public sealed partial class TEVInfo : IBinaryConvertible {
   [ElementCount(4)]
   public Rgba32[] KonstColors { get; set; }
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TEVStage[] TevStages;
 }
 
@@ -509,11 +509,11 @@ public sealed partial class TEVColReg : IBinaryConvertible {
   public float unknown3 = 0;
 
   [Unknown]
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TCR_Unk1[] unknown4;
 
   [Unknown]
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public TCR_Unk2[] unknown5;
 
   public override string ToString() => $"TEVColReg({this.Color})";
@@ -578,7 +578,7 @@ public sealed partial class ColorCombiner : IBinaryConvertible {
   public TevBias colorBias = 0;
   public TevScale colorScale = 0;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool colorClamp;
 
   public ColorRegister colorRegister = 0;
@@ -604,7 +604,7 @@ public sealed partial class AlphaCombiner : IBinaryConvertible {
   public TevBias alphaBias = 0;
   public TevScale alphaScale = 0;
 
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   public bool alphaClamp;
 
   public ColorRegister alphaRegister = 0;

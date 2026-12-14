@@ -13,7 +13,7 @@ public partial class TileDefinition : IBinaryConvertible {
   public byte FallbackH { get; set; }
   public byte RawTexIndex { get; set; }
 
-  [ElementCount(IntegerType.Byte)]
+  [ElementCount<byte>]
   public Vertex[] Vertices { get; set; }
 
   [UntilPredicate(nameof(IsLastCommand_), IncludeTerminator = true)]
@@ -126,7 +126,7 @@ public partial class TileCommand : IBinaryConvertible {
   private bool IsTexturedQuad_ => this.Flags.IsTextured && this.Flags.IsQuad;
 }
 
-[BitFieldSchema(IntegerType.Byte)]
+[BitFieldSchema<byte>]
 public partial struct TileCommandFlags : IBinaryConvertible {
   [Bits(2)]
   public partial byte Tri2Permutation { get; set; }
@@ -147,7 +147,7 @@ public partial struct TileCommandFlags : IBinaryConvertible {
   public partial bool IsTextured { get; set; }
 }
 
-[BitFieldSchema(IntegerType.UInt16)]
+[BitFieldSchema<ushort>]
 [Endianness(Endianness.LittleEndian)]
 public partial struct PackedTriangle : IBinaryConvertible {
   [Bits(5)]

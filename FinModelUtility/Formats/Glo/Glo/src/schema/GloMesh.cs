@@ -10,22 +10,22 @@ public sealed partial class GloMesh : IBinaryConvertible {
   [CharCount(24)]
   public string Name { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloXyzKey[] MoveKeys { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloScaleKey[] ScaleKeys { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloQuaternionKey[] RotateKeys { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public Vector3[] Vertices { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloFace[] Faces { get; set; }
 
-  [ElementCount(IntegerType.UInt16)]
+  [ElementCount<ushort>]
   public GloSprite[] Sprites { get; set; }
 
   [NumberFormat(NumberType.UNorm8)]

@@ -16,35 +16,26 @@ public sealed partial class MeshHeader : IBinaryConvertible {
   [WPointerTo(nameof(MeshEntries))]
   public uint EntryOffset { get; set; }
 
-  [Ignore]
+  [WPointerTo(nameof(unkData_), BaseQueue = "zsiCmb")]
   public uint UnkOffset { get; set; }
 
   [RAtPointer(nameof(EntryOffset))]
   [RElementCount(nameof(EntryCount))]
   public MeshEntry[] MeshEntries { get; set; } = [];
 
-  [Ignore]
-  public ushort UnkValue { get; set; }
+  [RAtPointer(nameof(UnkOffset))]
+  [WDeferTo("zsiCmb")]
+  private MeshUnkData_ unkData_ = new();
 
   [Ignore]
-  private WriterLabel unkLabel_;
-
-  [RLogic]
-  private void ReadUnkOffsetAndValue_(IBinaryReader br) {
-    this.UnkOffset = br.ReadUInt32();
-    br.ScopedReadAt(this.UnkOffset + 16, () => this.UnkValue = br.ReadUInt16());
+  public ushort UnkValue {
+    get => this.unkData_.Value;
+    set => this.unkData_.Value = value;
   }
 
-  [WLogic]
-  private void WriteUnkOffsetAndValue_(IBinaryWriter bw) {
-    this.unkLabel_ = bw.CreateLabel();
-    bw.WritePointerToLabel(IntegerType.UInt32, this.unkLabel_);
-    bw.DeferToQueue(
-        "zsiCmb",
-        bw2 => {
-          bw2.MarkLabel(this.unkLabel_);
-          bw2.WriteZeros(16);
-          bw2.WriteUInt16(this.UnkValue);
-        });
+  [BinarySchema]
+  private sealed partial class MeshUnkData_ : IBinaryConvertible {
+    [PadStart(16)]
+    public ushort Value { get; set; }
   }
 }

@@ -5,6 +5,6 @@ namespace grezzo.schema.cmb.qtrs;
 
 [BinarySchema]
 public sealed partial class Qtrs : IBinaryConvertible {
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public BoundingBox[] boundingBoxes { get; private set; }
 }

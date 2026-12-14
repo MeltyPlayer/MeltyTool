@@ -5,9 +5,8 @@ namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
 [BasePositionScope]
+[Magic("mshs")]
 public sealed partial class Mshs : IBinaryConvertible {
-  public readonly string magic = "mshs";
-
   [WSizeOfBasePositionScope]
   public uint chunkSize;
 

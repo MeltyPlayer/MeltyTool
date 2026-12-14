@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace pikmin1.schema.anm {
   [BinarySchema]
   public sealed partial class Anm : IBinaryConvertible {
-    [ElementCount(IntegerType.UInt32)]
+    [ElementCount<uint>]
     public DcxWrapper[] Wrappers { get; set; }
   }
 }

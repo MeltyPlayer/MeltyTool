@@ -11,6 +11,6 @@ namespace hm64.schema.objects;
 public partial class Objects : IBinaryConvertible {
   private uint pointer_;
 
-  [ElementCount(IntegerType.Byte)]
+  [ElementCount<byte>]
   public Group[] Groups { get; set; }
 }

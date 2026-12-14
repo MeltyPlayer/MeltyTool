@@ -43,7 +43,7 @@ public sealed partial class AnimationSection : ISection {
 
   public AnimationExtrapType ExtrapPost { get; set; }
 
-  [ElementCount(IntegerType.UInt32)]
+  [ElementCount<uint>]
   public ScbKeyframe[] Keyframes { get; set; }
 }
 

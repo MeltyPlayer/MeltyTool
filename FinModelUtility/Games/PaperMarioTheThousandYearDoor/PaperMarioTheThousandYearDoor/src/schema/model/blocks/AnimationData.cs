@@ -77,7 +77,7 @@ public partial class AnimationData : IBinaryDeserializable {
 [BinarySchema]
 public sealed partial class
     AnimationModelFileAnimationBaseInfo : IBinaryConvertible {
-  [IntegerFormat(IntegerType.UInt32)]
+  [IntegerFormat<uint>]
   public bool Loop { get; set; }
 
   public float Start { get; set; }

@@ -12,7 +12,7 @@ public partial class Mesh : IBinaryConvertible {
   [Ignore]
   private int MaxTileIndex_ => this.grid_.TileIndices.Max(t => t.Value);
 
-  [PointersToElements(IntegerType.UInt32)]
+  [PointersToElements<uint>]
   [RElementCount(nameof(MaxTileIndex_))]
   public TileDefinition[] TileDefinitions { get; set; }
 }
