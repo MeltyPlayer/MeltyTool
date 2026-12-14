@@ -61,7 +61,8 @@ public static partial class GlUtil {
                 BlendFactor.ZERO,
                 BlendFactor.ONE_MINUS_CONST_ALPHA);
     SetDepth(DepthMode.READ_ONLY);
-    GL.DepthRange(1, 1);
+    var farDepth = OpenGlFeatureService.UseReversedDepthBuffer ? 0 : 1;
+    GL.DepthRange(farDepth, farDepth);
     DisableChangingBlending = true;
     DisableChangingDepth = true;
 
