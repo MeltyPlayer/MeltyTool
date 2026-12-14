@@ -3,7 +3,7 @@
 namespace ttyd.schema.tpl;
 
 [BinarySchema]
-public sealed partial class TplTextureHeader : IBinaryDeserializable {
+public sealed partial class TplTextureHeader : IBinaryConvertible {
   public ushort Height { get; set; }
   public ushort Width { get; set; }
 

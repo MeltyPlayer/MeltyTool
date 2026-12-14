@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace marioartist.schema.talent_studio.face;
 
 [BinarySchema]
-public partial class Expression : IBinaryDeserializable {
+public partial class Expression : IBinaryConvertible {
   public const int WIDTH = 9;
   public const int HEIGHT = 13;
 

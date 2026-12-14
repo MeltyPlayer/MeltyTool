@@ -7,12 +7,12 @@ using schema.binary.attributes;
 namespace marioartist.schema.talent_studio;
 
 [BinarySchema]
-public sealed partial class ChosenPart1 : IBinaryDeserializable {
+public sealed partial class ChosenPart1 : IBinaryConvertible {
   public uint MeshSetId { get; set; }
   public uint MaybeFileIndex { get; set; }
   public uint ChosenModelIndex { get; set; }
 
-  [IntegerFormat(IntegerType.UInt32)]
+  [IntegerFormat<uint>]
   public bool IsLeft { get; set; }
 
   public uint[] DisplayListSegmentedAddresses { get; } = new uint[5];

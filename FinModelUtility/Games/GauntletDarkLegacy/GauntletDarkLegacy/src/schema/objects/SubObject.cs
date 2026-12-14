@@ -7,7 +7,7 @@ namespace gdl.schema.objects;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/model.py#L420
 /// </summary>
 [BinarySchema]
-public sealed partial class SubObject : IBinaryDeserializable {
+public sealed partial class SubObject : IBinaryConvertible {
   public ushort Qwc { get; set; }
   public ushort TextureIndex { get; set; }
   public short LmIndex { get; set; }

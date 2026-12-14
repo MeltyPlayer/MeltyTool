@@ -30,7 +30,7 @@ public enum MbFlags : uint {
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L148
 /// </summary>
 [BinarySchema]
-public sealed partial class ANodeInfo : IBinaryDeserializable {
+public sealed partial class ANodeInfo : IBinaryConvertible {
   [CharCount(32)]
   public string MbDesc { get; set; }
 

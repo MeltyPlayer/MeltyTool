@@ -8,7 +8,7 @@ using ttyd.schema.model.blocks;
 namespace ttyd.schema.model;
 
 [BinarySchema]
-public sealed partial class Header : IBinaryDeserializable {
+public sealed partial class Header : IBinaryConvertible {
   public uint AnimationOffset { get; set; }
 
   [CharCount(64)]

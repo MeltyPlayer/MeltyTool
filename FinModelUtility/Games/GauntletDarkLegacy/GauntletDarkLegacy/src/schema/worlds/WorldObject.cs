@@ -12,7 +12,7 @@ namespace gdl.schema.worlds;
 ///   https://github.com/MosesofEgypt/gdl_tools/blob/47799f19ec85fa49af87eec4c64a27ee1fc87d7c/gdl/defs/worlds.py#L330
 /// </summary>
 [BinarySchema]
-public sealed partial class WorldObject : IBinaryDeserializable {
+public sealed partial class WorldObject : IBinaryConvertible {
   [CharCount(16)]
   public string Name { get; set; }
 

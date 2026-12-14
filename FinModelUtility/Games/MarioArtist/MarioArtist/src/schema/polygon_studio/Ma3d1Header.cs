@@ -3,7 +3,7 @@
 namespace marioartist.schema.polygon_studio;
 
 [BinarySchema]
-public sealed partial class Ma3d1Header : IBinaryDeserializable {
+public sealed partial class Ma3d1Header : IBinaryConvertible {
   public uint MeshCount { get; set; }
   public uint VertexCount { get; set; }
   public uint TriangleCount { get; set; }

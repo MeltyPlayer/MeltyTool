@@ -75,7 +75,7 @@ public enum TextureFlags : ushort {
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/model.py#L374
 /// </summary>
 [BinarySchema]
-public sealed partial class Texture : IBinaryDeserializable {
+public sealed partial class Texture : IBinaryConvertible {
   public ImageFormat Format { get; set; }
   public byte Lodk { get; set; }
   public byte Mipmaps { get; set; }

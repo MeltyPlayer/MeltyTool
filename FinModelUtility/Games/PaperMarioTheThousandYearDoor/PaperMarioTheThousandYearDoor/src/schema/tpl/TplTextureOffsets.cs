@@ -3,7 +3,7 @@
 namespace ttyd.schema.tpl;
 
 [BinarySchema]
-public sealed partial class TplTextureOffsets : IBinaryDeserializable {
+public sealed partial class TplTextureOffsets : IBinaryConvertible {
   public uint HeaderOffset { get; set; }
   public uint PaletteOffset { get; set; }
 }

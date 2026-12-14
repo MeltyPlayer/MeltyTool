@@ -8,7 +8,7 @@ namespace marioartist.schema.talent_studio;
 
 [BinarySchema]
 [Endianness(Endianness.BigEndian)]
-public partial class Tstlt : IBinaryDeserializable {
+public partial class Tstlt : IBinaryConvertible {
   public MfsThumbnail Thumbnail { get; } = new();
   public Header Header { get; } = new();
 }
@@ -20,7 +20,7 @@ public enum Gender : ushort {
 }
 
 [BinarySchema]
-public sealed partial class Header : IBinaryDeserializable {
+public sealed partial class Header : IBinaryConvertible {
   public uint Checksum { get; set; }
   public uint Unk0 { get; set; }
 
@@ -38,7 +38,7 @@ public sealed partial class Header : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class AnotherHeader : IBinaryDeserializable {
+public sealed partial class AnotherHeader : IBinaryConvertible {
   public uint unkCount0;
   public uint unkCount1;
   public uint unk2;

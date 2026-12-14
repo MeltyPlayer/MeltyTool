@@ -72,7 +72,7 @@ public enum ItemSubType : uint {
 ///   https://github.com/haekb/gdl-tools/blob/master/Addons/GDLFormat/Models/Worlds.gd#L125
 /// </summary>
 [BinarySchema]
-public sealed partial class ItemInstanceInfo : IBinaryDeserializable {
+public sealed partial class ItemInstanceInfo : IBinaryConvertible {
   public ItemType Type { get; set; }
   public ItemSubType SubType { get; set; }
   public ushort CollisionType { get; set; }

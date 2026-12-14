@@ -10,7 +10,7 @@ namespace gdl.schema.worlds;
 ///   https://github.com/haekb/gdl-tools/blob/master/Addons/GDLFormat/Models/Worlds.gd#L147
 /// </summary>
 [BinarySchema]
-public sealed partial class ItemInstance : IBinaryDeserializable {
+public sealed partial class ItemInstance : IBinaryConvertible {
   public short InstanceIndex { get; set; }
   public sbyte MinPlayers { get; set; }
   public byte Flags { get; set; }

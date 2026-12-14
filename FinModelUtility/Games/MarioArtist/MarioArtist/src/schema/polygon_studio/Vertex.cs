@@ -3,7 +3,7 @@
 namespace marioartist.schema.polygon_studio;
 
 [BinarySchema]
-public sealed partial class Vertex : IBinaryDeserializable {
+public sealed partial class Vertex : IBinaryConvertible {
   public short X { get; set; }
   public short Y { get; set; }
   public short Z { get; set; }

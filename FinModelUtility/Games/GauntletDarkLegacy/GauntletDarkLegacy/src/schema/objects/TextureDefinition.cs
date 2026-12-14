@@ -8,7 +8,7 @@ namespace gdl.schema.objects;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/model.py#L361
 /// </summary>
 [BinarySchema]
-public sealed partial class TextureDefinition : IBinaryDeserializable {
+public sealed partial class TextureDefinition : IBinaryConvertible {
   [CharCount(30)]
   public string Name { get; set; }
 

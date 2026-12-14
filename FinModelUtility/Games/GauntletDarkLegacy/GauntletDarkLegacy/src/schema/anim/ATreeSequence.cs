@@ -8,14 +8,14 @@ namespace gdl.schema.anim;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/anim_model.py#L243
 /// </summary>
 [BinarySchema]
-public sealed partial class ATreeSequence : IBinaryDeserializable {
+public sealed partial class ATreeSequence : IBinaryConvertible {
   [CharCount(32)]
   public string Name { get; set; }
 
   public ushort FrameCount { get; set; }
   public ushort FrameRate { get; set; }
 
-  [IntegerFormat(IntegerType.UInt16)]
+  [IntegerFormat<ushort>]
   public bool Loop { get; set; }
 
   public ushort FixPos { get; set; }

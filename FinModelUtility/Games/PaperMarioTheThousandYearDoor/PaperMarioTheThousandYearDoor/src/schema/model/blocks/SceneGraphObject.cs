@@ -24,7 +24,7 @@ public enum CullMode : int {
 }
 
 [BinarySchema]
-public sealed partial class SceneGraphObject : IBinaryDeserializable {
+public sealed partial class SceneGraphObject : IBinaryConvertible {
   [CharCount(64)]
   public string Name { get; set; }
 

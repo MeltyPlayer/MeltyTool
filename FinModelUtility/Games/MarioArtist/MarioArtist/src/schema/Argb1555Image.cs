@@ -6,7 +6,7 @@ using schema.binary;
 
 namespace marioartist.schema;
 
-public interface IMarioArtistImage : IBinaryDeserializable {
+public interface IMarioArtistImage : IBinaryConvertible {
   IImage ToImage();
 }
 

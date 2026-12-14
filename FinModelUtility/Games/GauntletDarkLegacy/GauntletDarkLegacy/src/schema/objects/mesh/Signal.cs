@@ -31,7 +31,7 @@ public enum SignalMode : byte {
 }
 
 [BinarySchema]
-public sealed partial class Signal : IBinaryDeserializable {
+public sealed partial class Signal : IBinaryConvertible {
   public SignalIndex Index { get; set; }
   public byte Constant { get; set; }
   public byte DataCount { get; set; }

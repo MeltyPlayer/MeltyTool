@@ -8,7 +8,7 @@ namespace gdl.schema.objects;
 ///   https://github.com/haekb/io_scene_gdl/blob/master/src/model.py#L313
 /// </summary>
 [BinarySchema]
-public sealed partial class ObjectDefinition : IBinaryDeserializable {
+public sealed partial class ObjectDefinition : IBinaryConvertible {
   [CharCount(16)]
   public string Name { get; set; }
 

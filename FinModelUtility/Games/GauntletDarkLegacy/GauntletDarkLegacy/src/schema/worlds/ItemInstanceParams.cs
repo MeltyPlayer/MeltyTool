@@ -3,7 +3,7 @@ using schema.binary.attributes;
 
 namespace gdl.schema.worlds;
 
-public interface IItemInstanceParams : IBinaryDeserializable;
+public interface IItemInstanceParams : IBinaryConvertible;
 
 [BinarySchema]
 [PadEnd(6)]

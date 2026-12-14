@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace ttyd.schema.model.blocks;
 
 [BinarySchema]
-public sealed partial class Group : IBinaryDeserializable {
+public sealed partial class Group : IBinaryConvertible {
   [CharCount(64)]
   public string Name { get; set; }
 
@@ -15,7 +15,7 @@ public sealed partial class Group : IBinaryDeserializable {
   public int VisibilityGroupIndex { get; set; }
   public int TransformBaseIndex { get; set; }
 
-  [IntegerFormat(IntegerType.UInt32)]
+  [IntegerFormat<uint>]
   public bool IsJoint { get; set; }
 
   public override string ToString()

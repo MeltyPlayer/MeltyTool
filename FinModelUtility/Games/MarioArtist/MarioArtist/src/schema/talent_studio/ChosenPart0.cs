@@ -6,7 +6,7 @@ using schema.binary;
 namespace marioartist.schema.talent_studio;
 
 [BinarySchema]
-public sealed partial class ChosenColor : IBinaryDeserializable {
+public sealed partial class ChosenColor : IBinaryConvertible {
   public uint Index { get; set; }
   public Rgba32 Color { get; set; }
 }
@@ -22,7 +22,7 @@ public enum PatternMaterialType : uint {
 }
 
 [BinarySchema]
-public sealed partial class ChosenPart0 : IBinaryDeserializable {
+public sealed partial class ChosenPart0 : IBinaryConvertible {
   public int Id { get; set; }
   public uint Unk0 { get; set; }
 
@@ -35,7 +35,7 @@ public sealed partial class ChosenPart0 : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class ChosenPart0PatternParams : IBinaryDeserializable {
+public sealed partial class ChosenPart0PatternParams : IBinaryConvertible {
   public uint Unk0 { get; set; }
   public uint Unk1 { get; set; }
   public uint ImageSegmentedAddress { get; set; }

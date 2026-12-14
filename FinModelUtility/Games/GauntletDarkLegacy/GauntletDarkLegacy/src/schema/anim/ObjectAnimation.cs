@@ -4,7 +4,7 @@ using schema.binary.attributes;
 namespace gdl.schema.anim;
 
 [BinarySchema]
-public sealed partial class ObjectAnimation : IBinaryDeserializable {
+public sealed partial class ObjectAnimation : IBinaryConvertible {
   [CharCount(32)]
   public string Name { get; set; }
 
