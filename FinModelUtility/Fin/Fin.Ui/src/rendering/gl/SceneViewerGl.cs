@@ -163,12 +163,21 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
 
       var distToCenter = Vector3.Distance(this.Camera.Position, worldCenter);
       var minNear = Math.Clamp(worldRadius * 0.002f, 1e-4f, 0.02f);
+      var sceneFar = distToCenter + worldRadius * 1.1f;
 
-      glNearPlane = distToCenter > worldRadius
-          ? MathF.Max(minNear, (distToCenter - worldRadius) * 0.9f)
+      // Keep the near plane close to the camera so animated/off-center geometry
+      // isn't clipped early, while bounding far/near ratio to preserve depth precision.
+      var maxNearFromRatio = sceneFar * (OpenGlFeatureService.UseReversedDepthBuffer
+          ? 2e-4f
+          : 1e-3f);
+      var maxNearFromSurface = distToCenter > worldRadius
+          ? (distToCenter - worldRadius) * 0.25f
           : minNear;
-      glFarPlane = MathF.Max(glNearPlane * 2f,
-                             distToCenter + worldRadius * 1.1f);
+
+      glNearPlane = MathF.Max(
+          minNear,
+          MathF.Min(maxNearFromRatio, maxNearFromSurface));
+      glFarPlane = MathF.Max(glNearPlane * 2f, sceneFar);
     } else {
       glNearPlane = this.NearPlane;
       glFarPlane = this.FarPlane;

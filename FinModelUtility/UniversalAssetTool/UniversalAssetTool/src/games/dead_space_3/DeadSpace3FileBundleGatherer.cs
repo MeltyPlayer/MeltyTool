@@ -64,6 +64,13 @@ public sealed class DeadSpace3FileBundleGatherer : INamedFileBundleGatherer {
         new FinFile(Path.Join(cacheDir.FullPath, "tg4hs.ids")));
 
     var handledGeoDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var geoFilesByDirName =
+        new Dictionary<string, IReadOnlyList<IReadOnlyTreeFile>>(
+            StringComparer.OrdinalIgnoreCase);
+    var geoFilesByStem =
+        new Dictionary<string, IReadOnlyList<IReadOnlyTreeFile>>(
+            StringComparer.OrdinalIgnoreCase);
+    var orphanRcbs = new List<IReadOnlyTreeFile>();
 
     void AddBundle(IReadOnlyList<IReadOnlyTreeFile> geoFiles,
                    IReadOnlyTreeFile? rcbFile)
@@ -74,6 +81,14 @@ public sealed class DeadSpace3FileBundleGatherer : INamedFileBundleGatherer {
           MtlbFileIdsDictionary = mtlbFileIdsDictionary,
           Tg4hFileIdDictionary = tg4hFileIdDictionary,
       });
+
+    void RegisterGeos(string dirName, IReadOnlyList<IReadOnlyTreeFile> geoFiles) {
+      geoFilesByDirName.TryAdd(dirName, geoFiles);
+      foreach (var geoFile in geoFiles) {
+        var stem = geoFile.NameWithoutExtension.ToString();
+        geoFilesByStem.TryAdd(stem, [geoFile]);
+      }
+    }
 
     void GatherDirectory(IFileHierarchyDirectory dir) {
       var rcbFiles = GetDirectFiles(dir, "cct/export", ".rcb.win");
@@ -92,8 +107,9 @@ public sealed class DeadSpace3FileBundleGatherer : INamedFileBundleGatherer {
         }
       }
 
-      if (geoFileList.Count > 0 || rcbFiles.Length > 0) {
+      if (geoFileList.Count > 0) {
         var geoFiles = geoFileList.ToArray();
+        RegisterGeos(dir.Name.ToString(), geoFiles);
         if (rcbFiles.Length <= 1) {
           AddBundle(geoFiles, rcbFiles.SingleOrDefault());
         } else {
@@ -102,11 +118,14 @@ public sealed class DeadSpace3FileBundleGatherer : INamedFileBundleGatherer {
             AddBundle(geoFiles, rcbFile);
           }
         }
+      } else if (rcbFiles.Length > 0) {
+        orphanRcbs.AddRange(rcbFiles);
       }
 
       if (!handledGeoDirs.Contains(dir.FullPath)) {
         var directGeos = GetDirectFiles(dir, ".geo");
         if (directGeos.Length > 0) {
+          RegisterGeos(dir.Name.ToString(), directGeos);
           AddBundle(directGeos, null);
         }
       }
@@ -123,6 +142,15 @@ public sealed class DeadSpace3FileBundleGatherer : INamedFileBundleGatherer {
 
     foreach (var rootSubdir in assetFileHierarchy.Root.GetExistingSubdirs()) {
       GatherDirectory(rootSubdir);
+    }
+
+    foreach (var rcbFile in orphanRcbs) {
+      var name = rcbFile.Name;
+      var stem = name[..^".rcb.win".Length].ToString();
+      if (geoFilesByDirName.TryGetValue(stem, out var matchedGeos) ||
+          geoFilesByStem.TryGetValue(stem, out matchedGeos)) {
+        AddBundle(matchedGeos, rcbFile);
+      }
     }
   }
 
