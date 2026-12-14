@@ -26,19 +26,33 @@ public static class ModelGoldenAssert {
           var modelBundle = gatherModelBundleFromInputDirectory(inputDirectory);
 
           var model = modelBundle.ImportAndProcess();
-          
-          new AssimpIndirectModelExporter() {
-              LowLevel = modelBundle.UseLowLevelExporter,
-              ForceGarbageCollection = modelBundle.ForceGarbageCollection,
-          }.ExportExtensions(
-              new ModelExporterParams {
-                  Model = model,
-                  OutputFile =
-                      new FinFile(Path.Combine(targetDirectory.FullPath,
-                                               $"{modelBundle.MainFile.NameWithoutExtension}.foo")),
-              },
-              EXTENSIONS,
-              true);
+
+          var prevBindless = OpenGlFeatureService.SupportsBindlessTextures;
+          var prevBufferStorage = OpenGlFeatureService.SupportsNamedBufferStorage;
+          var prevSsbos = OpenGlFeatureService.SupportsSsbos;
+          var prevClipControl = OpenGlFeatureService.SupportsClipControl;
+          var prevMaxUboSize = OpenGlFeatureService.MaxUniformBlockSize;
+          try {
+            OpenGlFeatureService.Reset();
+            new AssimpIndirectModelExporter() {
+                LowLevel = modelBundle.UseLowLevelExporter,
+                ForceGarbageCollection = modelBundle.ForceGarbageCollection,
+            }.ExportExtensions(
+                new ModelExporterParams {
+                    Model = model,
+                    OutputFile =
+                        new FinFile(Path.Combine(targetDirectory.FullPath,
+                                                 $"{modelBundle.MainFile.NameWithoutExtension}.foo")),
+                },
+                EXTENSIONS,
+                true);
+          } finally {
+            OpenGlFeatureService.SupportsBindlessTextures = prevBindless;
+            OpenGlFeatureService.SupportsNamedBufferStorage = prevBufferStorage;
+            OpenGlFeatureService.SupportsSsbos = prevSsbos;
+            OpenGlFeatureService.SupportsClipControl = prevClipControl;
+            OpenGlFeatureService.MaxUniformBlockSize = prevMaxUboSize;
+          }
         });
   }
 }

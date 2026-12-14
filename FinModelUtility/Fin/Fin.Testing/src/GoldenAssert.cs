@@ -139,7 +139,7 @@ public static partial class GoldenAssert {
         AssertModelFilesAreIdentical_(lhs, rhs);
         Asserts.SpansEqual(lhsBytes, rhsBytes);
       } else if (lhs.FileType.ToLower() is ".glsl") {
-        Assert.AreEqual(lhs.ReadAllText(), rhs.ReadAllText());
+        Assert.AreEqual(rhs.ReadAllText(), lhs.ReadAllText());
       } else {
         Asserts.SpansEqual(lhsBytes, rhsBytes);
       }
