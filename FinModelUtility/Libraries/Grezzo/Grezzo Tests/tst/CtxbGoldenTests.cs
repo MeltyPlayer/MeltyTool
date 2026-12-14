@@ -15,19 +15,19 @@ namespace grezzo;
 public sealed class CtxbGoldenTests {
   [Test]
   [TestCaseSource(nameof(GetGoldenFiles_))]
-  public async Task TestExportsGoldenAsExpected(
+  public Task TestExportsGoldenAsExpected(
       IReadOnlySystemFile goldenFile) {
     var goldenGameDir = goldenFile.AssertGetParent();
 
-    var br = new SchemaBinaryReader(goldenFile.OpenRead());
-    await BinarySchemaAssert.ReadsAndWritesIdentically(br,
-      new Ctxb {
-          Version = goldenGameDir.Name switch {
-              "luigis_mansion_3d"  => Version.LUIGIS_MANSION_3D,
-              "majoras_mask_3d"    => Version.MAJORAS_MASK_3D,
-              "ocarina_of_time_3d" => Version.OCARINA_OF_TIME_3D
-          }
-      });
+    return SchemaTesting.ReadsAndWritesIdentically(
+        goldenFile,
+        new Ctxb {
+            Version = goldenGameDir.Name switch {
+                "luigis_mansion_3d"  => Version.LUIGIS_MANSION_3D,
+                "majoras_mask_3d"    => Version.MAJORAS_MASK_3D,
+                "ocarina_of_time_3d" => Version.OCARINA_OF_TIME_3D
+            }
+        });
   }
 
   private static IReadOnlySystemFile[] GetGoldenFiles_() {

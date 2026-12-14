@@ -26,8 +26,7 @@ public sealed class ScbModelGoldenTests
       IFileHierarchyDirectory goldenDirectory) {
     var bundle = this.GetFileBundleFromDirectory(
         goldenDirectory.AssertGetExistingSubdir("input"));
-    using var br = bundle.ScbFile.OpenReadAsBinary(Endianness.LittleEndian);
-    await SchemaTesting.ReadsAndWritesIdentically<Scb>(br);
+    await SchemaTesting.ReadsAndWritesIdentically<Scb>(bundle.ScbFile);
   }
 
   public override ScbModelFileBundle GetFileBundleFromDirectory(

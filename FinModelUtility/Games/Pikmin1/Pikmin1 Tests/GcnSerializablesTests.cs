@@ -8,32 +8,34 @@ using pikmin1.schema.mod;
 using pikmin1.schema.mod.collision;
 
 using schema.binary;
-
-using Assert = Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
+using schema.binary.testing;
 
 namespace pikmin1.schema;
 
 using Plane = mod.collision.Plane;
 
 public sealed class GcnSerializablesTests {
-  [Test]
-  public void TestBaseCollTriInfo()
-    => TestGcnSerializableSimple(new BaseCollTriInfo());
+  private static readonly byte[] SEQ_BYTES_
+      = Enumerable.Range(0, 100).Select(i => (byte) i).ToArray();
 
   [Test]
-  public void TestBaseRoomInfo()
-    => TestGcnSerializableSimple(new BaseRoomInfo());
+  public Task TestBaseCollTriInfo()
+    => TestGcnSerializableSimple_(new BaseCollTriInfo());
 
   [Test]
-  public void TestCollGroup() {
+  public Task TestBaseRoomInfo()
+    => TestGcnSerializableSimple_(new BaseRoomInfo());
+
+  [Test]
+  public Task TestCollGroup() {
     var collGroup = new CollGroup();
     collGroup.unknown1 = [1, 2, 3, 4];
 
-    TestGcnSerializableExisting(collGroup);
+    return TestGcnSerializableExisting_(collGroup);
   }
 
   [Test]
-  public void TestCollGrid() {
+  public Task TestCollGrid() {
     var collGrid = new CollGrid();
 
     collGrid.boundsMin = new Vector3(1, 2, 3);
@@ -51,14 +53,14 @@ public sealed class GcnSerializablesTests {
     collGrid.groups.Add(collGroup);
     collGrid.groups.Add(collGroup);
 
-    TestGcnSerializableExisting(collGrid);
+    return TestGcnSerializableExisting_(collGrid);
   }
 
   /*[Test]
-  public void TestEnvelope() => TestGcnSerializableSimple(new Envelope());*/
+  public Task TestEnvelope() => TestGcnSerializableSimple_(new Envelope());*/
 
   [Test]
-  public void TestJoint() {
+  public Task TestJoint() {
     var joint = new Joint();
 
     joint.parentIdx = 1;
@@ -80,21 +82,21 @@ public sealed class GcnSerializablesTests {
         }
     ];
 
-    TestGcnSerializableExisting(joint);
+    return TestGcnSerializableExisting_(joint);
   }
 
   [Test]
-  public void TestJointMatPoly()
-    => TestGcnSerializableSimple(new JointMatPoly());
+  public Task TestJointMatPoly()
+    => TestGcnSerializableSimple_(new JointMatPoly());
 
   [Test]
-  public void TestNbt() => TestGcnSerializableSimple(new Nbt());
+  public Task TestNbt() => TestGcnSerializableSimple_(new Nbt());
 
   [Test]
-  public void TestPlane() => TestGcnSerializableSimple(new Plane());
+  public Task TestPlane() => TestGcnSerializableSimple_(new Plane());
 
   [Test]
-  public void TestTexture() {
+  public Task TestTexture() {
     var texture = new Texture {
         width = 1,
         height = 2,
@@ -102,11 +104,11 @@ public sealed class GcnSerializablesTests {
     };
     texture.imageData = [5, 6];
 
-    TestGcnSerializableExisting(texture);
+    return TestGcnSerializableExisting_(texture);
   }
 
   [Test]
-  public void TestTextureAttributes() {
+  public Task TestTextureAttributes() {
     var textureAttributes = new TextureAttributes {
         TextureImageIndex = 1,
         WrapFlags = 2,
@@ -114,77 +116,27 @@ public sealed class GcnSerializablesTests {
         WidthPercent = 123f
     };
 
-    TestGcnSerializableExisting(textureAttributes);
+    return TestGcnSerializableExisting_(textureAttributes);
   }
 
   [Test]
-  public void TestVector2i() => TestGcnSerializableSimple(new Vector2i());
+  public Task TestVector2i() => TestGcnSerializableSimple_(new Vector2i());
 
   [Test]
-  public void TestVector3i() => TestGcnSerializableSimple(new Vector3i());
+  public Task TestVector3i() => TestGcnSerializableSimple_(new Vector3i());
 
   [Test]
-  public void TestVtxMatrix() => TestGcnSerializableSimple(new VtxMatrix());
+  public Task TestVtxMatrix() => TestGcnSerializableSimple_(new VtxMatrix());
 
-  public static async void TestGcnSerializableSimple(
+  private static async Task TestGcnSerializableSimple_(
       IBinaryConvertible gcnSerializable) {
-    var dataLen = 100;
-    var inData = new byte[dataLen];
-    for (var i = 0; i < dataLen; ++i) {
-      inData[i] = (byte) i;
-    }
-
-    using var reader =
-        new SchemaBinaryReader(new MemoryStream(inData),
-                               Endianness.BigEndian);
-    gcnSerializable.Read(reader);
-
-    var writer = new SchemaBinaryWriter(Endianness.BigEndian);
-    gcnSerializable.Write(writer);
-
-    var outData = new byte[dataLen];
-    using var outStream = new MemoryStream(outData);
-    await writer.CompleteAndCopyToAsync(outStream);
-
-    Assert.AreEqual(reader.Position,
-                    outStream.Position,
-                    "Expected reader and writer to move the same amount.");
-    for (var i = 0; i < reader.Position; ++i) {
-      Assert.AreEqual(inData[i],
-                      outData[i],
-                      $"Expected data to be equal at index: {i}");
-    }
+    using var reader = new SchemaBinaryReader(SEQ_BYTES_, Endianness.BigEndian);
+    await BinarySchemaAssert.ReadsAndWritesIdentically(reader, gcnSerializable);
   }
 
-  public static async void TestGcnSerializableExisting(
-      IBinaryConvertible gcnSerializable) {
-    var dataLen = 300;
-    var firstWriter = new SchemaBinaryWriter(Endianness.BigEndian);
-    gcnSerializable.Write(firstWriter);
-
-    var firstOutData = new byte[dataLen];
-    using var firstOutStream = new MemoryStream(firstOutData);
-    await firstWriter.CompleteAndCopyToAsync(firstOutStream);
-
-    using var reader =
-        new SchemaBinaryReader(firstOutData, Endianness.BigEndian);
-    gcnSerializable.Read(reader);
-
-    var secondWriter =
-        new SchemaBinaryWriter(Endianness.BigEndian);
-    gcnSerializable.Write(secondWriter);
-
-    var secondOutData = new byte[dataLen];
-    using var secondOutStream = new MemoryStream(secondOutData);
-    await secondWriter.CompleteAndCopyToAsync(secondOutStream);
-
-    Assert.IsTrue(firstOutStream.Position == reader.Position &&
-                  reader.Position == secondOutStream.Position,
-                  "Expected all readers & writers to move the same amount.");
-    for (var i = 0; i < reader.Position; ++i) {
-      Assert.AreEqual(firstOutData[i],
-                      secondOutData[i],
-                      $"Expected data to be equal at index: {i}");
-    }
-  }
+  private static Task TestGcnSerializableExisting_(
+      IBinaryConvertible gcnSerializable)
+    => BinarySchemaAssert.WritesAllAndReadsIdentically(
+        Endianness.BigEndian,
+        gcnSerializable);
 }

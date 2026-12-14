@@ -32,12 +32,10 @@ public sealed class Dk64MapModelGoldenTests
     NUnit.Framework.Assert.That(map.MapChunks, NUnit.Framework.Is.Not.Empty);
     NUnit.Framework.Assert.That(map.MapSections, NUnit.Framework.Is.Not.Empty);
 
-    await BinarySchemaAssert.WritesAndReadsIdentically(
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.BigEndian,
         map.MapChunks[0],
-        Endianness.BigEndian);
-    await BinarySchemaAssert.WritesAndReadsIdentically(
-        map.MapSections[0],
-        Endianness.BigEndian);
+        map.MapSections[0]);
   }
 
   public override Dk64MapModelFileBundle GetFileBundleFromDirectory(

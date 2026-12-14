@@ -26,30 +26,20 @@ public sealed class TtydModelGoldenTests
     var bundle = this.GetFileBundleFromDirectory(
         goldenDirectory.AssertGetExistingSubdir("input"));
     var model = bundle.ModelFile.ReadNew<Model>(Endianness.BigEndian);
-    await SchemaTesting.WritesAndReadsIdentically(
-        model.Header,
+    await SchemaTesting.WritesAllAndReadsIdentically(
         Endianness.BigEndian,
-        assertExactEndPositions: false);
-    if (model.Groups.Length > 0) {
-      await SchemaTesting.WritesAndReadsIdentically(
-          model.Groups[0],
-          Endianness.BigEndian);
-    }
-    if (model.Meshes.Length > 0) {
-      await SchemaTesting.WritesAndReadsIdentically(
-          model.Meshes[0],
-          Endianness.BigEndian);
-    }
-    if (model.SceneGraphObjects.Length > 0) {
-      await SchemaTesting.WritesAndReadsIdentically(
-          model.SceneGraphObjects[0],
-          Endianness.BigEndian);
-    }
-    if (model.Textures.Length > 0) {
-      await SchemaTesting.WritesAndReadsIdentically(
-          model.Textures[0],
-          Endianness.BigEndian);
-    }
+        false,
+        model.Header);
+
+    var blocks = new IBinaryConvertible?[] {
+        model.Groups.FirstOrDefault(),
+        model.Meshes.FirstOrDefault(),
+        model.SceneGraphObjects.FirstOrDefault(),
+        model.Textures.FirstOrDefault(),
+    };
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.BigEndian,
+        blocks.OfType<IBinaryConvertible>().ToArray());
   }
 
   public override TtydModelFileBundle GetFileBundleFromDirectory(

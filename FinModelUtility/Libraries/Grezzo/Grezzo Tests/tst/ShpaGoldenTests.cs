@@ -12,13 +12,11 @@ namespace grezzo;
 public sealed class ShpaGoldenTests {
   [Test]
   [TestCaseSource(nameof(GetGoldenFiles_))]
-  public async Task TestExportsGoldenAsExpected(
-      IReadOnlySystemFile goldenFile) {
-    var er = new SchemaBinaryReader(goldenFile.OpenRead());
-    await SchemaTesting.ReadsAndWritesIdentically<Shpa>(
-        er,
+  public Task TestExportsGoldenAsExpected(
+      IReadOnlySystemFile goldenFile)
+    => SchemaTesting.ReadsAndWritesIdentically<Shpa>(
+        goldenFile,
         assertExactEndPositions: false);
-  }
 
   private static IReadOnlySystemFile[] GetGoldenFiles_() {
     var rootGoldenDirectory

@@ -31,22 +31,16 @@ public sealed class Hm64MapModelGoldenTests
     using var br = bundle.MainFile.OpenReadAsBinary(Endianness.BigEndian);
     var map = br.ReadNew<Map>();
 
-    await BinarySchemaAssert.WritesAndReadsIdentically(
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.BigEndian,
         map.Offsets,
-        Endianness.BigEndian);
-    await BinarySchemaAssert.WritesAndReadsIdentically(
         map.Grid,
-        Endianness.BigEndian);
-    await BinarySchemaAssert.WritesAndReadsIdentically(
-        map.Objects,
-        Endianness.BigEndian);
+        map.Objects);
 
     NUnit.Framework.Assert.That(map.Mesh.TileDefinitions, NUnit.Framework.Is.Not.Empty);
-    foreach (var tile in map.Mesh.TileDefinitions) {
-      await BinarySchemaAssert.WritesAndReadsIdentically(
-          tile,
-          Endianness.BigEndian);
-    }
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.BigEndian,
+        map.Mesh.TileDefinitions.Cast<IBinaryConvertible>().ToArray());
 
     // Also verify direct ReadsAndWritesIdentically against raw golden slices.
     br.Position = 0;

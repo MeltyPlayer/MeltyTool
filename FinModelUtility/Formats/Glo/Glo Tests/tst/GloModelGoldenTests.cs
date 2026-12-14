@@ -23,8 +23,7 @@ public sealed class GloModelGoldenTests : BModelGoldenTests<GloModelFileBundle> 
         this.GetFileBundleFromDirectory(
             goldenDirectory.AssertGetExistingSubdir("input"));
 
-    var br = new SchemaBinaryReader(goldenBundle.GloFile.OpenRead());
-    await BinarySchemaAssert.ReadsAndWritesIdentically<Glo>(br);
+    await SchemaTesting.ReadsAndWritesIdentically<Glo>(goldenBundle.GloFile);
   }
 
   [Test]

@@ -1,4 +1,6 @@
-﻿using schema.binary;
+﻿using fin.io;
+
+using schema.binary;
 using schema.binary.testing;
 
 namespace fin.testing;
@@ -8,39 +10,59 @@ public static class SchemaTesting {
       SchemaBinaryWriter bw)
     => BinarySchemaAssert.GetEndianBinaryWriterBytes(bw);
 
-  public static async Task WritesAndReadsIdentically<T>(
+  public static Task WritesAndReadsIdentically<T>(
       T value,
       Endianness endianess = Endianness.LittleEndian,
       bool assertExactEndPositions = true)
+      where T : IBinaryConvertible, new()
+    => BinarySchemaAssert.WritesAndReadsIdentically(
+        value,
+        endianess,
+        assertExactEndPositions);
+
+  public static Task WritesAllAndReadsIdentically(
+      Endianness endianness = Endianness.LittleEndian,
+      params IBinaryConvertible[] values)
+    => BinarySchemaAssert.WritesAllAndReadsIdentically(endianness, values);
+
+  public static Task WritesAllAndReadsIdentically(
+      Endianness endianness,
+      bool assertExactEndPositions,
+      params IBinaryConvertible[] values)
+    => BinarySchemaAssert.WritesAllAndReadsIdentically(
+        endianness,
+        assertExactEndPositions,
+        values);
+
+  public static Task ReadsAndWritesIdentically<T>(
+      IBinaryReader br,
+      bool assertExactEndPositions = true)
+      where T : IBinaryConvertible, new()
+    => BinarySchemaAssert.ReadsAndWritesIdentically<T>(
+        br,
+        assertExactEndPositions);
+
+  public static async Task ReadsAndWritesIdentically<T>(
+      IReadOnlyStandaloneFile file,
+      Endianness endianness = Endianness.LittleEndian,
+      bool assertExactEndPositions = true)
       where T : IBinaryConvertible, new() {
-    var ew = new SchemaBinaryWriter(endianess);
-    value.Write(ew);
-
-    var actualBytes = await GetSchemaBinaryWriterBytes(ew);
-
-    var er = new SchemaBinaryReader(actualBytes, endianess);
-    await ReadsAndWritesIdentically<T>(er, assertExactEndPositions);
+    using var br = file.OpenReadAsBinary(endianness);
+    await BinarySchemaAssert.ReadsAndWritesIdentically<T>(
+        br,
+        assertExactEndPositions);
   }
 
   public static async Task ReadsAndWritesIdentically<T>(
-      IBinaryReader br,
+      IReadOnlyStandaloneFile file,
+      T instance,
+      Endianness endianness = Endianness.LittleEndian,
       bool assertExactEndPositions = true)
-      where T : IBinaryConvertible, new() {
-    var readerStartPos = br.Position;
-    var instance = br.ReadNew<T>();
-    var expectedReadLength = br.Position - readerStartPos;
-
-    var ew = new SchemaBinaryWriter(br.Endianness);
-    instance.Write(ew);
-
-    var actualBytes = await GetSchemaBinaryWriterBytes(ew);
-
-    br.Position = readerStartPos;
-    var expectedBytes = br.ReadBytes(actualBytes.Length);
-    CollectionAssert.AreEqual(expectedBytes, actualBytes);
-
-    if (assertExactEndPositions) {
-      Assert.AreEqual(expectedReadLength, actualBytes.Length);
-    }
+      where T : IBinaryConvertible {
+    using var br = file.OpenReadAsBinary(endianness);
+    await BinarySchemaAssert.ReadsAndWritesIdentically(
+        br,
+        instance,
+        assertExactEndPositions);
   }
 }
