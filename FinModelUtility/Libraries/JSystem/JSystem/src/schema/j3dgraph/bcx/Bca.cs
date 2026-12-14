@@ -53,10 +53,7 @@ public partial class Bca : IBinaryConvertible, IBcx {
   public partial class ANF1Section : IBinaryConvertible, IAnx1 {
     public const string Signature = "ANF1";
 
-    [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
-    private uint sectionSize_;
-
-    [RScopedSize(nameof(sectionSize_), IncludedHeaderBytes = 8)]
+    [ScopedSize<uint>(IncludedHeaderBytes = 8)]
     private Anf1Data Data { get; } = new();
 
     [Ignore]

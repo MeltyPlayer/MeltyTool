@@ -1,25 +1,27 @@
-﻿using fin.util.asserts;
-
-using schema.binary;
+﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace ast.schema;
 
-public partial class Ast {
+[BinarySchema]
+public sealed partial class AstPcm16Body : IAstBody {
+  public Ast Parent { get; set; } = null!;
+
+  [Ignore]
+  private short[][] channelData_ = [];
+
+  [RLogic]
   private void ReadPcm16_(IBinaryReader br) {
     var channelCount = 2;
-    Asserts.Equal(channelCount, this.StrmHeader.ChannelCount);
-    var sampleCount = this.StrmHeader.SampleCount;
+    var sampleCount = this.Parent.StrmHeader.SampleCount;
 
     var channelData = new short[channelCount][];
     for (var i = 0; i < channelCount; ++i) {
       channelData[i] = new short[sampleCount];
     }
-    this.ChannelData = channelData;
+    this.channelData_ = channelData;
 
     for (var i = 0; i < channelCount; i += 2) {
-      // TODO: This doesn't look right???
-      br.Position = 0x40;
-
       for (var currentSample = 0; currentSample < sampleCount;) {
         if (br.Eof) {
           break;
@@ -40,9 +42,6 @@ public partial class Ast {
               if (currentSample + blockSizeInBytes / 2 >= sampleCount &&
                   chan + 1 == channelCount) {
                 /* it seems that the last block is cut off? */
-                /*printf("last block missing %#x bytes, filling with zero\n",
-                        bytes_short);
-                memset(dumpbuf + bytes_read, 0, bytes_short);*/
               }
             }
 
@@ -57,8 +56,10 @@ public partial class Ast {
           }
         }
 
-        currentSample += (int)blockSizeInShorts;
+        currentSample += (int) blockSizeInShorts;
       }
     }
   }
+
+  public IReadOnlyList<short>[] DecodeChannelData() => this.channelData_;
 }

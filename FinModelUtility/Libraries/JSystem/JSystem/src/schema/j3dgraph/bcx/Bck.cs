@@ -60,16 +60,13 @@ public partial class Bck : IBinaryConvertible, IBcx {
   }
 
   [BinarySchema]
+  [Magic(ANK1Section.Signature)]
   [BasePositionScope]
   [ProvideToContext]
   public partial class ANK1Section : IBinaryConvertible, IAnx1 {
     public const string Signature = "ANK1";
-    private readonly string magic_ = Signature;
 
-    [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
-    private uint sectionSize_;
-
-    [RScopedSize(nameof(sectionSize_), IncludedHeaderBytes = 8)]
+    [ScopedSize<uint>(IncludedHeaderBytes = 8)]
     private Ank1Data Data { get; } = new();
 
     [Ignore]

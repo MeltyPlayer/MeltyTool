@@ -18,18 +18,13 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
+  [Magic(SHP1Section.Signature)]
   [BasePositionScope]
   [Endianness(Endianness.BigEndian)]
   public partial class SHP1Section : IBinaryConvertible {
     public const string Signature = "SHP1";
 
-    [CharCount(4)]
-    private string magic_ = Signature;
-
-    [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
-    private uint size_;
-
-    [RScopedSize(nameof(size_), IncludedHeaderBytes = 8)]
+    [ScopedSize<uint>(IncludedHeaderBytes = 8)]
     private Shp1Data Data { get; } = new();
 
     [Ignore]

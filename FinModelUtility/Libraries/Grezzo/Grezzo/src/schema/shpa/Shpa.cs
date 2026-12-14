@@ -13,6 +13,7 @@ namespace grezzo.schema.shpa;
 [BinarySchema]
 [Magic("shpa")]
 [Endianness(Endianness.LittleEndian)]
+[ProvideToContext]
 [AlignEnd(0x10)]
 public partial class Shpa : IBinaryConvertible {
   private readonly uint headerLength_ = 48;
@@ -47,11 +48,6 @@ public partial class Shpa : IBinaryConvertible {
   [RAtPointer(nameof(normOffset_))]
   public AutoStringMagicUInt32SizedSection<Norm> Norm { get; } =
     new("norm") {TweakReadSize = -8,};
-
-  [RLogic]
-  private void FixParent_(IBinaryReader _) {
-    this.IdxsSection.Data.Parent = this;
-  }
 
   [RAtPointer(nameof(idxsOffset_))]
   public AutoStringMagicJankSizedSection<Idxs> IdxsSection { get; } =

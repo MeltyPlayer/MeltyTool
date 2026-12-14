@@ -20,14 +20,12 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
+  [Magic(VTX1Section.Signature)]
   [BasePositionScope]
   [ProvideToContext]
   [Endianness(Endianness.BigEndian)]
   public partial class VTX1Section : IBinaryConvertible {
     public const string Signature = "VTX1";
-
-    [CharCount(4)]
-    private string magic_ = Signature;
 
     [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
     private uint size_;

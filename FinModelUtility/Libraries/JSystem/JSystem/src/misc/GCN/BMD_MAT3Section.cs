@@ -18,14 +18,12 @@ namespace jsystem.GCN;
 
 public partial class BMD {
   [BinarySchema]
+  [Magic(MAT3Section.Signature)]
   [BasePositionScope]
   [ProvideToContext]
   [Endianness(Endianness.BigEndian)]
   public partial class MAT3Section : IBinaryConvertible {
     public const string Signature = "MAT3";
-
-    [CharCount(4)]
-    private string magic_ = Signature;
 
     [WSizeOfMember(nameof(Data), IncludedHeaderBytes = 8)]
     private uint size_;

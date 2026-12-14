@@ -27,170 +27,240 @@ public sealed class UnhandledOpcode(OpcodeType type) : IOpcode {
   }
 }
 
-public sealed class MatrixRestoreOpcode : IOpcode {
+[BinarySchema]
+public sealed partial class MatrixRestoreOpcode : IOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.MATRIX_RESTORE;
-  public byte TransformId { get; set; }
 
-  public void Read(IBinaryReader br) {
-    this.TransformId = (byte) (br.ReadUInt32() & 0x1F);
+  private MatrixRestoreBits_ bits_;
+
+  [Ignore]
+  public byte TransformId => this.bits_.TransformId;
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  private partial struct MatrixRestoreBits_ : IBinaryDeserializable {
+    [Bits(5)]
+    public partial byte TransformId { get; set; }
   }
 }
 
-public sealed class ColorOpcode : IOpcode {
+[BinarySchema]
+public sealed partial class ColorOpcode : IOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.COLOR;
 
-  public Vector3 Color { get; set; }
+  private ColorBits_ bits_;
 
-  public void Read(IBinaryReader br) {
-    var raw = br.ReadUInt32();
-    var r = (byte) ((raw << 3) & 0xF8);
-    var g = (byte) ((raw >> 2) & 0xF8);
-    var b = (byte) ((raw >> 7) & 0xF8);
-    this.Color = new Vector3(r, g, b) / 255;
+  [Ignore]
+  public Vector3 Color
+    => new Vector3(this.bits_.R << 3, this.bits_.G << 3, this.bits_.B << 3) /
+       255f;
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  private partial struct ColorBits_ : IBinaryDeserializable {
+    [Bits(5)]
+    public partial byte R { get; set; }
+
+    [Bits(5)]
+    public partial byte G { get; set; }
+
+    [Bits(5)]
+    public partial byte B { get; set; }
   }
 }
 
-public sealed class NormalOpcode : IOpcode {
+[BinarySchema]
+public sealed partial class NormalOpcode : IOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.NORMAL;
-  public Vector3 Normal { get; set; }
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
-    short x = (short) ((param << 6) & 0xFFC0);
-    short y = (short) ((param >> 4) & 0xFFC0);
-    short z = (short) ((param >> 14) & 0xFFC0);
-    this.Normal = new Vector3(x, y, z) / 32768;
+  private NormalBits_ bits_;
+
+  [Ignore]
+  public Vector3 Normal => new(this.bits_.X, this.bits_.Y, this.bits_.Z);
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  private partial struct NormalBits_ : IBinaryDeserializable {
+    [Bits(10)]
+    [FixedPoint(1, 0, 9)]
+    public partial float X { get; set; }
+
+    [Bits(10)]
+    [FixedPoint(1, 0, 9)]
+    public partial float Y { get; set; }
+
+    [Bits(10)]
+    [FixedPoint(1, 0, 9)]
+    public partial float Z { get; set; }
   }
 }
 
-public sealed class TexCoordOpcode : IOpcode {
+[BinarySchema]
+public sealed partial class TexCoordOpcode : IOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.TEXCOORD;
-  public Vector2 TexCoord { get; set; }
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
-    short s = (short) (param & 0xFFFF);
-    short t = (short) (param >> 16);
-    this.TexCoord = new Vector2(s, t) / 16;
-  }
+  [FixedPoint(1, 11, 4)]
+  private float s_;
+
+  [FixedPoint(1, 11, 4)]
+  private float t_;
+
+  [Ignore]
+  public Vector2 TexCoord => new(this.s_, this.t_);
 }
 
 public interface IVertexOpcode : IOpcode {
-  float? X { get; set; }
-  float? Y { get; set; }
-  float? Z { get; set; }
+  float? X { get; }
+  float? Y { get; }
+  float? Z { get; }
 }
 
-public sealed class Vertex0x23Opcode : IVertexOpcode {
+[BinarySchema]
+public sealed partial class Vertex0x23Opcode : IVertexOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x23;
 
-  public float? X { get; set; }
-  public float? Y { get; set; }
-  public float? Z { get; set; }
+  [FixedPoint(1, 3, 12)]
+  private float x_;
 
-  public void Read(IBinaryReader br) {
-    uint param1 = br.ReadUInt32();
-    uint param2 = br.ReadUInt32();
+  [FixedPoint(1, 3, 12)]
+  private float y_;
 
-    short x = (short) (param1 & 0xFFFF);
-    short y = (short) (param1 >> 16);
-    short z = (short) (param2 & 0xFFFF);
+  [FixedPoint(1, 3, 12)]
+  private float z_;
 
-    this.X = x / 4096f;
-    this.Y = y / 4096f;
-    this.Z = z / 4096f;
-  }
+  private ushort padding_;
+
+  [Ignore]
+  public float? X => this.x_;
+
+  [Ignore]
+  public float? Y => this.y_;
+
+  [Ignore]
+  public float? Z => this.z_;
 }
 
-public sealed class Vertex0x24Opcode : IVertexOpcode {
+[BinarySchema]
+public sealed partial class Vertex0x24Opcode : IVertexOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x24;
-  public Vector3 Position { get; set; }
 
-  public float? X { get; set; }
-  public float? Y { get; set; }
-  public float? Z { get; set; }
+  private Vertex0x24Bits_ bits_;
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
+  [Ignore]
+  public float? X => this.bits_.X;
 
-    short x = (short) ((param << 6) & 0xFFC0);
-    short y = (short) ((param >> 4) & 0xFFC0);
-    short z = (short) ((param >> 14) & 0xFFC0);
+  [Ignore]
+  public float? Y => this.bits_.Y;
 
-    this.X = x / 4096f;
-    this.Y = y / 4096f;
-    this.Z = z / 4096f;
+  [Ignore]
+  public float? Z => this.bits_.Z;
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  private partial struct Vertex0x24Bits_ : IBinaryDeserializable {
+    [Bits(10)]
+    [FixedPoint(1, 3, 6)]
+    public partial float X { get; set; }
+
+    [Bits(10)]
+    [FixedPoint(1, 3, 6)]
+    public partial float Y { get; set; }
+
+    [Bits(10)]
+    [FixedPoint(1, 3, 6)]
+    public partial float Z { get; set; }
   }
 }
 
-public sealed class Vertex0x25Opcode : IVertexOpcode {
+[BinarySchema]
+public sealed partial class Vertex0x25Opcode : IVertexOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x25;
 
-  public float? X { get; set; }
-  public float? Y { get; set; }
-  public float? Z { get; set; }
+  [FixedPoint(1, 3, 12)]
+  private float x_;
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
+  [FixedPoint(1, 3, 12)]
+  private float y_;
 
-    short x = (short) (param & 0xFFFF);
-    short y = (short) (param >> 16);
+  [Ignore]
+  public float? X => this.x_;
 
-    this.X = x / 4096f;
-    this.Y = y / 4096f;
-  }
+  [Ignore]
+  public float? Y => this.y_;
+
+  [Ignore]
+  public float? Z => null;
 }
 
-public sealed class Vertex0x26Opcode : IVertexOpcode {
+[BinarySchema]
+public sealed partial class Vertex0x26Opcode : IVertexOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x26;
 
-  public float? X { get; set; }
-  public float? Y { get; set; }
-  public float? Z { get; set; }
+  [FixedPoint(1, 3, 12)]
+  private float x_;
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
+  [FixedPoint(1, 3, 12)]
+  private float z_;
 
-    short x = (short) (param & 0xFFFF);
-    short z = (short) (param >> 16);
+  [Ignore]
+  public float? X => this.x_;
 
-    this.X = x / 4096f;
-    this.Z = z / 4096f;
-  }
+  [Ignore]
+  public float? Y => null;
+
+  [Ignore]
+  public float? Z => this.z_;
 }
 
-public sealed class Vertex0x27Opcode : IVertexOpcode {
+[BinarySchema]
+public sealed partial class Vertex0x27Opcode : IVertexOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x27;
-  public Vector3 Position { get; set; }
 
-  public float? X { get; set; }
-  public float? Y { get; set; }
-  public float? Z { get; set; }
+  [FixedPoint(1, 3, 12)]
+  private float y_;
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
+  [FixedPoint(1, 3, 12)]
+  private float z_;
 
-    short y = (short) (param & 0xFFFF);
-    short z = (short) (param >> 16);
+  [Ignore]
+  public float? X => null;
 
-    this.Y = y / 4096f;
-    this.Z = z / 4096f;
-  }
+  [Ignore]
+  public float? Y => this.y_;
+
+  [Ignore]
+  public float? Z => this.z_;
 }
 
-public sealed class Vertex0x28Opcode : IOpcode {
+[BinarySchema]
+public sealed partial class Vertex0x28Opcode : IOpcode {
+  [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x28;
 
-  public Vector3 DeltaPosition { get; set; }
+  private Vertex0x28Bits_ bits_;
 
-  public void Read(IBinaryReader br) {
-    uint param = br.ReadUInt32();
+  [Ignore]
+  public Vector3 DeltaPosition
+    => new Vector3(this.bits_.X, this.bits_.Y, this.bits_.Z) / 8f;
 
-    short x = (short) ((param << 6) & 0xFFC0);
-    short y = (short) ((param >> 4) & 0xFFC0);
-    short z = (short) ((param >> 14) & 0xFFC0);
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  private partial struct Vertex0x28Bits_ : IBinaryDeserializable {
+    [Bits(10)]
+    [FixedPoint(1, 0, 9)]
+    public partial float X { get; set; }
 
-    this.DeltaPosition = new Vector3(x, y, z) / 262144;
+    [Bits(10)]
+    [FixedPoint(1, 0, 9)]
+    public partial float Y { get; set; }
+
+    [Bits(10)]
+    [FixedPoint(1, 0, 9)]
+    public partial float Z { get; set; }
   }
 }
 
@@ -199,10 +269,16 @@ public sealed partial class BeginVertexListOpcode : IOpcode {
   [Ignore]
   public OpcodeType Type => OpcodeType.BEGIN_VERTEX_LIST;
 
-  private uint flags_;
+  private BeginVertexListBits_ bits_;
 
   [Ignore]
-  public PolygonType PolygonType => (PolygonType) (this.flags_ & 0x3);
+  public PolygonType PolygonType => this.bits_.PolygonType;
+
+  [BitFieldSchema<uint>(AllowUnusedBits = true)]
+  private partial struct BeginVertexListBits_ : IBinaryDeserializable {
+    [Bits(2)]
+    public partial PolygonType PolygonType { get; set; }
+  }
 }
 
 [BinarySchema]

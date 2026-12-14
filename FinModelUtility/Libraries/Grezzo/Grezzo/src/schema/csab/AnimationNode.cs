@@ -16,7 +16,7 @@ public sealed partial class AnimationNode : IBinaryConvertible {
   public ushort BoneIndex { get; set; }
 
   [PadStart(1)]
-  [IntegerFormat(IntegerType.Byte)]
+  [IntegerFormat<byte>]
   private bool isShort_;
 
   [Ignore]

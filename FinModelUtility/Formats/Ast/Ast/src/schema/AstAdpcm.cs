@@ -1,19 +1,37 @@
 using fin.math;
-using fin.util.asserts;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace ast.schema;
+
+[BinarySchema]
+public sealed partial class AstAdpcmBlock : IBinaryConvertible {
+  public BlckHeader Header { get; } = new();
+
+  [Ignore]
+  private uint BlockSize_ => this.Header.BlockSizeInBytes;
+
+  [RElementCount(nameof(BlockSize_))]
+  public byte[] LeftChannelAdpcm { get; private set; } = [];
+
+  [RElementCount(nameof(BlockSize_))]
+  public byte[] RightChannelAdpcm { get; private set; } = [];
+}
 
 /// <summary>
 ///   Cobbled together from various sources:
 ///     - https://github.com/vgmstream/vgmstream/blob/37cc12295c92ec6aa874118fb237bd3821970836/src/meta/ast.c
 /// </summary>
-public partial class Ast {
-  private void ReadAdpcm_(IBinaryReader br) {
-    var channelCount = 2;
-    Asserts.Equal(channelCount, this.StrmHeader.ChannelCount);
-    var sampleCount = this.StrmHeader.SampleCount;
+[BinarySchema]
+public sealed partial class AstAdpcmBody : IAstBody {
+  public Ast Parent { get; set; } = null!;
+
+  [RUntilEof]
+  public AstAdpcmBlock[] Blocks { get; private set; } = [];
+
+  public IReadOnlyList<short>[] DecodeChannelData() {
+    var sampleCount = this.Parent.StrmHeader.SampleCount;
 
     var leftChannel = new short[sampleCount];
     var leftChannelSampleIndex = 0;
@@ -21,46 +39,27 @@ public partial class Ast {
     var rightChannel = new short[sampleCount];
     var rightChannelSampleIndex = 0;
 
-    this.ChannelData = [leftChannel, rightChannel];
-
-    Asserts.Equal(2, channelCount);
-
-    // TODO: This doesn't look right???
-    br.Position = 0x40;
-
     var histL1 = 0;
     var histL2 = 0;
     var histR1 = 0;
     var histR2 = 0;
 
-    var blocks =
-        new LinkedList<(byte[] left, byte[] right)>();
-    while (!br.Eof) {
-      var blckHeader = br.ReadNew<BlckHeader>();
-
-      // TODO: Does this need to be split up as left/right channels??
-      var blockSize = blckHeader.BlockSizeInBytes;
-      var leftChannelAdpcm = br.ReadBytes(blockSize);
-      var rightChannelAdpcm = br.ReadBytes(blockSize);
-
-      blocks.AddLast((leftChannelAdpcm, rightChannelAdpcm));
+    foreach (var block in this.Blocks) {
+      decode_ngc_afc(block.LeftChannelAdpcm,
+                     leftChannel,
+                     sampleCount,
+                     ref leftChannelSampleIndex,
+                     ref histL1,
+                     ref histL2);
+      decode_ngc_afc(block.RightChannelAdpcm,
+                     rightChannel,
+                     sampleCount,
+                     ref rightChannelSampleIndex,
+                     ref histR1,
+                     ref histR2);
     }
 
-    foreach (var (leftChannelAdpcm, rightChannelAdpcm) in
-             blocks) {
-      this.decode_ngc_afc(leftChannelAdpcm,
-                          leftChannel,
-                          sampleCount,
-                          ref leftChannelSampleIndex,
-                          ref histL1,
-                          ref histL2);
-      this.decode_ngc_afc(rightChannelAdpcm,
-                          rightChannel,
-                          sampleCount,
-                          ref rightChannelSampleIndex,
-                          ref histR1,
-                          ref histR2);
-    }
+    return [leftChannel, rightChannel];
   }
 
   private static (short, short)[] afc_coefs = [
@@ -82,7 +81,7 @@ public partial class Ast {
       (-2048, 0)
   ];
 
-  private void decode_ngc_afc(ReadOnlySpan<byte> adpcmData,
+  private static void decode_ngc_afc(ReadOnlySpan<byte> adpcmData,
                               Span<short> channelData,
                               uint sampleCount,
                               ref int sampleIndex,

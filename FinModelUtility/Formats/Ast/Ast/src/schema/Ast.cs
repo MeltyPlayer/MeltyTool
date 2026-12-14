@@ -1,25 +1,27 @@
 ﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace ast.schema;
 
-public partial class Ast : IBinaryDeserializable {
+public interface IAstBody : IBinaryDeserializable, IChildOf<Ast> {
+  IReadOnlyList<short>[] DecodeChannelData();
+}
+
+[BinarySchema]
+[Assert(nameof(IsSupportedChannelCount_))]
+public sealed partial class Ast : IBinaryDeserializable {
   public StrmHeader StrmHeader { get; } = new();
 
-  public IReadOnlyList<short>[] ChannelData { get; private set; }
+  [Ignore]
+  private AstAudioFormat Format_ => this.StrmHeader.Format;
 
-  public void Read(IBinaryReader br) {
-    this.StrmHeader.Read(br);
+  [SwitchOn(nameof(Format_))]
+  [SwitchCase(AstAudioFormat.ADPCM, typeof(AstAdpcmBody))]
+  [SwitchCase(AstAudioFormat.PCM16, typeof(AstPcm16Body))]
+  private IAstBody body_ = null!;
 
-    switch (this.StrmHeader.Format) {
-      case AstAudioFormat.ADPCM: {
-        this.ReadAdpcm_(br);
-        break;
-      }
-      case AstAudioFormat.PCM16: {
-        this.ReadPcm16_(br);
-        break;
-      }
-      default: throw new NotImplementedException();
-    }
-  }
+  private bool IsSupportedChannelCount_() => this.StrmHeader.ChannelCount == 2;
+
+  [Ignore]
+  public IReadOnlyList<short>[] ChannelData => this.body_.DecodeChannelData();
 }
