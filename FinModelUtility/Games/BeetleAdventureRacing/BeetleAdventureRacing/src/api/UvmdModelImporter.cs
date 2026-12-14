@@ -205,6 +205,8 @@ public sealed class UvmdModelFileImporter
                                       rdp);
         dlModelBuilder.AddDl(uvmdMaterialMesh.DisplayList);
       }
+
+      ++i;
     }
 
     return finModel;
