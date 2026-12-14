@@ -34,6 +34,7 @@ public sealed class Transform3d : ITransform3d {
   public Transform3d(Transform3d? parent = null) {
     this.parent_ = parent;
     this.parent_?.children_.Add(this);
+    this.isWorldMatrixDirty_ = parent != null;
   }
 
   public bool IgnoreParentScale {

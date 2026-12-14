@@ -39,6 +39,7 @@ public class SharpDxInteropControl : Control {
   private string info_ = string.Empty;
   private bool updateQueued_;
   private bool initialized_;
+  private Task? initializeTask_;
 
   private IntPtr hDevice_;
 
@@ -64,6 +65,9 @@ public class SharpDxInteropControl : Control {
     try {
       control = new SharpDxInteropControl(initGl, renderGl, teardownGl);
       parent.Children.Add(control);
+      if (control.initializeTask_ != null) {
+        await control.initializeTask_;
+      }
       success = control.initialized_;
     } catch { }
 
@@ -90,7 +94,7 @@ public class SharpDxInteropControl : Control {
   protected override void OnAttachedToVisualTree(
       VisualTreeAttachmentEventArgs e) {
     base.OnAttachedToVisualTree(e);
-    this.Initialize_().Wait();
+    this.initializeTask_ = this.Initialize_();
   }
 
   protected override void OnDetachedFromLogicalTree(
@@ -101,6 +105,7 @@ public class SharpDxInteropControl : Control {
     }
 
     this.initialized_ = false;
+    this.initializeTask_ = null;
     base.OnDetachedFromLogicalTree(e);
   }
 

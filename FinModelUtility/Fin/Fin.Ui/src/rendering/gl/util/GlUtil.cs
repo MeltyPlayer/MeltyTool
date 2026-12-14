@@ -29,28 +29,30 @@ public static partial class GlUtil {
   }
 
   public static void InitGl() {
-    GL.Enable(EnableCap.DebugOutput);
-    GL.DebugMessageCallback(
-        (source,
-         type,
-         id,
-         severity,
-         length,
-         messagePtr,
-         userParam) => {
-          var message = Marshal.PtrToStringAnsi(messagePtr);
+    if (GlConstants.Debug) {
+      GL.Enable(EnableCap.DebugOutput);
+      GL.DebugMessageCallback(
+          (source,
+           type,
+           id,
+           severity,
+           length,
+           messagePtr,
+           userParam) => {
+            if (severity == DebugSeverity.DebugSeverityNotification) {
+              return;
+            }
 
-          if (severity == DebugSeverity.DebugSeverityNotification) {
-            return;
-          }
+            var message = Marshal.PtrToStringAnsi(messagePtr);
 
-          if (type == DebugType.DebugTypeError) {
-            throw new Exception(message);
-          }
+            if (type == DebugType.DebugTypeError) {
+              throw new Exception(message);
+            }
 
-          Console.WriteLine(message);
-        },
-        0);
+            Console.WriteLine(message);
+          },
+          0);
+    }
 
     OpenGlFeatureServiceTester.TestForFeatures();
     GlMaterialConstants.Initialize();

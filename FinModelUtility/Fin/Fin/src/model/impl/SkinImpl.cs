@@ -27,8 +27,8 @@ public partial class ModelImpl<TVertex> {
 
     private readonly BoneWeightsDictionary boneWeightsDictionary_ = new();
 
-    private readonly SparseIndexableDictionary<IReadOnlyBone, IBoneWeights>
-        boneWeightsByBone_ = new();
+    private readonly SparseIndexableDictionary<IReadOnlyBone, IBoneWeights>[]
+        boneWeightsByBoneAndSpace_ = [new(), new()];
 
     public SkinImpl(Func<int, Vector3, TVertex> vertexCreator)
         : this(0, vertexCreator) { }
@@ -71,11 +71,13 @@ public partial class ModelImpl<TVertex> {
     public IBoneWeights GetOrCreateBoneWeights(
         VertexSpace vertexSpace,
         IReadOnlyBone bone) {
-      if (!this.boneWeightsByBone_.TryGetValue(bone, out var boneWeights)) {
+      var boneWeightsByBone =
+          this.boneWeightsByBoneAndSpace_[(int) vertexSpace];
+      if (!boneWeightsByBone.TryGetValue(bone, out var boneWeights)) {
         boneWeights = this.CreateBoneWeights(
             vertexSpace,
             new BoneWeight(bone, FinMatrix4x4.IDENTITY, 1));
-        this.boneWeightsByBone_[bone] = boneWeights;
+        boneWeightsByBone[bone] = boneWeights;
         this.bonesUsedByVertices_.Add(bone);
       }
 

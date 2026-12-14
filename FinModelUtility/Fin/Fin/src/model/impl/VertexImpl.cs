@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 using System.Numerics;
 
 using fin.color;
@@ -585,29 +586,13 @@ public sealed class NormalTangentMultiColorMultiUvVertexImpl
   public void SetLocalTangent(float x, float y, float z, float w)
     => this.SetLocalTangent(new Vector4(x, y, z, w));
 
-  public void SetColor(Color? color) {
-    if (color != null) {
-      this.colors_ ??= new SingleVertexAttribute<IColor>();
-      this.colors_[0] = FinColor.FromSystemColor(color.Value);
-    } else {
-      this.colors_?.Set(0, null);
-      if (this.colors_?.Count == 0) {
-        this.colors_ = null;
-      }
-    }
-  }
+  public void SetColor(Color? color)
+    => this.SetColor(color != null
+                         ? FinColor.FromSystemColor(color.Value)
+                         : null);
 
-  public void SetColor(IColor? color) {
-    if (color != null) {
-      this.colors_ ??= new SingleVertexAttribute<IColor>();
-      this.colors_[0] = color;
-    } else {
-      this.colors_?.Set(0, null);
-      if (this.colors_?.Count == 0) {
-        this.colors_ = null;
-      }
-    }
-  }
+  public void SetColor(IColor? color)
+    => this.SetColorImpl_(0, color);
 
   public void SetColor(Vector4? color)
     => this.SetColor(color != null
@@ -632,14 +617,33 @@ public sealed class NormalTangentMultiColorMultiUvVertexImpl
                        ? FinColor.FromSystemColor(color.Value)
                          : null);
 
-  public void SetColor(int colorIndex, IColor? color) {
+  public void SetColor(int colorIndex, IColor? color)
+    => this.SetColorImpl_(colorIndex, color);
+
+  private void SetColorImpl_(int colorIndex, IColor? color) {
     if (color != null) {
-      this.colors_ ??= new SparseVertexAttributeArray<IColor>();
+      if (colorIndex == 0 && this.colors_ == null) {
+        this.colors_ = new SingleVertexAttribute<IColor>();
+      } else if (colorIndex > 0 &&
+                 this.colors_ is SingleVertexAttribute<IColor> single) {
+        var sparse = new SparseVertexAttributeArray<IColor>();
+        sparse[0] = single[0];
+        this.colors_ = sparse;
+      } else {
+        this.colors_ ??= new SparseVertexAttributeArray<IColor>();
+      }
+
       this.colors_[colorIndex] = color;
-    } else {
-      this.colors_?.Set(colorIndex, null);
-      if (this.colors_?.Count == 0) {
-        this.colors_ = null;
+    } else if (this.colors_ != null) {
+      if (this.colors_ is SingleVertexAttribute<IColor>) {
+        if (colorIndex == 0) {
+          this.colors_ = null;
+        }
+      } else {
+        this.colors_.Set(colorIndex, null);
+        if (!this.colors_.Any()) {
+          this.colors_ = null;
+        }
       }
     }
   }
@@ -681,31 +685,42 @@ public sealed class NormalTangentMultiColorMultiUvVertexImpl
 
   public int UvCount => this.uvs_?.Count ?? 0;
 
-  public void SetUv(Vector2? uv) {
-    if (uv == null) {
-      this.uvs_ = null;
-    } else {
-      this.uvs_ ??= new SingleVertexAttribute<Vector2>();
-      this.uvs_[0] = uv.Value;
-    }
-  }
+  public void SetUv(Vector2? uv)
+    => this.SetUvImpl_(0, uv);
 
   public void SetUv(IReadOnlyVector2? uv)
     => this.SetUv(uv != null ? new Vector2(uv.X, uv.Y) : null);
 
-  public void SetUv(float u, float v) {
-    this.uvs_ ??= new SingleVertexAttribute<Vector2>();
-    this.uvs_[0] = new Vector2(u, v);
-  }
+  public void SetUv(float u, float v)
+    => this.SetUvImpl_(0, new Vector2(u, v));
 
-  public void SetUv(int uvIndex, Vector2? uv) {
+  public void SetUv(int uvIndex, Vector2? uv)
+    => this.SetUvImpl_(uvIndex, uv);
+
+  private void SetUvImpl_(int uvIndex, Vector2? uv) {
     if (uv != null) {
-      this.uvs_ ??= new SparseVertexAttributeArray<Vector2>();
+      if (uvIndex == 0 && this.uvs_ == null) {
+        this.uvs_ = new SingleVertexAttribute<Vector2>();
+      } else if (uvIndex > 0 &&
+                 this.uvs_ is SingleVertexAttribute<Vector2> single) {
+        var sparse = new SparseVertexAttributeArray<Vector2>();
+        sparse[0] = single[0];
+        this.uvs_ = sparse;
+      } else {
+        this.uvs_ ??= new SparseVertexAttributeArray<Vector2>();
+      }
+
       this.uvs_[uvIndex] = uv.Value;
-    } else {
-      this.uvs_?.Set(uvIndex, default!);
-      if (this.uvs_?.Count == 0) {
-        this.uvs_ = null;
+    } else if (this.uvs_ != null) {
+      if (this.uvs_ is SingleVertexAttribute<Vector2>) {
+        if (uvIndex == 0) {
+          this.uvs_ = null;
+        }
+      } else {
+        this.uvs_.Set(uvIndex, default!);
+        if (this.uvs_.Count == 0 || (uvIndex == 0 && this.uvs_.Count == 1)) {
+          this.uvs_ = null;
+        }
       }
     }
   }

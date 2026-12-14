@@ -158,11 +158,7 @@ public sealed class BoneWeightsDictionary {
           return false;
         }
 
-        if (!(weight.InverseBindMatrix == null &&
-              existingWeight.InverseBindMatrix == null) ||
-            !(weight.InverseBindMatrix?.Equals(
-                  existingWeight.InverseBindMatrix) ??
-              false)) {
+        if (!Equals(weight.InverseBindMatrix, existingWeight.InverseBindMatrix)) {
           return false;
         }
       }
