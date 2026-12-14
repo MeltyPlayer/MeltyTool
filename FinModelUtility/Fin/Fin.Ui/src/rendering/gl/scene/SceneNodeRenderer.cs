@@ -6,8 +6,6 @@ public sealed class SceneNodeRenderer : IRenderable {
   private readonly ISceneNodeInstance sceneNode_;
   private readonly SceneNodeRenderer[] childNodeRenderers_;
 
-  private IReadOnlySceneNode? selectedNode_;
-
   public SceneNodeRenderer(ISceneNodeInstance sceneNode) {
     this.sceneNode_ = sceneNode;
     this.childNodeRenderers_
@@ -15,9 +13,6 @@ public sealed class SceneNodeRenderer : IRenderable {
           .ChildNodes
           .Select(n => new SceneNodeRenderer(n))
           .ToArray();
-
-    SelectedNodeService.OnNodeSelected += selectedNode
-        => this.selectedNode_ = selectedNode;
   }
 
   ~SceneNodeRenderer() => this.ReleaseUnmanagedResources_();
@@ -37,7 +32,7 @@ public sealed class SceneNodeRenderer : IRenderable {
     => this.childNodeRenderers_;
 
   public void Render() {
-    var isSelected = this.selectedNode_ == this.sceneNode_.Definition;
+    var isSelected = SelectedNodeService.SelectedNode == this.sceneNode_.Definition;
 
     this.RenderImpl_();
 

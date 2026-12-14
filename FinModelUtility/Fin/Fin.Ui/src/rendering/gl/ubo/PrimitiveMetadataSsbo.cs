@@ -8,8 +8,8 @@ namespace fin.ui.rendering.gl;
 public sealed class PrimitiveMetadataSsbo {
   private readonly IReadOnlyList<IReadOnlyPrimitive> primitives_;
 
-  private IReadOnlySet<IReadOnlyMaterial>? selectedMaterials_;
-  private IReadOnlyMesh? selectedMesh_;
+  private uint materialsSelectionVersion_;
+  private uint meshSelectionVersion_;
 
   private readonly int bufferSize_;
   private readonly GlSsbo impl_;
@@ -22,18 +22,6 @@ public sealed class PrimitiveMetadataSsbo {
     this.bufferSize_ = 4 * primitives.Sum(GetSubPrimitiveCount_);
     this.impl_ = new(this.bufferSize_,
                      GlslConstants.UBO_PRIMITIVE_METADATA_BINDING_INDEX);
-
-    SelectedMaterialsService.OnMaterialsSelected
-        += selectedMaterials => {
-          this.selectedMaterials_ = selectedMaterials;
-          this.isDirty_ = true;
-        };
-
-    SelectedMeshService.OnMeshSelected
-        += selectedMesh => {
-          this.selectedMesh_ = selectedMesh;
-          this.isDirty_ = true;
-        };
   }
 
   ~PrimitiveMetadataSsbo() => this.ReleaseUnmanagedResources_();
@@ -46,14 +34,16 @@ public sealed class PrimitiveMetadataSsbo {
   private void ReleaseUnmanagedResources_() => this.impl_.Dispose();
 
   private void UpdateData_() {
+    var selectedMaterials = SelectedMaterialsService.SelectedMaterials;
+    var selectedMesh = SelectedMeshService.SelectedMesh;
     var buffer = this.impl_.Buffer;
     var offset = 0;
     foreach (var primitive in this.primitives_) {
       var isSelectedByMaterial =
           primitive.Material != null &&
-          (this.selectedMaterials_?.Contains(primitive.Material) ?? false);
+          (selectedMaterials?.Contains(primitive.Material) ?? false);
       var isSelectedByMesh
-          = ReferenceEquals(primitive.Mesh, this.selectedMesh_);
+          = ReferenceEquals(primitive.Mesh, selectedMesh);
       for (var i = 0; i < GetSubPrimitiveCount_(primitive); ++i) {
         UboUtil.AppendBool(
             buffer,
@@ -66,8 +56,14 @@ public sealed class PrimitiveMetadataSsbo {
   }
 
   public void Bind() {
-    if (this.isDirty_) {
+    var materialsSelectionVersion = SelectedMaterialsService.SelectionVersion;
+    var meshSelectionVersion = SelectedMeshService.SelectionVersion;
+    if (this.isDirty_ ||
+        this.materialsSelectionVersion_ != materialsSelectionVersion ||
+        this.meshSelectionVersion_ != meshSelectionVersion) {
       this.isDirty_ = false;
+      this.materialsSelectionVersion_ = materialsSelectionVersion;
+      this.meshSelectionVersion_ = meshSelectionVersion;
       this.UpdateData_();
     }
 

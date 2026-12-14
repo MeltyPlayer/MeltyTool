@@ -202,17 +202,12 @@ public sealed class SceneStaticRenderGraph : IRenderable {
 
   private ISkeletonRenderer[] skeletonRenderers_;
 
-  private IReadOnlyBone? selectedBone_;
-
   public float Scale { get; set; }
   public float NearPlane { get; set; }
   public float FarPlane { get; set; }
 
   public SceneStaticRenderGraph(ISceneInstance scene) {
     this.scene_ = scene;
-
-    SelectedBoneService.OnBoneSelected += selectedBone
-        => this.selectedBone_ = selectedBone;
   }
 
   ~SceneStaticRenderGraph() => this.ReleaseUnmanagedResources_();
@@ -351,7 +346,7 @@ public sealed class SceneStaticRenderGraph : IRenderable {
       RenderParams_(prms);
     }
 
-    if (this.selectedBone_ != null) {
+    if (SelectedBoneService.SelectedBone != null) {
       foreach (var skeletonRenderer in this.skeletonRenderers_) {
         skeletonRenderer.Render();
       }

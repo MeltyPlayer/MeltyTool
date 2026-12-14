@@ -17,6 +17,7 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
   private readonly IReadOnlyMesh[] meshes_;
   private readonly IModelRenderer modelRenderer_;
   private readonly MeshVisibilityDictionary meshVisibility_;
+  private IReadOnlyBone? lastCheckedSelectedBone_;
   private bool isBoneSelected_;
   private bool hadOverrides_;
 
@@ -74,16 +75,6 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
     if (SceneTypeService.IsASingleModel) {
       this.SkeletonRenderer
           = new SkeletonRenderer(model, this.BoneTransformManager);
-      SelectedBoneService.OnBoneSelected += selectedBone => {
-        var isBoneInModel = false;
-        if (selectedBone != null) {
-          isBoneInModel = model.Skeleton.Bones.Contains(selectedBone);
-        }
-
-        this.isBoneSelected_ = isBoneInModel;
-        this.SkeletonRenderer.SelectedBone
-            = this.isBoneSelected_ ? selectedBone : null;
-      };
 
       // Only single models have per-mesh renderers, which hiding meshes
       // relies on.
@@ -122,6 +113,7 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
     this.isDisposed_ = true;
     MeshVisibilityService.OnMeshVisibilityChanged
         -= this.OnMeshVisibilityChanged_;
+    this.SkeletonRenderer?.Dispose();
     this.modelRenderer_.Dispose();
     this.TextureSwapManager.Dispose();
   }
@@ -222,9 +214,26 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
 
     this.modelRenderer_.Render();
 
+    this.UpdateSelectedBone_();
     if (FinConfig.ShowSkeleton || this.isBoneSelected_) {
       this.SkeletonRenderer?.Render();
     }
+  }
+
+  private void UpdateSelectedBone_() {
+    if (this.SkeletonRenderer == null) {
+      return;
+    }
+
+    var selectedBone = SelectedBoneService.SelectedBone;
+    if (selectedBone == this.lastCheckedSelectedBone_) {
+      return;
+    }
+
+    this.lastCheckedSelectedBone_ = selectedBone;
+    this.isBoneSelected_ =
+        selectedBone != null &&
+        this.Model.Skeleton.Bones.Contains(selectedBone);
   }
 
   public IReadOnlyModel Model { get; }

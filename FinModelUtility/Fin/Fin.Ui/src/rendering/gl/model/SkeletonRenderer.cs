@@ -82,6 +82,10 @@ public sealed class SkeletonRenderer : ISkeletonRenderer {
   public IReadOnlyBone? SelectedBone {
     get;
     set {
+      if (field == value) {
+        return;
+      }
+
       field = value;
 
       this.selectedChildren_.Clear();
@@ -92,6 +96,7 @@ public sealed class SkeletonRenderer : ISkeletonRenderer {
   }
 
   private readonly IndexableSet<IReadOnlyBone> selectedChildren_ = [];
+  private IReadOnlyBone? lastServiceSelectedBone_;
   private readonly IReadOnlyBoneTransformManager boneTransformManager_;
 
   private readonly IReadOnlySparseIndexableDictionary<IReadOnlyBone, Vector3>
@@ -159,6 +164,15 @@ public sealed class SkeletonRenderer : ISkeletonRenderer {
   }
 
   public void Render() {
+    var selectedBone = SelectedBoneService.SelectedBone;
+    if (selectedBone != this.lastServiceSelectedBone_) {
+      this.lastServiceSelectedBone_ = selectedBone;
+      this.SelectedBone =
+          selectedBone != null && this.Skeleton.Bones.Contains(selectedBone)
+              ? selectedBone
+              : null;
+    }
+
     GL.LineWidth(1);
     this.RenderBone_(this.Skeleton.Root, this.Skeleton);
   }

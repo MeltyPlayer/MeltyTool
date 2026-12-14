@@ -18,14 +18,24 @@ public static class SelectedMaterialsService {
     };
   }
 
-  public static event Action<IReadOnlySet<IReadOnlyMaterial>?>
+  public static IReadOnlySet<IReadOnlyMaterial>? SelectedMaterials {
+    get;
+    private set;
+  }
+
+  public static uint SelectionVersion { get; private set; }
+
+  public static event Action<IReadOnlySet<IReadOnlyMaterial>?>?
       OnMaterialsSelected;
 
   public static void SelectMaterial(IReadOnlyMaterial? material) {
     if (SelectedServiceUtils.SelectableType is SelectableType.MATERIAL
                                                or SelectableType.TEXTURE ||
         material == null) {
-      OnMaterialsSelected?.Invoke(material.AsSet());
+      var materials = material?.AsSet();
+      SelectedMaterials = materials;
+      ++SelectionVersion;
+      OnMaterialsSelected?.Invoke(materials);
     }
   }
 
@@ -35,6 +45,8 @@ public static class SelectedMaterialsService {
         SelectableType.MATERIAL ||
         materials == null ||
         !(materials?.Any() ?? false)) {
+      SelectedMaterials = materials;
+      ++SelectionVersion;
       OnMaterialsSelected?.Invoke(materials);
     }
   }

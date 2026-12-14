@@ -21,8 +21,6 @@ public partial class ModelRenderer {
   /// </summary>
   private sealed class MergedMaterialPrimitivesRenderer : IMaterialRenderer {
     private readonly IGlBufferRenderer bufferRenderer_;
-    private bool isMaterialSelected_;
-    private bool isMeshSelected_;
     private readonly bool renderOnlyWhenSelected_;
 
     public IReadOnlyMesh? Mesh { get; }
@@ -225,16 +223,6 @@ public partial class ModelRenderer {
               textureSwapManager);
 
       this.bufferRenderer_ = bufferRenderer;
-
-      SelectedMaterialsService.OnMaterialsSelected
-          += selectedMaterials =>
-              this.isMaterialSelected_ = this.Material != null &&
-                                         (selectedMaterials?.Contains(
-                                              this.Material) ??
-                                          false);
-      SelectedMeshService.OnMeshSelected += selectedMesh
-          => this.isMeshSelected_
-              = selectedMesh != null && this.Mesh == selectedMesh;
     }
 
     ~MergedMaterialPrimitivesRenderer()
@@ -251,7 +239,12 @@ public partial class ModelRenderer {
     }
 
     public required bool IsTransparent { get; init; }
-    public bool IsSelected => this.isMaterialSelected_ || this.isMeshSelected_;
+    public bool IsSelected
+      => (this.Material != null &&
+          (SelectedMaterialsService.SelectedMaterials?.Contains(
+               this.Material) ??
+           false)) ||
+         (this.Mesh != null && this.Mesh == SelectedMeshService.SelectedMesh);
 
     public void Render() {
       // Merged renderers can't hide individual meshes, so while the user has
