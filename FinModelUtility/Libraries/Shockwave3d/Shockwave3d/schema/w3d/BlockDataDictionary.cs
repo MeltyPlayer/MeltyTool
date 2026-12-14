@@ -36,7 +36,7 @@ public sealed class BlockDataDictionary(W3d w3d) : IBlockDataDictionary {
             => (IEnumerable<TBlockData>) w3d.Nodes,
         var t when t == typeof(CameraBlockData)
             => (IEnumerable<TBlockData>) w3d.Cameras,
-        _ => w3d.Blocks.OfType<TBlockData>(),
+        _ => w3d.Chunks.Select(c => c.Value).OfType<TBlockData>(),
     };
 
   public bool TryToGetByNameAndType<TBlockData>(

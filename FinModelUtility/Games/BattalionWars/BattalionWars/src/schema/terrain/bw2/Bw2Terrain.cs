@@ -6,20 +6,20 @@ using schema.binary.attributes;
 namespace modl.schema.terrain.bw1;
 
 [BinarySchema]
-[ChunkLoop]
+[Chunks]
 public sealed partial class Bw2Terrain : IBwTerrain, IBinaryConvertible {
   // Section tags are stored little-endian reversed on disk ("TERR", "CHNK", "CMAP", "MATL").
-  [Chunk("RRET")]
-  public TerrData? Terr { get; set; }
+  [ChunkCase("RRET")]
+  public partial TerrData? Terr { get; }
 
-  [Chunk("KNHC")]
-  public RawTerrainChunkData? Chnk { get; set; }
+  [ChunkCase("KNHC")]
+  public partial RawTerrainChunkData? Chnk { get; }
 
-  [Chunk("PAMC")]
-  public RawTerrainChunkData? Cmap { get; set; }
+  [ChunkCase("PAMC")]
+  public partial RawTerrainChunkData? Cmap { get; }
 
-  [Chunk("LTAM")]
-  public MatlTerrainChunkData? Matl { get; set; }
+  [ChunkCase("LTAM")]
+  public partial MatlTerrainChunkData? Matl { get; }
 
   [Ignore]
   private IBwHeightmap? heightmap_;

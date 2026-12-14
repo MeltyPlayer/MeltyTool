@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 using schema.binary;
 using schema.binary.attributes;
@@ -12,56 +11,42 @@ namespace shockwave3d.schema.w3d;
 /// </summary>
 [BinarySchema]
 [Magic("IFX\0")]
-[ChunkLoop(typeof(BlockType), IntegerType.UInt32, Align = 4)]
-public sealed partial class W3d : IBinaryDeserializable {
+[Chunks<BlockType>(IntegerType.UInt32, Align = 4)]
+public sealed partial class W3d : IBinaryConvertible {
   public uint Version { get; set; }
   public uint Field3 { get; set; }
   public uint Size { get; set; }
 
-  [Chunk(BlockType.MATERIAL)]
-  public List<MaterialBlockData> Materials { get; } = [];
+  [ChunkCase(BlockType.MATERIAL)]
+  public partial IReadOnlyList<MaterialBlockData> Materials { get; }
 
-  [Chunk(BlockType.TEXTURE_DECLARATION)]
-  public List<TextureDeclarationBlockData> TextureDeclarations { get; } = [];
+  [ChunkCase(BlockType.TEXTURE_DECLARATION)]
+  public partial IReadOnlyList<TextureDeclarationBlockData> TextureDeclarations { get; }
 
-  [Chunk(BlockType.TEXTURE_DATA)]
-  public List<TextureDataBlockData> TextureDatas { get; } = [];
+  [ChunkCase(BlockType.TEXTURE_DATA)]
+  public partial IReadOnlyList<TextureDataBlockData> TextureDatas { get; }
 
-  [Chunk(BlockType.SHADER)]
-  public List<ShaderBlockData> Shaders { get; } = [];
+  [ChunkCase(BlockType.SHADER)]
+  public partial IReadOnlyList<ShaderBlockData> Shaders { get; }
 
-  [Chunk(BlockType.MESH_DECLARATION)]
-  public List<MeshDeclarationBlockData> MeshDeclarations { get; } = [];
+  [ChunkCase(BlockType.MESH_DECLARATION)]
+  public partial IReadOnlyList<MeshDeclarationBlockData> MeshDeclarations { get; }
 
-  [Chunk(BlockType.MODEL_B)]
-  public List<ModelBBlockData> ModelBs { get; } = [];
+  [ChunkCase(BlockType.MODEL_B)]
+  public partial IReadOnlyList<ModelBBlockData> ModelBs { get; }
 
-  [Chunk(BlockType.MESH)]
-  public List<MeshBlockData> Meshes { get; } = [];
+  [ChunkCase(BlockType.MESH)]
+  public partial IReadOnlyList<MeshBlockData> Meshes { get; }
 
-  [Chunk(BlockType.LINE_NODE)]
-  public List<LineNodeBlockData> LineNodes { get; } = [];
+  [ChunkCase(BlockType.LINE_NODE)]
+  public partial IReadOnlyList<LineNodeBlockData> LineNodes { get; }
 
-  [Chunk(BlockType.LIGHT)]
-  public List<LightBlockData> Lights { get; } = [];
+  [ChunkCase(BlockType.LIGHT)]
+  public partial IReadOnlyList<LightBlockData> Lights { get; }
 
-  [Chunk(BlockType.NODE)]
-  public List<NodeBlockData> Nodes { get; } = [];
+  [ChunkCase(BlockType.NODE)]
+  public partial IReadOnlyList<NodeBlockData> Nodes { get; }
 
-  [Chunk(BlockType.CAMERA)]
-  public List<CameraBlockData> Cameras { get; } = [];
-
-  [Ignore]
-  public IEnumerable<IBlockData> Blocks
-    => this.Materials.Cast<IBlockData>()
-           .Concat(this.TextureDeclarations)
-           .Concat(this.TextureDatas)
-           .Concat(this.Shaders)
-           .Concat(this.MeshDeclarations)
-           .Concat(this.ModelBs)
-           .Concat(this.Meshes)
-           .Concat(this.LineNodes)
-           .Concat(this.Lights)
-           .Concat(this.Nodes)
-           .Concat(this.Cameras);
+  [ChunkCase(BlockType.CAMERA)]
+  public partial IReadOnlyList<CameraBlockData> Cameras { get; }
 }
