@@ -1,16 +1,17 @@
 using System;
+using System.Buffers;
 
 using schema.binary;
 
 namespace fin.compression;
 
 public sealed class Lz77BinaryTransform : IBinaryTransform {
-  public byte[] Decode(ReadOnlySpan<byte> encoded) {
+  public void Decode(ReadOnlySpan<byte> encoded, IBufferWriter<byte> decoded) {
     using var br = new SchemaBinaryReader(encoded.ToArray());
-    return new Lz77Decompressor().Decompress(br);
+    decoded.Write(new Lz77Decompressor().Decompress(br));
   }
 
-  public byte[] Encode(ReadOnlySpan<byte> decoded)
+  public void Encode(ReadOnlySpan<byte> decoded, IBufferWriter<byte> encoded)
     => throw new NotSupportedException();
 }
 
