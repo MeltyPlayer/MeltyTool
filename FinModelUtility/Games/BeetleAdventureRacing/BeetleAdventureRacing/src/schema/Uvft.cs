@@ -1,6 +1,4 @@
-﻿using fin.schema.data;
-
-using schema.binary;
+﻿using schema.binary;
 using schema.binary.attributes;
 
 namespace bar.schema;
@@ -20,21 +18,10 @@ public sealed partial class Uvft : IBinaryConvertible {
 /// </summary>
 [BinarySchema]
 public sealed partial class UvtfFileType : IBinaryConvertible {
-  private readonly AutoThruUnknownStringMagicUInt32SizedSection<UvtfOffsets>
-      impl_ = new();
+  [CharCount(4)]
+  public string Type { get; private set; }
 
-  [Ignore]
-  public string Type => this.impl_.Magic;
-
-  [Ignore]
-  public int[] Offsets => this.impl_.Data.Offsets;
-}
-
-/// <summary>
-///   "File Table"
-/// </summary>
-[BinarySchema]
-public sealed partial class UvtfOffsets : IBinaryConvertible {
+  [ScopedSize<uint>]
   [RUntilEof]
-  public int[] Offsets { get; set; }
+  public int[] Offsets { get; private set; }
 }

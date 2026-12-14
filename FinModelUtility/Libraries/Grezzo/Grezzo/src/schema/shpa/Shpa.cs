@@ -1,5 +1,4 @@
 using fin.schema;
-using fin.schema.data;
 
 using grezzo.schema.shpa.norm;
 using grezzo.schema.shpa.posi;
@@ -27,7 +26,7 @@ public partial class Shpa : IBinaryConvertible {
   public string Name { get; set; }
 
   [Unknown]
-  [WElementCountOf(nameof(IdxsSection.Data.Indices))]
+  [WElementCountOf(nameof(Idxs.Indices))]
   public uint IdxsCount { get; private set; }
 
 
@@ -37,19 +36,16 @@ public partial class Shpa : IBinaryConvertible {
   [WPointerTo(nameof(Norm))]
   private uint normOffset_;
 
-  [WPointerTo(nameof(IdxsSection))]
+  [WPointerTo(nameof(Idxs))]
   private uint idxsOffset_;
 
 
   [RAtPointer(nameof(posiOffset_))]
-  public AutoStringMagicUInt32SizedSection<Posi> Posi { get; } =
-    new("posi") {TweakReadSize = -8,};
+  public Posi Posi { get; } = new();
 
   [RAtPointer(nameof(normOffset_))]
-  public AutoStringMagicUInt32SizedSection<Norm> Norm { get; } =
-    new("norm") {TweakReadSize = -8,};
+  public Norm Norm { get; } = new();
 
   [RAtPointer(nameof(idxsOffset_))]
-  public AutoStringMagicJankSizedSection<Idxs> IdxsSection { get; } =
-    new("idxs") {TweakReadSize = -8};
+  public Idxs Idxs { get; } = new();
 }

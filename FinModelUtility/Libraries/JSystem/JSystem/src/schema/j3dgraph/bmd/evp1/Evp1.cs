@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 
-using fin.schema.data;
 using fin.schema.matrix;
 
 using schema.binary;
@@ -11,14 +10,12 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.evp1;
 
 [BinarySchema]
+[Magic("EVP1")]
 [BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Evp1 : IBinaryConvertible {
-  private readonly AutoStringMagicUInt32SizedSection<Evp1Data> impl_ =
-      new("EVP1") {TweakReadSize = -8};
-
-  [Ignore]
-  public Evp1Data Data => this.impl_.Data;
+  [ScopedSize<uint>(IncludedHeaderBytes = 8)]
+  public Evp1Data Data { get; } = new();
 }
 
 [BinarySchema]

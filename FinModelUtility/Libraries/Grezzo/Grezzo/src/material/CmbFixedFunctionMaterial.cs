@@ -25,7 +25,7 @@ public sealed class CmbFixedFunctionMaterial {
       int materialIndex,
       bool hasVertexColors,
       ILazyDictionary<(TexMapper, TexCoords), IReadOnlyTexture?> lazyFinTextures) {
-      var mats = cmb.mats.Data;
+      var mats = cmb.mats;
       var cmbMaterials = mats.Materials;
       var cmbMaterial = cmbMaterials[materialIndex];
 
@@ -87,7 +87,7 @@ public sealed class CmbFixedFunctionMaterial {
             new CmbCombinerGenerator(cmbMaterial,
                                      hasVertexColors,
                                      finMaterial,
-                                     cmb.luts?.Data);
+                                     cmb.luts);
 
         var combiners = mats.Combiners;
         var texEnvStages =

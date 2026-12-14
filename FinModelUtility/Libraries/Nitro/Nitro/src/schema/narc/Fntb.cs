@@ -1,6 +1,5 @@
-﻿using fin.schema.data;
-
-using schema.binary;
+﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace nitro.schema.narc;
 
@@ -9,9 +8,10 @@ namespace nitro.schema.narc;
 ///   https://github.com/nickworonekin/narchive/blob/master/src/Narchive/Formats/NarcArchive.cs
 /// </summary>
 [BinarySchema]
+[Magic("FNTB")]
 public sealed partial class Fntb : IBinaryConvertible {
-  public AutoStringMagicUInt32SizedSection<FntbData> Data { get; }
-    = new("FNTB");
+  [ScopedSize<uint>]
+  public FntbData Data { get; } = new();
 }
 
 // TODO: Handle when FNTB has no names

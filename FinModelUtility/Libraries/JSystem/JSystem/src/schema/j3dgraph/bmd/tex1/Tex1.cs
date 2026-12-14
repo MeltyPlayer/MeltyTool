@@ -9,14 +9,12 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.tex1;
 
 [BinarySchema]
+[Magic("TEX1")]
 [BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Tex1 : IBinaryConvertible {
-  private readonly AutoStringMagicUInt32SizedSection<Tex1Data> impl_ =
-      new("TEX1") {TweakReadSize = -8};
-
-  [Ignore]
-  public Tex1Data Data => this.impl_.Data;
+  [ScopedSize<uint>(IncludedHeaderBytes = 8)]
+  public Tex1Data Data { get; } = new();
 }
 
 [BinarySchema]

@@ -1,5 +1,3 @@
-using fin.schema.data;
-
 using schema.binary;
 using schema.binary.attributes;
 
@@ -7,14 +5,12 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.drw1;
 
 [BinarySchema]
+[Magic("DRW1")]
 [BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Drw1 : IBinaryConvertible {
-  private readonly AutoStringMagicUInt32SizedSection<Drw1Data> impl_ =
-      new("DRW1") {TweakReadSize = -8};
-
-  [Ignore]
-  public Drw1Data Data => this.impl_.Data;
+  [ScopedSize<uint>(IncludedHeaderBytes = 8)]
+  public Drw1Data Data { get; } = new();
 }
 
 [BinarySchema]

@@ -6,7 +6,12 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.skl;
 
 [BinarySchema]
+[Magic("skl ")]
+[BasePositionScope]
 public sealed partial class Skl : IBinaryConvertible {
+  [WSizeOfBasePositionScope]
+  private uint chunkSize_;
+
   [WElementCountOf(nameof(bones))]
   private uint boneCount_;
 

@@ -82,7 +82,7 @@ public sealed class CmbModelBuilder {
     var finSkin = finModel.Skin;
 
     // Adds bones
-    var cmbBones = cmb.skl.Data.bones;
+    var cmbBones = cmb.skl.bones;
     var boneChildren = new ListDictionary<Bone, Bone>();
     foreach (var bone in cmbBones) {
       var parentId = bone.parentId;
@@ -175,7 +175,7 @@ public sealed class CmbModelBuilder {
       }
     }
 
-    var cmbTextures = cmb.tex.Data.textures;
+    var cmbTextures = cmb.tex.textures;
 
     var textureImages = new LazyArray<IImage>(
         cmbTextures.Length,
@@ -205,7 +205,7 @@ public sealed class CmbModelBuilder {
         return null;
       }
       
-      var cmbTexture = cmb.tex.Data.textures[textureId];
+      var cmbTexture = cmb.tex.textures[textureId];
 
       var rawTextureImage = textureImages[textureId];
 
@@ -330,7 +330,7 @@ public sealed class CmbModelBuilder {
     var currentVertexIndex = 0;
 
     // Adds meshes
-    var sklm = cmb.sklm.Data;
+    var sklm = cmb.sklm;
     foreach (var cmbMesh in sklm.mshs.Meshes) {
       var shape = sklm.shapes.shapes[cmbMesh.shapeIndex];
 
@@ -474,13 +474,13 @@ public sealed class CmbModelBuilder {
     if (namesAndShpas != null) {
       foreach (var (shpaName, shpa) in namesAndShpas) {
         var shpaIndexToPosi =
-            shpa.Posi.Data.Values
-                .Select((posi, i) => (shpa.IdxsSection.Data.Indices[i], posi))
+            shpa.Posi.Values
+                .Select((posi, i) => (shpa.Idxs.Indices[i], posi))
                 .ToDictionary(indexAndPosi => indexAndPosi.Item1,
                               indexAndPosi => indexAndPosi.posi);
         var shpaIndexToNorm =
-            shpa.Norm.Data.Values
-                .Select((norm, i) => (shpa.IdxsSection.Data.Indices[i], norm))
+            shpa.Norm.Values
+                .Select((norm, i) => (shpa.Idxs.Indices[i], norm))
                 .ToDictionary(indexAndNorm => indexAndNorm.Item1,
                               indexAndNorm => indexAndNorm.norm);
 

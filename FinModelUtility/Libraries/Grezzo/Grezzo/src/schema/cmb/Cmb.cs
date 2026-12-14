@@ -3,8 +3,6 @@ using System.IO;
 using System.Linq;
 
 using fin.image;
-using fin.schema.data;
-using fin.util.strings;
 
 using grezzo.schema.cmb.luts;
 using grezzo.schema.cmb.mats;
@@ -35,7 +33,7 @@ public sealed partial class Cmb : IBinaryConvertible {
   [Ignore]
   internal bool HasTextureData
     => this.header.textureDataOffset != 0 &&
-       this.tex.Data.textures.Any(t => t.RawData != null);
+       this.tex.textures.Any(t => t.RawData != null);
 
   [WLogic]
   private void InitWriteLabels_(IBinaryWriter bw) {
@@ -45,7 +43,7 @@ public sealed partial class Cmb : IBinaryConvertible {
 
     if (this.HasTextureData) {
       var nextOffset = 0u;
-      foreach (var t in this.tex.Data.textures) {
+      foreach (var t in this.tex.textures) {
         if (t.RawData != null) {
           t.DataOffset = nextOffset;
           nextOffset += (uint) t.RawData.Length;
@@ -58,8 +56,6 @@ public sealed partial class Cmb : IBinaryConvertible {
   [ProvideToContext]
   public readonly CmbHeader header = new();
 
-  private const int TWEAK_AUTO_SIZE = -8;
-
   [Ignore]
   [ProvideToContext]
   private Version Version_ => this.header.version;
@@ -68,11 +64,10 @@ public sealed partial class Cmb : IBinaryConvertible {
   private bool SupportsQtrs_ => this.header.version.SupportsQtrs();
 
   [RAtPointer(nameof(header.sklOffset))]
-  public readonly PassThruStringMagicJankSizedSection<Skl> skl
-      = new("skl" + AsciiUtil.GetChar(0x20), new Skl());
+  public readonly Skl skl = new();
 
   [Ignore]
-  public readonly AutoStringMagicUInt32SizedSection<Qtrs> qtrs = new("qtrs");
+  public readonly Qtrs qtrs = new();
 
   [RLogic]
   private void ReadQtrs_(IBinaryReader br) {
@@ -94,23 +89,19 @@ public sealed partial class Cmb : IBinaryConvertible {
   ///   For some reason, the size for this section is wrong? We have to just ignore it.
   /// </summary>
   [RAtPointer(nameof(header.matsOffset))]
-  public readonly PassThruStringMagicJankSizedSection<Mats> mats
-      = new("mats", new Mats()) { TweakReadSize = TWEAK_AUTO_SIZE };
+  public readonly Mats mats = new();
 
   [RAtPointer(nameof(header.texOffset))]
-  public readonly AutoStringMagicUInt32SizedSection<Tex> tex
-      = new("tex" + AsciiUtil.GetChar(0x20));
+  public readonly Tex tex = new();
 
   [Ignore]
   public IImage[]? TextureImages { get; set; }
 
   [RAtPointer(nameof(header.sklmOffset))]
-  public readonly PassThruStringMagicJankSizedSection<Sklm> sklm
-      = new("sklm", new Sklm());
+  public readonly Sklm sklm = new();
 
   [RAtPointer(nameof(header.lutsOffset))]
-  public readonly AutoStringMagicUInt32SizedSection<Luts> luts
-      = new("luts");
+  public readonly Luts luts = new();
 
   [RAtPointer(nameof(header.vatrOffset))]
   public readonly Vatr vatr = new();
@@ -122,7 +113,7 @@ public sealed partial class Cmb : IBinaryConvertible {
       return;
     }
 
-    var textures = this.tex.Data.textures;
+    var textures = this.tex.textures;
     this.TextureImages = new IImage[textures.Length];
     for (var i = 0; i < textures.Length; ++i) {
       var t = textures[i];
@@ -153,7 +144,7 @@ public sealed partial class Cmb : IBinaryConvertible {
     bw.Align(0x80);
     bw.MarkLabel(this.TextureDataLabel);
     var startPos = bw.GetLocalPosition();
-    foreach (var t in this.tex.Data.textures) {
+    foreach (var t in this.tex.textures) {
       if (t.RawData != null) {
         var targetPos = startPos + t.DataOffset;
         while (bw.GetLocalPosition() < targetPos) {

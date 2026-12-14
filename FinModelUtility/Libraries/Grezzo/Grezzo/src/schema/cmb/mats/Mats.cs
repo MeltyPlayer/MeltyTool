@@ -6,7 +6,12 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
+[Magic("mats")]
+[BasePositionScope]
 public sealed partial class Mats : IBinaryConvertible {
+  [WSizeOfBasePositionScope]
+  private uint chunkSize_;
+
   [ElementCount<uint>]
   public Material[] Materials { get; set; }
 

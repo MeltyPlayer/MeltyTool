@@ -4,7 +4,10 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.sklm;
 
 [BinarySchema]
+[Magic("sklm")]
 public sealed partial class Sklm : IBinaryConvertible {
+  public uint chunkSize;
+
   public uint mshOffset;
   public uint shpOffset;
 

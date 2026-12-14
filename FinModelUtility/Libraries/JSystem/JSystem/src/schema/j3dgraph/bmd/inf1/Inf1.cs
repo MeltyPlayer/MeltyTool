@@ -1,6 +1,4 @@
 using fin.schema;
-using fin.schema.data;
-
 using schema.binary;
 using schema.binary.attributes;
 
@@ -8,14 +6,12 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.inf1;
 
 [BinarySchema]
+[Magic("INF1")]
 [BasePositionScope]
 [Endianness(Endianness.BigEndian)]
 public partial class Inf1 : IBinaryConvertible {
-  private readonly AutoStringMagicUInt32SizedSection<Inf1Data> impl_ =
-      new("INF1") {TweakReadSize = -8};
-
-  [Ignore]
-  public Inf1Data Data => this.impl_.Data;
+  [ScopedSize<uint>(IncludedHeaderBytes = 8)]
+  public Inf1Data Data { get; } = new();
 }
 
 [BinarySchema]
