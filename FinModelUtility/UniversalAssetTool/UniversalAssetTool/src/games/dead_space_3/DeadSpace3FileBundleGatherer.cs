@@ -63,41 +63,83 @@ public sealed class DeadSpace3FileBundleGatherer : INamedFileBundleGatherer {
         extractedDir,
         new FinFile(Path.Join(cacheDir.FullPath, "tg4hs.ids")));
 
-    foreach (var charSubdir in
-             new[] { "animated_props", "chars", "weapons" }
-                 .Select(f => assetFileHierarchy.Root
-                                                .AssertGetExistingSubdir(f))
-                 .SelectMany(subdir => subdir.GetExistingSubdirs())) {
-      IReadOnlyTreeFile[] geoFiles = [];
-      if (charSubdir.TryToGetExistingSubdir("rigged/export",
-                                            out var riggedSubdir)) {
-        geoFiles =
-            riggedSubdir.GetExistingFiles()
-                        .Where(file => file.Name.EndsWith(".geo"))
-                        .Select(f => f.Impl)
-                        .ToArray();
+    var handledGeoDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    void AddBundle(IReadOnlyList<IReadOnlyTreeFile> geoFiles,
+                   IReadOnlyTreeFile? rcbFile)
+      => organizer.Add(new GeoModelFileBundle {
+          GeoFiles = geoFiles,
+          RcbFile = rcbFile,
+          BnkFileIdsDictionary = bnkFileIdsDictionary,
+          MtlbFileIdsDictionary = mtlbFileIdsDictionary,
+          Tg4hFileIdDictionary = tg4hFileIdDictionary,
+      });
+
+    void GatherDirectory(IFileHierarchyDirectory dir) {
+      var rcbFiles = GetDirectFiles(dir, "cct/export", ".rcb.win");
+      var geoFileList = new List<IReadOnlyTreeFile>();
+
+      if (dir.TryToGetExistingSubdir("rigged/export", out var riggedSubdir)) {
+        handledGeoDirs.Add(riggedSubdir.FullPath);
+        geoFileList.AddRange(GetDirectFiles(riggedSubdir, ".geo"));
       }
 
-      IReadOnlyTreeFile? rcbFile = null;
-      if (charSubdir.TryToGetExistingSubdir("cct/export",
-                                            out var cctSubdir)) {
-        rcbFile =
-            cctSubdir.GetExistingFiles()
-                     .SingleOrDefault(file => file.Name.EndsWith(".rcb.win"))
-                     .Impl;
+      if (dir.TryToGetExistingSubdir("export", out var exportSubdir)) {
+        var exportGeos = GetDirectFiles(exportSubdir, ".geo");
+        if (exportGeos.Length > 0) {
+          handledGeoDirs.Add(exportSubdir.FullPath);
+          geoFileList.AddRange(exportGeos);
+        }
       }
 
-      if (geoFiles.Length > 0 || rcbFile != null) {
-        organizer.Add(new GeoModelFileBundle {
-            GeoFiles = geoFiles,
-            RcbFile = rcbFile,
-            BnkFileIdsDictionary = bnkFileIdsDictionary,
-            MtlbFileIdsDictionary = mtlbFileIdsDictionary,
-            Tg4hFileIdDictionary = tg4hFileIdDictionary,
-        });
-      } else {
-        ;
+      if (geoFileList.Count > 0 || rcbFiles.Length > 0) {
+        var geoFiles = geoFileList.ToArray();
+        if (rcbFiles.Length <= 1) {
+          AddBundle(geoFiles, rcbFiles.SingleOrDefault());
+        } else {
+          // Some directories (e.g. se/se_XXXX/cct/export) contain multiple .rcb.win files.
+          foreach (var rcbFile in rcbFiles) {
+            AddBundle(geoFiles, rcbFile);
+          }
+        }
+      }
+
+      if (!handledGeoDirs.Contains(dir.FullPath)) {
+        var directGeos = GetDirectFiles(dir, ".geo");
+        if (directGeos.Length > 0) {
+          AddBundle(directGeos, null);
+        }
+      }
+
+      foreach (var subdir in dir.GetExistingSubdirs()) {
+        if (subdir.Name.Equals("cct", StringComparison.OrdinalIgnoreCase) ||
+            subdir.Name.Equals("rigged", StringComparison.OrdinalIgnoreCase)) {
+          continue;
+        }
+
+        GatherDirectory(subdir);
       }
     }
+
+    foreach (var rootSubdir in assetFileHierarchy.Root.GetExistingSubdirs()) {
+      GatherDirectory(rootSubdir);
+    }
   }
+
+  private static IReadOnlyTreeFile[] GetDirectFiles(
+      IFileHierarchyDirectory dir,
+      string relativeSubdir,
+      string suffix)
+    => dir.TryToGetExistingSubdir(relativeSubdir, out var targetDir)
+           ? GetDirectFiles(targetDir, suffix)
+           : [];
+
+  private static IReadOnlyTreeFile[] GetDirectFiles(
+      IFileHierarchyDirectory dir,
+      string suffix)
+    => dir.GetExistingFiles()
+          .Where(file => file.Name.EndsWith(suffix,
+                                            StringComparison.OrdinalIgnoreCase))
+          .Select(f => f.Impl)
+          .ToArray();
 }
