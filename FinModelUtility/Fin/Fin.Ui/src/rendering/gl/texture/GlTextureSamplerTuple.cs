@@ -28,7 +28,9 @@ public sealed class GlTextureSamplerTuple : IGlTexture {
               if (tuple.isHandleResident_) {
                 tuple.Handle = UNDEFINED_ID;
                 tuple.isHandleResident_ = false;
-                GL.Arb.MakeTextureHandleNonResident(handle);
+                GlUtil.RunOrEnqueueGlDeletion(
+                    tuple.ownerState_,
+                    () => GL.Arb.MakeTextureHandleNonResident(handle));
               }
             }
 
@@ -37,6 +39,7 @@ public sealed class GlTextureSamplerTuple : IGlTexture {
             tuple.IsDisposed = true;
           });
 
+  private readonly GlState? ownerState_ = GlUtil.CurrentState;
   private readonly GlTextureSamplerTupleParams params_;
   private readonly GlTexture texture_;
   private readonly GlSampler sampler_;
@@ -84,6 +87,7 @@ public sealed class GlTextureSamplerTuple : IGlTexture {
       return;
     }
 
+    this.IsDisposed = true;
     cache_.DecrementAndMaybeDispose(this.params_);
   }
 

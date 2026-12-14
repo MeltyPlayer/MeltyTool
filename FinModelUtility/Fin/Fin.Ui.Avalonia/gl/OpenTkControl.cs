@@ -37,13 +37,20 @@ public class OpenTkControl(Action initGl, Action renderGl, Action teardownGl)
     this.fpsTimer_ = new FpsTimer(this) {
         Pause = false,
     };
+    GlUtil.ClearCurrentThreadContext();
   }
 
   protected override void OnOpenGlRender(GlInterface gl, int fb) {
     GlUtil.SwitchContext(this);
     renderGl();
+    GlUtil.DrainPendingDeletions();
+    GlUtil.ClearCurrentThreadContext();
   }
 
-  protected sealed override void OnOpenGlDeinit(GlInterface gl)
-    => teardownGl();
+  protected sealed override void OnOpenGlDeinit(GlInterface gl) {
+    GlUtil.SwitchContext(this);
+    teardownGl();
+    GlUtil.DrainPendingDeletions();
+    GlUtil.ClearCurrentThreadContext();
+  }
 }

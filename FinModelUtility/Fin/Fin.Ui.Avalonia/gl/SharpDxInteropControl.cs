@@ -158,6 +158,9 @@ public class SharpDxInteropControl : Control {
       throw new Exception("DXOpenDeviceNV failed");
     }
 
+    this.openTkWindow_!.Context.MakeNoneCurrent();
+    GlUtil.ClearCurrentThreadContext();
+
     this.QueueNextFrame_();
   }
 
@@ -177,6 +180,9 @@ public class SharpDxInteropControl : Control {
     this.visual_!.Size = new(this.Bounds.Width, this.Bounds.Height);
     var size = PixelSize.FromSize(this.Bounds.Size, root.RenderScaling);
     this.RenderFrame(size);
+
+    this.openTkWindow_!.Context.MakeNoneCurrent();
+    GlUtil.ClearCurrentThreadContext();
 
     this.QueueNextFrame_();
   }
@@ -288,10 +294,17 @@ public class SharpDxInteropControl : Control {
     Utilities.Dispose(ref this.context_);
     Utilities.Dispose(ref this.device_);
 
-    this.openTkWindow_?.Dispose();
-    this.openTkWindow_ = null;
-
-    this.teardownGl_();
+    if (this.openTkWindow_ != null) {
+      GlUtil.SwitchContext(this.openTkWindow_.Context);
+      this.teardownGl_();
+      GlUtil.DrainPendingDeletions();
+      this.openTkWindow_.Context.MakeNoneCurrent();
+      GlUtil.ClearCurrentThreadContext();
+      this.openTkWindow_.Dispose();
+      this.openTkWindow_ = null;
+    } else {
+      this.teardownGl_();
+    }
   }
 
   [DllImport("opengl32.dll")]

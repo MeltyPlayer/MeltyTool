@@ -29,6 +29,10 @@ public static partial class GlUtil {
   }
 
   public static void InitGl() {
+    if (currentThreadContextKey_ == null) {
+      SwitchContext((object?) null);
+    }
+
     if (GlConstants.Debug) {
       GL.Enable(EnableCap.DebugOutput);
       GL.DebugMessageCallback(
@@ -61,6 +65,8 @@ public static partial class GlUtil {
   }
 
   public static void ResetGl() {
+    DrainPendingDeletions();
+
     GL.Enable(EnableCap.PrimitiveRestartFixedIndex);
 
     if (!OpenGlVersionService.Es) {

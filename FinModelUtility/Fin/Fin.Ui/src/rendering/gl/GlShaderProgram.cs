@@ -18,22 +18,32 @@ public sealed partial class GlShaderProgram : IShaderProgram {
   private bool isDisposed_;
   private readonly CachedShaderProgram cachedShaderProgram_;
 
-  private static ReferenceCountCacheDictionary<string, int>
+  private sealed record CachedShader(int Id, GlState? OwnerState);
+
+  private static ReferenceCountCacheDictionary<string, CachedShader>
       vertexShaderCache_ = new(
-          src => CreateAndCompileShader_(src, ShaderType.VertexShader),
-          (_, id) => {
+          src => new(CreateAndCompileShader_(src, ShaderType.VertexShader),
+                     GlUtil.CurrentState),
+          (_, shader) => {
+            var id = shader.Id;
             if (id != UNDEFINED_ID) {
-              GL.DeleteShader(id);
+              GlUtil.RunOrEnqueueGlDeletion(
+                  shader.OwnerState,
+                  () => GL.DeleteShader(id));
             }
           },
           count => DebugService.VertexShaderCount = count);
 
-  private static ReferenceCountCacheDictionary<string, int>
+  private static ReferenceCountCacheDictionary<string, CachedShader>
       fragmentShaderCache_ = new(
-          src => CreateAndCompileShader_(src, ShaderType.FragmentShader),
-          (_, id) => {
+          src => new(CreateAndCompileShader_(src, ShaderType.FragmentShader),
+                     GlUtil.CurrentState),
+          (_, shader) => {
+            var id = shader.Id;
             if (id != UNDEFINED_ID) {
-              GL.DeleteShader(id);
+              GlUtil.RunOrEnqueueGlDeletion(
+                  shader.OwnerState,
+                  () => GL.DeleteShader(id));
             }
           },
           count => DebugService.FragmentShaderCount = count);
@@ -43,29 +53,33 @@ public sealed partial class GlShaderProgram : IShaderProgram {
           CachedShaderProgram> programCache_ =
           new(vertexAndFragmentSrc => {
                 var (vertexSrc, fragmentSrc) = vertexAndFragmentSrc;
-                var vertexShaderId =
+                var vertexShader =
                     vertexShaderCache_.GetAndIncrement(
                         vertexSrc);
-                var fragmentShaderId =
+                var fragmentShader =
                     fragmentShaderCache_.GetAndIncrement(
                         fragmentSrc);
 
                 var programId = GL.CreateProgram();
 
-                GL.AttachShader(programId, vertexShaderId);
-                GL.AttachShader(programId, fragmentShaderId);
+                GL.AttachShader(programId, vertexShader.Id);
+                GL.AttachShader(programId, fragmentShader.Id);
                 GL.LinkProgram(programId);
 
                 return new CachedShaderProgram {
+                    OwnerState = GlUtil.CurrentState,
                     ProgramId = programId,
-                    VertexShaderId = vertexShaderId,
-                    FragmentShaderId = fragmentShaderId,
+                    VertexShaderId = vertexShader.Id,
+                    FragmentShaderId = fragmentShader.Id,
                     VertexShaderSource = vertexSrc,
                     FragmentShaderSource = fragmentSrc,
                 };
               },
               (vertexAndFragmentSrc, cachedShaderProgram) => {
-                GL.DeleteProgram(cachedShaderProgram.ProgramId);
+                var programId = cachedShaderProgram.ProgramId;
+                GlUtil.RunOrEnqueueGlDeletion(
+                    cachedShaderProgram.OwnerState,
+                    () => GL.DeleteProgram(programId));
 
                 var (vertexSrc, fragmentSrc) = vertexAndFragmentSrc;
                 vertexShaderCache_.DecrementAndMaybeDispose(vertexSrc);
@@ -88,12 +102,17 @@ public sealed partial class GlShaderProgram : IShaderProgram {
   ~GlShaderProgram() => this.ReleaseUnmanagedResources_();
 
   public void Dispose() {
-    this.isDisposed_ = true;
     this.ReleaseUnmanagedResources_();
     GC.SuppressFinalize(this);
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
+
     // TODO: How on earth is this possible???
     if (this.cachedShaderProgram_ == null) {
       return;
@@ -212,6 +231,7 @@ public sealed partial class GlShaderProgram : IShaderProgram {
                                        uniformName));
     }
 
+    public GlState? OwnerState { get; init; }
     public required int ProgramId { get; init; }
     public required int VertexShaderId { get; init; }
     public required int FragmentShaderId { get; init; }

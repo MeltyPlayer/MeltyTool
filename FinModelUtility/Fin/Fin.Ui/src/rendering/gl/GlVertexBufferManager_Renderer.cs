@@ -99,6 +99,10 @@ public sealed partial class GlVertexBufferManager {
         }
       }
 
+      if (!isArray) {
+        ++eboInstanceCount;
+      }
+
       mergedPrimitivesMetadata.Add((mergedPrimitive, vertexOffset, vertexCount, isArray));
     }
 

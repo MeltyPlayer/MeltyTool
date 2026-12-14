@@ -201,7 +201,19 @@ public sealed class SceneInstanceViewerGlPanel : BGlPanel, ISceneViewer {
   }
 
   protected override void InitGl() => GlUtil.InitGl();
-  protected override void TeardownGl() { }
+
+  protected override void TeardownGl() {
+    this.viewerImpl_.Scene?.Dispose();
+    (this.viewerImpl_.Scene?.Definition as IScene)?.Dispose();
+    this.viewerImpl_.Dispose();
+
+    this.upcomingScene_?.Dispose();
+    (this.upcomingScene_?.Definition as IScene)?.Dispose();
+    this.upcomingScene_ = null;
+
+    this.upcomingBackdrop_?.Dispose();
+    this.upcomingBackdrop_ = null;
+  }
 
   protected override void RenderGl() {
     if (LoadingStatusService.IsLoading) {
@@ -279,7 +291,13 @@ public sealed class SceneInstanceViewerGlPanel : BGlPanel, ISceneViewer {
 
   public ISceneInstance? Scene {
     get => this.viewerImpl_.Scene;
-    set => this.upcomingScene_ = value;
+    set {
+      if (!ReferenceEquals(this.upcomingScene_, value)) {
+        this.upcomingScene_?.Dispose();
+        (this.upcomingScene_?.Definition as IScene)?.Dispose();
+      }
+      this.upcomingScene_ = value;
+    }
   }
 
   public IAnimatableModel? FirstSceneModel => this.viewerImpl_.FirstSceneModel;

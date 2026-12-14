@@ -31,6 +31,8 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
 
   private ViewMatricesUbo? viewMatricesUbo_;
 
+  private bool isDisposed_;
+
   ~SceneViewerGl() => this.ReleaseUnmanagedResources_();
 
   public void Dispose() {
@@ -39,11 +41,22 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.isDisposed_) {
+      return;
+    }
+
+    this.isDisposed_ = true;
     this.infiniteGridRenderer_.Dispose();
     this.backgroundRenderer_.Dispose();
     this.BackdropRenderer?.Dispose();
+    this.viewMatricesUbo_?.Dispose();
+    this.viewMatricesUbo_ = null;
+    this.customSkyboxRenderer_?.Dispose();
+    this.customSkyboxRenderer_ = null;
     this.scene_?.Dispose();
+    this.scene_ = null;
     this.sceneRenderer_?.Dispose();
+    this.sceneRenderer_ = null;
   }
 
   public bool UseRenderGraph { get; set; } = true;
@@ -52,6 +65,8 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
     get => this.scene_;
     set {
       this.sceneRenderer_?.Dispose();
+      this.customSkyboxRenderer_?.Dispose();
+      this.customSkyboxRenderer_ = null;
 
       if (value == null) {
         this.scene_ = null;

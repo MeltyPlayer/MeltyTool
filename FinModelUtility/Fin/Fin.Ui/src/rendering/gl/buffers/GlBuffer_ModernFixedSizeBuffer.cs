@@ -61,13 +61,14 @@ public static partial class GlBuffer {
           BufferAccessMask.MapCoherentBit);
     }
 
-    protected override void DisposeImpl() {
+    protected override Action? CreateDeferredDisposeImpl() {
       for (var i = 0; i < this.syncObjects_.Length; ++i) {
         this.syncObjects_[i]?.RemoveOwner();
         this.syncObjects_[i] = null;
       }
 
-      GL.UnmapNamedBuffer(this.Id);
+      var id = this.Id;
+      return () => GL.UnmapNamedBuffer(id);
     }
 
     public Span<byte> CpuBuffer => this.scratchBuffer_;

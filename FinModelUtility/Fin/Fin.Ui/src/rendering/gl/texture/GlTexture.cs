@@ -51,8 +51,11 @@ public sealed class GlTexture : IGlTexture {
           (_, glTexture) => {
             var id = glTexture.Id;
             if (id != UNDEFINED_ID) {
-              GL.DeleteTextures(1, ref id);
+              var ownerState = glTexture.ownerState_;
               glTexture.Id = UNDEFINED_ID;
+              GlUtil.RunOrEnqueueGlDeletion(
+                  ownerState,
+                  () => GL.DeleteTextures(1, ref id));
             }
 
             glTexture.IsDisposed = true;
@@ -60,6 +63,7 @@ public sealed class GlTexture : IGlTexture {
           count => DebugService.OpenGlTextureCount = count);
 
   private const int UNDEFINED_ID = -1;
+  private readonly GlState? ownerState_ = GlUtil.CurrentState;
   private readonly GlTextureParams? params_;
 
   private bool canGenerateMipmaps_;
@@ -274,8 +278,17 @@ public sealed class GlTexture : IGlTexture {
       return;
     }
 
+    this.IsDisposed = true;
     if (this.params_ != null) {
       cache_.DecrementAndMaybeDispose(this.params_);
+    } else {
+      var id = this.Id;
+      if (id != UNDEFINED_ID) {
+        this.Id = UNDEFINED_ID;
+        GlUtil.RunOrEnqueueGlDeletion(
+            this.ownerState_,
+            () => GL.DeleteTextures(1, ref id));
+      }
     }
   }
 

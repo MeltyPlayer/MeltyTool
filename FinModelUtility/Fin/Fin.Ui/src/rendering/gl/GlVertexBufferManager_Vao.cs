@@ -29,6 +29,8 @@ public sealed partial class GlVertexBufferManager {
     private readonly IReadOnlyList<IReadOnlyVertex> vertices_;
     private readonly ConsistentVertexAccessor vertexAccessor_;
 
+    private readonly GlState? ownerState_ = GlUtil.CurrentState;
+    private bool isDisposed_;
     private int vaoId_;
 
     private int[] vboIds_;
@@ -113,8 +115,17 @@ public sealed partial class GlVertexBufferManager {
     }
 
     private void ReleaseUnmanagedResources_() {
-      GL.DeleteVertexArrays(1, ref this.vaoId_);
-      GL.DeleteBuffers(this.vboIds_.Length, this.vboIds_);
+      if (this.isDisposed_) {
+        return;
+      }
+
+      this.isDisposed_ = true;
+      var vaoId = this.vaoId_;
+      var vboIds = this.vboIds_;
+      GlUtil.RunOrEnqueueGlDeletion(this.ownerState_, () => {
+        GL.DeleteVertexArrays(1, ref vaoId);
+        GL.DeleteBuffers(vboIds.Length, vboIds);
+      });
     }
 
     public int VaoId => this.vaoId_;

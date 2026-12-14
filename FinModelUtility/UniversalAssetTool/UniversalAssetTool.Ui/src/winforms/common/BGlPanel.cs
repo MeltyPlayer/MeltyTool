@@ -23,6 +23,8 @@ public abstract partial class BGlPanel : UserControl {
 
       GlUtil.SwitchContext(this.impl_.Context);
       this.InitGl();
+      this.impl_.Context.MakeNoneCurrent();
+      GlUtil.ClearCurrentThreadContext();
 
       this.timedCallback =
           TimedCallback.WithFrequency(this.Invalidate, DEFAULT_FRAMERATE_);
@@ -51,7 +53,9 @@ public abstract partial class BGlPanel : UserControl {
 
         this.impl_.SwapBuffers();
 
+        GlUtil.DrainPendingDeletions();
         this.impl_.Context.MakeNoneCurrent();
+        GlUtil.ClearCurrentThreadContext();
       });
     }
   }

@@ -67,6 +67,10 @@ public sealed class GlTextTexture : IGlTexture {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.IsDisposed) {
+      return;
+    }
+
     this.IsDisposed = true;
     this.impl_.Dispose();
   }

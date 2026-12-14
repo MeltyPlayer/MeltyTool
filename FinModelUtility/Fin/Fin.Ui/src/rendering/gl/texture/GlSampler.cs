@@ -52,14 +52,19 @@ public sealed class GlSampler : IGlSampler {
           (_, GlSampler) => {
             var id = GlSampler.Id;
             if (id != UNDEFINED_ID) {
-              GL.DeleteSamplers(1, ref id);
-              GlSampler.Id = id;
-              GlSampler.IsDisposed = true;
+              var ownerState = GlSampler.ownerState_;
+              GlSampler.Id = UNDEFINED_ID;
+              GlUtil.RunOrEnqueueGlDeletion(
+                  ownerState,
+                  () => GL.DeleteSamplers(1, ref id));
             }
+
+            GlSampler.IsDisposed = true;
           },
           count => DebugService.SamplerCount = count);
 
   private const int UNDEFINED_ID = -1;
+  private readonly GlState? ownerState_ = GlUtil.CurrentState;
   private readonly GlSamplerParams params_;
 
   public static GlSampler FromTexture(IReadOnlyTexture texture)
@@ -131,6 +136,7 @@ public sealed class GlSampler : IGlSampler {
       return;
     }
 
+    this.IsDisposed = true;
     if (this.params_ != null) {
       cache_.DecrementAndMaybeDispose(this.params_);
     }

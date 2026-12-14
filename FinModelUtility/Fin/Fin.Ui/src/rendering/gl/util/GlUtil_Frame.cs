@@ -15,6 +15,7 @@ public static partial class GlUtil {
   public static void MarkStartOfFrame() {
     FrameTime.MarkStartOfFrame();
     GlFence.CleanUpLostSyncs();
+    DrainPendingDeletions();
   }
 
   public static void MarkEndOfFrame() {
@@ -57,8 +58,9 @@ public class GlFence {
   private GlFence() { }
 
   ~GlFence() {
-    if (this.impl_ != 0) {
-      requestedSyncDeletions_.Enqueue(this.impl_);
+    var sync = Interlocked.Exchange(ref this.impl_, 0);
+    if (sync != 0) {
+      GlUtil.RunOrEnqueueGlDeletion(this.ownerState_, () => GL.DeleteSync(sync));
     }
   }
 
@@ -71,6 +73,7 @@ public class GlFence {
   }
 
   private nint impl_;
+  private GlState? ownerState_;
 
   private int ownerCount_ = 0;
 
@@ -79,6 +82,7 @@ public class GlFence {
       GL.DeleteSync(this.impl_);
     }
 
+    this.ownerState_ = GlUtil.CurrentState;
     this.isSync_ = false;
     this.impl_ = GL.FenceSync(
         SyncCondition.SyncGpuCommandsComplete,
@@ -86,20 +90,21 @@ public class GlFence {
     GL.Flush();
   }
 
-  public void AddOwner() => ++this.ownerCount_;
+  public void AddOwner() => Interlocked.Increment(ref this.ownerCount_);
 
   public void RemoveOwner() {
-    --this.ownerCount_;
-
-    if (this.ownerCount_ <= 0) {
-      if (this.impl_ != 0) {
-        GL.DeleteSync(this.impl_);
-        this.impl_ = 0;
+    if (Interlocked.Decrement(ref this.ownerCount_) <= 0) {
+      var sync = Interlocked.Exchange(ref this.impl_, 0);
+      var ownerState = this.ownerState_;
+      if (sync != 0) {
+        GlUtil.RunOrEnqueueGlDeletion(ownerState, () => GL.DeleteSync(sync));
       }
 
       this.isSync_ = false;
       this.ownerCount_ = 0;
-      FreeFences_.Enqueue(this);
+      if (GlUtil.IsCurrentContext(ownerState)) {
+        FreeFences_.Enqueue(this);
+      }
     }
   }
 

@@ -91,6 +91,8 @@ public sealed class GlFbo : IFinDisposable {
                   GL.CheckFramebufferStatus(FramebufferTarget.Framebuffer));
   }
 
+  private readonly GlState? ownerState_ = GlUtil.CurrentState;
+
   ~GlFbo() => this.ReleaseUnmanagedResources_();
 
   public bool IsDisposed { get; private set; }
@@ -101,9 +103,17 @@ public sealed class GlFbo : IFinDisposable {
   }
 
   private void ReleaseUnmanagedResources_() {
+    if (this.IsDisposed) {
+      return;
+    }
+
     this.IsDisposed = true;
 
-    GL.DeleteFramebuffers(1, ref this.fboId_);
+    var fboId = this.fboId_;
+    this.fboId_ = 0;
+    GlUtil.RunOrEnqueueGlDeletion(
+        this.ownerState_,
+        () => GL.DeleteFramebuffers(1, ref fboId));
     this.colorTexture_.Dispose();
     this.depthTexture_.Dispose();
   }
@@ -145,6 +155,8 @@ public sealed class GlFbo : IFinDisposable {
 
 
   private class GlWrapperTexture(int id) : IGlTexture {
+    private readonly GlState? ownerState_ = GlUtil.CurrentState;
+
     ~GlWrapperTexture() => this.ReleaseUnmanagedResources_();
 
     public bool IsDisposed { get; private set; }
@@ -160,7 +172,10 @@ public sealed class GlFbo : IFinDisposable {
       }
 
       this.IsDisposed = true;
-      GL.DeleteTextures(1, ref id);
+      var texId = id;
+      GlUtil.RunOrEnqueueGlDeletion(
+          this.ownerState_,
+          () => GL.DeleteTextures(1, ref texId));
     }
 
     public int Id => id;

@@ -66,6 +66,9 @@ public static class HeadlessGl {
         headlessWindowSettings);
   }
 
-  private static void MakeNoneCurrent_()
-    => headlessWindow_?.Context.MakeNoneCurrent();
+  private static void MakeNoneCurrent_() {
+    GlUtil.DrainPendingDeletions();
+    headlessWindow_?.Context.MakeNoneCurrent();
+    GlUtil.ClearCurrentThreadContext();
+  }
 }

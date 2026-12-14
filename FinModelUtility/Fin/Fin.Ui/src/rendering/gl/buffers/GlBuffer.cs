@@ -32,6 +32,7 @@ public static partial class GlBuffer {
         : new LegacyFixedSizeMutableGlBufferImpl(target, size);
 
   private closed class BGlBufferImpl(BufferTarget target) : IGlBuffer {
+    private readonly GlState? ownerState_ = GlUtil.CurrentState;
     private bool isDisposed_;
 
     public abstract int Id { get; }
@@ -53,11 +54,15 @@ public static partial class GlBuffer {
       }
 
       this.isDisposed_ = true;
-      this.DisposeImpl();
-      GL.DeleteBuffer(this.Id);
+      var id = this.Id;
+      var deferredDisposeImpl = this.CreateDeferredDisposeImpl();
+      GlUtil.RunOrEnqueueGlDeletion(this.ownerState_, () => {
+        deferredDisposeImpl?.Invoke();
+        GL.DeleteBuffer(id);
+      });
     }
 
-    protected virtual void DisposeImpl() { }
+    protected virtual Action? CreateDeferredDisposeImpl() => null;
   }
 
   private sealed class StaticGlBufferImpl : BGlBufferImpl {
