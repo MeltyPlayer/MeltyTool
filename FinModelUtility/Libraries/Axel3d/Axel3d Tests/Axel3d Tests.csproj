@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>axel3d</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Fin\Fin\Fin.csproj" />
+    <ProjectReference Include="..\Axel3d\Axel3d.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="coverlet.msbuild" Version="10.1.1" />
+    <PackageReference Update="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Update="NUnit" Version="5.0.0" />
+    <PackageReference Update="NUnit.Analyzers" Version="4.15.0" />
+    <PackageReference Update="NUnit3TestAdapter" Version="6.3.1" />
+  </ItemGroup>
+
+</Project>
+

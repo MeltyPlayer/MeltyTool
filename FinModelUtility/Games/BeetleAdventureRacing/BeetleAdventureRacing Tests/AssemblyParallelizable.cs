@@ -1,0 +1,2 @@
+[assembly: Parallelizable(ParallelScope.All)]
+
