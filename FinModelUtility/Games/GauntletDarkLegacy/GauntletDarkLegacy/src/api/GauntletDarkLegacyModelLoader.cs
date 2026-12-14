@@ -182,7 +182,8 @@ public sealed class GauntletDarkLegacyModelImporter
         finAnimation.Name = animationName;
 
         var gdlHeaders = headerIs.Select(i => gdlAnimationHeaders[i]).ToArray();
-        finAnimation.FrameCount = gdlHeaders.Sum(h => h.FrameCount);
+        finAnimation.FrameCount
+            = Math.Max(1, gdlHeaders.Sum(h => h.FrameCount));
 
         var header0 = gdlAnimationHeaders[headerIs.First()];
         finAnimation.FrameRate = header0.FrameRate;
@@ -384,6 +385,11 @@ public sealed class GauntletDarkLegacyModelImporter
       foreach (var gdlSkeleton in anim.Atrees) {
         foreach (var gdlObjectAnimation in gdlSkeleton.Data.ObjectAnimationHeader
                      .ObjectAnimations) {
+          if (gdlObjectAnimation.FrameCount <= 0 ||
+              gdlObjectAnimation.Name.LastIndexOf('F') == -1) {
+            continue;
+          }
+
           SplitObjAnimMeshName_(
               gdlObjectAnimation.Name,
               out var meshNamePrefix,
@@ -392,7 +398,7 @@ public sealed class GauntletDarkLegacyModelImporter
           var finMeshAnimation = finModel.AnimationManager.AddAnimation();
           finMeshAnimation.Name = meshNamePrefix;
 
-          finMeshAnimation.FrameCount = gdlObjectAnimation.FrameCount;
+          finMeshAnimation.FrameCount = Math.Max(1, (int) gdlObjectAnimation.FrameCount);
           finMeshAnimation.FrameRate = 30;
 
           var meshesWithPrefix
@@ -420,7 +426,7 @@ public sealed class GauntletDarkLegacyModelImporter
             previousMeshTracks = finMeshTracks;
           }
 
-          previousMeshTracks.DisplayStates.Add(
+          previousMeshTracks?.DisplayStates.Add(
               new Keyframe<MeshDisplayState>(gdlObjectAnimation.FrameCount,
                                              MeshDisplayState.HIDDEN));
         }

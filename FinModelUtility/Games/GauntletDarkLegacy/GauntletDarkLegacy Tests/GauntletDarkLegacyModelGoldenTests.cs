@@ -17,6 +17,20 @@ public sealed class GauntletDarkLegacyModelGoldenTests
       IFileHierarchyDirectory goldenDirectory)
     => await this.AssertGolden(goldenDirectory);
 
+  [Test]
+  [TestCaseSource(nameof(GetGoldenDirectories_))]
+  public void TestAllAnimationsHavePositiveFrameCount(
+      IFileHierarchyDirectory goldenDirectory) {
+    var inputDirectory = goldenDirectory.AssertGetExistingSubdir("input");
+    var fileBundle = this.GetFileBundleFromDirectory(inputDirectory);
+    var model = new GauntletDarkLegacyModelImporter().Import(fileBundle);
+
+    Assert.That(
+        model.AnimationManager.Animations,
+        Is.All.Matches<fin.model.IReadOnlyModelAnimation>(
+            a => a.FrameCount >= 1));
+  }
+
   public override GauntletDarkLegacyModelFileBundle GetFileBundleFromDirectory(
       IFileHierarchyDirectory directory)
     => new() {
