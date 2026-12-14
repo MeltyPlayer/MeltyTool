@@ -1,3 +1,5 @@
+using System;
+
 using Avalonia.Controls;
 
 using fin.animation;
@@ -92,6 +94,13 @@ public class ModelPanelViewModel : BViewModel {
 public partial class ModelPanel : BUserControl<ModelPanelViewModel> {
   public ModelPanel() {
     this.InitializeComponent();
+  }
+
+  protected override void OnDataContextChanged(EventArgs e) {
+    base.OnDataContextChanged(e);
+    if (this.ModelTabs != null) {
+      this.ModelTabs.SelectedIndex = 0;
+    }
   }
 
   private void ClearSelectedItemsWhenTabChanged_(

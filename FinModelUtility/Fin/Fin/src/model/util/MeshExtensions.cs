@@ -6,6 +6,7 @@ using fin.math.floats;
 using fin.math.geometry;
 using fin.math.matrix.three;
 using fin.math.matrix.two;
+using fin.math.rotations;
 
 namespace fin.model.util;
 
@@ -393,18 +394,20 @@ public static class MeshExtensions {
       bool alignBottom = false,
       bool flipX = false)
       where TVertex : INormalVertex, ISingleUvVertex {
-    bone.AlwaysFaceTowardsCamera(FaceTowardsCameraType.YAW_ONLY);
+    bone.AlwaysFaceTowardsCamera(
+        FaceTowardsCameraType.YAW_ONLY,
+        QuaternionUtil.CreateZyxRadians(-MathF.PI / 2, 0, 0));
 
-    var topZ = !alignBottom ? height / 2 : height;
-    var bottomZ = !alignBottom ? -height / 2 : 0;
+    var topY = !alignBottom ? height / 2 : height;
+    var bottomY = !alignBottom ? -height / 2 : 0;
 
     var leftU = !flipX ? 0 : 1;
     var rightU = !flipX ? 1 : 0;
 
-    var ul = (new Vector3(-width / 2f, 0, topZ), new Vector2(leftU, 0));
-    var ur = (new Vector3(width / 2f, 0, topZ), new Vector2(rightU, 0));
-    var lr = (new Vector3(width / 2f, 0, bottomZ), new Vector2(rightU, 1));
-    var ll = (new Vector3(-width / 2f, 0, bottomZ), new Vector2(leftU, 1));
+    var ul = (new Vector3(-width / 2f, topY, 0), new Vector2(leftU, 0));
+    var ur = (new Vector3(width / 2f, topY, 0), new Vector2(rightU, 0));
+    var lr = (new Vector3(width / 2f, bottomY, 0), new Vector2(rightU, 1));
+    var ll = (new Vector3(-width / 2f, bottomY, 0), new Vector2(leftU, 1));
 
     mesh.AddSimpleQuad(skin, ul, ur, lr, ll, material, bone);
   }

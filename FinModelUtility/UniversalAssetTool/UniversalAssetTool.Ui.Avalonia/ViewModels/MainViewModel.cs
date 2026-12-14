@@ -8,6 +8,7 @@ using fin.model;
 using fin.scene;
 using fin.ui;
 using fin.ui.avalonia.images;
+using fin.ui.rendering;
 using fin.util.tasks;
 using fin.util.types;
 
@@ -73,6 +74,7 @@ public sealed class MainViewModel : BViewModel {
     SceneInstanceService.OnSceneInstanceOpened
         += (_, sceneInstance) => Dispatcher.UIThread.Invoke(() => {
           AvaloniaBitmapUtil.ClearCache();
+          SelectedServiceUtils.SelectableType = SelectableType.NONE;
 
           var fileBundle = sceneInstance.Definition.FileBundle;
           this.FileBundleToolbar = new FileBundleToolbarModel {

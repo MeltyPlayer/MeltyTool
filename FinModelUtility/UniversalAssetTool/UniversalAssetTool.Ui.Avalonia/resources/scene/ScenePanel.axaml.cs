@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -77,6 +78,13 @@ public class ScenePanelViewModel : BViewModel {
 public partial class ScenePanel : BUserControl<ScenePanelViewModel> {
   public ScenePanel() {
     this.InitializeComponent();
+  }
+
+  protected override void OnDataContextChanged(EventArgs e) {
+    base.OnDataContextChanged(e);
+    if (this.ModelTabs != null) {
+      this.ModelTabs.SelectedIndex = 0;
+    }
   }
 
   private void ClearSelectedItemsWhenTabChanged_(

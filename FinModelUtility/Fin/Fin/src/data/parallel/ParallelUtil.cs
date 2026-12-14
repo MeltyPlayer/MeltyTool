@@ -9,8 +9,9 @@ public static class ParallelUtil {
       T, TKey, TValue>(
       T[] inputs,
       Func<T, TKey> keySelector,
-      Func<T, TValue> valueSelector) where TKey : notnull {
-    var dictionary = new Dictionary<TKey, TValue>(inputs.Length);
+      Func<T, TValue> valueSelector,
+      IEqualityComparer<TKey>? keyComparer = null) where TKey : notnull {
+    var dictionary = new Dictionary<TKey, TValue>(inputs.Length, keyComparer);
 
     Parallel.For(
         0,

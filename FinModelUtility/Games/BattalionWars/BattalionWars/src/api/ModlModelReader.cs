@@ -85,7 +85,8 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     var levelDir = modlFile.AssertGetParent();
     var baseLevelDir = levelDir.AssertGetParent();
 
-    var texrFilesByName = new Dictionary<string, IReadOnlyStandaloneFile>();
+    var texrFilesByName = new Dictionary<string, IReadOnlyStandaloneFile>(
+        StringComparer.OrdinalIgnoreCase);
     foreach (var texrFile in new[] { levelDir, baseLevelDir }.SelectMany(d => d.GetFilesWithFileType(".texr", true))) {
       texrFilesByName.TryAdd(texrFile.NameWithoutExtension.ToString(), texrFile);
     }
@@ -96,7 +97,7 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
                    .SelectMany(n => n.Materials)
                    .SelectMany(m => m.Texture1.Yield().Concat(m.Texture2))
                    .Where(t => t != "")
-                   .Distinct()
+                   .Distinct(StringComparer.OrdinalIgnoreCase)
                    .ToArray(),
             textureName => textureName,
             textureName => {
@@ -112,7 +113,8 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
               }
 
               return FinImage.Create1x1FromColor(Color.Magenta);
-            });
+            },
+            StringComparer.OrdinalIgnoreCase);
 
     {
       var nodeQueue =
@@ -580,67 +582,6 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
         _ => CullingMode.SHOW_FRONT_ONLY,
     };
 
-    switch (key.BlendMode0) {
-      case 2: {
-        gxFixedFunctionBlending.ApplyBlending(
-            finMaterial,
-            GxBlendMode.BLEND,
-            GxBlendFactor.SRC_ALPHA,
-            GxBlendFactor.ONE,
-            GxLogicOp.CLEAR);
-        finMaterial.DepthMode = DepthMode.READ_ONLY;
-        break;
-      }
-      case 3: {
-        gxFixedFunctionBlending.ApplyBlending(
-            finMaterial,
-            GxBlendMode.SUBTRACT,
-            GxBlendFactor.SRC_ALPHA,
-            GxBlendFactor.ONE,
-            GxLogicOp.CLEAR);
-        finMaterial.DepthMode = DepthMode.READ_ONLY;
-        break;
-      }
-      case 5: {
-        gxFixedFunctionBlending.ApplyBlending(
-            finMaterial,
-            GxBlendMode.BLEND,
-            GxBlendFactor.ONE_MINUS_SRC_ALPHA,
-            GxBlendFactor.SRC_ALPHA,
-            GxLogicOp.CLEAR);
-        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
-        break;
-      }
-      case 6: {
-        gxFixedFunctionBlending.ApplyBlending(
-            finMaterial,
-            GxBlendMode.BLEND,
-            GxBlendFactor.ONE,
-            GxBlendFactor.SRC_ALPHA,
-            GxLogicOp.CLEAR);
-        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
-        break;
-      }
-      case 7: {
-        finMaterial.SetBlending(BlendEquation.ADD,
-                                BlendFactor.ZERO,
-                                BlendFactor.ONE,
-                                LogicOp.COPY);
-        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
-        break;
-      }
-      default: {
-        gxFixedFunctionBlending.ApplyBlending(
-            finMaterial,
-            GxBlendMode.BLEND,
-            GxBlendFactor.SRC_ALPHA,
-            GxBlendFactor.ONE_MINUS_SRC_ALPHA,
-            GxLogicOp.CLEAR);
-        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
-        break;
-      }
-    }
-
     var ignoreLights = key.LightingFlags == 1;
     finMaterial.IgnoreLights = ignoreLights;
 
@@ -708,8 +649,84 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
                                      colorOps.One);
     equations.SetOutputColorAlpha((finalColor, finalAlpha));
 
+    var isMaskMaterial = finTex1 is { TransparencyType: TransparencyType.MASK } &&
+                         (useReflection ? matAlpha.IsOne() : rasAlpha.IsOne());
+
+    switch (key.BlendMode0) {
+      case 2: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.SRC_ALPHA,
+            GxBlendFactor.ONE,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_ONLY;
+        break;
+      }
+      case 3: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.SUBTRACT,
+            GxBlendFactor.SRC_ALPHA,
+            GxBlendFactor.ONE,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_ONLY;
+        break;
+      }
+      case 5: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.ONE_MINUS_SRC_ALPHA,
+            GxBlendFactor.SRC_ALPHA,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+      case 6: {
+        gxFixedFunctionBlending.ApplyBlending(
+            finMaterial,
+            GxBlendMode.BLEND,
+            GxBlendFactor.ONE,
+            GxBlendFactor.SRC_ALPHA,
+            GxLogicOp.CLEAR);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+      case 7: {
+        finMaterial.SetBlending(BlendEquation.ADD,
+                                BlendFactor.ZERO,
+                                BlendFactor.ONE,
+                                LogicOp.COPY);
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+      default: {
+        if (finalAlpha.IsOne() || isMaskMaterial) {
+          gxFixedFunctionBlending.ApplyBlending(
+              finMaterial,
+              GxBlendMode.NONE,
+              GxBlendFactor.ONE,
+              GxBlendFactor.ZERO,
+              GxLogicOp.CLEAR);
+        } else {
+          gxFixedFunctionBlending.ApplyBlending(
+              finMaterial,
+              GxBlendMode.BLEND,
+              GxBlendFactor.SRC_ALPHA,
+              GxBlendFactor.ONE_MINUS_SRC_ALPHA,
+              GxLogicOp.CLEAR);
+        }
+        finMaterial.DepthMode = DepthMode.READ_AND_WRITE;
+        break;
+      }
+    }
+
     if (!finalAlpha.IsOne()) {
-      finMaterial.SetAlphaCompare(AlphaCompareType.Greater, 0);
+      finMaterial.SetDefaultAlphaCompare(
+          isMaskMaterial
+              ? TransparencyType.MASK
+              : TransparencyType.TRANSPARENT);
     } else {
       finMaterial.DisableAlphaCompare();
     }

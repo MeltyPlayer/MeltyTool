@@ -136,7 +136,7 @@ void main() {
 
   fragColor = vec4(colorComponent, alphaComponent);
 
-  if (!(alphaComponent > 0.0)) {
+  if (!(alphaComponent > 0.01)) {
     discard;
   }
 }
