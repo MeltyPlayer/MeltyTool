@@ -1,13 +1,7 @@
 #version 450
 precision mediump float;
 
-layout (std140, binding = 1) uniform GlobalMatrices {
-  mat4 projectionViewMatrix;
-};
-layout (std140, binding = 2) uniform CurrentMatrices {
-  mat4 modelMatrix;
-  mat4 boneMatrices[7];  
-};
+uniform mat4 viewMatrix;
 
 
 struct Texture {
@@ -35,7 +29,7 @@ void main() {
   // Have to renormalize because the vertex normals can become distorted when interpolated.
   vec3 fragNormal = normalize(vertexNormal);
 
-  vec2 sphericalReflectionUv = acos(normalize(projectionViewMatrix * vec4(fragNormal, 0)).xy) / 3.14159;
+  vec2 sphericalReflectionUv = normalize(mat3(viewMatrix) * fragNormal).xy * vec2(0.5, -0.5) + 0.5;
 
   vec3 colorComponent = texture(texture0.sampler, transformUv3d(texture0.transform3d, uv0)).rgb*texture(texture1.sampler, transformUv3d(texture1.transform3d, sphericalReflectionUv)).rgb;
 

@@ -78,7 +78,7 @@ public static partial class GlslUtil {
     var hasTangents = modelRequirements.HasTangents;
     var hasBinormals = hasNormals && hasTangents;
 
-    var numBones = modelRequirements.NumBones;
+    var numBones = (int) modelRequirements.NumBones;
 
     vertexSrc.AppendLine(
         $"""
@@ -104,25 +104,33 @@ public static partial class GlslUtil {
     }
 
     if (numBones > 0) {
-      var boneIdType = numBones switch {
-          1 => "int",
-          2 => "ivec2",
-          3 => "ivec3",
-          4 => "ivec4",
-          _ => throw new ArgumentOutOfRangeException()
-      };
-      vertexSrc.AppendLine(
-          $"layout(location = {location++}) in {boneIdType} in_BoneIds;");
+      if (numBones <= 4) {
+        var boneIdType = GetGlslIntVectorType_(numBones);
+        vertexSrc.AppendLine(
+            $"layout(location = {location++}) in {boneIdType} in_BoneIds;");
 
-      var boneWeightsType = numBones switch {
-          1 => "float",
-          2 => "vec2",
-          3 => "vec3",
-          4 => "vec4",
-          _ => throw new ArgumentOutOfRangeException()
-      };
-      vertexSrc.AppendLine(
-          $"layout(location = {location++}) in {boneWeightsType} in_BoneWeights;");
+        var boneWeightsType = GetGlslFloatVectorType_(numBones);
+        vertexSrc.AppendLine(
+            $"layout(location = {location++}) in {boneWeightsType} in_BoneWeights;");
+      } else {
+        for (int offset = 0, chunk = 0;
+             offset < numBones;
+             offset += 4, ++chunk) {
+          var chunkSize = Math.Min(4, numBones - offset);
+          var boneIdType = GetGlslIntVectorType_(chunkSize);
+          vertexSrc.AppendLine(
+              $"layout(location = {location++}) in {boneIdType} in_BoneIds{chunk};");
+        }
+
+        for (int offset = 0, chunk = 0;
+             offset < numBones;
+             offset += 4, ++chunk) {
+          var chunkSize = Math.Min(4, numBones - offset);
+          var boneWeightsType = GetGlslFloatVectorType_(chunkSize);
+          vertexSrc.AppendLine(
+              $"layout(location = {location++}) in {boneWeightsType} in_BoneWeights{chunk};");
+        }
+      }
     }
 
     for (var i = 0; i < modelRequirements.NumUvs; ++i) {
@@ -211,7 +219,24 @@ public static partial class GlslUtil {
                      """);
                 break;
               }
-              default: throw new NotImplementedException();
+              default: {
+                const string components = "xyzw";
+                var prefix = "mat4 mergedBoneMatrix = ";
+                var indent = new string(' ', prefix.Length);
+                for (var b = 0; b < numBones; ++b) {
+                  var chunk = b / 4;
+                  var chunkSize = Math.Min(4, numBones - chunk * 4);
+                  var suffix = chunkSize == 1
+                      ? ""
+                      : $".{components[b % 4]}";
+                  var term =
+                      $"{GlslConstants.UNIFORM_BONE_MATRICES_NAME}[in_BoneIds{chunk}{suffix}] * in_BoneWeights{chunk}{suffix}";
+                  var linePrefix = b == 0 ? prefix : indent;
+                  var lineSuffix = b == numBones - 1 ? ";" : " +";
+                  vertexSrc.AppendLine($"{linePrefix}{term}{lineSuffix}");
+                }
+                break;
+              }
             }
 
             vertexSrc.AppendLine(
@@ -281,6 +306,24 @@ public static partial class GlslUtil {
 
     return vertexSrc.ToString();
   }
+
+  private static string GetGlslIntVectorType_(int count)
+    => count switch {
+        1 => "int",
+        2 => "ivec2",
+        3 => "ivec3",
+        4 => "ivec4",
+        _ => throw new ArgumentOutOfRangeException(nameof(count), count, null)
+    };
+
+  private static string GetGlslFloatVectorType_(int count)
+    => count switch {
+        1 => "float",
+        2 => "vec2",
+        3 => "vec3",
+        4 => "vec4",
+        _ => throw new ArgumentOutOfRangeException(nameof(count), count, null)
+    };
 
   public static string GetMatricesHeaders(IReadOnlyModel model) {
     var sb = new StringBuilder();

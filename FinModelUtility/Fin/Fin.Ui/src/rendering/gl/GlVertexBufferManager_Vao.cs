@@ -412,12 +412,12 @@ public sealed partial class GlVertexBufferManager {
     private void PassInData_(int numBones) {
       GlUtil.BindVao(this.vaoId_);
 
+      var vboIndex = 0;
       var vertexAttribIndex = 0;
 
       // Position
       var vertexAttribPosition = vertexAttribIndex++;
-      GL.BindBuffer(BufferTarget.ArrayBuffer,
-                    this.vboIds_[vertexAttribPosition]);
+      GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
       GL.BufferData(BufferTarget.ArrayBuffer,
                     new IntPtr(sizeof(float) *
                                POSITION_SIZE_ *
@@ -436,8 +436,7 @@ public sealed partial class GlVertexBufferManager {
       // Normal
       if (this.normalData_ != null) {
         var vertexAttribNormal = vertexAttribIndex++;
-        GL.BindBuffer(BufferTarget.ArrayBuffer,
-                      this.vboIds_[vertexAttribNormal]);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
         GL.BufferData(BufferTarget.ArrayBuffer,
                       new IntPtr(sizeof(float) *
                                  NORMAL_SIZE_ *
@@ -457,8 +456,7 @@ public sealed partial class GlVertexBufferManager {
       // Tangent
       if (this.tangentData_ != null) {
         var vertexAttribTangent = vertexAttribIndex++;
-        GL.BindBuffer(BufferTarget.ArrayBuffer,
-                      this.vboIds_[vertexAttribTangent]);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
         GL.BufferData(BufferTarget.ArrayBuffer,
                       new IntPtr(sizeof(float) *
                                  TANGENT_SIZE_ *
@@ -477,46 +475,50 @@ public sealed partial class GlVertexBufferManager {
 
       if (numBones > 0) {
         // Bone ids
-        var vertexAttribBoneIds = vertexAttribIndex++;
-        GL.BindBuffer(BufferTarget.ArrayBuffer,
-                      this.vboIds_[vertexAttribBoneIds]);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
         GL.BufferData(BufferTarget.ArrayBuffer,
                       new IntPtr(sizeof(int) *
                                  this.boneIdsData_.Length),
                       this.boneIdsData_,
                       this.bufferType_);
-        GL.EnableVertexAttribArray(vertexAttribBoneIds);
-        GL.VertexAttribIPointer(
-            vertexAttribBoneIds,
-            numBones,
-            VertexAttribIntegerType.Int,
-            0,
-            0);
+        for (var offset = 0; offset < numBones; offset += 4) {
+          var chunkSize = Math.Min(4, numBones - offset);
+          var vertexAttribBoneIds = vertexAttribIndex++;
+          GL.EnableVertexAttribArray(vertexAttribBoneIds);
+          GL.VertexAttribIPointer(
+              vertexAttribBoneIds,
+              chunkSize,
+              VertexAttribIntegerType.Int,
+              numBones * sizeof(int),
+              new IntPtr(offset * sizeof(int)));
+        }
 
         // Bone weights
-        var vertexAttribBoneWeights = vertexAttribIndex++;
-        GL.BindBuffer(BufferTarget.ArrayBuffer,
-                      this.vboIds_[vertexAttribBoneWeights]);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
         GL.BufferData(BufferTarget.ArrayBuffer,
                       new IntPtr(sizeof(float) *
                                  this.boneWeightsData_.Length),
                       this.boneWeightsData_,
                       this.bufferType_);
-        GL.EnableVertexAttribArray(vertexAttribBoneWeights);
-        GL.VertexAttribPointer(
-            vertexAttribBoneWeights,
-            numBones,
-            VertexAttribPointerType.Float,
-            false,
-            0,
-            0);
+        for (var offset = 0; offset < numBones; offset += 4) {
+          var chunkSize = Math.Min(4, numBones - offset);
+          var vertexAttribBoneWeights = vertexAttribIndex++;
+          GL.EnableVertexAttribArray(vertexAttribBoneWeights);
+          GL.VertexAttribPointer(
+              vertexAttribBoneWeights,
+              chunkSize,
+              VertexAttribPointerType.Float,
+              false,
+              numBones * sizeof(float),
+              offset * sizeof(float));
+        }
       }
 
       // Uv
       if (this.uvData_ != null) {
         for (var i = 0; i < this.uvData_.Length; ++i) {
           var vertexAttribUv = vertexAttribIndex++;
-          GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vertexAttribUv]);
+          GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
           GL.BufferData(BufferTarget.ArrayBuffer,
                         new IntPtr(sizeof(float) * this.uvData_[i].Length),
                         this.uvData_[i],
@@ -537,8 +539,7 @@ public sealed partial class GlVertexBufferManager {
       if (this.colorData_ != null) {
         for (var i = 0; i < this.colorData_.Length; ++i) {
           var vertexAttribColor = vertexAttribIndex++;
-          GL.BindBuffer(BufferTarget.ArrayBuffer,
-                        this.vboIds_[vertexAttribColor]);
+          GL.BindBuffer(BufferTarget.ArrayBuffer, this.vboIds_[vboIndex++]);
           GL.BufferData(BufferTarget.ArrayBuffer,
                         new IntPtr(sizeof(float) * this.colorData_[i].Length),
                         this.colorData_[i],

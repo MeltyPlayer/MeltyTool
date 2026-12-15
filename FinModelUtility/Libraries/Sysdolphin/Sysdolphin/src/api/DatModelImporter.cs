@@ -38,8 +38,27 @@ public sealed class DatModelImporter
   public IModel Import(DatModelFileBundle modelFileBundle)
     => this.Import(modelFileBundle, out _, out _, out _, out _, out _);
 
+  public IModel Import(
+      DatModelFileBundle modelFileBundle,
+      out HashSet<IReadOnlyStandaloneFile> files,
+      out DatSubfile datSubfile,
+      out IReadOnlyDictionary<JObj, IReadOnlyBone> outFinBoneByJObj,
+      out IReadOnlyList<(JObj jObj,
+          byte jObjIndex,
+          DObj dObj,
+          byte dObjIndex)> sortedJObjsAndDObjs,
+      out IReadOnlyDictionary<DObj, IMesh> outFinMeshByDObj)
+    => this.Import(modelFileBundle,
+                   null,
+                   out files,
+                   out datSubfile,
+                   out outFinBoneByJObj,
+                   out sortedJObjsAndDObjs,
+                   out outFinMeshByDObj);
+
   public unsafe IModel Import(
       DatModelFileBundle modelFileBundle,
+      IReadOnlySet<byte>? excludedDObjIndices,
       out HashSet<IReadOnlyStandaloneFile> files,
       out DatSubfile datSubfile,
       out IReadOnlyDictionary<JObj, IReadOnlyBone> outFinBoneByJObj,
@@ -214,7 +233,8 @@ public sealed class DatModelImporter
 
           finTexture.UvIndex = tObj.TexGenSrc switch {
               >= GxTexGenSrc.Tex0 and <= GxTexGenSrc.Tex7
-                  => tObj.TexGenSrc - GxTexGenSrc.Tex0
+                  => tObj.TexGenSrc - GxTexGenSrc.Tex0,
+              _ => 0,
           };
           finTexture.UvType = tObj.Flags.GetCoord() switch {
               Coord.UV         => UvType.STANDARD,
@@ -310,7 +330,13 @@ public sealed class DatModelImporter
         byte dObjIndex = 0;
         foreach (var jObj in rootJObj.GetSelfAndChildrenAndSiblings()) {
           foreach (var dObj in jObj.DObjs) {
-            allJObjsAndDObjs.AddLast((jObj, jObjIndex, dObj, dObjIndex++));
+            var currentDObjIndex = dObjIndex++;
+            // TODO: Support LODs instead of skipping lower-LOD DObjs.
+            if (excludedDObjIndices?.Contains(currentDObjIndex) ?? false) {
+              continue;
+            }
+
+            allJObjsAndDObjs.AddLast((jObj, jObjIndex, dObj, currentDObjIndex));
           }
         }
 
@@ -352,23 +378,29 @@ public sealed class DatModelImporter
                 (mObjOffset, cullingMode)];
 
         var vertexSpace = pObj.VertexSpace;
+        // Single-bone envelope slots in Sysdolphin store vertices in bone-local
+        // space without an inverse bind matrix; only multi-bone blends use IBM.
         var finWeights =
             pObj.Weights
-                ?.Select(
-                    pObjWeights => finSkin.GetOrCreateBoneWeights(
-                        vertexSpace,
-                        pObjWeights
-                            .Select(
-                                pObjWeight => {
-                                  var jObj =
-                                      jObjByOffset[pObjWeight.JObjOffset];
-                                  return new BoneWeight(
-                                      finBoneByJObj[jObj],
-                                      inverseBindMatrixByJObj[jObj],
-                                      pObjWeight.Weight
-                                  );
-                                })
-                            .ToArray()))
+                ?.Select(pObjWeights => {
+                  if (pObjWeights.Count == 1) {
+                    var singleJObj = jObjByOffset[pObjWeights[0].JObjOffset];
+                    return boneWeightsByJObj[singleJObj];
+                  }
+
+                  return finSkin.GetOrCreateBoneWeights(
+                      vertexSpace,
+                      pObjWeights
+                          .Select(pObjWeight => {
+                            var weightJObj =
+                                jObjByOffset[pObjWeight.JObjOffset];
+                            return new BoneWeight(
+                                finBoneByJObj[weightJObj],
+                                inverseBindMatrixByJObj[weightJObj],
+                                pObjWeight.Weight);
+                          })
+                          .ToArray());
+                })
                 .ToArray();
 
         foreach (var datPrimitive in pObj.Primitives) {

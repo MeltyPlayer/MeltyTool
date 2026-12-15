@@ -18,29 +18,52 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
         DatFile = modelFileBundle.PrimaryDatFile,
     };
 
+    var fighterDatFile = modelFileBundle.FighterDatFile;
+    var fighterDatSubfile = fighterDatFile?
+                            .ReadNew<Dat>(Endianness.BigEndian)
+                            .Subfiles
+                            .Single();
+
+    // Skips lower-LOD meshes based on data from fighter file.
+    // TODO: Support LODs instead of skipping lower-LOD DObjs.
+    HashSet<byte>? lowPolyDObjIndices = null;
+    if (fighterDatSubfile != null) {
+      var fighterData =
+          fighterDatSubfile.GetRootNodesOfType<MeleeFighterData>()
+                           .Single();
+
+      var lowPoly = fighterData.ModelLookupTables
+                               .CostumeVisibilityLookupTable
+                               ?.LowPoly;
+      if (lowPoly != null) {
+        lowPolyDObjIndices = [];
+        foreach (var lookupEntry in lowPoly.LookupEntries ?? []) {
+          foreach (var byteEntry in lookupEntry.ByteEntries) {
+            lowPolyDObjIndices.Add(byteEntry);
+          }
+        }
+      }
+    }
+
     var finModel = new DatModelImporter().Import(
         datModelFileBundle,
+        lowPolyDObjIndices,
         out var files,
         out var primaryDat,
         out var finBoneByJObj,
-        out var sortedJObjsAndDObjs,
-        out var finMeshByDObj);
+        out _,
+        out _);
 
     var animationDatFile = modelFileBundle.AnimationDatFile;
     if (animationDatFile != null) {
       files.Add(animationDatFile);
     }
 
-    var fighterDatFile = modelFileBundle.FighterDatFile;
     if (fighterDatFile != null) {
       files.Add(fighterDatFile);
     }
 
     var animationDat = animationDatFile?.ReadNew<Dat>(Endianness.BigEndian);
-    var fighterDatSubfile = fighterDatFile?
-                            .ReadNew<Dat>(Endianness.BigEndian)
-                            .Subfiles
-                            .Single();
 
     // Adds animations
     if (animationDat != null) {
@@ -72,38 +95,6 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
             DatBoneTracksHelper.AddDatKeyframesToBoneTracks(trackNode,
               boneTracks);
           }
-        }
-      }
-    }
-
-    // Hides low-poly meshes based on data from fighter file
-    List<HashSet<byte>>? lowPolyDObjsByJObj = null;
-    if (fighterDatSubfile != null) {
-      var fighterData =
-          fighterDatSubfile.GetRootNodesOfType<MeleeFighterData>()
-                           .Single();
-
-      var lowPoly = fighterData.ModelLookupTables
-                               .CostumeVisibilityLookupTable
-                               ?.LowPoly;
-      if (lowPoly != null) {
-        lowPolyDObjsByJObj = [];
-        foreach (var lookupEntry in lowPoly.LookupEntries) {
-          var set = new HashSet<byte>();
-          lowPolyDObjsByJObj.Add(set);
-
-          foreach (var byteEntry in lookupEntry.ByteEntries) {
-            set.Add(byteEntry);
-          }
-        }
-      }
-    }
-
-    foreach (var (_, jObjIndex, dObj, dObjIndex) in sortedJObjsAndDObjs) {
-      if (lowPolyDObjsByJObj != null && jObjIndex < lowPolyDObjsByJObj.Count) {
-        var lowPolyDObjsSet = lowPolyDObjsByJObj[jObjIndex];
-        if (lowPolyDObjsSet.Contains(dObjIndex)) {
-          finMeshByDObj[dObj].DefaultDisplayState = MeshDisplayState.HIDDEN;
         }
       }
     }

@@ -1,13 +1,7 @@
 #version 450
 precision mediump float;
 
-layout (std140, binding = 1) uniform GlobalMatrices {
-  mat4 projectionViewMatrix;
-};
-layout (std140, binding = 2) uniform CurrentMatrices {
-  mat4 modelMatrix;
-  mat4 boneMatrices[16];  
-};
+uniform mat4 viewMatrix;
 
 struct Light {
   // 0x00 (vec3 needs to be 16-byte aligned)
@@ -152,7 +146,7 @@ void main() {
   vec3 textureNormal = texture(normalTexture.sampler, normalTexture.transform2d * vec3((uv0).x, (uv0).y, 1)).xyz * 2.0 - 1.0;
   fragNormal = normalize(TBN * textureNormal);
 
-  vec2 sphericalReflectionUv = acos(normalize(projectionViewMatrix * vec4(fragNormal, 0)).xy) / 3.14159;
+  vec2 sphericalReflectionUv = normalize(mat3(viewMatrix) * fragNormal).xy * vec2(0.5, -0.5) + 0.5;
 
   vec4 individualLightDiffuseColors[8];
   vec4 individualLightSpecularColors[8];

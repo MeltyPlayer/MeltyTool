@@ -21,6 +21,7 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
   private readonly GlShaderProgram impl_;
 
   private IShaderUniform<Vector3> cameraPositionUniform_;
+  private IShaderUniform<Matrix4x4> viewMatrixUniform_;
 
   private IShaderUniform<bool> hasSpecularUniform_;
   private IShaderUniform<float> shininessUniform_;
@@ -88,12 +89,18 @@ public abstract class BGlMaterialShader<TMaterial> : IGlMaterialShader
 
       this.cameraPositionUniform_ = this.impl_.GetUniformVec3(
           GlslConstants.UNIFORM_CAMERA_POSITION_NAME);
+      this.viewMatrixUniform_ = this.impl_.GetUniformMat4(
+          GlslConstants.UNIFORM_VIEW_MATRIX_NAME);
 
       this.Setup(((TMaterial) this.Material)!, this.impl_);
     }
 
     if (this.cameraPositionUniform_.IsValid) {
       this.cameraPositionUniform_.SetAndMaybeMarkDirty(Camera.Instance.Position);
+    }
+
+    if (this.viewMatrixUniform_.IsValid) {
+      this.viewMatrixUniform_.SetAndMaybeMarkDirty(GlTransform.ViewMatrix);
     }
 
     var shininess = this.Material?.Shininess ?? 0;

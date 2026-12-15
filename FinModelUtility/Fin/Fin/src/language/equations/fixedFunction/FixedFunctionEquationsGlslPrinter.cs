@@ -47,7 +47,7 @@ public sealed class FixedFunctionEquationsGlslPrinter(
     var usesLinearReflectionMapping
         = shaderRequirements.UsesLinearReflectionMapping;
     if (usesSphericalReflectionMapping || usesLinearReflectionMapping) {
-      sb.AppendLine(GlslUtil.GetMatricesHeaders(model));
+      sb.AppendLine($"uniform mat4 {GlslConstants.UNIFORM_VIEW_MATRIX_NAME};");
       sb.AppendLine();
     }
 
@@ -291,14 +291,14 @@ public sealed class FixedFunctionEquationsGlslPrinter(
 
             if (usesSphericalReflectionMapping) {
               sb.AppendLine($"""
-                             vec2 {GlslConstants.IN_SPHERICAL_REFLECTION_UV_NAME} = acos(normalize({GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME} * vec4(fragNormal, 0)).xy) / 3.14159;
+                             vec2 {GlslConstants.IN_SPHERICAL_REFLECTION_UV_NAME} = normalize(mat3({GlslConstants.UNIFORM_VIEW_MATRIX_NAME}) * fragNormal).xy * vec2(0.5, -0.5) + 0.5;
 
                              """);
             }
 
             if (usesLinearReflectionMapping) {
               sb.AppendLine($"""
-                             vec2 {GlslConstants.IN_LINEAR_REFLECTION_UV_NAME} = acos(normalize({GlslConstants.UNIFORM_PROJECTION_VIEW_MATRIX_NAME} * vec4(fragNormal, 0)).xy) / 3.14159;
+                             vec2 {GlslConstants.IN_LINEAR_REFLECTION_UV_NAME} = acos(normalize(mat3({GlslConstants.UNIFORM_VIEW_MATRIX_NAME}) * fragNormal).xy) / 3.14159;
 
                              """);
             }

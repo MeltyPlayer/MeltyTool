@@ -45,6 +45,7 @@ public static class GlslConstants {
 
   public const string UNIFORM_PROJECTION_VIEW_MATRIX_NAME
       = "projectionViewMatrix";
+  public const string UNIFORM_VIEW_MATRIX_NAME = "viewMatrix";
 
   public const int UBO_CURRENT_MATRICES_BINDING_INDEX = 2;
   public const string UBO_CURRENT_MATRICES_NAME = "CurrentMatrices";

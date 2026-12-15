@@ -131,9 +131,43 @@ public sealed class FixedFunctionShaderSourceGlslTests {
           }
           """);
 
+  [Test]
+  public void TestWithSphericalReflectionMapping()
+    => AssertGlsl_(
+        new MockMaterialOptions { WithNormals = true, },
+        (m, t) => {
+          t.UvType = UvType.SPHERICAL;
+          CreateFixedFunctionMaterial_(m, t, false, true, false);
+        },
+        $$"""
+          {{GlslConstants.FRAGMENT_HEADER_WITH_TEXTURES}}
+
+          uniform mat4 {{GlslConstants.UNIFORM_VIEW_MATRIX_NAME}};
+
+          uniform sampler2D texture0;
+
+          in vec3 vertexPosition;
+          in vec3 vertexNormal;
+
+          out vec4 fragColor;
+
+          void main() {
+            // Have to renormalize because the vertex normals can become distorted when interpolated.
+            vec3 fragNormal = normalize(vertexNormal);
+          
+            vec2 sphericalReflectionUv = normalize(mat3(viewMatrix) * fragNormal).xy * vec2(0.5, -0.5) + 0.5;
+          
+            vec3 colorComponent = texture(texture0, sphericalReflectionUv).rgb;
+          
+            float alphaComponent = texture(texture0, sphericalReflectionUv).a;
+          
+            fragColor = vec4(colorComponent, alphaComponent);
+          }
+          """);
+
   private static void AssertGlsl_(
       MockMaterialOptions options,
-      Action<IFixedFunctionMaterial, IReadOnlyTexture> createMaterial,
+      Action<IFixedFunctionMaterial, ITexture> createMaterial,
       string expectedSource)
     => Assert.AreEqual(
         expectedSource,

@@ -131,7 +131,7 @@ public static class DatBoneTracksHelper {
           scalesX?.Keyframes.Count ?? 0,
           scalesY?.Keyframes.Count ?? 0,
           scalesZ?.Keyframes.Count ?? 0);
-      Span<IDatKeyframes?> scaleAxes = [scalesX, scalesX, scalesZ];
+      Span<IDatKeyframes?> scaleAxes = [scalesX, scalesY, scalesZ];
       for (var i = 0; i < scaleAxes.Length; ++i) {
         var scaleAxis = scaleAxes[i];
         if (scaleAxis == null) {
