@@ -62,6 +62,8 @@ public sealed class SuperSmashBrosMeleeFileBundleGatherer
       });
     }
 
+    plFilesByNameWithoutExtension.TryGetValue("PlCo", out var plCoFile);
+
     // TODO: How to optimize this??
     foreach (var (plNameWithoutExtension, plFile) in
              plFilesByNameWithoutExtension) {
@@ -88,12 +90,15 @@ public sealed class SuperSmashBrosMeleeFileBundleGatherer
 
       foreach (var modelFile in
                plFilesStartingWithName
-                   .Where(pair => !pair.Key.EndsWith(ANIMATION_SUFFIX))
+                   .Where(pair => !pair.Key.EndsWith(ANIMATION_SUFFIX) &&
+                                  // PlKbCp<Fighter>.dat are copy-ability fighter data files, not models.
+                                  !pair.Key.StartsWith("PlKbCp"))
                    .Select(pair => pair.Value)) {
         organizer.Add(new MeleeModelFileBundle {
             PrimaryDatFile = modelFile,
             AnimationDatFile = animationFile,
             FighterDatFile = fighterFile,
+            PlCoDatFile = plCoFile,
         });
       }
     }

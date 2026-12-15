@@ -131,6 +131,10 @@ public sealed class DatSubfile : IBinaryDeserializable {
           node = br.ReadNew<MeleeFighterData>();
           break;
         }
+        case RootNodeType.FT_LOAD_COMMON_DATA: {
+          node = br.ReadNew<MeleeFighterCommonData>();
+          break;
+        }
         case RootNodeType.JOBJ: {
           var jObj = br.ReadNew<JObj>();
           node = jObj;
@@ -281,6 +285,7 @@ public enum RootNodeType {
   JOBJ,
   FIGATREE,
   FIGHTER_DATA,
+  FT_LOAD_COMMON_DATA,
   MAP_HEAD,
   MATANIM_JOINT,
   SCENE_DATA,
@@ -315,8 +320,12 @@ public sealed class RootNode {
       return RootNodeType.FIGATREE;
     }
 
-    if (name.StartsWith("ftData")) {
+    if (name.StartsWith("ftData") && !name.StartsWith("ftDataKirbyCopy")) {
       return RootNodeType.FIGHTER_DATA;
+    }
+
+    if (name == "ftLoadCommonData") {
+      return RootNodeType.FT_LOAD_COMMON_DATA;
     }
 
     if (name.EndsWith("_image")) {

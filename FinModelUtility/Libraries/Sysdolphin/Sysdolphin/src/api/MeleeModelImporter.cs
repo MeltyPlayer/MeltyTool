@@ -27,10 +27,12 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
     // Skips lower-LOD meshes based on data from fighter file.
     // TODO: Support LODs instead of skipping lower-LOD DObjs.
     HashSet<byte>? lowPolyDObjIndices = null;
+    int? headBoneIndex = null;
     if (fighterDatSubfile != null) {
       var fighterData =
           fighterDatSubfile.GetRootNodesOfType<MeleeFighterData>()
                            .Single();
+      headBoneIndex = fighterData.FighterBoneIds.HeadBone;
 
       var lowPoly = fighterData.ModelLookupTables
                                .CostumeVisibilityLookupTable
@@ -52,7 +54,8 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
         out var primaryDat,
         out var finBoneByJObj,
         out _,
-        out _);
+        out _,
+        headBoneIndex);
 
     var animationDatFile = modelFileBundle.AnimationDatFile;
     if (animationDatFile != null) {
@@ -61,6 +64,17 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
 
     if (fighterDatFile != null) {
       files.Add(fighterDatFile);
+    }
+
+    var plCoDatFile = modelFileBundle.PlCoDatFile;
+    if (plCoDatFile == null &&
+        modelFileBundle.PrimaryDatFile.AssertGetParent()
+                       .TryToGetExistingFile("PlCo.dat", out var fallbackPlCo)) {
+      plCoDatFile = fallbackPlCo;
+    }
+
+    if (plCoDatFile != null) {
+      files.Add(plCoDatFile);
     }
 
     var animationDat = animationDatFile?.ReadNew<Dat>(Endianness.BigEndian);
@@ -80,6 +94,11 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
       var i = 0;
 
       var jObjs = primaryDat.JObjs.ToArray();
+      var fighterKind = MeleeFighterKindExtensions.TryFromDatName(
+          (fighterDatFile ?? modelFileBundle.PrimaryDatFile).NameWithoutExtension.ToString());
+      PlCoBoneMapper? plCoBoneMapper = null;
+      bool triedLoadingPlCo = false;
+
       foreach (var animationDatSubfile in animationDat.Subfiles) {
         foreach (var (figaTree, figaTreeName) in animationDatSubfile
                      .GetRootNodesWithNamesOfType<FigaTree>()) {
@@ -88,7 +107,23 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
                                           .SubstringUpTo("_figatree");
           finAnimation.FrameCount = (int) figaTree.FrameCount;
 
-          foreach (var (jObj, trackNode) in jObjs.Zip(figaTree.TrackNodes)) {
+          IEnumerable<(JObj jObj, LinkedList<FigaTreeTrack> trackNode)> pairs;
+          if (figaTree.TrackNodes.Count != jObjs.Length &&
+              fighterKind != null &&
+              plCoDatFile != null) {
+            if (!triedLoadingPlCo) {
+              triedLoadingPlCo = true;
+              plCoBoneMapper = PlCoBoneMapper.TryFromDatFile(plCoDatFile);
+            }
+
+            pairs = plCoBoneMapper != null
+                ? plCoBoneMapper.MapTrackNodes(fighterKind, jObjs, figaTree)
+                : jObjs.Zip(figaTree.TrackNodes);
+          } else {
+            pairs = jObjs.Zip(figaTree.TrackNodes);
+          }
+
+          foreach (var (jObj, trackNode) in pairs) {
             var finBone = finBoneByJObj[jObj];
             var boneTracks = finAnimation.GetOrCreateBoneTracks(finBone);
 

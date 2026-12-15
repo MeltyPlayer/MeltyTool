@@ -111,30 +111,32 @@ public partial class ModelPanel : BUserControl<ModelPanelViewModel> {
     }
 
     ISelectablePanelViewModel? selectedPanel = null;
-    var viewModel = this.ViewModel;
+    try {
+      var viewModel = this.ViewModel;
 
-    if (e.AddedItems.Count > 0) {
-      if (e.AddedItems[0] is TabItem item) {
-        var header = item.Header;
+      if (e.AddedItems.Count > 0) {
+        if (e.AddedItems[0] is TabItem item) {
+          var header = item.Header;
 
-        if (header == this.SkeletonTabHeader) {
-          selectedPanel = viewModel.SkeletonPanel;
-        }
+          if (header == this.SkeletonTabHeader) {
+            selectedPanel = viewModel.SkeletonPanel;
+          }
 
-        if (header == this.MaterialsTabHeader) {
-          selectedPanel = viewModel.MaterialsPanel;
-        }
+          if (header == this.MaterialsTabHeader) {
+            selectedPanel = viewModel.MaterialsPanel;
+          }
 
 
-        if (header == this.MeshesTabHeader) {
-          selectedPanel = viewModel.MeshesPanel;
-        }
+          if (header == this.MeshesTabHeader) {
+            selectedPanel = viewModel.MeshesPanel;
+          }
 
-        if (header == this.TexturesTabHeader) {
-          selectedPanel = viewModel.TexturesPanel;
+          if (header == this.TexturesTabHeader) {
+            selectedPanel = viewModel.TexturesPanel;
+          }
         }
       }
-    }
+    } catch {}
 
     SelectedServiceUtils.SelectableType
         = selectedPanel?.Type ?? SelectableType.NONE;

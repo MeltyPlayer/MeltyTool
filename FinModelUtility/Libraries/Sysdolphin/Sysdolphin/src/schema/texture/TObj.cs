@@ -163,6 +163,7 @@ public sealed class TObj : IBinaryDeserializable {
 
   public GX_MAG_TEXTURE_FILTER MagFilter { get; private set; }
   public TObjLod? Lod { get; private set; }
+  public TObjTev? Tev { get; private set; }
 
   public IImage Image { get; private set; }
 
@@ -201,6 +202,7 @@ public sealed class TObj : IBinaryDeserializable {
     var imageOffset = br.ReadUInt32();
     var paletteOffset = br.ReadUInt32();
     var lodOffset = br.ReadUInt32();
+    var tevOffset = br.ReadUInt32();
 
     br.Position = imageOffset;
     var imageDataOffset = br.ReadUInt32();
@@ -218,6 +220,11 @@ public sealed class TObj : IBinaryDeserializable {
     if (lodOffset != 0) {
       br.Position = lodOffset;
       this.Lod = br.ReadNew<TObjLod>();
+    }
+
+    if (tevOffset != 0) {
+      br.Position = tevOffset;
+      this.Tev = br.ReadNew<TObjTev>();
     }
 
     // TODO: Add support for indexed textures

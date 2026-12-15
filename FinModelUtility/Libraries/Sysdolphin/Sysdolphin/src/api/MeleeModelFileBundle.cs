@@ -10,9 +10,11 @@ public sealed class MeleeModelFileBundle
   public required IReadOnlyTreeFile PrimaryDatFile { get; init; }
   public IReadOnlyTreeFile? AnimationDatFile { get; init; }
   public IReadOnlyTreeFile? FighterDatFile { get; init; }
+  public IReadOnlyTreeFile? PlCoDatFile { get; init; }
 
   public IEnumerable<IReadOnlyStandaloneFile> Files
     => this.MainFile.Yield()
            .ConcatIfNonnull(this.AnimationDatFile)
-           .ConcatIfNonnull(this.FighterDatFile);
+           .ConcatIfNonnull(this.FighterDatFile)
+           .ConcatIfNonnull(this.PlCoDatFile);
 }

@@ -66,7 +66,8 @@ public sealed class DatModelImporter
           byte jObjIndex,
           DObj dObj,
           byte dObjIndex)> sortedJObjsAndDObjs,
-      out IReadOnlyDictionary<DObj, IMesh> outFinMeshByDObj) {
+      out IReadOnlyDictionary<DObj, IMesh> outFinMeshByDObj,
+      int? secondaryRootParentBoneIndex = null) {
     var dat = modelFileBundle.DatFile.ReadNew<Dat>(Endianness.BigEndian);
     datSubfile = dat.Subfiles.Single();
 
@@ -84,19 +85,54 @@ public sealed class DatModelImporter
     var boneWeightsByJObj = new Dictionary<JObj, IBoneWeights>();
     var inverseBindMatrixByJObj =
         new Dictionary<JObj, IReadOnlyFinMatrix4x4>();
+    var rootJObjs = datSubfile.RootJObjs.ToArray();
+    var secondaryRootJObjs = new HashSet<JObj>();
     var boneQueue = new Queue<(IBone finParentBone, JObj datBone)>();
-    foreach (var datRootBone in datSubfile.RootJObjs) {
-      boneQueue.Enqueue((finModel.Skeleton.Root, datRootBone));
-    }
 
     Span<Matrix4x4> inverseBindMatrixBuffer = stackalloc Matrix4x4[1];
     Span<float> inverseBindMatrixFloatBuffer
         = inverseBindMatrixBuffer.Cast<Matrix4x4, float>();
-    while (boneQueue.Count > 0) {
+
+    var attachSecondaryRoots =
+        secondaryRootParentBoneIndex != null && rootJObjs.Length > 1;
+    if (attachSecondaryRoots) {
+      boneQueue.Enqueue((finModel.Skeleton.Root, rootJObjs[0]));
+    } else {
+      foreach (var datRootBone in rootJObjs) {
+        boneQueue.Enqueue((finModel.Skeleton.Root, datRootBone));
+      }
+    }
+
+    var secondaryRootsEnqueued = !attachSecondaryRoots;
+    while (boneQueue.Count > 0 || !secondaryRootsEnqueued) {
+      if (boneQueue.Count == 0) {
+        secondaryRootsEnqueued = true;
+        var parentBoneIndex = secondaryRootParentBoneIndex!.Value;
+        var jObjs = datSubfile.JObjs.ToArray();
+        var parentBone = parentBoneIndex >= 0 &&
+                         parentBoneIndex < jObjs.Length &&
+                         finBoneByJObj.TryGetValue(jObjs[parentBoneIndex],
+                                                   out var foundBone)
+            ? (IBone) foundBone
+            : finModel.Skeleton.Root;
+        foreach (var secondaryRoot in rootJObjs.Skip(1)) {
+          if (parentBone != finModel.Skeleton.Root) {
+            secondaryRootJObjs.Add(secondaryRoot);
+          }
+          boneQueue.Enqueue((parentBone, secondaryRoot));
+        }
+        continue;
+      }
+
       var (finParentBone, jObj) = boneQueue.Dequeue();
 
-      var finBone = finParentBone.AddChild(jObj.Position);
-      finBone.Transform.SetRotationRadians(jObj.RotationRadians);
+      var position = secondaryRootJObjs.Contains(jObj)
+          ? Vector3.Zero
+          : jObj.Position;
+      var finBone = finParentBone.AddChild(position);
+      // Set Euler angles directly to avoid quaternion roundtrip collapsing
+      // (+/-pi, +/-pi, +/-pi) into (0, 0, 0) for partial FigaTree tracks.
+      finBone.Transform.LocalEulerRadians = jObj.RotationRadians;
       finBone.Transform.SetScale(jObj.Scale);
       finBone.Name = jObj.Name;
 
@@ -646,10 +682,43 @@ public sealed class DatModelImporter
       ref IColorValue color,
       ref IScalarValue alpha
   ) {
-    var textureColor = equations.CreateOrGetColorInput(
+    IColorValue textureColor = equations.CreateOrGetColorInput(
         FixedFunctionSource.TEXTURE_COLOR_0 + textureIndex);
-    var textureAlpha = equations.CreateOrGetScalarInput(
+    IScalarValue textureAlpha = equations.CreateOrGetScalarInput(
         FixedFunctionSource.TEXTURE_ALPHA_0 + textureIndex);
+
+    if (tObj.Tev is { } tev) {
+      var rawTextureColor = textureColor;
+      var rawTextureAlpha = textureAlpha;
+
+      if (tev.Active.CheckFlag(TObjTevActive.COLOR_TEV)) {
+        textureColor = colorOps.AddOrSubtractOp(
+            tev.ColorOp == TevOp.GX_TEV_ADD,
+            ResolveTevColorInput_(
+                tev.ColorA, tev, equations, rawTextureColor, rawTextureAlpha),
+            ResolveTevColorInput_(
+                tev.ColorB, tev, equations, rawTextureColor, rawTextureAlpha),
+            ResolveTevColorInput_(
+                tev.ColorC, tev, equations, rawTextureColor, rawTextureAlpha),
+            ResolveTevColorInput_(
+                tev.ColorD, tev, equations, rawTextureColor, rawTextureAlpha),
+            ToBiasScalar_(equations, tev.ColorBias),
+            ToScaleScalar_(equations, tev.ColorScale));
+        textureColor.Clamp = tev.ColorClamp;
+      }
+
+      if (tev.Active.CheckFlag(TObjTevActive.ALPHA_TEV)) {
+        textureAlpha = scalarOps.AddOrSubtractOp(
+            tev.AlphaOp == TevOp.GX_TEV_ADD,
+            ResolveTevAlphaInput_(tev.AlphaA, tev, equations, rawTextureAlpha),
+            ResolveTevAlphaInput_(tev.AlphaB, tev, equations, rawTextureAlpha),
+            ResolveTevAlphaInput_(tev.AlphaC, tev, equations, rawTextureAlpha),
+            ResolveTevAlphaInput_(tev.AlphaD, tev, equations, rawTextureAlpha),
+            ToBiasScalar_(equations, tev.AlphaBias),
+            ToScaleScalar_(equations, tev.AlphaScale));
+        textureAlpha.Clamp = tev.AlphaClamp;
+      }
+    }
 
     switch (tObj.Flags.GetColorMap()) {
       case ColorMap.NONE:
@@ -729,4 +798,76 @@ public sealed class DatModelImporter
       }
     }
   }
+
+  private static IColorValue ResolveTevColorInput_(
+      TObjTevColorIn input,
+      TObjTev tev,
+      IFixedFunctionEquations<FixedFunctionSource> equations,
+      IColorValue texColor,
+      IScalarValue texAlpha)
+    => input switch {
+        TObjTevColorIn.TEXC => texColor,
+        TObjTevColorIn.TEXA =>
+            equations.ColorOps.MultiplyWithScalar(ColorConstant.ONE, texAlpha),
+        TObjTevColorIn.ONE       => ColorConstant.ONE,
+        TObjTevColorIn.HALF      => equations.CreateColorConstant(0.5f, 0.5f, 0.5f),
+        TObjTevColorIn.ZERO      => ColorConstant.ZERO,
+        TObjTevColorIn.KONST_RGB => equations.CreateColorConstant(
+            tev.Konst.Rf, tev.Konst.Gf, tev.Konst.Bf),
+        TObjTevColorIn.KONST_RRR => equations.CreateColorConstant(
+            tev.Konst.Rf, tev.Konst.Rf, tev.Konst.Rf),
+        TObjTevColorIn.KONST_GGG => equations.CreateColorConstant(
+            tev.Konst.Gf, tev.Konst.Gf, tev.Konst.Gf),
+        TObjTevColorIn.KONST_BBB => equations.CreateColorConstant(
+            tev.Konst.Bf, tev.Konst.Bf, tev.Konst.Bf),
+        TObjTevColorIn.KONST_AAA => equations.CreateColorConstant(
+            tev.Konst.Af, tev.Konst.Af, tev.Konst.Af),
+        TObjTevColorIn.TEV0_RGB  => equations.CreateColorConstant(
+            tev.Tev0.Rf, tev.Tev0.Gf, tev.Tev0.Bf),
+        TObjTevColorIn.TEV0_AAA  => equations.CreateColorConstant(
+            tev.Tev0.Af, tev.Tev0.Af, tev.Tev0.Af),
+        TObjTevColorIn.TEV1_RGB  => equations.CreateColorConstant(
+            tev.Tev1.Rf, tev.Tev1.Gf, tev.Tev1.Bf),
+        TObjTevColorIn.TEV1_AAA  => equations.CreateColorConstant(
+            tev.Tev1.Af, tev.Tev1.Af, tev.Tev1.Af),
+        _ => throw new ArgumentOutOfRangeException(nameof(input), input, null),
+    };
+
+  private static IScalarValue ResolveTevAlphaInput_(
+      TObjTevAlphaIn input,
+      TObjTev tev,
+      IFixedFunctionEquations<FixedFunctionSource> equations,
+      IScalarValue texAlpha)
+    => input switch {
+        TObjTevAlphaIn.TEXA    => texAlpha,
+        TObjTevAlphaIn.ZERO    => ScalarConstant.ZERO,
+        TObjTevAlphaIn.KONST_R => equations.CreateScalarConstant(tev.Konst.Rf),
+        TObjTevAlphaIn.KONST_G => equations.CreateScalarConstant(tev.Konst.Gf),
+        TObjTevAlphaIn.KONST_B => equations.CreateScalarConstant(tev.Konst.Bf),
+        TObjTevAlphaIn.KONST_A => equations.CreateScalarConstant(tev.Konst.Af),
+        TObjTevAlphaIn.TEV0_A  => equations.CreateScalarConstant(tev.Tev0.Af),
+        TObjTevAlphaIn.TEV1_A  => equations.CreateScalarConstant(tev.Tev1.Af),
+        _ => throw new ArgumentOutOfRangeException(nameof(input), input, null),
+    };
+
+  private static IScalarValue ToBiasScalar_(
+      IFixedFunctionEquations<FixedFunctionSource> equations,
+      TevBias bias)
+    => bias switch {
+        TevBias.GX_TB_ZERO    => ScalarConstant.ZERO,
+        TevBias.GX_TB_ADDHALF => equations.CreateScalarConstant(0.5f),
+        TevBias.GX_TB_SUBHALF => equations.CreateScalarConstant(-0.5f),
+        _ => throw new ArgumentOutOfRangeException(nameof(bias), bias, null),
+    };
+
+  private static IScalarValue ToScaleScalar_(
+      IFixedFunctionEquations<FixedFunctionSource> equations,
+      TevScale scale)
+    => scale switch {
+        TevScale.GX_CS_SCALE_1  => ScalarConstant.ONE,
+        TevScale.GX_CS_SCALE_2  => equations.CreateScalarConstant(2f),
+        TevScale.GX_CS_SCALE_4  => equations.CreateScalarConstant(4f),
+        TevScale.GX_CS_DIVIDE_2 => equations.CreateScalarConstant(0.5f),
+        _ => throw new ArgumentOutOfRangeException(nameof(scale), scale, null),
+    };
 }

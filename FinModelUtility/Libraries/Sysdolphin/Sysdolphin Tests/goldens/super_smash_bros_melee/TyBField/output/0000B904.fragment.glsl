@@ -21,7 +21,7 @@ in vec2 uv0;
 out vec4 fragColor;
 
 void main() {
-  vec3 colorComponent = texture(texture0.sampler, transformUv3d(texture0.transform3d, uv0)).rgb;
+  vec3 colorComponent = clamp(vec3(1.0,0.0,1.0)*(vec3(1.0) + vec3(-1.0)*texture(texture0.sampler, transformUv3d(texture0.transform3d, uv0)).rgb) + vec3(1.0,0.4980392,1.0)*texture(texture0.sampler, transformUv3d(texture0.transform3d, uv0)).rgb, 0.0, 1.0);
 
   float alphaComponent = texture(texture0.sampler, transformUv3d(texture0.transform3d, uv0)).a;
 
