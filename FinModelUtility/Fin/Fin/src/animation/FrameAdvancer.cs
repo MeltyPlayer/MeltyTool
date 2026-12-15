@@ -77,7 +77,7 @@ public sealed class FrameAdvancer : IAnimationPlaybackManager {
       return false;
     }
 
-    if (this.TotalFrames == 1) {
+    if (this.TotalFrames <= 1) {
       this.Frame = 0;
       return false;
     }

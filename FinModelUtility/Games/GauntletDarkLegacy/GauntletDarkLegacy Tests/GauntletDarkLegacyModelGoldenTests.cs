@@ -1,10 +1,12 @@
 ﻿using System.Reflection;
 
 using fin.io;
-using fin.testing.model;
 using fin.testing;
+using fin.testing.model;
 
 using gdl.api;
+
+using Assert = NUnit.Framework.Assert;
 
 
 namespace gdl;
@@ -29,6 +31,65 @@ public sealed class GauntletDarkLegacyModelGoldenTests
         model.AnimationManager.Animations,
         Is.All.Matches<fin.model.IReadOnlyModelAnimation>(
             a => a.FrameCount >= 1));
+
+    if (goldenDirectory.Name == "WIZ_RED90") {
+      var animationNames
+          = model.AnimationManager.Animations
+                 .Select(a => a.Name)
+                 .ToHashSet();
+      foreach (var expectedName in new[] {
+                   "READY",
+                   "IDLE1",
+                   "WALK",
+                   "RUN",
+                   "STRAFE_WLKF",
+                   "ATTSLOW1",
+                   "MAGIC",
+                   "THROW1",
+               }) {
+        Assert.That(animationNames.Contains(expectedName),
+                    Is.True,
+                    expectedName);
+      }
+
+      foreach (var omittedChildName in new[] {
+                   "WALK1",
+                   "WALK2",
+                   "RUN1",
+                   "RUN2",
+                   "ATTSLOW1R",
+                   "MAGICS",
+                   "MAGICR",
+                   "THROW1S",
+                   "THROW1R",
+               }) {
+        Assert.That(animationNames.Contains(omittedChildName),
+                    Is.False,
+                    omittedChildName);
+      }
+    } else if (goldenDirectory.Name == "CHIMERA") {
+      var animationsByName
+          = model.AnimationManager.Animations
+                 .Where(a => a.Name != null)
+                 .ToDictionary(a => a.Name!);
+
+      foreach (var (parentName, childName) in new[] {
+                   ("BITE", "BITE6"),
+                   ("FIRE", "FIREBREATHE7"),
+                   ("DEATH", "DEATH14"),
+                   ("READY", "RDY400"),
+               }) {
+        Assert.That(animationsByName.ContainsKey(parentName),
+                    Is.True,
+                    parentName);
+        Assert.That(animationsByName[parentName].MeshTracks.Count,
+                    Is.GreaterThan(0),
+                    parentName);
+        Assert.That(animationsByName.ContainsKey(childName),
+                    Is.False,
+                    childName);
+      }
+    }
   }
 
   public override GauntletDarkLegacyModelFileBundle GetFileBundleFromDirectory(

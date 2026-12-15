@@ -77,6 +77,12 @@ public sealed class GauntletDarkLegacyModelImporter
     var gdlNodeAndFinBonesByMeshNamePart
         = new Dictionary<string, (ANodeInfo, IReadOnlyBone)>();
 
+    var createdAnimations =
+        new List<(ATreeInfo skeleton,
+          IModelAnimation finAnimation,
+          GdlCompositeAnimationTable.ResolvedAnimation logicalAnimation,
+          int[] partStartFrames)>();
+
     IBone? weaponBone = null;
     var finBones = new List<IReadOnlyBone>();
     foreach (var gdlSkeleton in anim.Atrees) {
@@ -118,13 +124,14 @@ public sealed class GauntletDarkLegacyModelImporter
                              out var objectAnimations) &&
               objectAnimations.Count > 0) {
             foreach (var objectAnimation in objectAnimations) {
-              SplitObjAnimMeshName_(
-                  objectAnimation.Name,
-                  out var meshNamePrefix,
-                  out _,
-                  out _);
-              gdlNodeAndFinBonesByMeshNamePart[meshNamePrefix]
-                  = (gdlANodeInfo, finBone);
+              if (GdlCompositeAnimationTable.TrySplitObjectAnimationMeshName(
+                      objectAnimation.Name,
+                      out var meshNamePrefix,
+                      out _,
+                      out _)) {
+                gdlNodeAndFinBonesByMeshNamePart[meshNamePrefix]
+                    = (gdlANodeInfo, finBone);
+              }
             }
           }
         } else {
@@ -150,45 +157,49 @@ public sealed class GauntletDarkLegacyModelImporter
       var gdlAnimationData = gdlSkeleton.Data.SkeletalAnimationHeader;
       var gdlAnimationHeaders = gdlSkeleton.Data.ATreeSequences;
 
-      var logicalAnimations = new List<(string name, IEnumerable<int>)>();
-      var gdlAnimationHeaderIndicesByName = new Dictionary<string, int>();
-      for (var i = 0; i < gdlAnimationHeaders.Length; ++i) {
-        gdlAnimationHeaderIndicesByName[gdlAnimationHeaders[i].Name] = i;
+      // TODO: Migrate to Fin composite sub-animation sequences once supported.
+      var logicalAnimations
+          = GdlCompositeAnimationTable.BuildLogicalAnimations(
+              gdlAnimationHeaders);
 
-        logicalAnimations.Add((gdlAnimationHeaders[i].Name, [i]));
-      }
-
-      // HACK: Combine animations that swap back and forth
-      {
-        if (gdlAnimationHeaderIndicesByName.TryGetValue(
-                "WALK1",
-                out var walk1I) &&
-            gdlAnimationHeaderIndicesByName.TryGetValue(
-                "WALK2",
-                out var walk2I)) {
-          logicalAnimations.Add(("WALK", [walk1I, walk2I]));
-        }
-
-        if (gdlAnimationHeaderIndicesByName
-                .TryGetValue("RUN1", out var run1I) &&
-            gdlAnimationHeaderIndicesByName
-                .TryGetValue("RUN2", out var run2I)) {
-          logicalAnimations.Add(("RUN", [run1I, run2I]));
-        }
-      }
-
-      foreach (var (animationName, headerIs) in logicalAnimations) {
+      foreach (var logicalAnimation in logicalAnimations) {
         var finAnimation = finModel.AnimationManager.AddAnimation();
-        finAnimation.Name = animationName;
+        finAnimation.Name = logicalAnimation.Name;
 
+        var headerIs = logicalAnimation.HeaderIndices;
+        var partScales = logicalAnimation.PartFrameScales;
         var gdlHeaders = headerIs.Select(i => gdlAnimationHeaders[i]).ToArray();
-        finAnimation.FrameCount
-            = Math.Max(1, gdlHeaders.Sum(h => h.FrameCount));
 
-        var header0 = gdlAnimationHeaders[headerIs.First()];
-        finAnimation.FrameRate = header0.FrameRate;
-        finAnimation.UseLoopingInterpolation
-            = header0.Loop || gdlHeaders.Length > 1;
+        var partFrameCounts = new int[headerIs.Count];
+        var partStartFrames = new int[headerIs.Count];
+        for (var p = 0; p < headerIs.Count; ++p) {
+          partFrameCounts[p] = gdlHeaders[p].FrameCount * partScales[p];
+        }
+
+        foreach (var gdlBone in gdlAnimationData.SkeletalSequencesByBone.Keys) {
+          var allGdlSequencesForBone
+              = gdlAnimationData.SkeletalSequencesByBone[gdlBone];
+          for (var p = 0; p < headerIs.Count; ++p) {
+            var seq = allGdlSequencesForBone[headerIs[p]];
+            if (seq.Size > 0) {
+              partFrameCounts[p] = Math.Max(
+                  partFrameCounts[p],
+                  seq.FrameCount * partScales[p]);
+            }
+          }
+        }
+
+        for (var p = 1; p < headerIs.Count; ++p) {
+          partStartFrames[p] = partStartFrames[p - 1] + partFrameCounts[p - 1];
+        }
+
+        createdAnimations.Add(
+            (gdlSkeleton, finAnimation, logicalAnimation, partStartFrames));
+
+        var totalAnimationFrameCount = Math.Max(1, partFrameCounts.Sum());
+        finAnimation.FrameCount = totalAnimationFrameCount;
+        finAnimation.FrameRate = logicalAnimation.TargetFrameRate;
+        finAnimation.UseLoopingInterpolation = logicalAnimation.Loop;
 
         foreach (var gdlBone in gdlAnimationData.SkeletalSequencesByBone.Keys) {
           var allGdlSequencesForBone
@@ -200,14 +211,8 @@ public sealed class GauntletDarkLegacyModelImporter
             continue;
           }
 
-          var totalSequenceFrameCount
-              = gdlBoneSequencesForAnimation.Sum(s => s.FrameCount);
-
           var finBone = finBoneByGdlBone[gdlBone];
           var finBoneTracks = finAnimation.GetOrCreateBoneTracks(finBone);
-
-          finAnimation.FrameCount
-              = Math.Max(finAnimation.FrameCount, totalSequenceFrameCount);
 
           var localPosition = finBone.Transform.LocalTranslation;
 
@@ -236,11 +241,11 @@ public sealed class GauntletDarkLegacyModelImporter
 
           var combinedRotationKeyframes = hasMixedRotationOrder
               ? finBoneTracks.UseCombinedQuaternionKeyframes(
-                  totalSequenceFrameCount)
+                  totalAnimationFrameCount)
               : null;
           var rotationKeyframes = !hasMixedRotationOrder
               ? finBoneTracks.UseSeparateEulerRadiansKeyframes(
-                  totalSequenceFrameCount)
+                  totalAnimationFrameCount)
               : null;
           if (rotationKeyframes != null) {
             rotationKeyframes.ConvertRadiansToQuaternionImpl = usesXyzOrder
@@ -248,14 +253,16 @@ public sealed class GauntletDarkLegacyModelImporter
                 : GdlRadiansUtil.CreateSkeletalZyxQuaternion;
           }
           var positionKeyframes = finBoneTracks.UseSeparateTranslationKeyframes(
-              totalSequenceFrameCount);
+              totalAnimationFrameCount);
           var scaleKeyframes
               = finBoneTracks.UseSeparateScaleKeyframes(
-                  totalSequenceFrameCount);
+                  totalAnimationFrameCount);
 
           var startFrame = 0;
 
-          foreach (var gdlSequence in gdlBoneSequencesForAnimation) {
+          for (var p = 0; p < gdlBoneSequencesForAnimation.Length; ++p) {
+            var gdlSequence = gdlBoneSequencesForAnimation[p];
+            var partScale = partScales[p];
             var header = gdlSequence.Header;
 
             var isReversed = header.Flags.GetBit(0);
@@ -264,7 +271,10 @@ public sealed class GauntletDarkLegacyModelImporter
 
             for (var f = 0; f < gdlSequence.FrameCount; ++f) {
               var frame = startFrame +
-                          (!isReversed ? f : (gdlSequence.FrameCount - 1 - f));
+                          (!isReversed
+                              ? f
+                              : (gdlSequence.FrameCount - 1 - f)) *
+                          partScale;
 
               var rotationX = gdlSequence.RotationXs[f];
               var rotationY = gdlSequence.RotationYs[f];
@@ -338,7 +348,7 @@ public sealed class GauntletDarkLegacyModelImporter
               }
             }
 
-            startFrame += gdlSequence.FrameCount;
+            startFrame += partFrameCounts[p];
           }
         }
       }
@@ -382,58 +392,105 @@ public sealed class GauntletDarkLegacyModelImporter
     }
 
     if (fileBundle.IncludeMeshAnimations) {
+      foreach (var (gdlSkeleton, finAnimation, logicalAnimation, partStartFrames)
+               in createdAnimations) {
+        foreach (var part in GdlCompositeAnimationTable
+                     .ResolveObjectAnimationsForLogicalAnimation(
+                         gdlSkeleton.Data,
+                         logicalAnimation)) {
+          var partScale = logicalAnimation.PartFrameScales[part.PartIndex];
+          var startOffset = partStartFrames[part.PartIndex];
+          AddObjectAnimationMeshTracks_(
+              finAnimation,
+              rootFinMeshByName,
+              part.ObjectAnimation,
+              part.MeshNamePrefix,
+              startOffset,
+              partScale);
+        }
+      }
+
+      // If an ATree defines standalone ObjectAnimations without any parent
+      // ATreeSequences, fall back to emitting them individually.
       foreach (var gdlSkeleton in anim.Atrees) {
+        if (gdlSkeleton.Data.ATreeSequences.Length > 0) {
+          continue;
+        }
+
         foreach (var gdlObjectAnimation in gdlSkeleton.Data.ObjectAnimationHeader
                      .ObjectAnimations) {
           if (gdlObjectAnimation.FrameCount <= 0 ||
-              gdlObjectAnimation.Name.LastIndexOf('F') == -1) {
+              !GdlCompositeAnimationTable.TrySplitObjectAnimationMeshName(
+                  gdlObjectAnimation.Name,
+                  out var meshNamePrefix,
+                  out _,
+                  out _)) {
             continue;
           }
 
-          SplitObjAnimMeshName_(
-              gdlObjectAnimation.Name,
-              out var meshNamePrefix,
-              out var lengthOfIndex,
-              out var currentMeshIndex);
           var finMeshAnimation = finModel.AnimationManager.AddAnimation();
           finMeshAnimation.Name = meshNamePrefix;
-
           finMeshAnimation.FrameCount = Math.Max(1, (int) gdlObjectAnimation.FrameCount);
           finMeshAnimation.FrameRate = 30;
 
-          var meshesWithPrefix
-              = rootFinMeshByName
-                .Where(kvp => kvp.Key.StartsWith(meshNamePrefix))
-                .OrderBy(kvp => kvp.Key)
-                .Select(kvp => kvp.Value)
-                .GetEnumerator();
-
-          IMeshTracks? previousMeshTracks = null;
-          for (var f = gdlObjectAnimation.StartFrame;
-               f < gdlObjectAnimation.FrameCount;
-               ++f) {
-            meshesWithPrefix.MoveNext();
-            var finMesh = meshesWithPrefix.Current;
-
-            finMesh.DefaultDisplayState = MeshDisplayState.HIDDEN;
-
-            var finMeshTracks = finMeshAnimation.AddMeshTracks(finMesh);
-            finMeshTracks.DisplayStates.Add(
-                new Keyframe<MeshDisplayState>(f, MeshDisplayState.VISIBLE));
-
-            previousMeshTracks?.DisplayStates.Add(
-                new Keyframe<MeshDisplayState>(f, MeshDisplayState.HIDDEN));
-            previousMeshTracks = finMeshTracks;
-          }
-
-          previousMeshTracks?.DisplayStates.Add(
-              new Keyframe<MeshDisplayState>(gdlObjectAnimation.FrameCount,
-                                             MeshDisplayState.HIDDEN));
+          AddObjectAnimationMeshTracks_(
+              finMeshAnimation,
+              rootFinMeshByName,
+              gdlObjectAnimation,
+              meshNamePrefix,
+              0,
+              1);
         }
       }
     }
 
     return finModel;
+  }
+
+  private static void AddObjectAnimationMeshTracks_(
+      IModelAnimation finAnimation,
+      Dictionary<string, IMesh> rootFinMeshByName,
+      ObjectAnimation gdlObjectAnimation,
+      string meshNamePrefix,
+      int startOffset,
+      int partScale) {
+    if (gdlObjectAnimation.FrameCount <= 0) {
+      return;
+    }
+
+    var meshesWithPrefix
+        = rootFinMeshByName
+          .Where(kvp => kvp.Key.StartsWith($"{meshNamePrefix}F",
+                                           StringComparison.Ordinal))
+          .OrderBy(kvp => kvp.Key)
+          .Select(kvp => kvp.Value)
+          .GetEnumerator();
+
+    IMeshTracks? previousMeshTracks = null;
+    for (var f = gdlObjectAnimation.StartFrame;
+         f < gdlObjectAnimation.FrameCount;
+         ++f) {
+      if (!meshesWithPrefix.MoveNext()) {
+        break;
+      }
+
+      var finMesh = meshesWithPrefix.Current;
+      finMesh.DefaultDisplayState = MeshDisplayState.HIDDEN;
+
+      var frame = startOffset + f * partScale;
+      var finMeshTracks = finAnimation.AddMeshTracks(finMesh);
+      finMeshTracks.DisplayStates.Add(
+          new Keyframe<MeshDisplayState>(frame, MeshDisplayState.VISIBLE));
+
+      previousMeshTracks?.DisplayStates.Add(
+          new Keyframe<MeshDisplayState>(frame, MeshDisplayState.HIDDEN));
+      previousMeshTracks = finMeshTracks;
+    }
+
+    var endFrame = startOffset + gdlObjectAnimation.FrameCount * partScale;
+    previousMeshTracks?.DisplayStates.Add(
+        new Keyframe<MeshDisplayState>(endFrame, MeshDisplayState.HIDDEN));
+    finAnimation.FrameCount = Math.Max(finAnimation.FrameCount, endFrame);
   }
 
   public static void SetFaceTowardsCamera(IBone bone, MbFlags mbFlags) {
@@ -446,17 +503,5 @@ public sealed class GauntletDarkLegacyModelImporter
     } else if (mbFlags.CheckFlag(MbFlags.YAW_AND_PITCH_BILLBOARD)) {
       bone.AlwaysFaceTowardsCamera(FaceTowardsCameraType.YAW_AND_PITCH);
     }
-  }
-
-  private static void SplitObjAnimMeshName_(
-      string objAnimMeshName,
-      out string prefix,
-      out int lengthOfIndex,
-      out int firstIndex) {
-    var indexOfFMarker = objAnimMeshName.LastIndexOf('F');
-
-    prefix = objAnimMeshName[..indexOfFMarker];
-    lengthOfIndex = objAnimMeshName.Length - 1 - indexOfFMarker;
-    firstIndex = int.Parse(objAnimMeshName[(indexOfFMarker + 1)..]);
   }
 }

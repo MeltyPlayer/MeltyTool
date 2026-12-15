@@ -91,6 +91,24 @@ public static partial class GoldenAssert {
                                            animationName);
                   break;
                 }
+                case PropertyPath.pointer: {
+                  Assert.AreEqual(lhsChannel.TargetPointerPath,
+                                  rhsChannel.TargetPointerPath,
+                                  animationName);
+                  var lhsVisibilitySampler = lhsChannel.GetSamplerOrNull<bool>();
+                  var rhsVisibilitySampler = rhsChannel.GetSamplerOrNull<bool>();
+                  if (lhsVisibilitySampler != null &&
+                      rhsVisibilitySampler != null) {
+                    AssertChannelsIdentical_(lhsVisibilitySampler,
+                                             rhsVisibilitySampler,
+                                             animationName);
+                  } else {
+                    throw new NotImplementedException(
+                        $"{nameof(lhsChannel.TargetPointerPath)}: {lhsChannel.TargetPointerPath}");
+                  }
+
+                  break;
+                }
                 default:
                   throw new NotImplementedException(
                       $"{nameof(lhsChannel.TargetNodePath)}: {lhsChannel.TargetNodePath}");

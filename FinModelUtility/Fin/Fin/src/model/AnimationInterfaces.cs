@@ -38,6 +38,7 @@ public partial interface IMorphTarget : INamed {
   [KeepMutableType] IMorphTarget Clone();
 }
 
+// TODO: Support composite animations that are a sequence of sub-animations.
 [GenerateReadOnly]
 public partial interface IAnimation : INamed {
   new int FrameCount { get; set; }

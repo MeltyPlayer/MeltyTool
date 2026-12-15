@@ -193,10 +193,11 @@ public sealed class GltfAnimationBuilder {
 
         visibilityKeyframes.Clear();
         foreach (var keyframe in displayStates.Definitions) {
+          var time = keyframe.Frame / fps;
           if (keyframe.ValueOut is MeshDisplayState.HIDDEN) {
-            visibilityKeyframes[keyframe.Frame] = false;
+            visibilityKeyframes[time] = false;
           } else if (keyframe.ValueOut is MeshDisplayState.VISIBLE) {
-            visibilityKeyframes[keyframe.Frame] = true;
+            visibilityKeyframes[time] = true;
           }
         }
 
