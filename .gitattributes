@@ -1,6 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
+*.glsl linguist-vendored
 FinModelUtility/ModelPluginWrappers/lib/** linguist-vendored
 FinModelUtility/ModelPluginWrappers/blender/** linguist-vendored
 goldens/** export-ignore
