@@ -99,4 +99,89 @@ public sealed class TtydGroupTransformKeyframesTests {
     // Hermite weight (-2 * t^3 + 3 * t^2) = 20/27.
     Assert.That(frame3[0], Is.EqualTo(-100f / 27f).Within(1e-4f));
   }
+
+  [Test]
+  public void TestSteppedDeltasHoldValueUntilKeyframeTime() {
+    var keyframes = new TtydGroupTransformKeyframes(
+        [0f, 0f],
+        animationLength: 3,
+        loop: false);
+    keyframes.AddDeltasForKeyframe(0f, []);
+    keyframes.AddDeltasForKeyframe(
+        1f,
+        [
+            new GroupTransformDelta {
+                IndexDelta = 0,
+                ValueDelta = 16,
+            },
+        ]);
+    keyframes.AddDeltasForKeyframe(
+        2f,
+        [
+            new GroupTransformDelta {
+                IndexDelta = 0,
+                ValueDelta = 48,
+                InTangentDegrees = 0,
+                OutTangentDegrees = 90,
+            },
+            new GroupTransformDelta {
+                IndexDelta = 1,
+                ValueDelta = 32,
+                InTangentDegrees = 0,
+                OutTangentDegrees = 0,
+            },
+        ]);
+
+    var samples = keyframes.BakeTransformSamples();
+    var group = new Group { TransformBaseIndex = 0 };
+    Span<float> inBuf = stackalloc float[2];
+    Span<float> outBuf = stackalloc float[2];
+
+    Assert.That(samples.SampleCount, Is.EqualTo(3));
+    Assert.That(samples.HasDiscontinuity(2), Is.True);
+
+    samples.GetTransformsIn(group, 2, 0, inBuf);
+    samples.GetTransformsOut(group, 2, 0, outBuf);
+
+    // Channel 0 is stepped (out=90), so before t=2 it holds t=1's value (1.0)
+    // and jumps to 1.0 + 3.0 = 4.0 at t=2. Channel 1 is smooth, reaching 2.0
+    // on both sides of t=2.
+    Assert.That(inBuf[0], Is.EqualTo(1f));
+    Assert.That(outBuf[0], Is.EqualTo(4f));
+    Assert.That(inBuf[1], Is.EqualTo(2f));
+    Assert.That(outBuf[1], Is.EqualTo(2f));
+  }
+
+  [Test]
+  public void TestFractionalSteppedKeyframeIsIncludedInSamples() {
+    var keyframes = new TtydGroupTransformKeyframes(
+        [0f],
+        animationLength: 3,
+        loop: false);
+    keyframes.AddDeltasForKeyframe(0f, []);
+    keyframes.AddDeltasForKeyframe(
+        1.5f,
+        [
+            new GroupTransformDelta {
+                IndexDelta = 0,
+                ValueDelta = 32,
+                InTangentDegrees = 0,
+                OutTangentDegrees = -89,
+            },
+        ]);
+
+    var samples = keyframes.BakeTransformSamples();
+    var group = new Group { TransformBaseIndex = 0 };
+    Span<float> inBuf = stackalloc float[1];
+    Span<float> outBuf = stackalloc float[1];
+
+    Assert.That(samples.SampleCount, Is.EqualTo(4));
+    Assert.That(samples.GetFrame(2), Is.EqualTo(1.5f));
+    Assert.That(samples.HasDiscontinuity(2), Is.True);
+
+    samples.GetTransformsIn(group, 2, 0, inBuf);
+    samples.GetTransformsOut(group, 2, 0, outBuf);
+    Assert.That(inBuf[0], Is.EqualTo(0f));
+    Assert.That(outBuf[0], Is.EqualTo(2f));
+  }
 }

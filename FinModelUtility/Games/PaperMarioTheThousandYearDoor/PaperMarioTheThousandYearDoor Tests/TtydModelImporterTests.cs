@@ -58,6 +58,26 @@ public sealed class TtydModelImporterTests {
     Assert.That(visibility[locator1.SubMeshes.First()], Is.False);
   }
 
+  [Test]
+  public void TestSteppedKeyframeHoldsValueAcrossSubframesUntilKeyTime() {
+    var model = ImportGoldenModel_("c_jpiko_p");
+    var animation = model.AnimationManager.Animations.Single(
+        a => a.Name == "T_4");
+    var scaleBone = model.Skeleton.Bones.Single(
+        b => b.Name == "pPlane8_scale");
+    var scaleTrack = animation.BoneTracks[scaleBone].Scales!;
+
+    Assert.That(scaleTrack.TryGetAtFrameWithBinarySearch(2f, out var at2),
+                Is.True);
+    Assert.That(scaleTrack.TryGetAtFrameWithBinarySearch(2.5f, out var at2Half),
+                Is.True);
+    Assert.That(scaleTrack.TryGetAtFrameWithBinarySearch(3f, out var at3),
+                Is.True);
+
+    Assert.That(at2Half.Y, Is.EqualTo(at2.Y).Within(1e-4f));
+    Assert.That(at3.Y, Is.EqualTo(at2.Y + 2f).Within(1e-4f));
+  }
+
   private static IModel ImportGoldenModel_(string goldenName) {
     var rootGoldensDir = GoldenAssert.GetRootGoldensDirectory(
         typeof(TtydModelImporterTests).Assembly);

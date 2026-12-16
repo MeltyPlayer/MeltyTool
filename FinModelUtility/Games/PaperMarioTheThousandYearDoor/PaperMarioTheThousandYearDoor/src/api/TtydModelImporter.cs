@@ -612,63 +612,100 @@ public sealed class TtydModelImporter
         }
       }
 
-      var bakedKeyframes = keyframes.BakeTransformsAtFrames();
+      var bakedSamples = keyframes.BakeTransformSamples();
 
       foreach (var (ttydGroup, boneTrackData) in boneTrackDataByGroup) {
-        if (boneTrackData.IsJoint) {
-          var jointData = boneTrackData.JointData;
-          for (var i = 0; i < finAnimation.FrameCount; ++i) {
-            var transformData = TtydGroupTransformUtils.GetTransformData(
-                    ttydGroup,
-                    ttydGroupToParent,
-                    bakedKeyframes,
-                    i)
-                .JointData;
+        for (var s = 0; s < bakedSamples.SampleCount; ++s) {
+          var frame = bakedSamples.GetFrame(s);
+          var hasDiscontinuity = bakedSamples.HasDiscontinuity(s);
+          var outTransform = TtydGroupTransformUtils.GetTransformData(
+              ttydGroup,
+              ttydGroupToParent,
+              bakedSamples.OutFrames,
+              s);
+          var inTransform = hasDiscontinuity
+              ? TtydGroupTransformUtils.GetTransformData(
+                  ttydGroup,
+                  ttydGroupToParent,
+                  bakedSamples.InFrames,
+                  s)
+              : outTransform;
 
-            jointData.Translation.SetKeyframe(i, transformData.Translation);
-            jointData.UndoParentScale.SetKeyframe(
-                i,
-                transformData.UndoParentScale);
-            jointData.Rotation1.SetKeyframe(i,
-                                            transformData.Rotation1
-                                                .CreateZyxRadians());
-            jointData.Rotation2.SetKeyframe(i,
-                                            transformData.Rotation2
-                                                .CreateZyxRadians());
-            jointData.Scale.SetKeyframe(i, transformData.Scale);
-          }
-        } else {
-          var nonJointData = boneTrackData.NonJointData;
-          for (var i = 0; i < finAnimation.FrameCount; ++i) {
-            var transformData = TtydGroupTransformUtils.GetTransformData(
-                    ttydGroup,
-                    ttydGroupToParent,
-                    bakedKeyframes,
-                    i)
-                .NonJointData;
+          if (boneTrackData.IsJoint) {
+            var jointData = boneTrackData.JointData;
+            var outJoint = outTransform.JointData;
+            var inJoint = inTransform.JointData;
 
-            nonJointData.Translation.SetKeyframe(i, transformData.Translation);
-            nonJointData.ApplyRotationCenterAndTranslation.SetKeyframe(
-                i,
-                transformData.ApplyRotationCenterAndTranslation);
-            nonJointData.Rotation.SetKeyframe(
-                i,
-                transformData.Rotation.CreateZyxRadians());
-            nonJointData.UndoRotationCenter.SetKeyframe(
-                i,
-                transformData.UndoRotationCenter);
-            nonJointData.ApplyScaleCenterAndTranslation.SetKeyframe(
-                i,
-                transformData.ApplyScaleCenterAndTranslation);
-            nonJointData.Scale.SetKeyframe(i, transformData.Scale);
-            nonJointData.UndoScaleCenter.SetKeyframe(
-                i,
-                transformData.UndoScaleCenter);
+            SetKeyframe_(jointData.Translation,
+                         frame,
+                         inJoint.Translation,
+                         outJoint.Translation);
+            SetKeyframe_(jointData.UndoParentScale,
+                         frame,
+                         inJoint.UndoParentScale,
+                         outJoint.UndoParentScale);
+            SetKeyframe_(jointData.Rotation1,
+                         frame,
+                         inJoint.Rotation1.CreateZyxRadians(),
+                         outJoint.Rotation1.CreateZyxRadians());
+            SetKeyframe_(jointData.Rotation2,
+                         frame,
+                         inJoint.Rotation2.CreateZyxRadians(),
+                         outJoint.Rotation2.CreateZyxRadians());
+            SetKeyframe_(jointData.Scale,
+                         frame,
+                         inJoint.Scale,
+                         outJoint.Scale);
+          } else {
+            var nonJointData = boneTrackData.NonJointData;
+            var outNonJoint = outTransform.NonJointData;
+            var inNonJoint = inTransform.NonJointData;
+
+            SetKeyframe_(nonJointData.Translation,
+                         frame,
+                         inNonJoint.Translation,
+                         outNonJoint.Translation);
+            SetKeyframe_(nonJointData.ApplyRotationCenterAndTranslation,
+                         frame,
+                         inNonJoint.ApplyRotationCenterAndTranslation,
+                         outNonJoint.ApplyRotationCenterAndTranslation);
+            SetKeyframe_(nonJointData.Rotation,
+                         frame,
+                         inNonJoint.Rotation.CreateZyxRadians(),
+                         outNonJoint.Rotation.CreateZyxRadians());
+            SetKeyframe_(nonJointData.UndoRotationCenter,
+                         frame,
+                         inNonJoint.UndoRotationCenter,
+                         outNonJoint.UndoRotationCenter);
+            SetKeyframe_(nonJointData.ApplyScaleCenterAndTranslation,
+                         frame,
+                         inNonJoint.ApplyScaleCenterAndTranslation,
+                         outNonJoint.ApplyScaleCenterAndTranslation);
+            SetKeyframe_(nonJointData.Scale,
+                         frame,
+                         inNonJoint.Scale,
+                         outNonJoint.Scale);
+            SetKeyframe_(nonJointData.UndoScaleCenter,
+                         frame,
+                         inNonJoint.UndoScaleCenter,
+                         outNonJoint.UndoScaleCenter);
           }
         }
       }
     }
 
     return finModel;
+  }
+
+  private static void SetKeyframe_<T>(
+      IKeyframes<Keyframe<T>> keyframes,
+      float frame,
+      T valueIn,
+      T valueOut) where T : IEquatable<T> {
+    if (valueIn.Equals(valueOut)) {
+      keyframes.SetKeyframe(frame, valueOut);
+    } else {
+      keyframes.Add(new Keyframe<T>(frame, valueIn, valueOut));
+    }
   }
 }

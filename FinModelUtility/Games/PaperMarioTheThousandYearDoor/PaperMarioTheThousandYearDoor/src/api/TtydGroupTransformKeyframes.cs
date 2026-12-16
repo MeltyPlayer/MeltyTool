@@ -23,11 +23,106 @@ public sealed class TtydGroupTransformKeyframes(
           = new float[initialTransforms.Length * animationLength];
 
       for (var i = 0; i < animationLength; ++i) {
-        this.AnimationUpdate_(i, allTransformFrames);
+        this.EvaluateAtFrame_(
+            i,
+            allTransformFrames.AsSpan(
+                initialTransforms.Length * i,
+                initialTransforms.Length));
       }
 
       return new TtydGroupTransformBakedFrames(initialTransforms.Length,
                                                allTransformFrames);
+    }
+
+  public TtydBakedTransformKeyframes BakeTransformSamples() {
+      var sampleTimes = this.CollectSampleFrames_();
+      var outTransformFrames
+          = new float[initialTransforms.Length * sampleTimes.Length];
+      var inTransformFrames = new float[]?[sampleTimes.Length];
+
+      for (var s = 0; s < sampleTimes.Length; ++s) {
+        var frame = sampleTimes[s];
+        this.EvaluateAtFrame_(
+            frame,
+            outTransformFrames.AsSpan(
+                initialTransforms.Length * s,
+                initialTransforms.Length));
+
+        if (this.HasSteppedDiscontinuityAtFrame_(frame, out var firstKfAtFrame)) {
+          var inTransforms = new float[initialTransforms.Length];
+          this.EvaluateBeforeFrame_(frame, firstKfAtFrame, inTransforms);
+          inTransformFrames[s] = inTransforms;
+        }
+      }
+
+      return new TtydBakedTransformKeyframes(
+          initialTransforms.Length,
+          sampleTimes,
+          outTransformFrames,
+          inTransformFrames);
+    }
+
+  private float[] CollectSampleFrames_() {
+      var samples = new List<float>(animationLength);
+      for (var i = 0; i < animationLength; ++i) {
+        samples.Add(i);
+      }
+
+      foreach (var (keyframeTime, deltas) in this.keyframeTimesAndDeltas_) {
+        if (keyframeTime <= 0 || keyframeTime >= animationLength) {
+          continue;
+        }
+        if (keyframeTime == MathF.Floor(keyframeTime)) {
+          continue;
+        }
+        if (HasAnySteppedDelta_(deltas) && !samples.Contains(keyframeTime)) {
+          samples.Add(keyframeTime);
+        }
+      }
+
+      samples.Sort();
+      return samples.ToArray();
+    }
+
+  private static bool HasAnySteppedDelta_(IReadOnlyList<GroupTransformDelta> deltas) {
+      foreach (var delta in deltas) {
+        if (delta.OutTangentDegrees is >= 89 or <= -89) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+  private bool HasSteppedDiscontinuityAtFrame_(float frame, out int firstKfAtFrame) {
+      firstKfAtFrame = -1;
+      var count = this.keyframeTimesAndDeltas_.Count;
+      if (count <= 1) {
+        return false;
+      }
+
+      for (var i = 0; i < count; ++i) {
+        if (this.keyframeTimesAndDeltas_[i].keyframe == frame) {
+          firstKfAtFrame = i;
+          break;
+        }
+      }
+
+      if (firstKfAtFrame < 0) {
+        return false;
+      }
+      if (firstKfAtFrame == 0 && !loop) {
+        return false;
+      }
+
+      for (var i = firstKfAtFrame;
+           i < count && this.keyframeTimesAndDeltas_[i].keyframe == frame;
+           ++i) {
+        if (HasAnySteppedDelta_(this.keyframeTimesAndDeltas_[i].deltas)) {
+          return true;
+        }
+      }
+
+      return false;
     }
 
   /// <summary>
@@ -35,13 +130,9 @@ public sealed class TtydGroupTransformKeyframes(
   ///   https://github.com/naclomi/noclip.website/blob/8b0de601d6d8f596683f0bdee61a9681a42512f9/src/PaperMarioTTYD/AnimGroup.ts#L903
   /// </summary>
   // TODO: Optimize this
-  private void AnimationUpdate_(
-      int frame,
-      Span<float> allTransformFrames) {
-      var allTransformsAtFrame = allTransformFrames.Slice(
-          initialTransforms.Length * frame,
-          initialTransforms.Length);
-
+  private void EvaluateAtFrame_(
+      float frame,
+      Span<float> allTransformsAtFrame) {
       initialTransforms.CopyTo(allTransformsAtFrame);
 
       if (this.keyframeTimesAndDeltas_.Count == 0) {
@@ -89,11 +180,60 @@ public sealed class TtydGroupTransformKeyframes(
       AnimationUpdateFrame_(deltas1, allTransformsAtFrame, t, duration);
     }
 
+  private void EvaluateBeforeFrame_(
+      float frame,
+      int firstKfAtFrame,
+      Span<float> allTransformsBeforeFrame) {
+      initialTransforms.CopyTo(allTransformsBeforeFrame);
+
+      var count = this.keyframeTimesAndDeltas_.Count;
+      if (count <= 1) {
+        return;
+      }
+
+      if (frame == 0) {
+        var lastTime = this.keyframeTimesAndDeltas_[^1].keyframe;
+        var wrapDuration = animationDuration ?? animationLength;
+        var wrapSegmentDuration = wrapDuration - lastTime;
+        for (var i = 0; i < count; ++i) {
+          AnimationUpdateFrameImmediate_(this.keyframeTimesAndDeltas_[i].deltas,
+                                         allTransformsBeforeFrame);
+        }
+        if (wrapSegmentDuration > 0) {
+          AnimationUpdateFrame_(
+              this.keyframeTimesAndDeltas_[0].deltas,
+              allTransformsBeforeFrame,
+              1f,
+              wrapSegmentDuration);
+        }
+        return;
+      }
+
+      var kfIn = firstKfAtFrame - 1;
+      if (kfIn < 0) {
+        return;
+      }
+
+      for (var i = 0; i <= kfIn; ++i) {
+        AnimationUpdateFrameImmediate_(this.keyframeTimesAndDeltas_[i].deltas,
+                                       allTransformsBeforeFrame);
+      }
+
+      var duration = frame - this.keyframeTimesAndDeltas_[kfIn].keyframe;
+      if (duration > 0) {
+        AnimationUpdateFrame_(
+            this.keyframeTimesAndDeltas_[firstKfAtFrame].deltas,
+            allTransformsBeforeFrame,
+            1f,
+            duration);
+      }
+    }
+
   /// <summary>
   ///   Returns the largest keyframe index whose time is &lt;= frame:
   ///   main.dol file 0x03BF80..0x03BFC0 (RAM 0x8003EF80..0x8003EFC0).
   /// </summary>
-  private int FindPrecedingKeyframeIndex_(int frame) {
+  private int FindPrecedingKeyframeIndex_(float frame) {
       for (var i = 0; i < this.keyframeTimesAndDeltas_.Count; ++i) {
         var (keyframeTime, _) = this.keyframeTimesAndDeltas_[i];
         if (keyframeTime > frame) {
