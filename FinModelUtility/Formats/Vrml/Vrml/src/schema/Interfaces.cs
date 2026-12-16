@@ -35,6 +35,9 @@ public interface IMaterialNode : INode {
   Vector3? AmbientColor { get; init; }
   float AmbientIntensity { get; }
   Vector3 DiffuseColor { get; }
+  Vector3? EmissiveColor { get; }
+  float? Shininess { get; }
+  Vector3? SpecularColor { get; }
   float Transparency { get; }
 }
 

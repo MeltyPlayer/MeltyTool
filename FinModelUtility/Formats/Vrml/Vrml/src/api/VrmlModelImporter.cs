@@ -179,40 +179,75 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
           fontStyle);
     }
 
-    var textTextTextureDictionary = textNodes
-        .Where(textNode => textNode.String.Count > 0)
-        .ToDictionary(
-            textNode => textNode,
-            textNode => {
-              var text = string.Join('\n', textNode.String);
+    var textNodeLayouts = new Dictionary<TextNode, IReadOnlyList<TextQuadLayout_>>();
+    foreach (var textNode in textNodes) {
+      if (textNode.String.Count == 0) {
+        continue;
+      }
 
-              var fontAlignment = textNode.FontStyle.MajorJustify switch {
-                  Justify.BEGIN or Justify.FIRST => TextHorizontalAlignment.LEFT,
-                  Justify.MIDDLE                 => TextHorizontalAlignment.CENTER,
-                  Justify.END                    => TextHorizontalAlignment.RIGHT,
-              };
+      var fontStyleNode = textNode.FontStyle;
+      var font = fontDictionary[(fontStyleNode.Family, fontStyleNode.Style)];
+      var text = string.Join('\n', textNode.String);
 
-              var fontStyleNode = textNode.FontStyle;
-              var font = fontDictionary[(fontStyleNode.Family, fontStyleNode.Style)];
-              var image = TextImageRenderer.RenderToImage(
-                  text,
-                  font,
-                  SixLabors.ImageSharp.Color.White,
-                  out var metrics,
-                  fontAlignment);
+      if (IsSimpleHorizontalText_(textNode)) {
+        var fontAlignment = fontStyleNode.MajorJustify switch {
+            Justify.BEGIN or Justify.FIRST => TextHorizontalAlignment.LEFT,
+            Justify.MIDDLE                 => TextHorizontalAlignment.CENTER,
+            Justify.END                    => TextHorizontalAlignment.RIGHT,
+        };
 
-              var finTexture = finModel.MaterialManager.CreateTexture(image);
-              finTexture.Name = text;
+        var image = TextImageRenderer.RenderToImage(
+            text,
+            font,
+            SixLabors.ImageSharp.Color.White,
+            out var metrics,
+            fontAlignment);
 
-              return (Texture: (IReadOnlyTexture) finTexture, Metrics: metrics);
-            });
+        var finTexture = finModel.MaterialManager.CreateTexture(image);
+        finTexture.Name = text;
+
+        var scale = fontStyleNode.Size / metrics.PixelsPerEm;
+        var width = metrics.Width * scale;
+        var height = metrics.Height * scale;
+        var baselineOffset = metrics.FirstLineBaselineY * scale;
+
+        var (minX, maxX) = fontStyleNode.MajorJustify switch {
+            Justify.BEGIN or Justify.FIRST => (0f, width),
+            Justify.MIDDLE                 => (-width / 2f, width / 2f),
+            Justify.END                    => (-width, 0f),
+        };
+
+        var (maxY, minY) = fontStyleNode.MinorJustify switch {
+            Justify.FIRST  => (baselineOffset, baselineOffset - height),
+            Justify.BEGIN  => (0f, -height),
+            Justify.MIDDLE => (height / 2f, -height / 2f),
+            Justify.END    => (height, 0f),
+        };
+
+        textNodeLayouts[textNode] = [
+            new TextQuadLayout_(
+                finTexture,
+                new Vector3(minX, maxY, 0),
+                new Vector3(maxX, minY, 0)),
+        ];
+      } else {
+        textNodeLayouts[textNode] = BuildAdvancedTextQuads_(
+            finModel,
+            textNode,
+            font);
+      }
+    }
+
     var lazyMaterialDictionary
-        = new LazyDictionary<(IMaterialNode material, IReadOnlyList<IImageTextureNode>? frames,
-            ITextureTransformNode? textureTransform, TextNode?textNode, bool
-            hasVertexColor), IMaterial>(
+        = new LazyDictionary<(IMaterialNode material,
+            IReadOnlyList<IImageTextureNode>? frames,
+            ITextureTransformNode? textureTransform,
+            IReadOnlyTexture? explicitTexture,
+            bool isDecal,
+            bool hasVertexColor), IMaterial>(
             tuple => {
-              var (vrmlMaterial, vrmlFrames, vrmlTextureTransform, textNode,
-                  hasVertexColor) = tuple;
+              var (vrmlMaterial, vrmlFrames, vrmlTextureTransform,
+                  finTexture, isDecal, hasVertexColor) = tuple;
 
               var color = vrmlMaterial.DiffuseColor;
               var alpha = 1 - vrmlMaterial.Transparency;
@@ -223,7 +258,6 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
               var equations = finMaterial.Equations;
               var colorOps = equations.ColorOps;
 
-              IReadOnlyTexture? finTexture = null;
               if ((vrmlFrames?.Count ?? 0) > 0) {
                 var finFrameTextures
                     = vrmlFrames!.Select(f => lazyTextureDictionary[
@@ -247,8 +281,6 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                         new Keyframe<IReadOnlyTexture?>(f, finFrameTextures[f]));
                   }
                 }
-              } else if (textNode != null) {
-                finTexture = textTextTextureDictionary[textNode].Texture;
               }
 
               if (finTexture != null) {
@@ -270,14 +302,30 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                   ambientColor,
                   vrmlMaterial.AmbientIntensity);
 
-              var outputColorAlpha = equations.GenerateLighting(
-                  (diffuseSurfaceColor, diffuseSurfaceAlpha),
-                  ambientColor);
+              var hasSpecular = vrmlMaterial.SpecularColor is { } spec &&
+                                spec != Vector3.Zero;
+              var hasEmission = vrmlMaterial.EmissiveColor is { } emiss &&
+                                emiss != Vector3.Zero;
+              var outputColorAlpha = hasSpecular || hasEmission
+                  ? equations.GenerateLighting(
+                      (diffuseSurfaceColor, diffuseSurfaceAlpha),
+                      ambientColor,
+                      hasSpecular
+                          ? equations.CreateColorConstant(
+                              vrmlMaterial.SpecularColor!.Value)
+                          : colorOps.Zero,
+                      hasEmission
+                          ? equations.CreateColorConstant(
+                              vrmlMaterial.EmissiveColor!.Value)
+                          : colorOps.Zero)
+                  : equations.GenerateLighting(
+                      (diffuseSurfaceColor, diffuseSurfaceAlpha),
+                      ambientColor);
 
               equations.SetOutputColorAlpha(outputColorAlpha);
 
               finMaterial.SetDefaultAlphaCompare();
-              finMaterial.IsDecal = textNode != null;
+              finMaterial.IsDecal = isDecal;
 
               return finMaterial;
             });
@@ -381,7 +429,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       switch (vrmlNode) {
         case IIsbPictureNode pictureNode: {
             var finMaterial = lazyMaterialDictionary[
-                (new MaterialNode(), pictureNode.Frames, null, null, false)];
+                (new MaterialNode(), pictureNode.Frames, null, null, false, false)];
 
             var vtx0 = finSkin.AddVertex(0, 0, 1);
             vtx0.SetUv(0, 1 - 0);
@@ -418,8 +466,32 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
               continue;
             }
 
-            var hasVertexColor
-                = (shapeNode.Geometry as IndexedFaceSetNode)?.Color != null;
+            var hasVertexColor =
+                (shapeNode.Geometry as IndexedFaceSetNode)?.Color != null ||
+                (shapeNode.Geometry as IndexedLineSetNode)?.Color != null;
+
+            var finMesh = finSkin.AddMesh();
+
+            if (geometry is TextNode textNode) {
+              if (textNodeLayouts.TryGetValue(textNode, out var layouts)) {
+                foreach (var layout in layouts) {
+                  var textMaterial = lazyMaterialDictionary[
+                      (shapeNode.Appearance.Material,
+                       null,
+                       null,
+                       layout.Texture,
+                       true,
+                       false)];
+                  finMesh.AddSimpleFloor(finSkin,
+                                         layout.Point1,
+                                         layout.Point2,
+                                         textMaterial,
+                                         finBone);
+                }
+              }
+
+              break;
+            }
 
             var finMaterial = lazyMaterialDictionary[
                 (shapeNode.Appearance.Material,
@@ -427,9 +499,9 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                      ? [shapeNode.Appearance.Texture]
                      : null,
                  shapeNode.Appearance.TextureTransform,
-                 geometry as TextNode,
+                 null,
+                 false,
                  hasVertexColor)];
-            var finMesh = finSkin.AddMesh();
 
             switch (geometry) {
               case BoxNode boxNode: {
@@ -487,6 +559,57 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
 
                   break;
                 }
+              case IndexedLineSetNode indexedLineSetNode: {
+                  var boneWeights = finBone != finSkeleton.Root
+                      ? finSkin.GetOrCreateBoneWeights(
+                          VertexSpace.RELATIVE_TO_BONE,
+                          finBone)
+                      : null;
+                  var colorPerVertex = indexedLineSetNode.ColorPerVertex ?? true;
+                  var primitiveIndex = 0;
+
+                  foreach (var lineGroup in
+                           indexedLineSetNode.CoordIndex
+                               .Select(idx => idx == -1 ? (int?) null : idx)
+                               .SplitByNull()) {
+                    if (lineGroup.Length < 2) {
+                      ++primitiveIndex;
+                      continue;
+                    }
+
+                    var finVertices = new List<INormalVertex>(lineGroup.Length);
+                    for (var li = 0; li < lineGroup.Length; ++li) {
+                      var coordIdx = lineGroup[li];
+                      var coord = indexedLineSetNode.Coord.Point[coordIdx];
+                      var finVertex = finSkin.AddVertex(coord);
+
+                      if (indexedLineSetNode.Color != null) {
+                        var colorIdx = colorPerVertex
+                            ? (indexedLineSetNode.ColorIndex != null
+                                ? indexedLineSetNode.ColorIndex[coordIdx]
+                                : coordIdx)
+                            : (indexedLineSetNode.ColorIndex != null
+                                ? indexedLineSetNode.ColorIndex[primitiveIndex]
+                                : primitiveIndex);
+                        var c = indexedLineSetNode.Color.Color[colorIdx];
+                        finVertex.SetColor(
+                            FinColor.FromRgbFloats(c.X, c.Y, c.Z));
+                      }
+
+                      if (boneWeights != null) {
+                        finVertex.SetBoneWeights(boneWeights);
+                      }
+
+                      finVertices.Add(finVertex);
+                    }
+
+                    finMesh.AddLineStrip(finVertices)
+                           ?.SetMaterial(finMaterial);
+                    ++primitiveIndex;
+                  }
+
+                  break;
+                }
               case SphereNode sphereNode: {
                   finMesh.AddSimpleSphere(finSkin,
                                           Vector3.Zero,
@@ -494,42 +617,6 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                                           8,
                                           finMaterial,
                                           finBone);
-                  break;
-                }
-              case TextNode textNode: {
-                  if (textNode.String.Count == 0) {
-                    break;
-                  }
-
-                  var fontStyleNode = textNode.FontStyle;
-                  var (_, metrics) = textTextTextureDictionary[textNode];
-                  var scale = fontStyleNode.Size / metrics.PixelsPerEm;
-
-                  var width = metrics.Width * scale;
-                  var height = metrics.Height * scale;
-                  var baselineOffset = metrics.FirstLineBaselineY * scale;
-
-                  var (minX, maxX) = fontStyleNode.MajorJustify switch {
-                      Justify.BEGIN or Justify.FIRST => (0f, width),
-                      Justify.MIDDLE                 => (-width / 2f, width / 2f),
-                      Justify.END                    => (-width, 0f),
-                  };
-
-                  var (maxY, minY) = fontStyleNode.MinorJustify switch {
-                      Justify.FIRST  => (baselineOffset, baselineOffset - height),
-                      Justify.BEGIN  => (0f, -height),
-                      Justify.MIDDLE => (height / 2f, -height / 2f),
-                      Justify.END    => (height, 0f),
-                  };
-
-                  var point1 = new Vector3(minX, maxY, 0);
-                  var point2 = new Vector3(maxX, minY, 0);
-
-                  finMesh.AddSimpleFloor(finSkin,
-                                         point1,
-                                         point2,
-                                         finMaterial,
-                                         finBone);
                   break;
                 }
             }
@@ -624,4 +711,194 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       vertex.SetLocalNormal(normal);
     }
   }
+
+  private readonly record struct TextQuadLayout_(
+      IReadOnlyTexture Texture,
+      Vector3 Point1,
+      Vector3 Point2);
+
+  private static bool IsSimpleHorizontalText_(TextNode textNode) {
+    var fs = textNode.FontStyle;
+    if (fs is not {
+            Horizontal: true,
+            LeftToRight: true,
+            TopToBottom: true,
+            Spacing: 1f,
+        }) {
+      return false;
+    }
+
+    if (textNode.MaxExtent > 0f) {
+      return false;
+    }
+
+    return !textNode.Length.Any(l => l > 0f);
+  }
+
+  private static IReadOnlyList<TextQuadLayout_> BuildAdvancedTextQuads_(
+      IModel finModel,
+      TextNode textNode,
+      SixLabors.Fonts.Font font) {
+    var fs = textNode.FontStyle;
+    var size = fs.Size > 0f ? fs.Size : 1f;
+    var step = size * fs.Spacing;
+    var strings = textNode.String;
+
+    var items = new List<(IReadOnlyTexture Tex, float MinX, float MaxX,
+        float MinY, float MaxY)>();
+
+    if (fs.Horizontal) {
+      var rawTop = float.MinValue;
+      var rawBottom = float.MaxValue;
+      var rendered = new List<(IReadOnlyTexture Tex, float MinX, float MaxX,
+          float MinY, float MaxY)>();
+
+      for (var i = 0; i < strings.Count; ++i) {
+        var baselineY = fs.TopToBottom ? -i * step : i * step;
+        var rawLine = strings[i];
+        var lineText = fs.LeftToRight ? rawLine : ReverseRunes_(rawLine);
+        if (string.IsNullOrWhiteSpace(lineText)) {
+          continue;
+        }
+
+        var image = TextImageRenderer.RenderToImage(
+            lineText,
+            font,
+            SixLabors.ImageSharp.Color.White,
+            out var metrics,
+            TextHorizontalAlignment.LEFT);
+        var finTexture = finModel.MaterialManager.CreateTexture(image);
+        finTexture.Name = lineText;
+
+        var emScale = size / metrics.PixelsPerEm;
+        var natW = metrics.Width * emScale;
+        var natH = metrics.Height * emScale;
+        var baselineOffset = metrics.FirstLineBaselineY * emScale;
+
+        var targetW = ApplyExtentLimits_(natW, textNode, i);
+        var (minX, maxX) =
+            ResolveMajorRange_(targetW, fs.MajorJustify, fs.LeftToRight);
+
+        var maxY = baselineY + baselineOffset;
+        var minY = maxY - natH;
+        rawTop = MathF.Max(rawTop, maxY);
+        rawBottom = MathF.Min(rawBottom, minY);
+
+        rendered.Add((finTexture, minX, maxX, minY, maxY));
+      }
+
+      if (rendered.Count == 0) {
+        return [];
+      }
+
+      var minorDirPositive = !fs.TopToBottom;
+      var yShift = fs.MinorJustify switch {
+          Justify.FIRST  => 0f,
+          Justify.BEGIN  => -(minorDirPositive ? rawBottom : rawTop),
+          Justify.END    => -(minorDirPositive ? rawTop : rawBottom),
+          Justify.MIDDLE => -(rawTop + rawBottom) * 0.5f,
+      };
+
+      foreach (var (tex, minX, maxX, minY, maxY) in rendered) {
+        items.Add((tex, minX, maxX, minY + yShift, maxY + yShift));
+      }
+    } else {
+      var rawMinX = float.MaxValue;
+      var rawMaxX = float.MinValue;
+      var rendered = new List<(IReadOnlyTexture Tex, float MinX, float MaxX,
+          float MinY, float MaxY)>();
+
+      for (var i = 0; i < strings.Count; ++i) {
+        var rawCol = strings[i];
+        var colText = fs.TopToBottom ? rawCol : ReverseRunes_(rawCol);
+        if (string.IsNullOrWhiteSpace(colText)) {
+          continue;
+        }
+
+        var image = TextImageRenderer.RenderVerticalColumnToImage(
+            colText,
+            font,
+            SixLabors.ImageSharp.Color.White,
+            out var metrics);
+        var finTexture = finModel.MaterialManager.CreateTexture(image);
+        finTexture.Name = colText;
+
+        var emScale = size / metrics.PixelsPerEm;
+        var natW = metrics.Width * emScale;
+        var natH = metrics.Height * emScale;
+
+        var targetH = ApplyExtentLimits_(natH, textNode, i);
+        var (minY, maxY) =
+            ResolveMajorRange_(targetH, fs.MajorJustify, !fs.TopToBottom);
+
+        float minX, maxX;
+        if (fs.LeftToRight) {
+          minX = i * step;
+          maxX = minX + natW;
+        } else {
+          maxX = -i * step;
+          minX = maxX - natW;
+        }
+
+        rawMinX = MathF.Min(rawMinX, minX);
+        rawMaxX = MathF.Max(rawMaxX, maxX);
+        rendered.Add((finTexture, minX, maxX, minY, maxY));
+      }
+
+      if (rendered.Count == 0) {
+        return [];
+      }
+
+      var minorDirPositive = fs.LeftToRight;
+      var xShift = fs.MinorJustify switch {
+          Justify.FIRST or Justify.BEGIN =>
+              -(minorDirPositive ? rawMinX : rawMaxX),
+          Justify.END    => -(minorDirPositive ? rawMaxX : rawMinX),
+          Justify.MIDDLE => -(rawMinX + rawMaxX) * 0.5f,
+      };
+
+      foreach (var (tex, minX, maxX, minY, maxY) in rendered) {
+        items.Add((tex, minX + xShift, maxX + xShift, minY, maxY));
+      }
+    }
+
+    return items
+           .Select(item => new TextQuadLayout_(
+                       item.Tex,
+                       new Vector3(item.MinX, item.MaxY, 0),
+                       new Vector3(item.MaxX, item.MinY, 0)))
+           .ToArray();
+  }
+
+  private static float ApplyExtentLimits_(
+      float naturalExtent,
+      TextNode textNode,
+      int index) {
+    var extent = naturalExtent;
+    var specified = index < textNode.Length.Count ? textNode.Length[index] : 0f;
+    if (specified > 0f) {
+      extent = specified;
+    }
+
+    if (textNode.MaxExtent > 0f && extent > textNode.MaxExtent) {
+      extent = textNode.MaxExtent;
+    }
+
+    return extent;
+  }
+
+  private static (float Min, float Max) ResolveMajorRange_(
+      float extent,
+      Justify majorJustify,
+      bool positiveDirection)
+    => majorJustify switch {
+        Justify.BEGIN or Justify.FIRST =>
+            positiveDirection ? (0f, extent) : (-extent, 0f),
+        Justify.MIDDLE => (-extent * 0.5f, extent * 0.5f),
+        Justify.END =>
+            positiveDirection ? (-extent, 0f) : (0f, extent),
+    };
+
+  private static string ReverseRunes_(string text)
+    => string.Concat(text.EnumerateRunes().Reverse().Select(r => r.ToString()));
 }

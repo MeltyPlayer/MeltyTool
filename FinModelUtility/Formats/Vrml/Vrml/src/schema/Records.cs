@@ -56,6 +56,9 @@ public record MaterialNode : BNode, IMaterialNode {
   public Vector3? AmbientColor { get; init; }
   public float AmbientIntensity { get; init; } = DEFAULT_AMBIENT_INTENSITY;
   public Vector3 DiffuseColor { get; init; } = new(DEFAULT_DIFFUSE_COLOR);
+  public Vector3? EmissiveColor { get; init; }
+  public float? Shininess { get; init; }
+  public Vector3? SpecularColor { get; init; }
   public float Transparency { get; init; }
 }
 

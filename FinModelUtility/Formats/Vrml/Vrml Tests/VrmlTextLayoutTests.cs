@@ -276,6 +276,126 @@ public sealed class VrmlTextLayoutTests {
     Assert.That(model.Skin.Vertices, Is.Not.Empty);
   }
 
+  [Test]
+  public void TestFontStyleFamilyFallbackAndMaterialFields() {
+    FinImage.Initialize();
+
+    var model = ImportFromString_(
+        """
+        #VRML V2.0 utf8
+        Group {
+          children [
+            Shape {
+              appearance Appearance {
+                material Material {
+                  emissiveColor 1 0 0
+                  specularColor 1 1 1
+                  shininess 0.4
+                }
+              }
+              geometry Text {
+                string [ "Typewriter" ]
+                fontStyle FontStyle {
+                  family [ "NONEXISTENT", "TYPEWRITER" ]
+                }
+              }
+            }
+            Shape {
+              geometry IndexedLineSet {
+                coordIndex [ 0 1 -1 ]
+                coord Coordinate {
+                  point [ 0 0 0 1 1 0 ]
+                }
+              }
+            }
+          ]
+        }
+        """);
+
+    Assert.That(model.Skin.Meshes.Count, Is.EqualTo(2));
+    Assert.That(model.Skin.Meshes[1].Primitives.First().Type,
+                Is.EqualTo(PrimitiveType.LINE_STRIP));
+  }
+
+  [Test]
+  public void TestLengthAndMaxExtentConstrainLineWidths() {
+    FinImage.Initialize();
+
+    var model = ImportFromString_(
+        """
+        #VRML V2.0 utf8
+        Shape {
+          geometry Text {
+            length [ 3.0 5.0 ]
+            maxExtent 4.0
+            string [ "Qwerty Uiop" "Asdf" ]
+          }
+        }
+        """);
+
+    var lineWidths = model.Skin.Meshes
+                          .SelectMany(m => m.Primitives)
+                          .Where(p => p.Vertices.Count >= 4)
+                          .DistinctBy(p => p.Material)
+                          .Select(p => p.Vertices.Max(v => v.LocalPosition.X) -
+                                       p.Vertices.Min(v => v.LocalPosition.X))
+                          .ToArray();
+
+    Assert.That(lineWidths, Is.EqualTo(new[] { 3.0f, 4.0f }).Within(1e-4f));
+  }
+
+  [Test]
+  public void TestSpacingVerticalAndDirectionFlags() {
+    FinImage.Initialize();
+
+    var verticalModel = ImportFromString_(
+        """
+        #VRML V2.0 utf8
+        Shape {
+          geometry Text {
+            string [ "AB" "CD" ]
+            fontStyle FontStyle {
+              horizontal FALSE
+              size 2
+              spacing 0.5
+            }
+          }
+        }
+        """);
+
+    var colMinXs = verticalModel.Skin.Meshes
+                                .SelectMany(m => m.Primitives)
+                                .Select(p => p.Vertices.Min(v => v.LocalPosition.X))
+                                .Distinct()
+                                .OrderBy(x => x)
+                                .ToArray();
+    Assert.That(colMinXs, Is.EqualTo(new[] { 0.0f, 1.0f }).Within(1e-4f));
+
+    var rtlModel = ImportFromString_(
+        """
+        #VRML V2.0 utf8
+        Shape {
+          geometry Text {
+            string [ "First" "Second" ]
+            fontStyle FontStyle {
+              leftToRight FALSE
+              topToBottom FALSE
+              spacing 2
+              justify [ "BEGIN", "BEGIN" ]
+            }
+          }
+        }
+        """);
+
+    var rtlVertices = rtlModel.Skin.Vertices;
+    Assert.That(rtlVertices.Max(v => v.LocalPosition.X),
+                Is.EqualTo(0f).Within(1e-4f));
+    Assert.That(rtlVertices.Min(v => v.LocalPosition.X), Is.LessThan(-1f));
+    Assert.That(rtlVertices.Min(v => v.LocalPosition.Y),
+                Is.EqualTo(0f).Within(1e-4f));
+    Assert.That(rtlVertices.Max(v => v.LocalPosition.Y), Is.GreaterThan(2f));
+  }
+
   private static IModel ImportFromString_(string wrl) {
     using var stream = new MemoryStream(Encoding.UTF8.GetBytes(wrl));
     var (vrmlScene, definitions) = VrmlParser.Parse(stream);

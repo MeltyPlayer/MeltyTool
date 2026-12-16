@@ -16,18 +16,38 @@ public partial class VrmlParser {
               fontStyle.Family = ReadFamily_(tr);
               break;
             }
+            case "horizontal": {
+              fontStyle.Horizontal = ReadBool_(tr);
+              break;
+            }
             case "justify": {
               var (major, minor) = ReadJustifies_(tr);
               fontStyle.MajorJustify = major;
               fontStyle.MinorJustify = minor ?? Justify.FIRST;
               break;
             }
+            case "language": {
+              fontStyle.Language = ReadString_(tr);
+              break;
+            }
+            case "leftToRight": {
+              fontStyle.LeftToRight = ReadBool_(tr);
+              break;
+            }
             case "size": {
               fontStyle.Size = tr.ReadSingle();
               break;
             }
+            case "spacing": {
+              fontStyle.Spacing = tr.ReadSingle();
+              break;
+            }
             case "style": {
               fontStyle.Style = ReadStyle_(tr);
+              break;
+            }
+            case "topToBottom": {
+              fontStyle.TopToBottom = ReadBool_(tr);
               break;
             }
             default: throw new NotImplementedException();
@@ -37,13 +57,17 @@ public partial class VrmlParser {
     return fontStyle;
   }
 
-  private static Family ReadFamily_(ITextReader tr)
-    => ReadString_(tr) switch {
-        "SANS"       => Family.SANS,
-        "SERIF"      => Family.SERIF,
-        "TYPEWRITER" => Family.TYPEWRITER,
-        _            => throw new ArgumentOutOfRangeException()
-    };
+  private static Family ReadFamily_(ITextReader tr) {
+    foreach (var familyName in ReadStringArray_(tr)) {
+      switch (familyName) {
+        case "SANS":       return Family.SANS;
+        case "SERIF":      return Family.SERIF;
+        case "TYPEWRITER": return Family.TYPEWRITER;
+      }
+    }
+
+    return Family.SERIF;
+  }
 
   private static (Justify major, Justify? minor)
       ReadJustifies_(ITextReader tr) {
@@ -69,11 +93,11 @@ public partial class VrmlParser {
 
   private static Style ReadStyle_(ITextReader tr)
     => ReadString_(tr) switch {
-        "BOLD"       => Style.BOLD,
-        "BOLDITALIC" => Style.BOLD_ITALIC,
-        "ITALIC"     => Style.ITALIC,
-        "PLAIN"      => Style.PLAIN,
-        "REGULAR"    => Style.REGULAR,
-        _            => throw new ArgumentOutOfRangeException()
+        "BOLD"        => Style.BOLD,
+        "BOLDITALIC"  => Style.BOLD_ITALIC,
+        "ITALIC"      => Style.ITALIC,
+        "PLAIN" or "" => Style.PLAIN,
+        "REGULAR"     => Style.REGULAR,
+        _             => throw new ArgumentOutOfRangeException()
     };
 }

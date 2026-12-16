@@ -8,7 +8,7 @@ namespace vrml.api;
 
 public partial class VrmlParser {
   private static BoxNode ReadBoxNode_(ITextReader tr) {
-    Vector3 size = default;
+    Vector3 size = new(2, 2, 2);
 
     ReadFields_(
         tr,
@@ -107,8 +107,54 @@ public partial class VrmlParser {
     };
   }
 
+  private static IndexedLineSetNode ReadIndexedLineSetNode_(
+      ITextReader tr,
+      IDictionary<string, INode> definitions) {
+    IColorNode? color = null;
+    IReadOnlyList<int>? colorIndex = null;
+    bool? colorPerVertex = null;
+    ICoordinateNode coord = null!;
+    IReadOnlyList<int> coordIndex = null!;
+
+    ReadFields_(
+        tr,
+        fieldName => {
+          switch (fieldName) {
+            case "color": {
+              color = ParseNodeOfType_<IColorNode>(tr, definitions);
+              break;
+            }
+            case "colorIndex": {
+              colorIndex = ReadIndexArray_(tr);
+              break;
+            }
+            case "colorPerVertex": {
+              colorPerVertex = ReadBool_(tr);
+              break;
+            }
+            case "coord": {
+              coord = ParseNodeOfType_<ICoordinateNode>(tr, definitions);
+              break;
+            }
+            case "coordIndex": {
+              coordIndex = ReadIndexArray_(tr);
+              break;
+            }
+            default: throw new NotImplementedException();
+          }
+        });
+
+    return new IndexedLineSetNode {
+        Color = color,
+        ColorIndex = colorIndex,
+        ColorPerVertex = colorPerVertex,
+        Coord = coord,
+        CoordIndex = coordIndex,
+    };
+  }
+
   private static SphereNode ReadSphereNode_(ITextReader tr) {
-    float radius = 0;
+    float radius = 1;
 
     ReadFields_(
         tr,
@@ -129,7 +175,8 @@ public partial class VrmlParser {
       ITextReader tr,
       IDictionary<string, INode> definitions) {
     IReadOnlyList<string> @string = [];
-    IEnumerable<float> length = null;
+    IReadOnlyList<float>? length = null;
+    float maxExtent = 0;
     FontStyleNode fontStyle = new FontStyleNode();
 
     ReadFields_(
@@ -144,6 +191,10 @@ public partial class VrmlParser {
               length = ReadSingleArray_(tr);
               break;
             }
+            case "maxExtent": {
+              maxExtent = tr.ReadSingle();
+              break;
+            }
             case "string": {
               @string = ReadStringArray_(tr);
               break;
@@ -155,6 +206,8 @@ public partial class VrmlParser {
     return new TextNode {
         String = @string,
         FontStyle = fontStyle,
+        Length = length ?? [],
+        MaxExtent = maxExtent,
     };
   }
 }

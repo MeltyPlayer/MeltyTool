@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Reflection;
@@ -108,6 +109,73 @@ public static class TextImageRenderer {
                                     height,
                                     baselineY - minY,
                                     pixelsPerEm);
+    return new Rgba32Image(PixelFormat.RGBA8888, image);
+  }
+
+  public static IImage RenderVerticalColumnToImage(
+      string text,
+      Font font,
+      SixLabors.ImageSharp.Color color,
+      out TextLayoutMetrics metrics) {
+    var pixelsPerEm = GetPixelsPerEm(font);
+    if (string.IsNullOrWhiteSpace(text)) {
+      metrics = new TextLayoutMetrics(1, 1, 0, pixelsPerEm);
+      return new Rgba32Image(PixelFormat.RGBA8888, 1, 1);
+    }
+
+    var glyphs = new List<(string text, float minX, int width, float baselineY,
+        float topY, float bottomY)>();
+    var maxWidth = 1;
+    var yOffset = 0f;
+    var minY = float.MaxValue;
+    var maxY = float.MinValue;
+
+    foreach (var rune in text.EnumerateRunes()) {
+      var ch = rune.ToString();
+      if (!string.IsNullOrWhiteSpace(ch)) {
+        var (bounds, chMinX, _, chWidth, _, chBaselineY) = MeasureLayout_(
+            ch,
+            font,
+            TextHorizontalAlignment.CENTER,
+            1f);
+        var top = yOffset + bounds.Top - chBaselineY + pixelsPerEm * 0.8f;
+        var bottom = yOffset + bounds.Bottom - chBaselineY + pixelsPerEm * 0.8f;
+        minY = MathF.Min(minY, top);
+        maxY = MathF.Max(maxY, bottom);
+        maxWidth = Math.Max(maxWidth, chWidth);
+        glyphs.Add((ch, chMinX, chWidth, yOffset + pixelsPerEm * 0.8f - chBaselineY, top, bottom));
+      } else {
+        minY = MathF.Min(minY, yOffset);
+        maxY = MathF.Max(maxY, yOffset + pixelsPerEm);
+      }
+
+      yOffset += pixelsPerEm;
+    }
+
+    if (glyphs.Count == 0) {
+      metrics = new TextLayoutMetrics(1, 1, 0, pixelsPerEm);
+      return new Rgba32Image(PixelFormat.RGBA8888, 1, 1);
+    }
+
+    var floorMinY = MathF.Floor(minY);
+    var totalHeight = Math.Max(1, (int) (MathF.Ceiling(maxY) - floorMinY));
+    var image = new Image<Rgba32>(maxWidth, totalHeight);
+    image.Mutate(ctx => {
+      foreach (var (ch, _, _, glyphTopOffset, _, _) in glyphs) {
+        var opts = CreateOptions_(
+            font,
+            TextHorizontalAlignment.CENTER,
+            new PointF(maxWidth * 0.5f, glyphTopOffset - floorMinY),
+            1f);
+        ctx.DrawText(opts, ch, color);
+      }
+    });
+
+    metrics = new TextLayoutMetrics(
+        maxWidth,
+        totalHeight,
+        pixelsPerEm * 0.8f - floorMinY,
+        pixelsPerEm);
     return new Rgba32Image(PixelFormat.RGBA8888, image);
   }
 

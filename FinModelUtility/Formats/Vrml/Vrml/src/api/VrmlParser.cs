@@ -80,7 +80,7 @@ public partial class VrmlParser {
 
   private static readonly IImmutableSet<string> UNSUPPORTED_NODES
       = new[] {
-              "BackgroundColor", "ColorInterpolator", "Fog", "Info",
+              "BackgroundColor", "ColorInterpolator", "Fog", "Info", "Inline",
               "NavigationInfo", "PerspectiveCamera", "PROTO", "ProximitySensor",
               "Script", "Sound", "TouchSensor", "Viewpoint", "VisibilitySensor",
               "WorldInfo", "WWWAnchor",
@@ -153,12 +153,17 @@ public partial class VrmlParser {
     if (UNSUPPORTED_NODES.Contains(nodeType)) {
       tr.ReadUpToAndPastTerminator(["{"]);
       var level = 1;
+      var inString = false;
       while (level > 0 && !tr.Eof) {
         var c = tr.ReadChar();
-        if (c is '{') {
-          level++;
-        } else if (c is '}') {
-          level--;
+        if (c is '"') {
+          inString = !inString;
+        } else if (!inString) {
+          if (c is '{') {
+            level++;
+          } else if (c is '}') {
+            level--;
+          }
         }
       }
 
@@ -181,6 +186,7 @@ public partial class VrmlParser {
         "Group" => ReadGroupNode_(tr, definitions),
         "ImageTexture" => ReadImageTextureNode_(tr),
         "IndexedFaceSet" => ReadIndexedFaceSetNode_(tr, definitions),
+        "IndexedLineSet" => ReadIndexedLineSetNode_(tr, definitions),
         "ISBMovingTextureTransform" => ReadIsbMovingTextureTransformNode_(tr),
         "ISBPicture" => ReadIsbPictureNode_(tr, definitions),
         "Material" => ReadMaterialNode_(tr),
@@ -212,7 +218,7 @@ public partial class VrmlParser {
   private static AppearanceNode ReadAppearanceNode_(
       ITextReader tr,
       IDictionary<string, INode> definitions) {
-    IMaterialNode material = null;
+    IMaterialNode material = new MaterialNode();
     IImageTextureNode texture = null;
     ITextureTransformNode? textureTransform = null;
 
@@ -448,6 +454,9 @@ public partial class VrmlParser {
     Vector3? ambientColor = null;
     float ambientIntensity = MaterialNode.DEFAULT_AMBIENT_INTENSITY;
     Vector3 diffuseColor = new(MaterialNode.DEFAULT_DIFFUSE_COLOR);
+    Vector3? emissiveColor = null;
+    float? shininess = null;
+    Vector3? specularColor = null;
     float transparency = 0;
 
     ReadFields_(
@@ -466,6 +475,18 @@ public partial class VrmlParser {
               diffuseColor = ReadVector3_(tr);
               break;
             }
+            case "emissiveColor": {
+              emissiveColor = ReadVector3_(tr);
+              break;
+            }
+            case "shininess": {
+              shininess = tr.ReadSingle();
+              break;
+            }
+            case "specularColor": {
+              specularColor = ReadVector3_(tr);
+              break;
+            }
             case "transparency": {
               transparency = tr.ReadSingle();
               break;
@@ -478,6 +499,9 @@ public partial class VrmlParser {
         AmbientColor = ambientColor,
         AmbientIntensity = ambientIntensity,
         DiffuseColor = diffuseColor,
+        EmissiveColor = emissiveColor,
+        Shininess = shininess,
+        SpecularColor = specularColor,
         Transparency = transparency
     };
   }
@@ -485,7 +509,7 @@ public partial class VrmlParser {
   private static IShapeNode ReadShapeNode_(
       ITextReader tr,
       IDictionary<string, INode> definitions) {
-    AppearanceNode appearanceNode = null!;
+    AppearanceNode appearanceNode = new() { Material = new MaterialNode() };
     IGeometryNode geometryNode = null!;
 
     ReadFields_(
@@ -608,6 +632,10 @@ public partial class VrmlParser {
 
     while (!subTr.Eof) {
       subTr.SkipWhitespace();
+      if (subTr.Eof) {
+        break;
+      }
+
       lineHandler(subTr);
       subTr.SkipWhitespace();
     }
@@ -627,7 +655,7 @@ public partial class VrmlParser {
   private static IReadOnlyList<int> ReadIndexArray_(ITextReader tr) {
     tr.SkipWhitespace();
     tr.AssertChar('[');
-    return tr.ReadInt32s(TextReaderConstants.COMMA_CHAR, ']');
+    return tr.ReadInt32s(SEPARATORS_, [']']);
   }
 
   private static readonly char[] SEPARATORS_ = TextReaderConstants
@@ -639,8 +667,11 @@ public partial class VrmlParser {
 
   private static IReadOnlyList<float> ReadSingleArray_(ITextReader tr) {
     tr.SkipWhitespace();
-    tr.AssertChar('[');
-    return tr.ReadSingles(SEPARATORS_, [']']);
+    if (tr.Matches('[')) {
+      return tr.ReadSingles(SEPARATORS_, [']']);
+    }
+
+    return [tr.ReadSingle()];
   }
 
   private static IReadOnlyList<Vector2> ReadVector2Array_(ITextReader tr) {
@@ -684,12 +715,29 @@ public partial class VrmlParser {
   }
 
   private static IReadOnlyList<string> ReadStringArray_(ITextReader tr) {
+    tr.SkipWhitespace();
+    if (!tr.Matches('[')) {
+      return [ReadString_(tr)];
+    }
+
+    var arrayText = tr.ReadUpToAndPastTerminator(']');
+    var subTr = new SchemaTextReader(arrayText);
     var list = new LinkedList<string>();
-    ReadArray_(tr,
-               subTr => {
-                 subTr.Matches(out _, [',']);
-                 list.AddLast(ReadString_(subTr));
-               });
+    while (!subTr.Eof) {
+      subTr.SkipWhitespace();
+      if (subTr.Eof) {
+        break;
+      }
+
+      subTr.Matches(out _, [',']);
+      subTr.SkipWhitespace();
+      if (subTr.Eof) {
+        break;
+      }
+
+      list.AddLast(ReadString_(subTr));
+    }
+
     return list.ToArray();
   }
 
