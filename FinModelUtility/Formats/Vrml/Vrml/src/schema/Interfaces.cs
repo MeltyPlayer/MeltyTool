@@ -56,8 +56,16 @@ public interface IIsbMovingTextureTransformNode : ITextureTransformNode {
   Vector2 TranslationStep { get; }
 }
 
+public enum IsbPlayOrder {
+  FORWARD = 0,
+  BACKWARD = 1,
+  PING_PONG = 2,
+}
+
 public interface IIsbPictureNode : INode, ITransform {
   IReadOnlyList<IImageTextureNode> Frames { get; }
+  int FrameCount { get; }
+  IsbPlayOrder PlayOrder { get; }
   bool? Pinned { get; }
 }
 

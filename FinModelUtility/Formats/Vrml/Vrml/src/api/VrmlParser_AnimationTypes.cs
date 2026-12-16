@@ -60,7 +60,7 @@ public partial class VrmlParser {
   }
 
   private static TimeSensorNode ReadTimeSensorNode_(ITextReader tr) {
-    float cycleInterval = 0;
+    float cycleInterval = 1;
     bool enabled = true;
     bool loop = false;
     float startTime = 0;
@@ -96,6 +96,8 @@ public partial class VrmlParser {
 
     return new TimeSensorNode {
         CycleInterval = cycleInterval,
+        Enabled = enabled,
+        Loop = loop,
     };
   }
 }

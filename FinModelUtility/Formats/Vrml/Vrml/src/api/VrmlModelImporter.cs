@@ -58,6 +58,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       IReadOnlyDictionary<string, INode> definitions,
       IVrmlFileBundle fileBundle,
       HashSet<IReadOnlyStandaloneFile> fileSet) {
+    var isbPictureNodes = new List<IIsbPictureNode>();
     var orientationInterpolatorNodes = new HashSet<OrientationInterpolatorNode>();
     var positionInterpolatorNodes = new HashSet<PositionInterpolatorNode>();
     var routeNodes = new HashSet<RouteNode>();
@@ -68,6 +69,10 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       var allVrmlNodes = vrmlScene.GetAllChildren().ToArray();
       foreach (var node in allVrmlNodes) {
         switch (node) {
+          case IIsbPictureNode isbPictureNode: {
+              isbPictureNodes.Add(isbPictureNode);
+              break;
+            }
           case OrientationInterpolatorNode orientationInterpolatorNode: {
               orientationInterpolatorNodes.Add(orientationInterpolatorNode);
               break;
@@ -259,28 +264,8 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
               var colorOps = equations.ColorOps;
 
               if ((vrmlFrames?.Count ?? 0) > 0) {
-                var finFrameTextures
-                    = vrmlFrames!.Select(f => lazyTextureDictionary[
-                                            (f.Url.ToLower(),
-                                             vrmlTextureTransform)])
-                                .ToArray();
-
-                finTexture = finFrameTextures[0];
-
-                if (vrmlFrames.Count > 1) {
-                  var animation = finModel.AnimationManager.AddAnimation();
-                  animation.Name = finTexture.Name;
-                  animation.FrameCount = vrmlFrames.Count;
-                  animation.FrameRate = 30;
-
-                  var textureTracks = animation.AddTextureTracks(finTexture);
-                  var flipbookSwapKeyframes
-                      = textureTracks.UseFlipbookSwapKeyframes(finFrameTextures.Length);
-                  for (var f = 0; f < finFrameTextures.Length; ++f) {
-                    flipbookSwapKeyframes.Add(
-                        new Keyframe<IReadOnlyTexture?>(f, finFrameTextures[f]));
-                  }
-                }
+                finTexture = lazyTextureDictionary[
+                    (vrmlFrames![0].Url.ToLower(), vrmlTextureTransform)];
               }
 
               if (finTexture != null) {
@@ -336,15 +321,77 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
     var vertexOrdering = shapeHintsNodes.SingleOrDefault()?.VertexOrdering ??
                          VertexOrder.COUNTER_CLOCKWISE;
 
+    const float ANIMATION_FRAME_RATE = 30f;
+
+    var animatedPictureNodes = isbPictureNodes
+        .Where(p => GetActivePictureFrameCount_(p) > 1)
+        .ToArray();
+    var hasBoneAnimations = orientationInterpolatorNodes.Any() ||
+                            positionInterpolatorNodes.Any();
+
     var maxCycleInterval =
         timeSensorNodes.Select(t => t.CycleInterval).MaxOrDefault();
+    if (maxCycleInterval <= 0) {
+      maxCycleInterval = 1;
+    }
 
     IModelAnimation? animation = null;
-    if (orientationInterpolatorNodes.Any() ||
-        positionInterpolatorNodes.Any()) {
+    if (hasBoneAnimations || animatedPictureNodes.Length > 0) {
       animation = finModel.AnimationManager.AddAnimation();
-      animation.FrameRate = 30;
-      animation.FrameCount = (int) (animation.FrameRate * maxCycleInterval);
+      animation.FrameRate = ANIMATION_FRAME_RATE;
+      animation.FrameCount =
+          Math.Max(1, (int) MathF.Round(ANIMATION_FRAME_RATE * maxCycleInterval));
+      if (!hasBoneAnimations && animatedPictureNodes.Length == 1) {
+        animation.Name = animatedPictureNodes[0].DefName ??
+                         animatedPictureNodes[0].Frames[0].Url;
+      }
+    }
+
+    if (animation != null && animatedPictureNodes.Length > 0) {
+      var timerByPictureSwitchTarget = new Dictionary<string, TimeSensorNode>();
+      foreach (var routeNode in routeNodes) {
+        if (routeNode.Dst.TryRemoveEnd(".switchTime", out var pictureName) &&
+            routeNode.Src.TryRemoveEnd(".fraction_changed", out var timerName) &&
+            definitions.TryGetValue(timerName, out var timerDef) &&
+            timerDef is TimeSensorNode timer) {
+          timerByPictureSwitchTarget[pictureName] = timer;
+        }
+      }
+
+      foreach (var pictureNode in animatedPictureNodes) {
+        var activeCount = GetActivePictureFrameCount_(pictureNode);
+        var frameTextures = new IReadOnlyTexture[activeCount];
+        for (var i = 0; i < activeCount; ++i) {
+          frameTextures[i] = lazyTextureDictionary[
+              (pictureNode.Frames[i].Url.ToLower(), null)];
+        }
+
+        var baseTexture = frameTextures[0];
+        var sequence = BuildPictureFrameSequence_(frameTextures,
+                                                  pictureNode.PlayOrder);
+
+        var cycleSeconds = pictureNode.DefName != null &&
+                           timerByPictureSwitchTarget.TryGetValue(
+                               pictureNode.DefName,
+                               out var timer) &&
+                           timer.CycleInterval > 0
+            ? timer.CycleInterval
+            : maxCycleInterval;
+        var cycleFrameCount = Math.Max(
+            sequence.Length,
+            (int) MathF.Round(ANIMATION_FRAME_RATE * cycleSeconds));
+
+        var textureTracks = animation.AddTextureTracks(baseTexture);
+        var flipbookSwapKeyframes = textureTracks.UseFlipbookSwapKeyframes(
+            sequence.Length,
+            cycleFrameCount);
+        for (var i = 0; i < sequence.Length; ++i) {
+          var keyframeFrame =
+              i * ((float) cycleFrameCount / sequence.Length);
+          flipbookSwapKeyframes.Add(
+              new Keyframe<IReadOnlyTexture?>(keyframeFrame, sequence[i]));
+        }
+      }
     }
 
     var translationTracksByName = new Dictionary<string, IBoneTracks>();
@@ -898,6 +945,24 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
         Justify.END =>
             positiveDirection ? (-extent, 0f) : (0f, extent),
     };
+
+  private static int GetActivePictureFrameCount_(IIsbPictureNode pictureNode)
+    => pictureNode.FrameCount > 0
+        ? Math.Min(pictureNode.FrameCount, pictureNode.Frames.Count)
+        : pictureNode.Frames.Count;
+
+  private static IReadOnlyTexture[] BuildPictureFrameSequence_(
+      IReadOnlyTexture[] frames,
+      IsbPlayOrder playOrder) {
+    return playOrder switch {
+        IsbPlayOrder.BACKWARD => frames.Reverse().ToArray(),
+        IsbPlayOrder.PING_PONG when frames.Length > 2 => [
+            ..frames,
+            ..frames.Skip(1).Take(frames.Length - 2).Reverse(),
+        ],
+        _ => frames,
+    };
+  }
 
   private static string ReverseRunes_(string text)
     => string.Concat(text.EnumerateRunes().Reverse().Select(r => r.ToString()));

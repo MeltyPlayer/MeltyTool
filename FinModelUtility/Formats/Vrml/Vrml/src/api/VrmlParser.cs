@@ -388,6 +388,8 @@ public partial class VrmlParser {
       IDictionary<string, INode> definitions) {
     Vector3? center = null;
     IReadOnlyList<IImageTextureNode> frames = null;
+    int frameCount = 0;
+    IsbPlayOrder playOrder = IsbPlayOrder.FORWARD;
     bool? pinned = null;
     Quaternion? rotation = null;
     Vector3? scale = null;
@@ -403,7 +405,7 @@ public partial class VrmlParser {
               break;
             }
             case "frameCount": {
-              var frameCount = tr.ReadWord();
+              frameCount = int.Parse(tr.ReadWord());
               break;
             }
             case "frames": {
@@ -417,7 +419,7 @@ public partial class VrmlParser {
               break;
             }
             case "playOrder": {
-              var playOrder = tr.ReadWord();
+              playOrder = (IsbPlayOrder) int.Parse(tr.ReadWord());
               break;
             }
             case "rotation": {
@@ -443,6 +445,9 @@ public partial class VrmlParser {
     return new IsbPictureNode {
         Center = center,
         Frames = frames.AssertNonnull(),
+        FrameCount = frameCount,
+        PlayOrder = playOrder,
+        Pinned = pinned,
         Rotation = rotation,
         Scale = scale,
         ScaleOrientation = scaleOrientation,

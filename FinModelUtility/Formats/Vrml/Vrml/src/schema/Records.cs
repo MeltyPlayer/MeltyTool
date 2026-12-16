@@ -87,6 +87,8 @@ public record IsbPictureNode : BNode, IIsbPictureNode {
   public Vector3? Scale { get; init; }
   public Vector3 Translation { get; init; }
   public required IReadOnlyList<IImageTextureNode> Frames { get; init; }
+  public int FrameCount { get; init; }
+  public IsbPlayOrder PlayOrder { get; init; } = IsbPlayOrder.FORWARD;
 }
 
 public record ColorNode : BNode, IColorNode {

@@ -12,5 +12,7 @@ public record PositionInterpolatorNode : BNode {
 }
 
 public record TimeSensorNode : BNode {
-  public required float CycleInterval { get; init; }
+  public float CycleInterval { get; init; } = 1;
+  public bool Enabled { get; init; } = true;
+  public bool Loop { get; init; }
 }
