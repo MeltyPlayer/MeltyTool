@@ -48,13 +48,18 @@ public partial class VrmlParser {
   private static (Justify major, Justify? minor)
       ReadJustifies_(ITextReader tr) {
     var text = ReadStringArray_(tr);
-    var major = ReadJustify_(text[0]);
-    var minor = text.Count > 1 ? ReadJustify_(text[1]) : (Justify?) null;
+    var major = text.Count > 0
+        ? ReadJustify_(text[0], Justify.BEGIN)
+        : Justify.BEGIN;
+    var minor = text.Count > 1
+        ? ReadJustify_(text[1], Justify.FIRST)
+        : (Justify?) null;
     return (major, minor);
   }
 
-  private static Justify ReadJustify_(string text)
+  private static Justify ReadJustify_(string text, Justify defaultJustify)
     => text switch {
+        ""       => defaultJustify,
         "BEGIN"  => Justify.BEGIN,
         "FIRST"  => Justify.FIRST,
         "MIDDLE" => Justify.MIDDLE,

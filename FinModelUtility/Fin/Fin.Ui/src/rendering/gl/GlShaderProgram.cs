@@ -4,8 +4,6 @@ using fin.data;
 using fin.data.lazy;
 using fin.util.asserts;
 
-using Melville.SharpFont.PostScript;
-
 using OpenTK.Graphics.OpenGL4;
 
 

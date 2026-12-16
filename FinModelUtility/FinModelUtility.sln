@@ -19,9 +19,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Fin Tests", "Fin\Fin Tests\
 	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Fin.Ui", "Fin\Fin.Ui\Fin.Ui.csproj", "{67376177-19DB-4684-AE31-52E98F62D363}"
-	ProjectSection(ProjectDependencies) = postProject
-		{69C48554-5070-4D02-9BCE-E50200A87112} = {69C48554-5070-4D02-9BCE-E50200A87112}
-	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ModelPluginWrappers", "ModelPluginWrappers\ModelPluginWrappers.csproj", "{2FC033F8-043D-4175-BA13-B49A4DCD19B4}"
 EndProject
@@ -217,8 +214,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameMaker", "Libraries\GameMaker\GameMaker\GameMaker.csproj", "{7B2A0C05-5077-44B0-8AB2-A9CC69B6288B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameMaker Tests", "Libraries\GameMaker\GameMaker Tests\GameMaker Tests.csproj", "{3EF5ACBF-08F7-4240-8891-72D288A956ED}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuickFont", "QuickFont\QuickFont.csproj", "{69C48554-5070-4D02-9BCE-E50200A87112}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Godot", "Godot", "{4DBBB8B5-E5D4-42CA-A816-49E16F2BB714}"
 EndProject
@@ -954,14 +949,6 @@ Global
 		{3EF5ACBF-08F7-4240-8891-72D288A956ED}.Release|x64.Build.0 = Release|x64
 		{3EF5ACBF-08F7-4240-8891-72D288A956ED}.Release|x86.ActiveCfg = Release|x86
 		{3EF5ACBF-08F7-4240-8891-72D288A956ED}.Release|x86.Build.0 = Release|x86
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Debug|x64.ActiveCfg = Debug|x64
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Debug|x64.Build.0 = Debug|x64
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Debug|x86.Build.0 = Debug|Any CPU
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Release|x64.ActiveCfg = Release|x64
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Release|x64.Build.0 = Release|x64
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Release|x86.ActiveCfg = Release|Any CPU
-		{69C48554-5070-4D02-9BCE-E50200A87112}.Release|x86.Build.0 = Release|Any CPU
 		{815F39C9-75EB-40E9-A798-86DBE370B0E3}.Debug|x64.ActiveCfg = Debug|x64
 		{815F39C9-75EB-40E9-A798-86DBE370B0E3}.Debug|x64.Build.0 = Debug|x64
 		{815F39C9-75EB-40E9-A798-86DBE370B0E3}.Debug|x86.ActiveCfg = Debug|x86

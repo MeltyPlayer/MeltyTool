@@ -1,5 +1,4 @@
-﻿using System.Drawing;
-using System.Numerics;
+﻿using System.Numerics;
 
 using CommunityToolkit.HighPerformance;
 
@@ -10,6 +9,7 @@ using fin.data.dictionaries;
 using fin.data.lazy;
 using fin.data.queues;
 using fin.image;
+using fin.image.util;
 using fin.io;
 using fin.language.equations.fixedFunction;
 using fin.math;
@@ -21,8 +21,6 @@ using fin.model;
 using fin.model.impl;
 using fin.model.io.importers;
 using fin.model.util;
-using fin.ui.rendering.gl;
-using fin.ui.rendering.gl.texture;
 using fin.util.asserts;
 using fin.util.enumerables;
 using fin.util.sets;
@@ -30,8 +28,7 @@ using fin.util.strings;
 
 using LibTessDotNet;
 
-using QuickFont;
-using QuickFont.Configuration;
+using SixLabors.Fonts;
 
 using vrml.schema;
 
@@ -53,14 +50,8 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       IGroupNode vrmlScene,
       IReadOnlyDictionary<string, INode> definitions,
       IVrmlFileBundle fileBundle,
-      HashSet<IReadOnlyStandaloneFile> fileSet) {
-    var task = HeadlessGl.InvokeOnHeadlessGlThread(() => {
-      FreeTypeFontUtil.InitIfNeeded();
-      return ImportImpl_(vrmlScene, definitions, fileBundle, fileSet);
-    });
-
-    return task.Result;
-  }
+      HashSet<IReadOnlyStandaloneFile> fileSet)
+    => ImportImpl_(vrmlScene, definitions, fileBundle, fileSet);
 
   public static IModel ImportImpl_(
       IGroupNode vrmlScene,
@@ -156,74 +147,65 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
 
     var fontSize = 72f;
 
-    var charsByFont = new SetDictionary<(Family family, Style style), char>();
+    var fontDictionary = new Dictionary<(Family family, Style style), Font>();
     foreach (var textNode in textNodes) {
       if (textNode.String.Count == 0) {
         continue;
       }
 
       var fontStyleNode = textNode.FontStyle;
-      charsByFont.Add((fontStyleNode.Family, fontStyleNode.Style),
-                      textNode.String.SelectMany(s => s));
-    }
+      var key = (fontStyleNode.Family, fontStyleNode.Style);
+      if (fontDictionary.ContainsKey(key)) {
+        continue;
+      }
 
-    var fontDictionary = new Dictionary<(Family family, Style style), QFont>();
-    foreach (var ((family, style), chars) in charsByFont) {
-      var baseFontName = family switch {
+      var baseFontName = fontStyleNode.Family switch {
         Family.SANS => "OpenSans",
         Family.SERIF => "Merriweather",
         Family.TYPEWRITER => "CourierPrime",
         _ => throw new ArgumentOutOfRangeException()
       };
 
-      var styleText = style switch {
-        Style.BOLD                   => "Bold",
-        Style.BOLD_ITALIC            => "BoldItalic",
-        Style.ITALIC                 => "Italic",
-        Style.PLAIN or Style.REGULAR => "Regular",
+      var (styleText, fontStyle) = fontStyleNode.Style switch {
+        Style.BOLD                   => ("Bold", FontStyle.Bold),
+        Style.BOLD_ITALIC            => ("BoldItalic", FontStyle.BoldItalic),
+        Style.ITALIC                 => ("Italic", FontStyle.Italic),
+        Style.PLAIN or Style.REGULAR => ("Regular", FontStyle.Regular),
       };
 
-      var fontFile = CommonFiles.COMMON_DIRECTORY.AssertGetExistingFile(
-          $"{baseFontName}-{styleText}.ttf");
-
-      fontDictionary[(family, style)] = new QFont(
-          fontFile.FullPath,
+      fontDictionary[key] = TextImageRenderer.CreateEmbeddedFont(
+          $"{baseFontName}-{styleText}.ttf",
           fontSize,
-          new QFontBuilderConfiguration(false) {
-            charSet = string.Join("", chars),
-            textGenerationRenderHint = TextGenerationRenderHint.ANTI_ALIAS,
-          });
+          fontStyle);
     }
 
-    // First, we queue up all of the draws.
-    var textNodesAndTextures = textNodes.Select(textNode => {
-      var text = string.Join('\n', textNode.String);
+    var textTextTextureDictionary = textNodes
+        .Where(textNode => textNode.String.Count > 0)
+        .ToDictionary(
+            textNode => textNode,
+            textNode => {
+              var text = string.Join('\n', textNode.String);
 
-      var fontAlignment = textNode.FontStyle.MajorJustify switch {
-          Justify.BEGIN or Justify.FIRST => QFontAlignment.LEFT,
-          Justify.MIDDLE                 => QFontAlignment.CENTRE,
-          Justify.END                    => QFontAlignment.RIGHT,
-      };
+              var fontAlignment = textNode.FontStyle.MajorJustify switch {
+                  Justify.BEGIN or Justify.FIRST => TextHorizontalAlignment.LEFT,
+                  Justify.MIDDLE                 => TextHorizontalAlignment.CENTER,
+                  Justify.END                    => TextHorizontalAlignment.RIGHT,
+              };
 
-      var fontStyleNode = textNode.FontStyle;
-      var qFont = fontDictionary[(fontStyleNode.Family, fontStyleNode.Style)];
-      var glTextTexture
-          = new GlTextTexture(text, qFont, Color.White, fontAlignment);
+              var fontStyleNode = textNode.FontStyle;
+              var font = fontDictionary[(fontStyleNode.Family, fontStyleNode.Style)];
+              var image = TextImageRenderer.RenderToImage(
+                  text,
+                  font,
+                  SixLabors.ImageSharp.Color.White,
+                  out var metrics,
+                  fontAlignment);
 
-      return (textNode, text, glTextTexture);
-    }).ToArray();
+              var finTexture = finModel.MaterialManager.CreateTexture(image);
+              finTexture.Name = text;
 
-    var textTextTextureDictionary = textNodesAndTextures.ToDictionary(
-        tuple => tuple.textNode,
-        tuple => {
-          var image = tuple.glTextTexture.ConvertToImage(true);
-          tuple.glTextTexture.Dispose();
-
-          var finTexture = finModel.MaterialManager.CreateTexture(image);
-          finTexture.Name = tuple.text;
-
-          return finTexture;
-        });
+              return (Texture: (IReadOnlyTexture) finTexture, Metrics: metrics);
+            });
     var lazyMaterialDictionary
         = new LazyDictionary<(IMaterialNode material, IReadOnlyList<IImageTextureNode>? frames,
             ITextureTransformNode? textureTransform, TextNode?textNode, bool
@@ -266,7 +248,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                   }
                 }
               } else if (textNode != null) {
-                finTexture = textTextTextureDictionary[textNode];
+                finTexture = textTextTextureDictionary[textNode].Texture;
               }
 
               if (finTexture != null) {
@@ -295,6 +277,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
               equations.SetOutputColorAlpha(outputColorAlpha);
 
               finMaterial.SetDefaultAlphaCompare();
+              finMaterial.IsDecal = textNode != null;
 
               return finMaterial;
             });
@@ -514,39 +497,33 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                   break;
                 }
               case TextNode textNode: {
-                  var scale = 1 / fontSize;
-                  scale *= .6f; //.75
-                  scale *= textNode.FontStyle.Size;
+                  if (textNode.String.Count == 0) {
+                    break;
+                  }
 
                   var fontStyleNode = textNode.FontStyle;
-                  var font = fontDictionary[(fontStyleNode.Family, fontStyleNode.Style)];
+                  var (_, metrics) = textTextTextureDictionary[textNode];
+                  var scale = fontStyleNode.Size / metrics.PixelsPerEm;
 
-                  var firstLineHeight
-                      = font.Measure(textNode.String[0]).Height * scale;
+                  var width = metrics.Width * scale;
+                  var height = metrics.Height * scale;
+                  var baselineOffset = metrics.FirstLineBaselineY * scale;
 
-                  var text = string.Join('\n', textNode.String);
-                  var size = font.Measure(text);
-                  var width = size.Width * scale;
-                  var height = size.Height * scale;
+                  var (minX, maxX) = fontStyleNode.MajorJustify switch {
+                      Justify.BEGIN or Justify.FIRST => (0f, width),
+                      Justify.MIDDLE                 => (-width / 2f, width / 2f),
+                      Justify.END                    => (-width, 0f),
+                  };
 
-                  var depth = .05f;
+                  var (maxY, minY) = fontStyleNode.MinorJustify switch {
+                      Justify.FIRST  => (baselineOffset, baselineOffset - height),
+                      Justify.BEGIN  => (0f, -height),
+                      Justify.MIDDLE => (height / 2f, -height / 2f),
+                      Justify.END    => (height, 0f),
+                  };
 
-                  var point1 = new Vector3(-width / 2f, firstLineHeight, depth);
-                  var point2
-                      = new Vector3(width / 2f, firstLineHeight - height, depth);
-
-                  switch (textNode.FontStyle.MajorJustify) {
-                    case Justify.BEGIN or Justify.FIRST: {
-                        point1 += new Vector3(width / 2, 0, 0);
-                        point2 += new Vector3(width / 2, 0, 0);
-                        break;
-                      }
-                    case Justify.END: {
-                        point1 -= new Vector3(width / 2, 0, 0);
-                        point2 -= new Vector3(width / 2, 0, 0);
-                        break;
-                      }
-                  }
+                  var point1 = new Vector3(minX, maxY, 0);
+                  var point2 = new Vector3(maxX, minY, 0);
 
                   finMesh.AddSimpleFloor(finSkin,
                                          point1,
