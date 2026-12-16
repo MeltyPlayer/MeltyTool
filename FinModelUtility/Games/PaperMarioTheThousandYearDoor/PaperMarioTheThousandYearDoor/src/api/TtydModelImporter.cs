@@ -265,15 +265,19 @@ public sealed class TtydModelImporter
     var verticesByNormalIndex = new ListDictionary<int, IReadOnlyVertex>();
 
     foreach (var (ttydGroup, finBone, finMesh) in groupBoneMeshTuples) {
-      if (ttydGroup.SceneGraphObjectIndex == -1) {
-        continue;
-      }
-
+      // Register visibility for every group—including parent groups without
+      // geometry (SceneGraphObjectIndex == -1)—so child submeshes inherit
+      // default visibility and visibility animation toggles (main.dol RAM
+      // 0x8003c518..0x8003c854).
       var visibilityIndex = ttydGroup.VisibilityGroupIndex;
       groupMeshesByVisibilityIndex.Add(visibilityIndex, finMesh);
       finMesh.DefaultDisplayState = ttydModel.GroupVisibilities[visibilityIndex]
           ? MeshDisplayState.VISIBLE
           : MeshDisplayState.HIDDEN;
+
+      if (ttydGroup.SceneGraphObjectIndex == -1) {
+        continue;
+      }
 
       var boneWeights = finModel.Skin.GetOrCreateBoneWeights(
           VertexSpace.RELATIVE_TO_BONE,
@@ -373,9 +377,12 @@ public sealed class TtydModelImporter
 
       var baseInfo = Asserts.CastNonnull(ttydAnimationData.BaseInfos.First());
 
-      // TODO: is this right?
-      var length = baseInfo.End;
-      finAnimation.FrameCount = (int) length;
+      // Single-pose animations (End == Start, e.g. End == 0) evaluate keyframe
+      // 0 at Start (main.dol RAM 0x8003eebc..0x8003ef7c); animations with
+      // Start > 0 play the [Start, End] window.
+      var start = baseInfo.Start;
+      var duration = Math.Max(0f, baseInfo.End - start);
+      finAnimation.FrameCount = Math.Max(1, (int) MathF.Ceiling(duration));
       finAnimation.FrameRate = 60;
       finAnimation.UseLoopingInterpolation = baseInfo.Loop;
 
@@ -473,10 +480,11 @@ public sealed class TtydModelImporter
       var keyframes
           = new TtydGroupTransformKeyframes(ttydModel.GroupTransforms,
                                             finAnimation.FrameCount,
-                                            baseInfo.Loop);
+                                            baseInfo.Loop,
+                                            duration);
 
       foreach (var ttydKeyframe in ttydAnimationData.Keyframes) {
-        var keyframe = ttydKeyframe.Time;
+        var keyframe = ttydKeyframe.Time - start;
 
         var groupTransformDataDeltaCount
             = ttydKeyframe.GroupTransformDataDeltaCount;
@@ -486,7 +494,7 @@ public sealed class TtydModelImporter
                 (int) groupTransformDataDeltaCount)
             : [];
 
-        keyframes.AddDeltasForKeyframe(ttydKeyframe.Time,
+        keyframes.AddDeltasForKeyframe(keyframe,
                                        groupTransformDataDeltas);
 
         // Sets up visibility animations
@@ -533,7 +541,7 @@ public sealed class TtydModelImporter
           var vertexPositions = ttydModel.Vertices.ToArray();
           var vertexNormals = ttydModel.Normals.ToArray();
           foreach (var ttydKeyframe in ttydAnimationData.Keyframes) {
-            var keyframe = ttydKeyframe.Time;
+            var keyframe = ttydKeyframe.Time - start;
 
             var vertexPositionDeltaCount = ttydKeyframe.VertexPositionDeltaCount;
             var vertexNormalDeltaCount = ttydKeyframe.VertexNormalDeltaCount;

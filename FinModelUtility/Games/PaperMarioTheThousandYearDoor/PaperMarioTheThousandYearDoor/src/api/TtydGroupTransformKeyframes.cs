@@ -6,7 +6,8 @@ namespace ttyd.api;
 public sealed class TtydGroupTransformKeyframes(
     float[] initialTransforms,
     int animationLength,
-    bool loop = false) {
+    bool loop = false,
+    float? animationDuration = null) {
   private readonly
       List<(float keyframe, IReadOnlyList<GroupTransformDelta> deltas)>
       keyframeTimesAndDeltas_ = [];
@@ -78,7 +79,8 @@ public sealed class TtydGroupTransformKeyframes(
       var (time0, _) = this.keyframeTimesAndDeltas_[kf0];
       var (time1, deltas1) = this.keyframeTimesAndDeltas_[kf1];
 
-      var duration = kf1 == 0 ? animationLength - time0 : time1 - time0;
+      var wrapDuration = animationDuration ?? animationLength;
+      var duration = kf1 == 0 ? wrapDuration - time0 : time1 - time0;
       if (duration <= 0) {
         return;
       }
