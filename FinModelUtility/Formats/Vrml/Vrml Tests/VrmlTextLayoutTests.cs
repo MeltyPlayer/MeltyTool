@@ -3,6 +3,7 @@ using System.Text;
 using fin.image;
 using fin.io;
 using fin.model;
+using fin.testing;
 
 using NUnit.Framework;
 
@@ -148,6 +149,94 @@ public sealed class VrmlTextLayoutTests {
         """);
 
     Assert.That(maxY2 - minY2, Is.EqualTo((maxY1 - minY1) * 2f).Within(1e-5f));
+  }
+
+  [Test]
+  public void TestConsecutiveLinesAdvanceByOneSizeUnit() {
+    FinImage.Initialize();
+
+    var (oneMinY, oneMaxY) = ImportSingleTextYBounds_(
+        """
+        #VRML V2.0 utf8
+        Shape {
+          appearance Appearance {
+            material Material {}
+          }
+          geometry Text {
+            string [ "HHHH" ]
+            fontStyle FontStyle {
+              family "SANS"
+              size 1.5
+            }
+          }
+        }
+        """);
+
+    var (twoMinY, twoMaxY) = ImportSingleTextYBounds_(
+        """
+        #VRML V2.0 utf8
+        Shape {
+          appearance Appearance {
+            material Material {}
+          }
+          geometry Text {
+            string [ "HHHH", "HHHH" ]
+            fontStyle FontStyle {
+              family "SANS"
+              size 1.5
+            }
+          }
+        }
+        """);
+
+    Assert.That((twoMaxY - twoMinY) - (oneMaxY - oneMinY),
+                Is.EqualTo(1.5f).Within(0.02f));
+  }
+
+  [Test]
+  public void TestAdventurelandTikiSignFitsWithinBackingBoard() {
+    FinImage.Initialize();
+
+    var goldensDir = GoldenAssert.GetRootGoldensDirectory(
+        typeof(VrmlTextLayoutTests).Assembly);
+    var wrlFile = goldensDir
+        .AssertGetExistingSubdir("Adventureland/input")
+        .AssertGetExistingFile("Adventureland.wrl");
+
+    var model = new VrmlModelImporter().Import(
+        new VrmlModelFileBundle { WrlFile = new FinFile(wrlFile.FullPath) });
+
+    var checkedCount = 0;
+    foreach (var mesh in model.Skin.Meshes) {
+      foreach (var prim in mesh.Primitives) {
+        var matName = prim.Material?.Name;
+        if (matName is not ("Enchanted\nTiki Room" or "Under New Management")) {
+          continue;
+        }
+
+        var min = new System.Numerics.Vector3(float.MaxValue);
+        var max = new System.Numerics.Vector3(float.MinValue);
+        foreach (var vtx in prim.Vertices) {
+          var pos = vtx.LocalPosition;
+          if (vtx.BoneWeights != null) {
+            pos = System.Numerics.Vector3.Transform(
+                pos,
+                vtx.BoneWeights.Weights[0].Bone.Transform.WorldMatrix);
+          }
+
+          min = System.Numerics.Vector3.Min(min, pos);
+          max = System.Numerics.Vector3.Max(max, pos);
+        }
+
+        Assert.That(min.Z, Is.GreaterThan(-32.5424f));
+        Assert.That(max.Z, Is.LessThan(-24.684645f));
+        Assert.That(min.Y, Is.GreaterThan(0.00015f));
+        Assert.That(max.Y, Is.LessThan(4.418827f));
+        ++checkedCount;
+      }
+    }
+
+    Assert.That(checkedCount, Is.GreaterThanOrEqualTo(2));
   }
 
   [Test]

@@ -160,9 +160,9 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       }
 
       var baseFontName = fontStyleNode.Family switch {
-        Family.SANS => "OpenSans",
-        Family.SERIF => "Merriweather",
-        Family.TYPEWRITER => "CourierPrime",
+        Family.SANS => "Arimo",
+        Family.SERIF => "Tinos",
+        Family.TYPEWRITER => "Cousine",
         _ => throw new ArgumentOutOfRangeException()
       };
 

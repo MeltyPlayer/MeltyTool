@@ -8,18 +8,18 @@ using Assert = NUnit.Framework.Assert;
 namespace fin.image.util;
 
 public sealed class TextImageRendererTests {
-  [TestCase("OpenSans-Regular.ttf", FontStyle.Regular)]
-  [TestCase("OpenSans-Bold.ttf", FontStyle.Bold)]
-  [TestCase("OpenSans-Italic.ttf", FontStyle.Italic)]
-  [TestCase("OpenSans-BoldItalic.ttf", FontStyle.BoldItalic)]
-  [TestCase("Merriweather-Regular.ttf", FontStyle.Regular)]
-  [TestCase("Merriweather-Bold.ttf", FontStyle.Bold)]
-  [TestCase("Merriweather-Italic.ttf", FontStyle.Italic)]
-  [TestCase("Merriweather-BoldItalic.ttf", FontStyle.BoldItalic)]
-  [TestCase("CourierPrime-Regular.ttf", FontStyle.Regular)]
-  [TestCase("CourierPrime-Bold.ttf", FontStyle.Bold)]
-  [TestCase("CourierPrime-Italic.ttf", FontStyle.Italic)]
-  [TestCase("CourierPrime-BoldItalic.ttf", FontStyle.BoldItalic)]
+  [TestCase("Arimo-Regular.ttf", FontStyle.Regular)]
+  [TestCase("Arimo-Bold.ttf", FontStyle.Bold)]
+  [TestCase("Arimo-Italic.ttf", FontStyle.Italic)]
+  [TestCase("Arimo-BoldItalic.ttf", FontStyle.BoldItalic)]
+  [TestCase("Tinos-Regular.ttf", FontStyle.Regular)]
+  [TestCase("Tinos-Bold.ttf", FontStyle.Bold)]
+  [TestCase("Tinos-Italic.ttf", FontStyle.Italic)]
+  [TestCase("Tinos-BoldItalic.ttf", FontStyle.BoldItalic)]
+  [TestCase("Cousine-Regular.ttf", FontStyle.Regular)]
+  [TestCase("Cousine-Bold.ttf", FontStyle.Bold)]
+  [TestCase("Cousine-Italic.ttf", FontStyle.Italic)]
+  [TestCase("Cousine-BoldItalic.ttf", FontStyle.BoldItalic)]
   public void TestEmbeddedFontsLoadAndRenderNonEmptyAlpha(
       string fontFileName,
       FontStyle style) {
@@ -54,7 +54,7 @@ public sealed class TextImageRendererTests {
 
   [Test]
   public void TestEmptyTextProducesSafeNonZeroImage() {
-    var font = TextImageRenderer.CreateEmbeddedFont("OpenSans-Regular.ttf", 72f);
+    var font = TextImageRenderer.CreateEmbeddedFont("Arimo-Regular.ttf", 72f);
     using var image = TextImageRenderer.RenderToImage("", font, Color.White);
 
     Assert.That(image.Width, Is.EqualTo(1));
@@ -63,7 +63,7 @@ public sealed class TextImageRendererTests {
 
   [Test]
   public void TestMultiLineCenterAndRightAlignmentPositionTopLineRelativeToBottomLine() {
-    var font = TextImageRenderer.CreateEmbeddedFont("OpenSans-Regular.ttf", 72f);
+    var font = TextImageRenderer.CreateEmbeddedFont("Arimo-Regular.ttf", 72f);
 
     using var centered = TextImageRenderer.RenderToImage(
         "I\nMMMMM",
@@ -84,9 +84,9 @@ public sealed class TextImageRendererTests {
     Assert.That(rightFirstLineMinX, Is.GreaterThan(right.Width * 3 / 4));
   }
 
-  [TestCase("OpenSans-Regular.ttf")]
-  [TestCase("Merriweather-Regular.ttf")]
-  [TestCase("CourierPrime-Regular.ttf")]
+  [TestCase("Arimo-Regular.ttf")]
+  [TestCase("Tinos-Regular.ttf")]
+  [TestCase("Cousine-Regular.ttf")]
   public void TestFirstLineBaselineMatchesFlatCapBottom(string fontFileName) {
     var font = TextImageRenderer.CreateEmbeddedFont(fontFileName, 72f);
 
@@ -108,6 +108,31 @@ public sealed class TextImageRendererTests {
                 Is.EqualTo(flatImg.Height).Within(1f));
     Assert.That(descMetrics.Height,
                 Is.GreaterThan(flatMetrics.Height * 1.5f));
+  }
+
+  [TestCase("Arimo-Regular.ttf")]
+  [TestCase("Tinos-Regular.ttf")]
+  [TestCase("Cousine-Regular.ttf")]
+  public void TestDefaultLineSpacingAdvancesByOneEm(string fontFileName) {
+    var font = TextImageRenderer.CreateEmbeddedFont(fontFileName, 72f);
+
+    using var oneLineImg = TextImageRenderer.RenderToImage(
+        "HHHH",
+        font,
+        Color.White,
+        out var oneMetrics);
+    using var twoLineImg = TextImageRenderer.RenderToImage(
+        "HHHH\nHHHH",
+        font,
+        Color.White,
+        out var twoMetrics);
+
+    Assert.That(twoMetrics.FirstLineBaselineY,
+                Is.EqualTo(oneMetrics.FirstLineBaselineY).Within(0.01f));
+    Assert.That(oneMetrics.FirstLineBaselineY,
+                Is.EqualTo(oneLineImg.Height).Within(1f));
+    Assert.That(twoLineImg.Height - oneLineImg.Height,
+                Is.EqualTo(oneMetrics.PixelsPerEm).Within(2f));
   }
 
   private static int FindMinOpaqueXInTopHalf_(IImage image) {

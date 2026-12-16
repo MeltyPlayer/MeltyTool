@@ -47,24 +47,28 @@ public static class TextImageRenderer {
   public static float GetFirstLineBaselineY(
       Font font,
       string text,
-      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT) {
+      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT,
+      float lineSpacing = 1f) {
     if (string.IsNullOrEmpty(text)) {
       return 0;
     }
 
-    var (_, _, minY, _, _, baselineY) = MeasureLayout_(text, font, alignment);
+    var (_, _, minY, _, _, baselineY)
+        = MeasureLayout_(text, font, alignment, lineSpacing);
     return baselineY - minY;
   }
 
   public static Vector2 Measure(
       string text,
       Font font,
-      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT) {
+      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT,
+      float lineSpacing = 1f) {
     if (string.IsNullOrEmpty(text)) {
       return Vector2.Zero;
     }
 
-    var (_, _, _, width, height, _) = MeasureLayout_(text, font, alignment);
+    var (_, _, _, width, height, _)
+        = MeasureLayout_(text, font, alignment, lineSpacing);
     return new Vector2(width, height);
   }
 
@@ -72,15 +76,17 @@ public static class TextImageRenderer {
       string text,
       Font font,
       SixLabors.ImageSharp.Color color,
-      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT)
-    => RenderToImage(text, font, color, out _, alignment);
+      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT,
+      float lineSpacing = 1f)
+    => RenderToImage(text, font, color, out _, alignment, lineSpacing);
 
   public static IImage RenderToImage(
       string text,
       Font font,
       SixLabors.ImageSharp.Color color,
       out TextLayoutMetrics metrics,
-      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT) {
+      TextHorizontalAlignment alignment = TextHorizontalAlignment.LEFT,
+      float lineSpacing = 1f) {
     var pixelsPerEm = GetPixelsPerEm(font);
     if (string.IsNullOrWhiteSpace(text)) {
       metrics = new TextLayoutMetrics(1, 1, 0, pixelsPerEm);
@@ -88,12 +94,13 @@ public static class TextImageRenderer {
     }
 
     var (_, minX, minY, width, height, baselineY)
-        = MeasureLayout_(text, font, alignment);
+        = MeasureLayout_(text, font, alignment, lineSpacing);
 
     var drawOptions = CreateOptions_(
         font,
         alignment,
-        new PointF(-minX, -minY));
+        new PointF(-minX, -minY),
+        lineSpacing);
 
     var image = new Image<Rgba32>(width, height);
     image.Mutate(ctx => ctx.DrawText(drawOptions, text, color));
@@ -109,8 +116,9 @@ public static class TextImageRenderer {
       MeasureLayout_(
           string text,
           Font font,
-          TextHorizontalAlignment alignment) {
-    var options = CreateOptions_(font, alignment, PointF.Empty);
+          TextHorizontalAlignment alignment,
+          float lineSpacing) {
+    var options = CreateOptions_(font, alignment, PointF.Empty, lineSpacing);
     var bounds = TextMeasurer.MeasureBounds(text, options);
     var minX = MathF.Floor(bounds.Left);
     var minY = MathF.Floor(bounds.Top);
@@ -119,14 +127,15 @@ public static class TextImageRenderer {
 
     var fontMetrics = font.FontMetrics;
     var horizontalMetrics = fontMetrics.HorizontalMetrics;
-    // With VerticalAlignment.Top at Origin = (0, 0), SixLabors.Fonts shifts
-    // the glyph origin down from Ascender by half of (Ascender - Descender - UnitsPerEm).
-    var baselineFontUnits = (horizontalMetrics.Ascender +
-                             horizontalMetrics.Descender +
-                             fontMetrics.UnitsPerEm) * 0.5f;
-    var baselineY = baselineFontUnits *
-                    GetPixelsPerEm(font) /
-                    fontMetrics.UnitsPerEm;
+    var pixelsPerEm = GetPixelsPerEm(font);
+    // With VerticalAlignment.Top at Origin = (0, 0), SixLabors.Fonts places
+    // line 0's baseline at Ascender - (LineHeight - UnitsPerEm) / 2 in font units,
+    // shifted vertically by pixelsPerEm * (lineSpacing - 1) / 2.
+    var baselineFontUnits =
+        horizontalMetrics.Ascender -
+        (horizontalMetrics.LineHeight - fontMetrics.UnitsPerEm) * 0.5f;
+    var baselineY = baselineFontUnits * pixelsPerEm / fontMetrics.UnitsPerEm +
+                    pixelsPerEm * 0.5f * (lineSpacing - 1f);
 
     return (bounds, minX, minY, width, height, baselineY);
   }
@@ -134,9 +143,11 @@ public static class TextImageRenderer {
   private static RichTextOptions CreateOptions_(
       Font font,
       TextHorizontalAlignment alignment,
-      PointF origin)
+      PointF origin,
+      float lineSpacing)
     => new(font) {
         Dpi = DPI,
+        LineSpacing = lineSpacing,
         TextAlignment = alignment switch {
             TextHorizontalAlignment.LEFT   => TextAlignment.Start,
             TextHorizontalAlignment.CENTER => TextAlignment.Center,
