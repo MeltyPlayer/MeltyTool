@@ -18,7 +18,6 @@ public sealed class MeleeModelGoldenTests
 
   public override MeleeModelFileBundle GetFileBundleFromDirectory(
       IFileHierarchyDirectory directory) {
-    var gameName = directory.Parent.Parent.Name;
     var datFiles = directory.FilesWithExtension(".dat").ToArray();
     if (datFiles.Length == 1) {
       return new MeleeModelFileBundle {
@@ -26,11 +25,31 @@ public sealed class MeleeModelGoldenTests
       };
     }
 
+    var animationDatFile =
+        datFiles.Single(f => f.Name.EndsWith("AJ.dat"));
+    var plCoDatFile = datFiles.SingleOrDefault(
+        f => f.Name.Equals("PlCo.dat", StringComparison.OrdinalIgnoreCase));
+    var kirbyCopyDatFile = datFiles.SingleOrDefault(
+        f => f.NameWithoutExtension.StartsWith(
+            "PlKbCp",
+            StringComparison.OrdinalIgnoreCase));
+    var fighterDatFile = datFiles.Single(
+        f => f != animationDatFile &&
+             f != plCoDatFile &&
+             f != kirbyCopyDatFile &&
+             f.NameWithoutExtension.Length == 4);
+    var primaryDatFile = datFiles.Single(
+        f => f != animationDatFile &&
+             f != plCoDatFile &&
+             f != kirbyCopyDatFile &&
+             f != fighterDatFile);
+
     return new MeleeModelFileBundle {
-        PrimaryDatFile = datFiles.Single(f => f.Name.EndsWith("Nr.dat")),
-        AnimationDatFile = datFiles.Single(f => f.Name.EndsWith("AJ.dat")),
-        FighterDatFile = datFiles.Single(f => !f.Name.EndsWith("Nr.dat") &&
-                                              !f.Name.EndsWith("AJ.dat")),
+        PrimaryDatFile = primaryDatFile,
+        AnimationDatFile = animationDatFile,
+        FighterDatFile = fighterDatFile,
+        PlCoDatFile = plCoDatFile,
+        KirbyCopyDatFile = kirbyCopyDatFile,
     };
   }
 

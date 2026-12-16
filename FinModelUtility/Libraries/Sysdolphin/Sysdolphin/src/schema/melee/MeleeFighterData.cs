@@ -44,4 +44,7 @@ public sealed partial class MeleeFighterData : IDatNode, IBinaryDeserializable {
 
   [RAtPointer(nameof(FighterBoneTableOffset))]
   public MeleeFighterBoneIds FighterBoneIds { get; } = new();
+
+  [RAtPointerOrNull(nameof(PhysicsOffset))]
+  public MeleeDynamicBehaviors? DynamicBehaviors { get; set; }
 }

@@ -49,6 +49,13 @@ public sealed class BasicTileReader<TPixel>(
 
       if (outOfBounds) {
         pixelReader.Decode(currentBytes, junk, 0);
+      } else if (xx + x + pixelReader.PixelsPerRead > imageWidth) {
+        // Odd image widths at the right edge cannot hold all PixelsPerRead
+        // pixels without spilling into the next row.
+        pixelReader.Decode(currentBytes, junk, 0);
+        var validPixels = imageWidth - (xx + x);
+        var dstOffs = (yy + y) * imageWidth + xx + x;
+        junk[..validPixels].CopyTo(scan0.Slice(dstOffs, validPixels));
       } else {
         var dstOffs = (yy + y) * imageWidth + xx + x;
         pixelReader.Decode(currentBytes, scan0, dstOffs);

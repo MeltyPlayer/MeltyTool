@@ -1,4 +1,5 @@
 ﻿using sysdolphin.api;
+using sysdolphin.schema.melee;
 
 using fin.io;
 using fin.io.bundles;
@@ -94,11 +95,21 @@ public sealed class SuperSmashBrosMeleeFileBundleGatherer
                                   // PlKbCp<Fighter>.dat are copy-ability fighter data files, not models.
                                   !pair.Key.StartsWith("PlKbCp"))
                    .Select(pair => pair.Value)) {
+        IFileHierarchyFile? kirbyCopyFile = null;
+        var victimSuffix = MeleeCostumeUtil.TryGetKirbyCopyVictimSuffix(
+            modelFile.NameWithoutExtension.ToString());
+        if (victimSuffix != null) {
+          plFilesByNameWithoutExtension.TryGetValue(
+              $"PlKbCp{victimSuffix}",
+              out kirbyCopyFile);
+        }
+
         organizer.Add(new MeleeModelFileBundle {
             PrimaryDatFile = modelFile,
             AnimationDatFile = animationFile,
             FighterDatFile = fighterFile,
             PlCoDatFile = plCoFile,
+            KirbyCopyDatFile = kirbyCopyFile,
         });
       }
     }

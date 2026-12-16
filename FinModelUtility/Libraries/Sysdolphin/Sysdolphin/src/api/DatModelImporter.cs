@@ -450,14 +450,10 @@ public sealed class DatModelImporter
 
                     finVertex.SetColor(datVertex.Color);
 
-                    if (datVertex.Uv0 != null) {
-                      var uv0 = datVertex.Uv0.Value;
-                      finVertex.SetUv(0, uv0.X, uv0.Y);
-                    }
-
-                    if (datVertex.Uv1 != null) {
-                      var uv1 = datVertex.Uv1.Value;
-                      finVertex.SetUv(1, uv1.X, uv1.Y);
+                    for (var u = 0; u < datVertex.Uvs.Length; ++u) {
+                      if (datVertex.Uvs[u] is { } uv) {
+                        finVertex.SetUv(u, uv.X, uv.Y);
+                      }
                     }
 
                     // TODO: Is this right???

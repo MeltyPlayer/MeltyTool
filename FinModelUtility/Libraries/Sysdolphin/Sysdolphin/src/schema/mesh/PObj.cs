@@ -138,8 +138,11 @@ public partial class PObj : IDatLinkedListNode<PObj>, IBinaryDeserializable {
     var positionAttr = this.VertexDescriptors[GxVertexAttribute.Position];
     var normalAttr = this.VertexDescriptors[GxVertexAttribute.Normal];
     var nbtAttr = this.VertexDescriptors[GxVertexAttribute.NBT];
-    var uv0Attr = this.VertexDescriptors[GxVertexAttribute.Tex0Coord];
-    var uv1Attr = this.VertexDescriptors[GxVertexAttribute.Tex1Coord];
+    const int MAX_TEX_COORDS = 8;
+    var uvAttrs = new VertexDescriptor?[MAX_TEX_COORDS];
+    for (var u = 0; u < MAX_TEX_COORDS; ++u) {
+      uvAttrs[u] = this.VertexDescriptors[GxVertexAttribute.Tex0Coord + (uint) u];
+    }
     var color0Attr = this.VertexDescriptors[GxVertexAttribute.Color0];
 
     br.Position = this.Header.DisplayListOffset;
@@ -188,14 +191,11 @@ public partial class PObj : IDatLinkedListNode<PObj>, IBinaryDeserializable {
                     });
               }
 
-              var uv0Index = v.TexCoord0Index;
-              if (uv0Index != null) {
-                datVertex.Uv0 = br.ReadVector2(uv0Index.Value, uv0Attr!);
-              }
-
-              var uv1Index = v.TexCoord1Index;
-              if (uv1Index != null) {
-                datVertex.Uv1 = br.ReadVector2(uv1Index.Value, uv1Attr!);
+              for (var u = 0; u < MAX_TEX_COORDS; ++u) {
+                var uvIndex = v.GetTexCoord(u);
+                if (uvIndex != null) {
+                  datVertex.Uvs[u] = br.ReadVector2(uvIndex.Value, uvAttrs[u]!);
+                }
               }
 
               var color0IndexOrValue = v.Color0IndexOrValue;
@@ -290,8 +290,7 @@ public sealed class DatVertex {
   public Vector3? Normal { get; set; }
   public Vector3? Binormal { get; set; }
   public Vector3? Tangent { get; set; }
-  public Vector2? Uv0 { get; set; }
-  public Vector2? Uv1 { get; set; }
+  public Vector2?[] Uvs { get; } = new Vector2?[8];
   public IColor? Color { get; set; }
 }
 

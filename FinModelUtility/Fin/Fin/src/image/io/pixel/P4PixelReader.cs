@@ -21,7 +21,7 @@ public sealed class P4PixelReader : IPixelReader<L8> {
     var lower = (byte) (value & 0xF);
 
     scan0[offset + 0] = new L8(upper);
-    if (scan0.Length > 1) {
+    if (offset + 1 < scan0.Length) {
       scan0[offset + 1] = new L8(lower);
     }
   }

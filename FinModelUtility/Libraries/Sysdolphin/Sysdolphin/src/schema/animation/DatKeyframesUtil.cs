@@ -33,9 +33,21 @@ public static class DatKeyframesUtil {
     var keys = ReadFObjKeys_(br, datKeyframes);
     Span<InterpolationRegisters> buffer
         = stackalloc InterpolationRegisters[keys.Count];
-    var interpolations = GetInterpolationsFromFObjKeys_(keys, buffer);
+    var interpolations = GetInterpolationsFromFObjKeys_(
+        keys,
+        buffer,
+        out var singleKeyFrame,
+        out var singleKeyValue);
 
     if (interpolations.Length == 0) {
+      if (singleKeyFrame is int frame && frame >= 0) {
+        keyframes.AddLast(new DatKeyframe {
+            Frame = frame,
+            IncomingValue = singleKeyValue,
+            OutgoingValue = singleKeyValue,
+            OutgoingTangent = null,
+        });
+      }
       return;
     }
 
@@ -57,9 +69,18 @@ public static class DatKeyframesUtil {
       currentKeyframe.OutgoingValue = interpolation.FromValue;
       currentKeyframe.OutgoingTangent = interpolation.FromTangent;
 
+      var isConstant = interpolation.InterpolationType is
+          GxInterpolationType.ConstantSection;
+      var isLinear = interpolation.InterpolationType is
+          GxInterpolationType.LinearSection;
+
       nextKeyframe = new() {
           Frame = interpolation.ToFrame,
-          IncomingValue = interpolation.ToValue,
+          // Constant segments hold FromValue across [FromFrame, ToFrame) and
+          // jump to ToValue at ToFrame (matching HSD_FObjUpdateVal).
+          IncomingValue = isConstant
+              ? interpolation.FromValue
+              : interpolation.ToValue,
           IncomingTangent = interpolation.ToTangent,
           OutgoingValue = interpolation.ToValue,
       };
@@ -68,15 +89,7 @@ public static class DatKeyframesUtil {
         keyframes.AddLast(nextKeyframe);
       }
 
-      if (interpolation.InterpolationType is GxInterpolationType
-              .ConstantSection) {
-        currentKeyframe.OutgoingValue
-            = nextKeyframe.IncomingValue = interpolation.ToValue;
-      }
-
-      if (interpolation.InterpolationType is
-          GxInterpolationType.ConstantSection
-          or GxInterpolationType.LinearSection) {
+      if (isConstant || isLinear) {
         currentKeyframe.OutgoingTangent = nextKeyframe.IncomingTangent = null;
       }
     }
@@ -94,86 +107,84 @@ public static class DatKeyframesUtil {
 
   /// <summary>
   ///   Helper method for getting the interpolations between each of the FObj
-  ///   keyframes.
+  ///   keyframes, matching HSD_FObjInterpret in main.dol (0x8036b030):
+  ///   key_k's opcode governs the segment [frame_k, frame_{k+1}].
   /// </summary>
   private static ReadOnlySpan<InterpolationRegisters>
       GetInterpolationsFromFObjKeys_(
           IReadOnlyList<FObjKey> keys,
-          Span<InterpolationRegisters> buffer) {
+          Span<InterpolationRegisters> buffer,
+          out int? singleKeyFrame,
+          out float singleKeyValue) {
     var index = 0;
 
-    float fromValue = 0;
-    float toValue = 0;
-    float fromTangent = 0;
-    float toTangent = 0;
-    int fromFrame = 0;
-    int toFrame = 0;
+    float p0 = 0;
+    float p1 = 0;
+    float d0 = 0;
+    float d1 = 0;
+    var op = GxInterpolationType.None;
+    var opPrev = GxInterpolationType.None;
+    var hasFirstKey = false;
+    var prevFrame = 0;
 
     foreach (var key in keys) {
-      var interpolationType = key.InterpolationType;
+      opPrev = op;
+      op = key.InterpolationType;
 
-      var timeChanged = false;
-
-      switch (interpolationType) {
+      switch (op) {
+        case GxInterpolationType.FromTangentSetter:
+          d0 = d1;
+          d1 = key.Tangent;
+          continue;
         case GxInterpolationType.ConstantSection:
-          fromValue = toValue = key.Value;
-          fromTangent = toTangent = 0;
-          fromFrame = toFrame;
-          toFrame = key.Frame;
-
-          timeChanged = true;
-          break;
         case GxInterpolationType.LinearSection:
-          fromValue = toValue;
-          toValue = key.Value;
-          fromTangent = toTangent = 0;
-          fromFrame = toFrame;
-          toFrame = key.Frame;
-
-          timeChanged = true;
+          p0 = p1;
+          p1 = key.Value;
+          if (opPrev != GxInterpolationType.FromTangentSetter) {
+            d0 = d1;
+            d1 = 0;
+          }
           break;
         case GxInterpolationType.SplineTo0Section:
-          fromValue = toValue;
-          fromTangent = toTangent;
-          toValue = key.Value;
-          toTangent = 0;
-          fromFrame = toFrame;
-          toFrame = key.Frame;
-
-          timeChanged = true;
+          p0 = p1;
+          p1 = key.Value;
+          d0 = d1;
+          d1 = 0;
           break;
         case GxInterpolationType.SplineSection:
-          fromValue = toValue;
-          toValue = key.Value;
-          fromTangent = toTangent;
-          toTangent = key.Tangent;
-          fromFrame = toFrame;
-          toFrame = key.Frame;
-
-          timeChanged = true;
-          break;
-        case GxInterpolationType.FromTangentSetter:
-          fromTangent = toTangent;
-          toTangent = key.Tangent;
+          p0 = p1;
+          p1 = key.Value;
+          d0 = d1;
+          d1 = key.Tangent;
           break;
         case GxInterpolationType.FromValueSetter:
-          toValue = key.Value;
-          fromValue = key.Value;
+          p1 = key.Value;
           break;
       }
 
-      if (timeChanged && fromFrame != toFrame) {
+      if (!hasFirstKey) {
+        hasFirstKey = true;
+        prevFrame = key.Frame;
+        continue;
+      }
+
+      if (prevFrame != key.Frame) {
         buffer[index++] = new InterpolationRegisters {
-            InterpolationType = interpolationType,
-            FromValue = fromValue,
-            ToValue = toValue,
-            FromTangent = fromTangent,
-            ToTangent = toTangent,
-            FromFrame = fromFrame,
-            ToFrame = toFrame,
+            InterpolationType = opPrev,
+            FromValue = p0,
+            ToValue = p1,
+            FromTangent = d0,
+            ToTangent = d1,
+            FromFrame = prevFrame,
+            ToFrame = key.Frame,
         };
       }
+
+      prevFrame = key.Frame;
     }
+
+    singleKeyFrame = hasFirstKey && index == 0 ? prevFrame : null;
+    singleKeyValue = p1;
 
     return buffer[..index];
   }

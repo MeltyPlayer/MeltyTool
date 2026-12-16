@@ -24,24 +24,49 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
                             .Subfiles
                             .Single();
 
-    // Skips lower-LOD meshes based on data from fighter file.
+    var primaryNameWithoutExtension =
+        modelFileBundle.PrimaryDatFile.NameWithoutExtension.ToString();
+
+    // Skips lower-LOD meshes based on data from fighter / Kirby copy files.
     // TODO: Support LODs instead of skipping lower-LOD DObjs.
     HashSet<byte>? lowPolyDObjIndices = null;
     int? headBoneIndex = null;
+    MeleeFighterData? fighterData = null;
+
+    var kirbyCopyDatFile = modelFileBundle.KirbyCopyDatFile ??
+        TryResolveKirbyCopyDatFile_(
+            modelFileBundle.PrimaryDatFile,
+            primaryNameWithoutExtension);
+    if (kirbyCopyDatFile != null) {
+      var kirbyCopyDat = kirbyCopyDatFile.ReadNew<Dat>(Endianness.BigEndian);
+      var kirbyCopyData =
+          kirbyCopyDat.Subfiles
+                      .SelectMany(
+                          s => s.GetRootNodesOfType<MeleeKirbyCopyData>())
+                      .FirstOrDefault();
+      if (kirbyCopyData?.LowPoly != null) {
+        lowPolyDObjIndices = [];
+        AddLookupTableByteEntries_(kirbyCopyData.LowPoly, lowPolyDObjIndices);
+      }
+    }
+
     if (fighterDatSubfile != null) {
-      var fighterData =
+      fighterData =
           fighterDatSubfile.GetRootNodesOfType<MeleeFighterData>()
                            .Single();
       headBoneIndex = fighterData.FighterBoneIds.HeadBone;
 
-      var lowPoly = fighterData.ModelLookupTables
-                               .CostumeVisibilityLookupTable
-                               ?.LowPoly;
-      if (lowPoly != null) {
-        lowPolyDObjIndices = [];
-        foreach (var lookupEntry in lowPoly.LookupEntries ?? []) {
-          foreach (var byteEntry in lookupEntry.ByteEntries) {
-            lowPolyDObjIndices.Add(byteEntry);
+      if (lowPolyDObjIndices == null) {
+        var costumeIndex =
+            MeleeCostumeUtil.GetCostumeIndex(primaryNameWithoutExtension);
+        var costumeVisibilityTable =
+            fighterData.ModelLookupTables.GetCostumeVisibilityLookupTable(
+                costumeIndex);
+        var lowPolySlots = costumeVisibilityTable?.LowPolySlots;
+        if (lowPolySlots != null) {
+          lowPolyDObjIndices = [];
+          foreach (var slot in lowPolySlots) {
+            AddLookupTableByteEntries_(slot, lowPolyDObjIndices);
           }
         }
       }
@@ -64,6 +89,10 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
 
     if (fighterDatFile != null) {
       files.Add(fighterDatFile);
+    }
+
+    if (kirbyCopyDatFile != null) {
+      files.Add(kirbyCopyDatFile);
     }
 
     var plCoDatFile = modelFileBundle.PlCoDatFile;
@@ -130,10 +159,45 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
             DatBoneTracksHelper.AddDatKeyframesToBoneTracks(trackNode,
               boneTracks);
           }
+
+          var dynamicChains = fighterData?.DynamicBehaviors?.Chains;
+          if (dynamicChains is { Count: > 0 }) {
+            MeleeDynamicsRestPoseHelper.ApplyRestPoses(
+                jObjs,
+                finBoneByJObj,
+                dynamicChains,
+                finAnimation);
+          }
         }
       }
     }
 
     return finModel;
+  }
+
+  private static IReadOnlyTreeFile? TryResolveKirbyCopyDatFile_(
+      IReadOnlyTreeFile primaryDatFile,
+      string primaryNameWithoutExtension) {
+    var victimSuffix = MeleeCostumeUtil.TryGetKirbyCopyVictimSuffix(
+        primaryNameWithoutExtension);
+    if (victimSuffix == null) {
+      return null;
+    }
+
+    return primaryDatFile.AssertGetParent()
+                         .TryToGetExistingFile($"PlKbCp{victimSuffix}.dat",
+                                               out var copyFile)
+        ? copyFile
+        : null;
+  }
+
+  private static void AddLookupTableByteEntries_(
+      MeleeLookupTable lookupTable,
+      HashSet<byte> indices) {
+    foreach (var lookupEntry in lookupTable.LookupEntries ?? []) {
+      foreach (var byteEntry in lookupEntry.ByteEntries) {
+        indices.Add(byteEntry);
+      }
+    }
   }
 }

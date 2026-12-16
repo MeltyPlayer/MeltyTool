@@ -1,22 +1,18 @@
-using schema.binary;
-using schema.binary.attributes;
-
 namespace sysdolphin.schema.melee;
 
 /// <summary>
 ///   Shamelessly stolen from:
 ///   https://github.com/Ploaj/HSDLib/blob/master/HSDRaw/Melee/Pl/SBM_PlayerModelLookupTables.cs#L28
 /// </summary>
-[BinarySchema]
-public sealed partial class MeleeCostumeLookupTable : IBinaryDeserializable {
-  public uint HighPolyOffset { get; set; }
-  public uint LowPolyOffset { get; set; }
+public sealed class MeleeCostumeLookupTable {
+  public uint HighPolyOffset { get; init; }
+  public uint LowPolyOffset { get; init; }
+  public uint MetalHighPolyOffset { get; init; }
+  public uint MetalLowPolyOffset { get; init; }
 
-  // TODO: Handle rest
+  public IReadOnlyList<MeleeLookupTable>? HighPolySlots { get; init; }
+  public IReadOnlyList<MeleeLookupTable>? LowPolySlots { get; init; }
 
-  [RAtPointerOrNull(nameof(HighPolyOffset))]
-  public MeleeLookupTable? HighPoly { get; set; }
-
-  [RAtPointerOrNull(nameof(LowPolyOffset))]
-  public MeleeLookupTable? LowPoly { get; set; }
+  public MeleeLookupTable? HighPoly => this.HighPolySlots?.FirstOrDefault();
+  public MeleeLookupTable? LowPoly => this.LowPolySlots?.FirstOrDefault();
 }
