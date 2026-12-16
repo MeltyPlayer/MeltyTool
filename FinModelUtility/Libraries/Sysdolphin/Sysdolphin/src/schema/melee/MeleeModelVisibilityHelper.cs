@@ -143,6 +143,13 @@ public static class MeleeModelVisibilityHelper {
     return hidden;
   }
 
+  private static ReadOnlySpan<byte> KIRBY_STONE_TRANSFORM_MASK_ => [
+      0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1,
+  ];
+
+  // main.dol 0x803cb4ec: { 0, 2, 3, 4, 5, 6 } — entries 2..6 in PlKb slot 0.
+  private static readonly int[] KIRBY_STONE_SLOT_ENTRIES_ = [2, 3, 4, 5, 6];
+
   public static Dictionary<string, IReadOnlyList<ModelPartVisibilityEvent>>
       BuildVisibilityEventsByActionName(
           MeleeFighterKind? fighterKind,
@@ -154,6 +161,9 @@ public static class MeleeModelVisibilityHelper {
       return result;
     }
 
+    var variantsByShortName =
+        new Dictionary<string, List<IReadOnlyList<ModelPartVisibilityEvent>>>(
+            StringComparer.Ordinal);
     foreach (var action in fighterData.FighterActions.Concat(
                  fighterData.DemoActions)) {
       if (action.Name == null || action.VisibilityEvents.Count == 0) {
@@ -161,10 +171,106 @@ public static class MeleeModelVisibilityHelper {
       }
 
       var shortName = ExtractShortActionName(action.Name);
-      result.TryAdd(shortName, action.VisibilityEvents);
+      if (!variantsByShortName.TryGetValue(shortName, out var variants)) {
+        variants = [];
+        variantsByShortName[shortName] = variants;
+      }
+      variants.Add(action.VisibilityEvents);
+    }
+
+    foreach (var (shortName, variants) in variantsByShortName) {
+      result[shortName] = variants.Count == 1
+          ? variants[0]
+          : MergeVariantEvents_(variants);
     }
 
     return result;
+  }
+
+  /// <summary>
+  ///   Merges visibility scripts from multiple FighterAction rows sharing the
+  ///   same animation name (e.g., Peach's AttackS4 golf club / pan / racket
+  ///   variants) so all runtime options in a slot become visible together.
+  /// </summary>
+  private static IReadOnlyList<ModelPartVisibilityEvent> MergeVariantEvents_(
+      IReadOnlyList<IReadOnlyList<ModelPartVisibilityEvent>> variants) {
+    var slotEntriesByFrame =
+        new SortedDictionary<int, Dictionary<int, List<int>>>();
+    var globalEventsByFrame =
+        new SortedDictionary<int, List<ModelPartVisibilityEvent>>();
+
+    foreach (var variant in variants) {
+      // Collapse sequential writes within a single variant at the same frame
+      // before combining across variants.
+      var finalSlotEntryInVariant = new Dictionary<(int frame, int slot), int>();
+      foreach (var ev in variant) {
+        switch (ev.Type) {
+          case ModelPartEventType.SET:
+            finalSlotEntryInVariant[(ev.Frame, ev.Slot)] = ev.Entry;
+            break;
+          case ModelPartEventType.RESET_ALL:
+          case ModelPartEventType.CLEAR_ALL:
+            if (!globalEventsByFrame.TryGetValue(ev.Frame, out var globals)) {
+              globals = [];
+              globalEventsByFrame[ev.Frame] = globals;
+            }
+            if (!globals.Contains(ev)) {
+              globals.Add(ev);
+            }
+            break;
+        }
+      }
+
+      foreach (var ((frame, slot), entry) in finalSlotEntryInVariant) {
+        if (!slotEntriesByFrame.TryGetValue(frame, out var slotsAtFrame)) {
+          slotsAtFrame = new Dictionary<int, List<int>>();
+          slotEntriesByFrame[frame] = slotsAtFrame;
+        }
+        if (!slotsAtFrame.TryGetValue(slot, out var entries)) {
+          entries = [];
+          slotsAtFrame[slot] = entries;
+        }
+        if (!entries.Contains(entry)) {
+          entries.Add(entry);
+        }
+      }
+    }
+
+    var merged = new List<ModelPartVisibilityEvent>();
+    var allFrames = slotEntriesByFrame.Keys
+                                      .Concat(globalEventsByFrame.Keys)
+                                      .Distinct()
+                                      .Order();
+    foreach (var frame in allFrames) {
+      if (globalEventsByFrame.TryGetValue(frame, out var globals)) {
+        merged.AddRange(globals);
+      }
+
+      if (!slotEntriesByFrame.TryGetValue(frame, out var slotsAtFrame)) {
+        continue;
+      }
+
+      foreach (var (slot, entries) in slotsAtFrame.OrderBy(kvp => kvp.Key)) {
+        var positiveEntries = entries.Where(e => e >= 0).ToList();
+        if (positiveEntries.Count == 0) {
+          merged.Add(new ModelPartVisibilityEvent(
+                         frame, ModelPartEventType.SET, slot, -1));
+          continue;
+        }
+
+        merged.Add(new ModelPartVisibilityEvent(
+                       frame, ModelPartEventType.SET, slot, positiveEntries[0]));
+        for (var i = 1; i < positiveEntries.Count; ++i) {
+          merged.Add(new ModelPartVisibilityEvent(
+                         frame,
+                         ModelPartEventType.ADD,
+                         slot,
+                         positiveEntries[i]));
+        }
+      }
+    }
+
+    return merged;
   }
 
   public static string ExtractShortActionName(string fullActionName)
@@ -203,9 +309,52 @@ public static class MeleeModelVisibilityHelper {
             new(12, ModelPartEventType.SET, 0, 0),
             new(13, ModelPartEventType.SET, 0, 1),
         ];
+      // 0x800f331c / 0x800f346c + tables 0x803cb490 & 0x803cb4ec (Kirby Stone)
+      case MeleeFighterKind.KIRBY
+          when shortActionName is "SpecialLw2" or "SpecialAirLw2":
+        return BuildKirbyStoneActiveEvents_(0);
+      case MeleeFighterKind.KIRBY
+          when shortActionName is "SpecialLw1" or "SpecialAirLw1":
+        return BuildKirbyStoneTransformEvents_(
+            shortActionName is "SpecialAirLw1" ? 8 : 2);
       default:
         return null;
     }
+  }
+
+  private static IReadOnlyList<ModelPartVisibilityEvent>
+      BuildKirbyStoneActiveEvents_(int frame) {
+    var events = new List<ModelPartVisibilityEvent>(
+        KIRBY_STONE_SLOT_ENTRIES_.Length + 1);
+    events.Add(new(frame, ModelPartEventType.SET, 0, KIRBY_STONE_SLOT_ENTRIES_[0]));
+    for (var i = 1; i < KIRBY_STONE_SLOT_ENTRIES_.Length; ++i) {
+      events.Add(
+          new(frame, ModelPartEventType.ADD, 0, KIRBY_STONE_SLOT_ENTRIES_[i]));
+    }
+    events.Add(new(frame, ModelPartEventType.SET, 1, -1));
+    return events;
+  }
+
+  private static IReadOnlyList<ModelPartVisibilityEvent>
+      BuildKirbyStoneTransformEvents_(int startFrame) {
+    var events = new List<ModelPartVisibilityEvent>();
+    var mask = KIRBY_STONE_TRANSFORM_MASK_;
+    byte prev = 0;
+    for (var i = 0; i < mask.Length; ++i) {
+      var next = mask[i];
+      if (next == prev) {
+        continue;
+      }
+      var frame = startFrame + i - 1;
+      if (next != 0) {
+        events.AddRange(BuildKirbyStoneActiveEvents_(frame));
+      } else {
+        events.Add(new(frame, ModelPartEventType.SET, 0, 0));
+        events.Add(new(frame, ModelPartEventType.SET, 1, 0));
+      }
+      prev = next;
+    }
+    return events;
   }
 
   public static void ApplyActionVisibilityToAnimation(
@@ -230,9 +379,13 @@ public static class MeleeModelVisibilityHelper {
       return;
     }
 
-    var activeEntries = new int[slots.Count];
+    var activeEntriesBySlot = new HashSet<int>[slots.Count];
     for (var s = 0; s < slots.Count; ++s) {
-      activeEntries[s] = GetDefaultSlotEntry(fighterKind, costumeIndex, s);
+      activeEntriesBySlot[s] = [];
+      var defaultEntry = GetDefaultSlotEntry(fighterKind, costumeIndex, s);
+      if (defaultEntry >= 0) {
+        activeEntriesBySlot[s].Add(defaultEntry);
+      }
     }
 
     var initialVisible = new Dictionary<byte, bool>(trackedDObjs.Count);
@@ -252,34 +405,53 @@ public static class MeleeModelVisibilityHelper {
       foreach (var ev in frameGroup) {
         switch (ev.Type) {
           case ModelPartEventType.SET:
-            if (ev.Slot >= 0 && ev.Slot < activeEntries.Length) {
-              activeEntries[ev.Slot] = ev.Entry;
+            if (ev.Slot >= 0 && ev.Slot < activeEntriesBySlot.Length) {
+              activeEntriesBySlot[ev.Slot].Clear();
+              if (ev.Entry >= 0) {
+                activeEntriesBySlot[ev.Slot].Add(ev.Entry);
+              }
+            }
+            break;
+          case ModelPartEventType.ADD:
+            if (ev.Slot >= 0 &&
+                ev.Slot < activeEntriesBySlot.Length &&
+                ev.Entry >= 0) {
+              activeEntriesBySlot[ev.Slot].Add(ev.Entry);
             }
             break;
           case ModelPartEventType.RESET_ALL:
-            for (var s = 0; s < activeEntries.Length; ++s) {
-              activeEntries[s] =
+            for (var s = 0; s < activeEntriesBySlot.Length; ++s) {
+              activeEntriesBySlot[s].Clear();
+              var defaultEntry =
                   GetDefaultSlotEntry(fighterKind, costumeIndex, s);
+              if (defaultEntry >= 0) {
+                activeEntriesBySlot[s].Add(defaultEntry);
+              }
             }
             break;
           case ModelPartEventType.CLEAR_ALL:
-            Array.Fill(activeEntries, -1);
+            foreach (var activeSet in activeEntriesBySlot) {
+              activeSet.Clear();
+            }
             break;
         }
       }
 
       visibleScratch.Clear();
       for (var s = 0; s < slots.Count; ++s) {
-        var activeEntry = activeEntries[s];
         var entries = slots[s].LookupEntries;
-        if (entries == null ||
-            activeEntry < 0 ||
-            activeEntry >= entries.Length) {
+        if (entries == null) {
           continue;
         }
 
-        foreach (var b in entries[activeEntry].ByteEntries) {
-          visibleScratch.Add(b);
+        foreach (var activeEntry in activeEntriesBySlot[s]) {
+          if (activeEntry < 0 || activeEntry >= entries.Length) {
+            continue;
+          }
+
+          foreach (var b in entries[activeEntry].ByteEntries) {
+            visibleScratch.Add(b);
+          }
         }
       }
 

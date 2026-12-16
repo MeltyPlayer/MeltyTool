@@ -6,6 +6,7 @@ namespace sysdolphin.schema.melee;
 
 public enum ModelPartEventType : byte {
   SET,
+  ADD,
   RESET_ALL,
   CLEAR_ALL,
 }

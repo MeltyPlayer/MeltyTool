@@ -72,6 +72,99 @@ public sealed class MeleeModelVisibilityHelperTests {
         plPeYeModel.AnimationManager.Animations.Single(
             a => a.Name == "AttackS4");
     Assert.That(attackS4Anim.HasAnyMeshTracks, Is.True);
+
+    // Peach AttackS4 merges all 3 Smash variants (golf club 55..58,
+    // frying pan 74..76, tennis racket 77..80) so all 11 weapon DObjs become
+    // visible simultaneously at frame 0 and hide together at frame 40.
+    Assert.That(attackS4Anim.MeshTracks.Count, Is.EqualTo(11));
+    foreach (var meshTrack in attackS4Anim.MeshTracks) {
+      Assert.That(
+          meshTrack.DisplayStates.TryGetAtFrameWithBinarySearch(0, out var vis0),
+          Is.True);
+      Assert.That(vis0, Is.EqualTo(MeshDisplayState.VISIBLE));
+      Assert.That(
+          meshTrack.DisplayStates.TryGetAtFrameWithBinarySearch(40, out var vis40),
+          Is.True);
+      Assert.That(vis40, Is.EqualTo(MeshDisplayState.HIDDEN));
+    }
+  }
+
+  [Test]
+  public void TestKirbyStoneVisibilityEnablesAllStoneFormsSimultaneously() {
+    var table = ReadCostumeLookupTable_(
+        [
+            [[3, 4, 5], [0, 1, 2], [20, 21, 22], [25, 26], [23, 24], [27, 28, 29], [30]],
+            [[6, 7, 18, 19]],
+        ],
+        [[], []]);
+
+    var model = fin.model.impl.ModelImpl.CreateForViewer();
+    var rootMesh = model.Skin.AddMesh();
+    byte[] allDObjIndices = [0, 1, 2, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+    var meshByDObj = allDObjIndices.ToDictionary(
+        b => b,
+        b => {
+          var subMesh = rootMesh.AddSubMesh();
+          subMesh.Name = $"DObj {b}";
+          return subMesh;
+        });
+    var hidden = MeleeModelVisibilityHelper.GetDefaultHiddenHighPolyDObjIndices(
+        MeleeFighterKind.KIRBY, 0, table);
+
+    // SpecialLw2: all 5 stone forms active at frame 0; Kirby body/eyes hidden.
+    var lw2Anim = model.AnimationManager.AddAnimation();
+    lw2Anim.Name = "SpecialLw2";
+    lw2Anim.FrameCount = 31;
+
+    var lw2Events = MeleeModelVisibilityHelper.TryGetHardcodedActionVisibilityEvents(
+        MeleeFighterKind.KIRBY, "SpecialLw2");
+    Assert.That(lw2Events, Is.Not.Null);
+
+    MeleeModelVisibilityHelper.ApplyActionVisibilityToAnimation(
+        MeleeFighterKind.KIRBY, 0, table, hidden, meshByDObj, lw2Events!, lw2Anim);
+
+    foreach (byte bodyIdx in new byte[] { 3, 4, 5, 6, 7, 18, 19 }) {
+      Assert.That(
+          lw2Anim.MeshTracks[meshByDObj[bodyIdx]]
+                 .DisplayStates.TryGetAtFrameWithBinarySearch(0, out var vis),
+          Is.True);
+      Assert.That(vis, Is.EqualTo(MeshDisplayState.HIDDEN));
+    }
+
+    foreach (byte stoneIdx in new byte[] { 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 }) {
+      Assert.That(
+          lw2Anim.MeshTracks[meshByDObj[stoneIdx]]
+                 .DisplayStates.TryGetAtFrameWithBinarySearch(0, out var vis),
+          Is.True);
+      Assert.That(vis, Is.EqualTo(MeshDisplayState.VISIBLE));
+    }
+
+    // SpecialLw1: starts as normal Kirby on frames 0..1, begins stone flicker on frame 2.
+    var lw1Anim = model.AnimationManager.AddAnimation();
+    lw1Anim.Name = "SpecialLw1";
+    lw1Anim.FrameCount = 29;
+    var lw1Events = MeleeModelVisibilityHelper.TryGetHardcodedActionVisibilityEvents(
+        MeleeFighterKind.KIRBY, "SpecialLw1");
+    Assert.That(lw1Events, Is.Not.Null);
+
+    MeleeModelVisibilityHelper.ApplyActionVisibilityToAnimation(
+        MeleeFighterKind.KIRBY, 0, table, hidden, meshByDObj, lw1Events!, lw1Anim);
+
+    Assert.That(
+        lw1Anim.MeshTracks[meshByDObj[20]]
+               .DisplayStates.TryGetAtFrameWithBinarySearch(0, out var lw1F0),
+        Is.True);
+    Assert.That(lw1F0, Is.EqualTo(MeshDisplayState.HIDDEN));
+    Assert.That(
+        lw1Anim.MeshTracks[meshByDObj[20]]
+               .DisplayStates.TryGetAtFrameWithBinarySearch(2, out var lw1F2),
+        Is.True);
+    Assert.That(lw1F2, Is.EqualTo(MeshDisplayState.VISIBLE));
+    Assert.That(
+        lw1Anim.MeshTracks[meshByDObj[6]]
+               .DisplayStates.TryGetAtFrameWithBinarySearch(2, out var bodyF2),
+        Is.True);
+    Assert.That(bodyF2, Is.EqualTo(MeshDisplayState.HIDDEN));
   }
 
   [Test]
