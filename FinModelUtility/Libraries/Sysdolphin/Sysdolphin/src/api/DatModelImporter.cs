@@ -50,6 +50,7 @@ public sealed class DatModelImporter
       out IReadOnlyDictionary<DObj, IMesh> outFinMeshByDObj)
     => this.Import(modelFileBundle,
                    null,
+                   null,
                    out files,
                    out datSubfile,
                    out outFinBoneByJObj,
@@ -59,6 +60,7 @@ public sealed class DatModelImporter
   public unsafe IModel Import(
       DatModelFileBundle modelFileBundle,
       IReadOnlySet<byte>? excludedDObjIndices,
+      IReadOnlySet<byte>? hiddenDObjIndices,
       out HashSet<IReadOnlyStandaloneFile> files,
       out DatSubfile datSubfile,
       out IReadOnlyDictionary<JObj, IReadOnlyBone> outFinBoneByJObj,
@@ -357,29 +359,118 @@ public sealed class DatModelImporter
               return fixedFunctionMaterial;
             }));
 
-    // Sorts all dObjs so that the opaque ones are rendered first, and then the translucent (XLU) ones
+    // Collects JObj -> DObj tree while preserving the original DObj indices
+    // expected by SSBM visibility tables, then builds the IMesh/SubMesh tree.
     LinkedList<(JObj jObj, byte jObjIndex, DObj dObj, byte dObjIndex)>
         allJObjsAndDObjs = [];
+    var includedDObjsByJObj =
+        new Dictionary<JObj, List<(DObj dObj, byte dObjIndex)>>();
+    var jObjOrderByJObj = new Dictionary<JObj, int>();
+    var topLevelJObjs = datSubfile.RootJObjs
+                                  .SelectMany(r => r.GetSelfAndSiblings())
+                                  .ToArray();
     {
-      byte jObjIndex = 0;
-      foreach (var rootJObj in datSubfile.RootJObjs) {
+      byte rootIndex = 0;
+      var globalJObjOrder = 0;
+      foreach (var topLevelJObj in topLevelJObjs) {
         byte dObjIndex = 0;
-        foreach (var jObj in rootJObj.GetSelfAndChildrenAndSiblings()) {
-          foreach (var dObj in jObj.DObjs) {
-            var currentDObjIndex = dObjIndex++;
-            // TODO: Support LODs instead of skipping lower-LOD DObjs.
-            if (excludedDObjIndices?.Contains(currentDObjIndex) ?? false) {
-              continue;
-            }
+        CollectJObjSubtree_(topLevelJObj,
+                            rootIndex,
+                            ref globalJObjOrder,
+                            ref dObjIndex);
+        rootIndex++;
+      }
 
-            allJObjsAndDObjs.AddLast((jObj, jObjIndex, dObj, currentDObjIndex));
+      void CollectJObjSubtree_(
+          JObj jObj,
+          byte currentRootIndex,
+          ref int jObjOrder,
+          ref byte currentDObjIndex) {
+        jObjOrderByJObj[jObj] = jObjOrder++;
+
+        List<(DObj dObj, byte dObjIndex)>? includedDObjs = null;
+        foreach (var dObj in jObj.DObjs) {
+          var thisDObjIndex = currentDObjIndex++;
+          // TODO: Support LODs instead of skipping lower-LOD DObjs.
+          if (excludedDObjIndices?.Contains(thisDObjIndex) ?? false) {
+            continue;
           }
+
+          includedDObjs ??= [];
+          includedDObjs.Add((dObj, thisDObjIndex));
+          allJObjsAndDObjs.AddLast(
+              (jObj, currentRootIndex, dObj, thisDObjIndex));
         }
 
-        jObjIndex++;
+        if (includedDObjs != null) {
+          includedDObjsByJObj[jObj] = includedDObjs;
+        }
+
+        foreach (var childJObj in jObj.GetChildren()) {
+          CollectJObjSubtree_(childJObj,
+                              currentRootIndex,
+                              ref jObjOrder,
+                              ref currentDObjIndex);
+        }
       }
     }
 
+    var jObjsWithGeometry = new HashSet<JObj>();
+    bool MarkSubtreeGeometry_(JObj jObj) {
+      var hasGeometry = includedDObjsByJObj.ContainsKey(jObj);
+      foreach (var childJObj in jObj.GetChildren()) {
+        if (MarkSubtreeGeometry_(childJObj)) {
+          hasGeometry = true;
+        }
+      }
+
+      if (hasGeometry) {
+        jObjsWithGeometry.Add(jObj);
+      }
+
+      return hasGeometry;
+    }
+
+    foreach (var topLevelJObj in topLevelJObjs) {
+      MarkSubtreeGeometry_(topLevelJObj);
+    }
+
+    var finMeshByDObj = new Dictionary<DObj, IMesh>();
+    outFinMeshByDObj = finMeshByDObj;
+
+    void BuildMeshHierarchy_(JObj jObj, IMesh? parentMesh) {
+      if (!jObjsWithGeometry.Contains(jObj)) {
+        return;
+      }
+
+      var jObjMesh = parentMesh?.AddSubMesh() ?? finSkin.AddMesh();
+      jObjMesh.Name = jObj.Name ?? $"JObj {jObjOrderByJObj[jObj]}";
+      if (jObj.Flags.CheckFlag(JObjFlags.HIDDEN)) {
+        jObjMesh.DefaultDisplayState = MeshDisplayState.HIDDEN;
+      }
+
+      if (includedDObjsByJObj.TryGetValue(jObj, out var dObjs)) {
+        foreach (var (dObj, dObjIndex) in dObjs) {
+          var dObjMesh = jObjMesh.AddSubMesh();
+          dObjMesh.Name = dObj.Name ?? $"DObj {dObjIndex}";
+          if (hiddenDObjIndices?.Contains(dObjIndex) ?? false) {
+            dObjMesh.DefaultDisplayState = MeshDisplayState.HIDDEN;
+          }
+
+          finMeshByDObj[dObj] = dObjMesh;
+        }
+      }
+
+      foreach (var childJObj in jObj.GetChildren()) {
+        BuildMeshHierarchy_(childJObj, jObjMesh);
+      }
+    }
+
+    foreach (var topLevelJObj in topLevelJObjs) {
+      BuildMeshHierarchy_(topLevelJObj, null);
+    }
+
+    // Sorts all dObjs so that the opaque ones are rendered first, and then the translucent (XLU) ones
     sortedJObjsAndDObjs
         = allJObjsAndDObjs
           .OrderBy(
@@ -387,15 +478,13 @@ public sealed class DatModelImporter
                        false)
           .ToArray();
 
-    var finMeshByDObj = new Dictionary<DObj, IMesh>();
-    outFinMeshByDObj = finMeshByDObj;
-
     foreach (var (jObj, _, dObj, _) in sortedJObjsAndDObjs) {
       var defaultBoneWeights = boneWeightsByJObj[jObj];
       var mObjOffset = dObj.MObjOffset;
 
-      var finMesh = finSkin.AddMesh();
-      finMeshByDObj[dObj] = finMesh;
+      var finMesh = finMeshByDObj[dObj];
+      var isXlu = dObj.MObj?.RenderMode.CheckFlag(RenderMode.XLU) ?? false;
+      var inversePriority = isXlu ? 1u : 0u;
 
       // Adds polygons
       foreach (var pObj in dObj.PObjs) {
@@ -480,6 +569,7 @@ public sealed class DatModelImporter
               _ => throw new ArgumentOutOfRangeException()
           };
 
+          finPrimitive.SetInversePriority(inversePriority);
           if (finMaterial != null) {
             finPrimitive.SetMaterial(finMaterial);
           }
