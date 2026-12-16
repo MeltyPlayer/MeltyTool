@@ -54,6 +54,14 @@ public sealed partial class MeleeFighterData : IDatNode, IBinaryDeserializable {
   [Ignore]
   public IReadOnlyList<MeleeFighterAction> DemoActions { get; private set; } = [];
 
+  // In PlGw.dat, ext_attr (ArticlesOffset 0x9ef0) + 0x28 points to an 11-slot
+  // OutlineHighPoly table (0x7a10) loaded into fp->x5c8 at main.dol 0x8014a434.
+  [Ignore]
+  public IReadOnlyList<MeleeLookupTable>? GamewatchOutlineSlots {
+    get;
+    private set;
+  }
+
   [RLogic]
   private void ReadActionTables_(IBinaryReader br) {
     var tableEnd = this.GetFighterActionTableEndOffset_((uint) br.Length);
@@ -64,6 +72,19 @@ public sealed partial class MeleeFighterData : IDatNode, IBinaryDeserializable {
     this.DemoActions = MeleeFighterActionTableReader.ReadDemoActions(
         br,
         this.DemoActionTableOffset);
+
+    var visLen = this.ModelLookupTables.VisibilityLookupLength;
+    if (visLen > 0 &&
+        this.ArticlesOffset != 0 &&
+        this.ArticlesOffset + 0x2C <= br.Length) {
+      uint outlineTableOffset = 0;
+      br.ScopedReadAt(this.ArticlesOffset + 0x28,
+                      () => outlineTableOffset = br.ReadUInt32());
+      if (outlineTableOffset != 0 && (outlineTableOffset & 3) == 0) {
+        this.GamewatchOutlineSlots = MeleeModelLookupTables.TryReadLookupSlots(
+            br, outlineTableOffset, visLen, out _);
+      }
+    }
   }
 
   private uint GetFighterActionTableEndOffset_(uint maxLength) {

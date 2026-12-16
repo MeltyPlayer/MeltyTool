@@ -55,17 +55,27 @@ public static class MeleeModelVisibilityHelper {
   ///   such as Wireframe Male/Female, keep their meshes).
   /// </summary>
   public static HashSet<byte> GetLowPolyOnlyDObjIndices(
-      MeleeCostumeLookupTable? costumeVisibilityTable) {
-    var lowPoly = new HashSet<byte>();
-    foreach (var slot in costumeVisibilityTable?.LowPolySlots ?? []) {
-      AddAllSlotByteEntries_(slot, lowPoly);
+      MeleeCostumeLookupTable? costumeVisibilityTable)
+    => GetSlotOnlyDObjIndices(costumeVisibilityTable?.LowPolySlots,
+                              costumeVisibilityTable?.HighPolySlots);
+
+  /// <summary>
+  ///   Returns DObj indices belonging only to <paramref name="candidateSlots"/>
+  ///   and not referenced in <paramref name="highPolySlots"/>.
+  /// </summary>
+  public static HashSet<byte> GetSlotOnlyDObjIndices(
+      IReadOnlyList<MeleeLookupTable>? candidateSlots,
+      IReadOnlyList<MeleeLookupTable>? highPolySlots) {
+    var result = new HashSet<byte>();
+    foreach (var slot in candidateSlots ?? []) {
+      AddAllSlotByteEntries_(slot, result);
     }
 
-    if (lowPoly.Count == 0) {
-      return lowPoly;
+    if (result.Count == 0) {
+      return result;
     }
 
-    foreach (var slot in costumeVisibilityTable?.HighPolySlots ?? []) {
+    foreach (var slot in highPolySlots ?? []) {
       var entries = slot.LookupEntries;
       if (entries == null) {
         continue;
@@ -73,12 +83,12 @@ public static class MeleeModelVisibilityHelper {
 
       foreach (var entry in entries) {
         foreach (var byteEntry in entry.ByteEntries) {
-          lowPoly.Remove(byteEntry);
+          result.Remove(byteEntry);
         }
       }
     }
 
-    return lowPoly;
+    return result;
   }
 
   /// <summary>
@@ -317,6 +327,22 @@ public static class MeleeModelVisibilityHelper {
           when shortActionName is "SpecialLw1" or "SpecialAirLw1":
         return BuildKirbyStoneTransformEvents_(
             shortActionName is "SpecialAirLw1" ? 8 : 2);
+      // 0x8014cdc0 (Game & Watch ftGw_SpecialLw enables bucket slot 5=2;
+      // Catch/Shoot additionally enable oil level slots 6, 7, 8 = 0).
+      case MeleeFighterKind.GAMEWATCH
+          when shortActionName is "SpecialLw" or "SpecialAirLw":
+        return [new(0, ModelPartEventType.SET, 5, 2)];
+      case MeleeFighterKind.GAMEWATCH
+          when shortActionName is "SpecialLwCatch"
+                               or "SpecialAirLwCatch"
+                               or "SpecialLwShoot"
+                               or "SpecialAirLwShoot":
+        return [
+            new(0, ModelPartEventType.SET, 5, 2),
+            new(0, ModelPartEventType.SET, 6, 0),
+            new(0, ModelPartEventType.SET, 7, 0),
+            new(0, ModelPartEventType.SET, 8, 0),
+        ];
       default:
         return null;
     }

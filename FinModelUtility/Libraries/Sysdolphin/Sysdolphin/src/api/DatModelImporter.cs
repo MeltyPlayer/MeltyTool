@@ -69,7 +69,8 @@ public sealed class DatModelImporter
           DObj dObj,
           byte dObjIndex)> sortedJObjsAndDObjs,
       out IReadOnlyDictionary<DObj, IMesh> outFinMeshByDObj,
-      int? secondaryRootParentBoneIndex = null) {
+      int? secondaryRootParentBoneIndex = null,
+      (string Name, IColorConstant DefaultValue)? diffuseColorRegister = null) {
     var dat = modelFileBundle.DatFile.ReadNew<Dat>(Endianness.BigEndian);
     datSubfile = dat.Subfiles.Single();
 
@@ -331,7 +332,8 @@ public sealed class DatModelImporter
 
               this.PopulateFixedFunctionMaterial_(mObj,
                                                   tObjsAndFinTextures,
-                                                  fixedFunctionMaterial);
+                                                  fixedFunctionMaterial,
+                                                  diffuseColorRegister);
 
               var peDesc = mObj.PeDesc;
               if (peDesc == null) {
@@ -587,7 +589,8 @@ public sealed class DatModelImporter
   private void PopulateFixedFunctionMaterial_(
       MObj mObj,
       IReadOnlyList<(TObj, ITexture)> tObjsAndFinTextures,
-      IFixedFunctionMaterial fixedFunctionMaterial) {
+      IFixedFunctionMaterial fixedFunctionMaterial,
+      (string Name, IColorConstant DefaultValue)? diffuseColorRegister) {
     var equations = fixedFunctionMaterial.Equations;
 
     var colorOps = equations.ColorOps;
@@ -609,10 +612,24 @@ public sealed class DatModelImporter
     var diffuseRgba = hasConstantRenderMode || hasDiffuseRenderMode
         ? material.DiffuseColor
         : fin.schema.color.Rgba32.WHITE;
+    IColorValue diffuseSurfaceInput = equations.CreateColorConstant(
+        diffuseRgba.Rf, diffuseRgba.Gf, diffuseRgba.Bf);
+    if (diffuseColorRegister is { } colorRegisterSpec) {
+      var colorRegister = fixedFunctionMaterial.Registers.GetOrCreateColorRegister(
+          colorRegisterSpec.Name,
+          colorRegisterSpec.DefaultValue);
+      var isWhiteRgb = diffuseRgba.Rb == 255 &&
+                       diffuseRgba.Gb == 255 &&
+                       diffuseRgba.Bb == 255;
+      diffuseSurfaceInput = isWhiteRgb
+          ? colorRegister
+          : colorOps.Multiply(diffuseSurfaceInput, colorRegister);
+    }
+
     var hasVertexColorAlpha = renderMode.CheckFlag(RenderMode.VERTEX);
     var (diffuseSurfaceColor, diffuseSurfaceAlpha)
         = fixedFunctionMaterial.GenerateDiffuse(
-            (equations.CreateColorConstant(diffuseRgba.Rf, diffuseRgba.Gf, diffuseRgba.Bf),
+            (diffuseSurfaceInput,
              equations.CreateScalarConstant(
                  material.DiffuseColor.Af * material!.Alpha)),
             null,

@@ -115,9 +115,9 @@ public sealed class MeleeModelLookupTables : IBinaryDeserializable {
         }
 
         var highPolySlots =
-            ReadLookupSlots_(br, hpOff, this.VisibilityLookupLength, out var hpValid);
+            TryReadLookupSlots(br, hpOff, this.VisibilityLookupLength, out var hpValid);
         var lowPolySlots =
-            ReadLookupSlots_(br, lpOff, this.VisibilityLookupLength, out var lpValid);
+            TryReadLookupSlots(br, lpOff, this.VisibilityLookupLength, out var lpValid);
         if (!hpValid || !lpValid) {
           break;
         }
@@ -149,7 +149,7 @@ public sealed class MeleeModelLookupTables : IBinaryDeserializable {
     this.CostumeVisibilityLookupTables = tables;
   }
 
-  private static IReadOnlyList<MeleeLookupTable>? ReadLookupSlots_(
+  internal static IReadOnlyList<MeleeLookupTable>? TryReadLookupSlots(
       IBinaryReader br,
       uint offset,
       uint slotCount,

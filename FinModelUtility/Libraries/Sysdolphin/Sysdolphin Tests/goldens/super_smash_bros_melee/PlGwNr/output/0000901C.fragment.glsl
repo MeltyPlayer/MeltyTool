@@ -1,10 +1,11 @@
 #version 450
 precision mediump float;
 
+uniform vec3 color_teamColor;
 out vec4 fragColor;
 
 void main() {
-  vec3 colorComponent = vec3(1.0);
+  vec3 colorComponent = color_teamColor;
 
   float alphaComponent = 1.0;
 

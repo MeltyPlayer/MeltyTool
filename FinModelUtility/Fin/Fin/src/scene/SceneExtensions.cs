@@ -187,7 +187,7 @@ public static class SceneExtensions {
       light.SetColor(FinColor.FromSystemColor(lightColors[currentIndex]));
       light.Strength = individualStrength;
 
-      var defaultAttenuation = new Vector3(1.075f, 0, 0);
+      var defaultAttenuation = Vector3.UnitX;
       light.SetAttenuationFunction(AttenuationFunction.SPECULAR);
       light.CosineAttenuation = light.DistanceAttenuation = defaultAttenuation;
 

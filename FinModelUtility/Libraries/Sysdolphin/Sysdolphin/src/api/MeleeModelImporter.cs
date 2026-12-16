@@ -1,5 +1,6 @@
 ﻿using fin.data.lazy;
 using fin.io;
+using fin.language.equations.fixedFunction;
 using fin.model;
 using fin.model.io.importers;
 using fin.util.strings;
@@ -31,7 +32,7 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
     // (shells, eggs, extra shields, weapons, facial swaps) hidden by default
     // based on ftData / Kirby copy tables and main.dol 0x803c1210 defaults.
     // TODO: Support LODs instead of skipping lower-LOD DObjs.
-    HashSet<byte>? lowPolyDObjIndices = null;
+    HashSet<byte>? excludedDObjIndices = null;
     HashSet<byte>? hiddenDObjIndices = null;
     int? headBoneIndex = null;
     MeleeFighterData? fighterData = null;
@@ -53,12 +54,12 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
                           s => s.GetRootNodesOfType<MeleeKirbyCopyData>())
                       .FirstOrDefault();
       if (kirbyCopyData?.LowPoly != null) {
-        lowPolyDObjIndices = [];
-        AddLookupTableByteEntries_(kirbyCopyData.LowPoly, lowPolyDObjIndices);
+        excludedDObjIndices = [];
+        AddLookupTableByteEntries_(kirbyCopyData.LowPoly, excludedDObjIndices);
         if (kirbyCopyData.HighPoly != null) {
           var highPolyDObjIndices = new HashSet<byte>();
           AddLookupTableByteEntries_(kirbyCopyData.HighPoly, highPolyDObjIndices);
-          lowPolyDObjIndices.ExceptWith(highPolyDObjIndices);
+          excludedDObjIndices.ExceptWith(highPolyDObjIndices);
         }
       }
 
@@ -85,9 +86,20 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
             fighterData.ModelLookupTables.GetCostumeVisibilityLookupTable(
                 costumeIndex);
         if (costumeVisibilityTable != null) {
-          lowPolyDObjIndices =
+          excludedDObjIndices =
               MeleeModelVisibilityHelper.GetLowPolyOnlyDObjIndices(
                   costumeVisibilityTable);
+          if (fighterKind == MeleeFighterKind.GAMEWATCH &&
+              fighterData.GamewatchOutlineSlots is { Count: > 0 } outlineSlots) {
+            // Game & Watch's ext_attr + 0x28 table (PlGw.dat 0x7a10, main.dol
+            // 0x8014a434) holds 2D silhouette outline meshes drawn with
+            // specAttr[5] = 0xffffff80 in a flat 2D pass (0x80080f38).
+            // TODO: Support Game & Watch 2D outline pass instead of skipping.
+            excludedDObjIndices.UnionWith(
+                MeleeModelVisibilityHelper.GetSlotOnlyDObjIndices(
+                    outlineSlots,
+                    costumeVisibilityTable.HighPolySlots));
+          }
           hiddenDObjIndices =
               MeleeModelVisibilityHelper.GetDefaultHiddenHighPolyDObjIndices(
                   fighterKind,
@@ -97,16 +109,25 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
       }
     }
 
+    // Mr. Game & Watch's MObjs are all pure white CONSTANT; team/costume
+    // colors come from PlGw.dat specAttr[1..4] at runtime (0x8014a420 /
+    // 0x800bfb4c), defaulted to black (costume 0: 0x000000ff).
+    (string Name, IColorConstant DefaultValue)? diffuseColorRegister =
+        fighterKind == MeleeFighterKind.GAMEWATCH
+            ? ("teamColor", ColorConstant.ZERO)
+            : null;
+
     var finModel = new DatModelImporter().Import(
         datModelFileBundle,
-        lowPolyDObjIndices,
+        excludedDObjIndices,
         hiddenDObjIndices,
         out var files,
         out var primaryDat,
         out var finBoneByJObj,
         out var sortedJObjsAndDObjs,
         out var finMeshByDObj,
-        headBoneIndex);
+        headBoneIndex,
+        diffuseColorRegister);
 
     var finMeshByDObjIndex =
         sortedJObjsAndDObjs.ToDictionary(t => t.dObjIndex, t => finMeshByDObj[t.dObj]);
@@ -205,11 +226,19 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
 
           if (costumeVisibilityTable != null) {
             var shortActionName = finAnimation.Name;
-            var visibilityEvents =
-                visibilityEventsByActionName.GetValueOrDefault(shortActionName) ??
+            var subactionEvents =
+                visibilityEventsByActionName.GetValueOrDefault(shortActionName);
+            var hardcodedEvents =
                 MeleeModelVisibilityHelper.TryGetHardcodedActionVisibilityEvents(
                     fighterKind,
                     shortActionName);
+            IReadOnlyList<ModelPartVisibilityEvent>? visibilityEvents =
+                (subactionEvents, hardcodedEvents) switch {
+                    (null, null) => null,
+                    (not null, null) => subactionEvents,
+                    (null, not null) => hardcodedEvents,
+                    (not null, not null) => [.. hardcodedEvents, .. subactionEvents],
+                };
             if (visibilityEvents is { Count: > 0 }) {
               MeleeModelVisibilityHelper.ApplyActionVisibilityToAnimation(
                   fighterKind,

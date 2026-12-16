@@ -48,21 +48,62 @@ public sealed class MeleeModelVisibilityHelperTests {
                  m.DefaultDisplayState == MeshDisplayState.HIDDEN),
         Is.EqualTo(14));
 
-    // PlGwNr: hidden slots stay hidden while body + visible items stay visible,
-    // and animations with SetModelPart (e.g. Wait2) populate MeshTracks.
+    // PlGwNr: 39 2D-outline DObjs and 38 LowPoly DObjs are excluded, leaving
+    // only the 39 HighPoly meshes with a black "teamColor" register, while
+    // animations with SetModelPart (Wait2) and C callbacks (SpecialLw) drive
+    // MeshTracks.
     var plGwNrInput = meleeGoldens.AssertGetExistingSubdir("PlGwNr")
                                   .AssertGetExistingSubdir("input");
     var plGwNrModel = new MeleeModelImporter().Import(
         new MeleeModelGoldenTests().GetFileBundleFromDirectory(plGwNrInput));
     Assert.That(plGwNrModel.Skin.RootMeshes.Count, Is.EqualTo(1));
     Assert.That(
+        plGwNrModel.Skin.Meshes.Count(m => m.Primitives.Count > 0),
+        Is.EqualTo(39));
+    Assert.That(
         plGwNrModel.Skin.Meshes.Count(
             m => m.Primitives.Count > 0 &&
                  m.DefaultDisplayState == MeshDisplayState.HIDDEN),
         Is.EqualTo(26));
+    var teamColorRegister =
+        plGwNrModel.MaterialManager.Registers?.ColorRegisters.SingleOrDefault(
+            r => r.Name == "teamColor");
+    Assert.That(teamColorRegister, Is.Not.Null);
+    Assert.That(teamColorRegister!.Value, Is.EqualTo(System.Numerics.Vector3.Zero));
+
     var wait2Anim =
         plGwNrModel.AnimationManager.Animations.Single(a => a.Name == "Wait2");
     Assert.That(wait2Anim.HasAnyMeshTracks, Is.True);
+
+    var specialLwAnim =
+        plGwNrModel.AnimationManager.Animations.Single(
+            a => a.Name == "SpecialLw");
+    var bucketMesh = plGwNrModel.Skin.Meshes.Single(m => m.Name == "DObj 86");
+    Assert.That(
+        specialLwAnim.MeshTracks[bucketMesh]
+                     .DisplayStates.TryGetAtFrameWithBinarySearch(0, out var bucketF0),
+        Is.True);
+    Assert.That(bucketF0, Is.EqualTo(MeshDisplayState.VISIBLE));
+    Assert.That(
+        specialLwAnim.MeshTracks[bucketMesh]
+                     .DisplayStates.TryGetAtFrameWithBinarySearch(38, out var bucketF38),
+        Is.True);
+    Assert.That(bucketF38, Is.EqualTo(MeshDisplayState.HIDDEN));
+
+    var specialLwShootAnim =
+        plGwNrModel.AnimationManager.Animations.Single(
+            a => a.Name == "SpecialLwShoot");
+    var oilMesh = plGwNrModel.Skin.Meshes.Single(m => m.Name == "DObj 103");
+    Assert.That(
+        specialLwShootAnim.MeshTracks[bucketMesh]
+                          .DisplayStates.TryGetAtFrameWithBinarySearch(0, out var shootBucketF0),
+        Is.True);
+    Assert.That(shootBucketF0, Is.EqualTo(MeshDisplayState.VISIBLE));
+    Assert.That(
+        specialLwShootAnim.MeshTracks[oilMesh]
+                          .DisplayStates.TryGetAtFrameWithBinarySearch(0, out var shootOilF0),
+        Is.True);
+    Assert.That(shootOilF0, Is.EqualTo(MeshDisplayState.VISIBLE));
 
     var attackAirFAnim =
         plPeYeModel.AnimationManager.Animations.Single(
