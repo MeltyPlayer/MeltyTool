@@ -13,17 +13,17 @@ using GlBlendFactorDst = OpenTK.Graphics.OpenGL4.BlendingFactorDest;
 namespace fin.ui.rendering.gl;
 
 public partial record GlState {
-  public Color BlendColor { get; set; }
+  // Matches OpenGL's initial state: blend color (0, 0, 0, 0), blending disabled,
+  // FUNC_ADD, ONE / ZERO factors, and logic ops disabled.
+  public Color BlendColor { get; set; } = Color.FromArgb(0, 0, 0, 0);
 
   public (FinBlendEquation colorBlendEquation, FinBlendFactor colorSrcFactor,
       FinBlendFactor colorDstFactor,
       FinBlendEquation alphaBlendEquation, FinBlendFactor alphaSrcFactor,
       FinBlendFactor alphaDstFactor, FinLogicOp logicOp)
       CurrentBlending { get; set; } = (
-      FinBlendEquation.ADD, FinBlendFactor.SRC_ALPHA,
-      FinBlendFactor.ONE_MINUS_SRC_ALPHA,
-      FinBlendEquation.ADD, FinBlendFactor.SRC_ALPHA,
-      FinBlendFactor.ONE_MINUS_SRC_ALPHA,
+      FinBlendEquation.NONE, FinBlendFactor.ONE, FinBlendFactor.ZERO,
+      FinBlendEquation.NONE, FinBlendFactor.ONE, FinBlendFactor.ZERO,
       FinLogicOp.UNDEFINED);
 }
 

@@ -8,7 +8,8 @@ using OpenTK.Graphics.OpenGL4;
 namespace fin.ui.rendering.gl;
 
 public partial record GlState {
-  public int CurrentShader { get; set; } = -1;
+  // Matches OpenGL's initial state, where no shader program is bound (0).
+  public int CurrentShader { get; set; } = 0;
 }
 
 public static partial class GlUtil {

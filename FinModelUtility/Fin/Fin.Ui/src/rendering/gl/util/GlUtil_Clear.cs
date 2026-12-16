@@ -8,7 +8,9 @@ using OpenTK.Graphics.OpenGL4;
 namespace fin.ui.rendering.gl;
 
 public partial record GlState {
-  public Color ClearColor { get; set; }
+  // Matches OpenGL's initial clear color (0, 0, 0, 0). ClearDepth stays NaN so
+  // ResetClearColorAndClearDepth always applies reversed-depth clearing too.
+  public Color ClearColor { get; set; } = Color.FromArgb(0, 0, 0, 0);
   public float ClearDepth { get; set; } = float.NaN;
 }
 

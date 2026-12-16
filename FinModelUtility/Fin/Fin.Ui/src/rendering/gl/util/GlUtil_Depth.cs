@@ -6,9 +6,10 @@ using OpenTK.Graphics.OpenGL4;
 namespace fin.ui.rendering.gl;
 
 public partial record GlState {
-  // Matches OpenGL's initial state, where depth testing is disabled.
+  // Matches OpenGL's initial state: depth testing disabled, depth writes enabled,
+  // and depth func LESS.
   public (DepthMode, DepthCompareType) DepthModeAndCompareType { get; set; }
-    = (DepthMode.NONE, DepthCompareType.Less);
+    = (DepthMode.WRITE_ONLY, DepthCompareType.Less);
 }
 
 public static partial class GlUtil {
