@@ -27,11 +27,19 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
     var primaryNameWithoutExtension =
         modelFileBundle.PrimaryDatFile.NameWithoutExtension.ToString();
 
-    // Skips lower-LOD meshes based on data from fighter / Kirby copy files.
+    // Skips lower-LOD meshes and marks alternate/state-only HighPoly DObjs
+    // (shells, eggs, extra shields, weapons, facial swaps) hidden by default
+    // based on ftData / Kirby copy tables and main.dol 0x803c1210 defaults.
     // TODO: Support LODs instead of skipping lower-LOD DObjs.
     HashSet<byte>? lowPolyDObjIndices = null;
+    HashSet<byte>? hiddenDObjIndices = null;
     int? headBoneIndex = null;
     MeleeFighterData? fighterData = null;
+    int costumeIndex = 0;
+    MeleeCostumeLookupTable? costumeVisibilityTable = null;
+
+    var fighterKind = MeleeFighterKindExtensions.TryFromDatName(
+        (fighterDatFile ?? modelFileBundle.PrimaryDatFile).NameWithoutExtension.ToString());
 
     var kirbyCopyDatFile = modelFileBundle.KirbyCopyDatFile ??
         TryResolveKirbyCopyDatFile_(
@@ -47,6 +55,20 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
       if (kirbyCopyData?.LowPoly != null) {
         lowPolyDObjIndices = [];
         AddLookupTableByteEntries_(kirbyCopyData.LowPoly, lowPolyDObjIndices);
+        if (kirbyCopyData.HighPoly != null) {
+          var highPolyDObjIndices = new HashSet<byte>();
+          AddLookupTableByteEntries_(kirbyCopyData.HighPoly, highPolyDObjIndices);
+          lowPolyDObjIndices.ExceptWith(highPolyDObjIndices);
+        }
+      }
+
+      if (kirbyCopyData != null) {
+        var copyHidden =
+            MeleeModelVisibilityHelper.GetDefaultHiddenKirbyCopyDObjIndices(
+                kirbyCopyData);
+        if (copyHidden.Count > 0) {
+          hiddenDObjIndices = copyHidden;
+        }
       }
     }
 
@@ -56,18 +78,21 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
                            .Single();
       headBoneIndex = fighterData.FighterBoneIds.HeadBone;
 
-      if (lowPolyDObjIndices == null) {
-        var costumeIndex =
+      if (kirbyCopyDatFile == null) {
+        costumeIndex =
             MeleeCostumeUtil.GetCostumeIndex(primaryNameWithoutExtension);
-        var costumeVisibilityTable =
+        costumeVisibilityTable =
             fighterData.ModelLookupTables.GetCostumeVisibilityLookupTable(
                 costumeIndex);
-        var lowPolySlots = costumeVisibilityTable?.LowPolySlots;
-        if (lowPolySlots != null) {
-          lowPolyDObjIndices = [];
-          foreach (var slot in lowPolySlots) {
-            AddLookupTableByteEntries_(slot, lowPolyDObjIndices);
-          }
+        if (costumeVisibilityTable != null) {
+          lowPolyDObjIndices =
+              MeleeModelVisibilityHelper.GetLowPolyOnlyDObjIndices(
+                  costumeVisibilityTable);
+          hiddenDObjIndices =
+              MeleeModelVisibilityHelper.GetDefaultHiddenHighPolyDObjIndices(
+                  fighterKind,
+                  costumeIndex,
+                  costumeVisibilityTable);
         }
       }
     }
@@ -75,12 +100,20 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
     var finModel = new DatModelImporter().Import(
         datModelFileBundle,
         lowPolyDObjIndices,
+        hiddenDObjIndices,
         out var files,
         out var primaryDat,
         out var finBoneByJObj,
-        out _,
-        out _,
+        out var sortedJObjsAndDObjs,
+        out var finMeshByDObj,
         headBoneIndex);
+
+    var finMeshByDObjIndex =
+        sortedJObjsAndDObjs.ToDictionary(t => t.dObjIndex, t => finMeshByDObj[t.dObj]);
+    var visibilityEventsByActionName =
+        MeleeModelVisibilityHelper.BuildVisibilityEventsByActionName(
+            fighterKind,
+            fighterData);
 
     var animationDatFile = modelFileBundle.AnimationDatFile;
     if (animationDatFile != null) {
@@ -123,8 +156,6 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
       var i = 0;
 
       var jObjs = primaryDat.JObjs.ToArray();
-      var fighterKind = MeleeFighterKindExtensions.TryFromDatName(
-          (fighterDatFile ?? modelFileBundle.PrimaryDatFile).NameWithoutExtension.ToString());
       PlCoBoneMapper? plCoBoneMapper = null;
       bool triedLoadingPlCo = false;
 
@@ -167,6 +198,25 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
                 finBoneByJObj,
                 dynamicChains,
                 finAnimation);
+          }
+
+          if (costumeVisibilityTable != null) {
+            var shortActionName = finAnimation.Name;
+            var visibilityEvents =
+                visibilityEventsByActionName.GetValueOrDefault(shortActionName) ??
+                MeleeModelVisibilityHelper.TryGetHardcodedActionVisibilityEvents(
+                    fighterKind,
+                    shortActionName);
+            if (visibilityEvents is { Count: > 0 }) {
+              MeleeModelVisibilityHelper.ApplyActionVisibilityToAnimation(
+                  fighterKind,
+                  costumeIndex,
+                  costumeVisibilityTable,
+                  hiddenDObjIndices,
+                  finMeshByDObjIndex,
+                  visibilityEvents,
+                  finAnimation);
+            }
           }
         }
       }

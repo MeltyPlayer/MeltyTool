@@ -47,4 +47,56 @@ public sealed partial class MeleeFighterData : IDatNode, IBinaryDeserializable {
 
   [RAtPointerOrNull(nameof(PhysicsOffset))]
   public MeleeDynamicBehaviors? DynamicBehaviors { get; set; }
+
+  [Ignore]
+  public IReadOnlyList<MeleeFighterAction> FighterActions { get; private set; } = [];
+
+  [Ignore]
+  public IReadOnlyList<MeleeFighterAction> DemoActions { get; private set; } = [];
+
+  [RLogic]
+  private void ReadActionTables_(IBinaryReader br) {
+    var tableEnd = this.GetFighterActionTableEndOffset_((uint) br.Length);
+    this.FighterActions = MeleeFighterActionTableReader.ReadFighterActions(
+        br,
+        this.FighterActionTableOffset,
+        tableEnd);
+    this.DemoActions = MeleeFighterActionTableReader.ReadDemoActions(
+        br,
+        this.DemoActionTableOffset);
+  }
+
+  private uint GetFighterActionTableEndOffset_(uint maxLength) {
+    Span<uint> headerOffsets = [
+        this.Attributes,
+        this.Attributes2,
+        this.ModelLookupTablesOffset,
+        this.FighterActionDynamicBehaviorsOffset,
+        this.DemoActionTableOffset,
+        this.DemoActionDynamicBehaviorsOffsetO,
+        this.ModelPartAnimationsOffset,
+        this.ShieldPoseContainerOffset,
+        this.IdleActionChancesOffset,
+        this.WaitIdleActionChancesOffset,
+        this.PhysicsOffset,
+        this.HurtboxesOffset,
+        this.CenterBubbleOffset,
+        this.CoinCollisionSpheresOffset,
+        this.CameraBoxOffset,
+        this.ItemPickupParamsOffset,
+        this.EnvironmentCollisionOffset,
+        this.ArticlesOffset,
+        this.CommonSoundEffectTableOffset,
+        this.JostleBoxOffset,
+        this.FighterBoneTableOffset,
+    ];
+
+    var minEnd = maxLength;
+    foreach (var offset in headerOffsets) {
+      if (offset > this.FighterActionTableOffset && offset < minEnd) {
+        minEnd = offset;
+      }
+    }
+    return minEnd;
+  }
 }
