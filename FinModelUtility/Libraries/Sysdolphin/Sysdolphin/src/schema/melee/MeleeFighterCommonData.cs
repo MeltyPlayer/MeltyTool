@@ -52,12 +52,18 @@ public sealed class MeleeFighterCommonData
 
 [BinarySchema]
 public sealed partial class PlCoFighterPartInfo : IBinaryDeserializable {
+  public const int COMMON_PART_COUNT = 54;
+
   public uint PartToCommonPartOffset { get; set; }
   public uint CommonPartToPartOffset { get; set; }
   private uint PartCount { get; set; }
 
   [RElementCount(nameof(PartCount))]
   public byte[] PartToJoint { get; set; } = [];
+
+  [RAtPointerOrNull(nameof(CommonPartToPartOffset))]
+  [ElementCount(COMMON_PART_COUNT)]
+  public byte[]? CommonPartToPart { get; set; }
 }
 
 [BinarySchema]

@@ -76,6 +76,7 @@ public sealed class MeshVisibilityDictionary
     private bool userVisibility_ = true;
     private readonly VisibilityNode[] children_ = new VisibilityNode[childCount];
 
+    // TODO: Is this right? Should user setting always override other settings?
     public bool IsVisible => this.inheritedVisibility_ && this.localVisibility_ && this.userVisibility_;
 
     public bool UserVisibility {

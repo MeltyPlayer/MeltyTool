@@ -168,16 +168,19 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
           finAnimation.FrameCount = (int) figaTree.FrameCount;
 
           IEnumerable<(JObj jObj, LinkedList<FigaTreeTrack> trackNode)> pairs;
-          if (figaTree.TrackNodes.Count != jObjs.Length &&
+          var needsPlCoMapping =
+              (figaTree.TrackNodes.Count != jObjs.Length ||
+               figaTreeName.StartsWith("PlyTaro_", StringComparison.Ordinal)) &&
               fighterKind != null &&
-              plCoDatFile != null) {
+              plCoDatFile != null;
+          if (needsPlCoMapping) {
             if (!triedLoadingPlCo) {
               triedLoadingPlCo = true;
-              plCoBoneMapper = PlCoBoneMapper.TryFromDatFile(plCoDatFile);
+              plCoBoneMapper = PlCoBoneMapper.TryFromDatFile(plCoDatFile!);
             }
 
             pairs = plCoBoneMapper != null
-                ? plCoBoneMapper.MapTrackNodes(fighterKind, jObjs, figaTree)
+                ? plCoBoneMapper.MapTrackNodes(fighterKind, jObjs, figaTree, figaTreeName)
                 : jObjs.Zip(figaTree.TrackNodes);
           } else {
             pairs = jObjs.Zip(figaTree.TrackNodes);
