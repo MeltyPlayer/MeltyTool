@@ -62,11 +62,13 @@ public sealed class HWXtdResource : HWBinaryResource {
   }
 
   private IModel ImportMesh(byte[] bytes) {
-    HWBinaryResourceChunk headerChunk = this.GetFirstChunkOfType(HWBinaryResourceChunkType.XTD_XTDHeader);
+    HWBinaryResourceChunk headerChunk
+        = this.GetFirstChunkOfType(HWBinaryResourceChunkType.XTD_XTDHeader);
     float tileScale =
         BinaryUtils.ReadFloatBigEndian(bytes,
                                        (int) headerChunk.Offset + 12);
-    HWBinaryResourceChunk atlasChunk = this.GetFirstChunkOfType(HWBinaryResourceChunkType.XTD_AtlasChunk);
+    HWBinaryResourceChunk atlasChunk
+        = this.GetFirstChunkOfType(HWBinaryResourceChunkType.XTD_AtlasChunk);
 
     int gridSize =
         (int) Math.Round(Math.Sqrt((atlasChunk.Size - 32) /
@@ -85,16 +87,16 @@ public sealed class HWXtdResource : HWBinaryResource {
             .ReadVector3BigEndian(bytes, (int) atlasChunk.Offset + 16)
             .ReverseComponents();
 
-    var finModel = new ModelImpl<NormalUvVertexImpl>(
-        gridSize * gridSize,
-        (index, position) => new NormalUvVertexImpl(index, position)) {
+    var finModel = new ModelImpl(new ModelOptions {
+        VertexCount = gridSize * gridSize
+    }) {
         // TODO: Fix this
         FileBundle = null,
         Files = new HashSet<IReadOnlyStandaloneFile>(),
     };
     var finMesh = finModel.Skin.AddMesh();
 
-    var finVertices = finModel.Skin.TypedVertices;
+    var finVertices = finModel.Skin.Vertices;
 
     // Read vertex offsets/normals and add them to the mesh
     ParallelHelper.For(0,
@@ -130,7 +132,7 @@ public sealed class HWXtdResource : HWBinaryResource {
 
   private readonly struct GridVertexGenerator(
       byte[] bytes,
-      IReadOnlyList<NormalUvVertexImpl> vertices,
+      IReadOnlyList<IVertex> vertices,
       int gridSize,
       float tileScale,
       int positionOffset,

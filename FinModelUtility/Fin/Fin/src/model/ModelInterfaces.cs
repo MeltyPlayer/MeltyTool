@@ -11,8 +11,3 @@ public partial interface IModel : IResource {
   new IMaterialManager MaterialManager { get; }
   new IAnimationManager AnimationManager { get; }
 }
-
-[GenerateReadOnly]
-public partial interface IModel<out TSkin> : IModel where TSkin : ISkin {
-  new TSkin Skin { get; }
-}

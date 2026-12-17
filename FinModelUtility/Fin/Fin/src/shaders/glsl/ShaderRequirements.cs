@@ -42,8 +42,7 @@ public sealed class ShaderRequirements : IShaderRequirements {
                              .SelectMany(mesh => mesh.Primitives)
                              .Where(primitive => primitive.Material == material)
                              .SelectMany(primitive => primitive.Vertices)
-                             .OfType<IReadOnlyNormalVertex>()
-                             .Any(v => v.LocalNormal != null);
+                             .Any(v => v.TryGetLocalNormal(out _));
     }
 
     if (modelRequirements.HasTangents) {
@@ -52,8 +51,7 @@ public sealed class ShaderRequirements : IShaderRequirements {
                  .SelectMany(mesh => mesh.Primitives)
                  .Where(primitive => primitive.Material == material)
                  .SelectMany(primitive => primitive.Vertices)
-                 .OfType<IReadOnlyTangentVertex>()
-                 .Any(v => v.LocalTangent != null)
+                 .Any(v => v.TryGetLocalTangent(out _))
               ? TangentType.DEFINED
               : TangentType.NOT_PRESENT;
     }

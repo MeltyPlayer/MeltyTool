@@ -5,7 +5,7 @@ using fin.language.equations.fixedFunction;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   public IMaterialManager MaterialManager { get; } =
     new MaterialManagerImpl();
 

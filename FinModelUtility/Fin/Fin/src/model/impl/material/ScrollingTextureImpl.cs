@@ -2,7 +2,7 @@
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class MaterialManagerImpl {
     public IScrollingTexture CreateScrollingTexture(
         IReadOnlyImage imageData,

@@ -80,14 +80,10 @@ public sealed class OutModelImporter
         isBw2 ? br.ReadNew<Bw2Terrain>() : br.ReadNew<Bw1Terrain>();
 
     var files = outFile.AsSet();
-    var finModel
-        = new ModelImpl<OneColor2UvVertexImpl>((index, position)
-                                                   => new OneColor2UvVertexImpl(
-                                                       index,
-                                                       position)) {
-            FileBundle = modelFileBundle,
-            Files = files
-        };
+    var finModel = new ModelImpl {
+        FileBundle = modelFileBundle,
+        Files = files
+    };
 
     var textureDirectories = textureDirectoriesEnumerable.ToArray();
     var lazyImageDictionary = new LazyDictionary<string, IImage>(imageName => {

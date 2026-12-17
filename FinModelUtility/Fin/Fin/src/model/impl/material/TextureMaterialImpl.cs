@@ -4,7 +4,7 @@ using System.Drawing;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class MaterialManagerImpl {
     public ITextureMaterial AddTextureMaterial(IReadOnlyTexture texture) {
       var material = new TextureMaterialImpl(texture) {

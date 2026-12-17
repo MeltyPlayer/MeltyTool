@@ -6,7 +6,7 @@ namespace fin.model.util;
 public static class UseLightingDetector {
   public static bool ShouldUseLightingFor(IReadOnlyModel model) {
     foreach (var vertex in model.Skin.Vertices) {
-      if (vertex is IReadOnlyNormalVertex { LocalNormal: { } }) {
+      if (vertex.TryGetLocalNormal(out _)) {
         return true;
       }
     }

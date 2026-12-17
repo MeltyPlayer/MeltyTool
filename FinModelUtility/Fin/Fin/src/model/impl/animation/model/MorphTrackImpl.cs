@@ -3,7 +3,7 @@ using fin.animation.keyframes;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class ModelAnimationImpl {
     public IReadOnlyMorphTrack? MorphTrack { get; private set; }
 

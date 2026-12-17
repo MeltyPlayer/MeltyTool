@@ -48,7 +48,7 @@ public sealed class Hm64MapModelImporter
   }
 
   private static void AddMap_(
-      IModel<ISkin<NormalTangentMultiColorMultiUvVertexImpl>> finModel,
+      IModel finModel,
       Map map,
       IBinaryReader romBr) {
     var textures = ExtractTextures_(finModel.MaterialManager,
@@ -128,7 +128,7 @@ public sealed class Hm64MapModelImporter
   }
 
   private static IReadOnlyVertex AddVertex_(
-      ISkin<NormalTangentMultiColorMultiUvVertexImpl> skin,
+      ISkin skin,
       Vector3 baseOffset,
       Vertex tileVertex,
       Color color,
@@ -140,14 +140,14 @@ public sealed class Hm64MapModelImporter
     finVertex.SetColor(color);
 
     if (tileUv != null) {
-      finVertex.SetUv(tileUv);
+      finVertex.SetUv(tileUv.Value);
     }
 
     return finVertex;
   }
 
   private static void AddObjects_(
-      IModel<ISkin<NormalTangentMultiColorMultiUvVertexImpl>> finModel,
+      IModel finModel,
       Map map,
       IBinaryReader romBr) {
     var textures = ExtractTextures_(finModel.MaterialManager,
@@ -231,7 +231,7 @@ public sealed class Hm64MapModelImporter
   }
 
   private static void AddSprite_(
-      IModel<ISkin<NormalTangentMultiColorMultiUvVertexImpl>> model,
+      IModel model,
       IReadOnlyBone bone,
       IMesh mesh,
       IReadOnlyMaterial material,

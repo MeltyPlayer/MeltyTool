@@ -4,7 +4,6 @@ using System.Linq;
 
 using fin.data.indexable;
 using fin.data.queues;
-using fin.model.accessor;
 using fin.model.skeleton;
 using fin.model.util;
 using fin.util.enumerables;
@@ -39,7 +38,6 @@ public sealed class GltfSkinBuilder {
         new MaterialBuilder("null").WithDoubleSide(false)
                                    .WithSpecularGlossiness();
 
-    var vertexAccessor = MaximalVertexAccessor.GetAccessorForModel(model);
     var vertexToBuilder
         = new SparseIndexableDictionary<IReadOnlyVertex, IVertexBuilder>(
             skin.Vertices.Count);
@@ -66,23 +64,19 @@ public sealed class GltfSkinBuilder {
                                   .Distinct()
                                   .ToArray();
       foreach (var finVertex in verticesInMesh) {
-        vertexAccessor.Target(finVertex);
-
-        hasNormals |= vertexAccessor.LocalNormal != null;
-        hasTangents |= vertexAccessor.LocalTangent != null;
-        colorCount = Math.Max(colorCount, vertexAccessor.ColorCount);
-        uvCount = Math.Max(uvCount, vertexAccessor.UvCount);
+        hasNormals |= finVertex.TryGetLocalNormal(out _);
+        hasTangents |= finVertex.TryGetLocalTangent(out _);
+        colorCount = Math.Max(colorCount, finVertex.ColorCount);
+        uvCount = Math.Max(uvCount, finVertex.UvCount);
         weightCount = Math.Max(weightCount,
-                               vertexAccessor.BoneWeights?.Weights.Count ??
+                               finVertex.BoneWeights?.Weights.Count ??
                                0);
       }
 
       foreach (var finVertex in verticesInMesh) {
-        vertexAccessor.Target(finVertex);
-
         var vertexBuilder = gltfVertexBuilder.CreateVertexBuilder(
             boneTransformManager,
-            vertexAccessor,
+            finVertex,
             scale,
             hasNormals,
             hasTangents,

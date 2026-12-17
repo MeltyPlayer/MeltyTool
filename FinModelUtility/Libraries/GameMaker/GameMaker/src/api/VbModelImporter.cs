@@ -21,7 +21,7 @@ public sealed class VbModelImporter : IModelImporter<VbModelImporter, VbModelFil
     var vbFile = modelFileBundle.VbFile;
     var vb = vbFile.ReadNew<Vb>();
 
-    var finModel = new ModelImpl(vb.Vertices.Length) {
+    var finModel = new ModelImpl(new ModelOptions { VertexCapacity = vb.Vertices.Length }) {
         FileBundle = modelFileBundle,
         Files = vbFile.AsFileSet(),
     };

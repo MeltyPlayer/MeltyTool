@@ -5,7 +5,7 @@ using fin.model.impl.material;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private abstract class BMaterialImpl : IMaterial {
     public abstract IEnumerable<IReadOnlyTexture> Textures { get; }
 

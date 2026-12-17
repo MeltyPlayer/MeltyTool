@@ -5,7 +5,7 @@ using fin.data.indexable;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class AnimationManagerImpl {
     private readonly List<IMorphTarget> morphTargets_ = [];
 

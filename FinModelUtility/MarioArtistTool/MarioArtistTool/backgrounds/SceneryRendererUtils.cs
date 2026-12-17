@@ -17,7 +17,7 @@ public static class SceneryRendererUtils {
   public static IModelRenderer CreateModelRendererForImage(
       string imageAsset,
       bool mixed = true) {
-    var model = ModelImpl.CreateForViewer(4);
+    var model = ModelImpl.CreateForViewer(new ModelOptions { VertexCapacity = 4 });
 
     var image = AssetLoaderUtil.LoadImage(imageAsset);
     var texture = model.MaterialManager.CreateTexture(image);

@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 
 using fin.data.indexable;
 using fin.math.matrix.four;
-using fin.model.accessor;
 using fin.model.skeleton.boneTransformViews;
 
 namespace fin.model.skeleton;
@@ -19,18 +18,16 @@ public interface IVertexProjector {
       IReadOnlyVertex vertex,
       out Vector3 outPosition);
 
-  void ProjectVertexPositionNormal<TVertexAccessor>(
-      TVertexAccessor vertex,
+  void ProjectVertexPositionNormal(
+      IReadOnlyVertex vertex,
       out Vector3 outPosition,
-      out Vector3 outNormal)
-      where TVertexAccessor : IVertexAccessor<TVertexAccessor>;
+      out Vector3 outNormal);
 
-  void ProjectVertexPositionNormalTangent<TVertexAccessor>(
-      TVertexAccessor vertex,
+  void ProjectVertexPositionNormalTangent(
+      IReadOnlyVertex vertex,
       out Vector3 outPosition,
       out Vector3 outNormal,
-      out Vector4 outTangent)
-      where TVertexAccessor : IVertexAccessor<TVertexAccessor>;
+      out Vector4 outTangent);
 
   void ProjectPosition(IReadOnlyBone bone, ref Vector3 xyz);
 
@@ -283,14 +280,12 @@ public sealed class BoneTransformManager : IBoneTransformManager {
     ProjectionUtil.ProjectPosition(transformMatrix, ref outPosition);
   }
 
-  public void ProjectVertexPositionNormal<TVertexAccessor>(
-      TVertexAccessor vertex,
+  public void ProjectVertexPositionNormal(
+      IReadOnlyVertex vertex,
       out Vector3 outPosition,
-      out Vector3 outNormal)
-      where TVertexAccessor : IVertexAccessor<TVertexAccessor> {
+      out Vector3 outNormal) {
     outPosition = vertex.LocalPosition;
-
-    outNormal = vertex.LocalNormal.GetValueOrDefault();
+    var hasNormal = vertex.TryGetLocalNormal(out outNormal);
 
     var finTransformMatrix = this.GetTransformMatrix(vertex);
     if (finTransformMatrix == null || finTransformMatrix.Impl.IsIdentity) {
@@ -299,21 +294,19 @@ public sealed class BoneTransformManager : IBoneTransformManager {
 
     var transformMatrix = finTransformMatrix.Impl;
     ProjectionUtil.ProjectPosition(transformMatrix, ref outPosition);
-    if (vertex.LocalNormal.HasValue) {
+    if (hasNormal) {
       ProjectionUtil.ProjectNormal(transformMatrix, ref outNormal);
     }
   }
 
-  public void ProjectVertexPositionNormalTangent<TVertexAccessor>(
-      TVertexAccessor vertex,
+  public void ProjectVertexPositionNormalTangent(
+      IReadOnlyVertex vertex,
       out Vector3 outPosition,
       out Vector3 outNormal,
-      out Vector4 outTangent)
-      where TVertexAccessor : IVertexAccessor<TVertexAccessor> {
+      out Vector4 outTangent) {
     outPosition = vertex.LocalPosition;
-
-    outNormal = vertex.LocalNormal.GetValueOrDefault();
-    outTangent = vertex.LocalTangent.GetValueOrDefault();
+    var hasNormal = vertex.TryGetLocalNormal(out outNormal);
+    var hasTangent = vertex.TryGetLocalTangent(out outTangent);
 
     var finTransformMatrix = this.GetTransformMatrix(vertex);
     if (finTransformMatrix == null || finTransformMatrix.Impl.IsIdentity) {
@@ -322,11 +315,11 @@ public sealed class BoneTransformManager : IBoneTransformManager {
 
     var transformMatrix = finTransformMatrix.Impl;
     ProjectionUtil.ProjectPosition(transformMatrix, ref outPosition);
-    if (vertex.LocalNormal.HasValue) {
+    if (hasNormal) {
       ProjectionUtil.ProjectNormal(transformMatrix, ref outNormal);
     }
 
-    if (vertex.LocalTangent.HasValue) {
+    if (hasTangent) {
       ProjectionUtil.ProjectTangent(transformMatrix, ref outTangent);
     }
   }

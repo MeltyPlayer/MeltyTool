@@ -223,7 +223,9 @@ public sealed class Sm64dsModelImporter
                 finVertex.SetColor(color.Value);
               }
 
-              finVertex.SetLocalNormal(normal);
+              if (normal != null) {
+                finVertex.SetLocalNormal(normal.Value);
+              }
               finVertex.SetUv(uv);
               finVertex.SetBoneWeights(boneWeights);
 
@@ -238,7 +240,9 @@ public sealed class Sm64dsModelImporter
                 finVertex.SetColor(color.Value);
               }
 
-              finVertex.SetLocalNormal(normal);
+              if (normal != null) {
+                finVertex.SetLocalNormal(normal.Value);
+              }
               finVertex.SetUv(uv);
               finVertex.SetBoneWeights(boneWeights);
 

@@ -1,22 +1,26 @@
 ﻿using System.Drawing;
 using System.Linq;
+using System.Numerics;
 
 namespace fin.model.util;
 
 public static class DebugExtensions {
-  public static void AddDebugNormals<TVertex>(this IModel<ISkin<TVertex>> model)
-      where TVertex : INormalVertex {
+  public static void AddDebugNormals(this IModel model) {
     var scale = 200;
 
     var skin = model.Skin;
 
-    var vertices = skin.TypedVertices.ToArray();
+    var vertices = skin.Vertices.ToArray();
     var lineVertices =
-        vertices.Where(v => v.LocalNormal != null)
+        vertices.Where(v => v.TryGetLocalNormal(out _))
                 .Select(v => {
+                  var localNormal = v.TryGetLocalNormal(out var normal)
+                      ? normal
+                      : Vector3.Zero;
+
                   var toVertex
                       = skin.AddVertex(v.LocalPosition +
-                                       scale * v.LocalNormal!.Value);
+                                       scale * localNormal);
                   toVertex.SetBoneWeights(v.BoneWeights!);
                   return ((IReadOnlyVertex) v, (IReadOnlyVertex) toVertex);
                 });

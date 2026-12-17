@@ -3,7 +3,6 @@
 using fin.data.indexable;
 using fin.math.matrix.four;
 using fin.model;
-using fin.model.accessor;
 using fin.model.skeleton;
 using fin.shaders.glsl;
 
@@ -27,7 +26,6 @@ public sealed partial class GlVertexBufferManager {
     private const int COLOR_SIZE_ = 4;
 
     private readonly IReadOnlyList<IReadOnlyVertex> vertices_;
-    private readonly ConsistentVertexAccessor vertexAccessor_;
 
     private readonly GlState? ownerState_ = GlUtil.CurrentState;
     private bool isDisposed_;
@@ -55,8 +53,6 @@ public sealed partial class GlVertexBufferManager {
           = GetUnbakedBoneSpaceBones(model, hasBoneTransformManager);
 
       this.vertices_ = model.Skin.Vertices;
-      this.vertexAccessor_ =
-          ConsistentVertexAccessor.GetAccessorForModel(model);
 
       var vboCount = 1;
       this.positionData_ = new Vector3[this.vertices_.Count];
@@ -156,13 +152,12 @@ public sealed partial class GlVertexBufferManager {
         }
       } else if (!this.modelRequirements_.HasTangents) {
         for (var i = 0; i < this.vertices_.Count; ++i) {
-          this.vertexAccessor_.Target(this.vertices_[i]);
-          var vertex = this.vertexAccessor_;
+          var vertex = this.vertices_[i];
 
           Vector3 position, normal;
-          if (this.ShouldSkipBake_(this.vertices_[i])) {
+          if (this.ShouldSkipBake_(vertex)) {
             position = vertex.LocalPosition;
-            normal = vertex.LocalNormal.GetValueOrDefault();
+            vertex.TryGetLocalNormal(out normal);
           } else {
             boneTransformManager.ProjectVertexPositionNormal(
                 vertex,
@@ -175,15 +170,14 @@ public sealed partial class GlVertexBufferManager {
         }
       } else {
         for (var i = 0; i < this.vertices_.Count; ++i) {
-          this.vertexAccessor_.Target(this.vertices_[i]);
-          var vertex = this.vertexAccessor_;
+          var vertex = this.vertices_[i];
 
           Vector3 position, normal;
           Vector4 tangent;
-          if (this.ShouldSkipBake_(this.vertices_[i])) {
+          if (this.ShouldSkipBake_(vertex)) {
             position = vertex.LocalPosition;
-            normal = vertex.LocalNormal.GetValueOrDefault();
-            tangent = vertex.LocalTangent.GetValueOrDefault();
+            vertex.TryGetLocalNormal(out normal);
+            vertex.TryGetLocalTangent(out tangent);
           } else {
             boneTransformManager.ProjectVertexPositionNormalTangent(
                 vertex,
@@ -235,8 +229,7 @@ public sealed partial class GlVertexBufferManager {
             position = vertex.LocalPosition;
           }
           if (!normalMorphs.TryGetValue(vertex, out var normal)) {
-            this.vertexAccessor_.Target(vertex);
-            normal = this.vertexAccessor_.LocalNormal.GetValueOrDefault();
+            vertex.TryGetLocalNormal(out normal);
           }
 
           var finTransformMatrix = this.ShouldSkipBake_(vertex)
@@ -306,12 +299,10 @@ public sealed partial class GlVertexBufferManager {
           }
           
           if (!fromNormalMorphs.TryGetValue(vertex, out var fromNormal)) {
-            this.vertexAccessor_.Target(vertex);
-            fromNormal = this.vertexAccessor_.LocalNormal.GetValueOrDefault();
+            vertex.TryGetLocalNormal(out fromNormal);
           }
           if (!toNormalMorphs.TryGetValue(vertex, out var toNormal)) {
-            this.vertexAccessor_.Target(vertex);
-            toNormal = this.vertexAccessor_.LocalNormal.GetValueOrDefault();
+            vertex.TryGetLocalNormal(out toNormal);
           }
 
           var finTransformMatrix = this.ShouldSkipBake_(vertex)
@@ -346,8 +337,7 @@ public sealed partial class GlVertexBufferManager {
 
       numBones = (int) this.modelRequirements_.NumBones;
       for (var i = 0; i < this.vertices_.Count; ++i) {
-        this.vertexAccessor_.Target(this.vertices_[i]);
-        var vertex = this.vertexAccessor_;
+        var vertex = this.vertices_[i];
 
         if (numBones > 0) {
           if ((vertex.BoneWeights?.Weights.Count ?? 0) == 0) {

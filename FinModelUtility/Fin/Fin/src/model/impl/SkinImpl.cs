@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Numerics;
 
 using fin.data;
 using fin.data.indexable;
@@ -9,14 +8,20 @@ using fin.math.matrix.four;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
-  ISkin IModel.Skin => this.Skin;
-  public ISkin<TVertex> Skin { get; }
+public partial class ModelImpl {
+  public ISkin Skin { get; }
 
-  private sealed partial class SkinImpl : ISkin<TVertex> {
-    private readonly Func<int, Vector3, TVertex> vertexCreator_;
-    private readonly List<IVertex> vertices_;
-    private readonly List<TVertex> typedVertices_;
+  private sealed partial class SkinImpl : ISkin {
+    public SkinImpl(ModelOptions? options) {
+      var vertexCount = options?.VertexCount ?? 0;
+      var capacity = Math.Max(vertexCount, options?.VertexCapacity ?? 0);
+      this.soa_ = new(capacity);
+      this.vertices_ = new(capacity);
+
+      for (var i = 0; i < vertexCount; ++i) {
+        this.AddVertex(default);
+      }
+    }
     private readonly List<IMesh> meshes_ = [];
     private readonly List<IMesh> rootMeshes_ = [];
 
@@ -30,37 +35,6 @@ public partial class ModelImpl<TVertex> {
     private readonly SparseIndexableDictionary<IReadOnlyBone, IBoneWeights>[]
         boneWeightsByBoneAndSpace_ = [new(), new()];
 
-    public SkinImpl(Func<int, Vector3, TVertex> vertexCreator)
-        : this(0, vertexCreator) { }
-
-    public SkinImpl(int vertexCount,
-                    Func<int, Vector3, TVertex> vertexCreator) {
-      this.vertexCreator_ = vertexCreator;
-
-      this.vertices_ = new List<IVertex>(vertexCount);
-      this.typedVertices_ = new List<TVertex>(vertexCount);
-
-      // TODO: Possible to speed this up?
-      for (var i = 0; i < vertexCount; ++i) {
-        this.AddVertex(default);
-      }
-    }
-
-    public IReadOnlyList<IVertex> Vertices => this.vertices_;
-    public IReadOnlyList<TVertex> TypedVertices => this.typedVertices_;
-
-    public TVertex AddVertex(in Vector3 position) {
-      lock (this.typedVertices_) {
-        lock (this.vertices_) {
-          var vertex = this.vertexCreator_(this.vertices_.Count, position);
-          this.vertices_.Add(vertex);
-          this.typedVertices_.Add(vertex);
-          return vertex;
-        }
-      }
-    }
-
-    public bool AllowMaterialRendererMerging { get; set; } = true;
 
     public IReadOnlyFinSet<IReadOnlyBone> BonesUsedByVertices
       => this.bonesUsedByVertices_;
@@ -130,8 +104,11 @@ public partial class ModelImpl<TVertex> {
       }
     }
 
-    private sealed class PointsPrimitiveImpl(IMesh mesh, IReadOnlyList<IReadOnlyVertex> vertices)
-        : BPrimitiveImpl(mesh, PrimitiveType.POINTS, vertices), IPointsPrimitive {
+    private sealed class PointsPrimitiveImpl(
+        IMesh mesh,
+        IReadOnlyList<IReadOnlyVertex> vertices)
+        : BPrimitiveImpl(mesh, PrimitiveType.POINTS, vertices),
+          IPointsPrimitive {
       public float Radius { get; private set; }
 
       public IPointsPrimitive SetRadius(float radius) {

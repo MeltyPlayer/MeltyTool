@@ -3,7 +3,6 @@ using System.Linq;
 using System.Numerics;
 
 using fin.data.indexable;
-using fin.model.accessor;
 using fin.model.skeleton;
 
 using SharpGLTF.Geometry;
@@ -29,16 +28,15 @@ public sealed class GltfVertexBuilder {
     }
   }
 
-  public IVertexBuilder CreateVertexBuilder<TVertexAccessor>(
+  public IVertexBuilder CreateVertexBuilder(
       IReadOnlyBoneTransformManager boneTransformManager,
-      TVertexAccessor vertexAccessor,
+      IReadOnlyVertex vertex,
       float scale,
       bool hasNormals,
       bool hasTangents,
       int colorCount,
       int uvCount,
-      int weightCount)
-      where TVertexAccessor : IVertexAccessor<TVertexAccessor> {
+      int weightCount) {
     var geometryType
         = GltfBuilderUtil.GetGeometryType(hasNormals, hasTangents);
     var materialType = !this.UvIndices
@@ -56,7 +54,7 @@ public sealed class GltfVertexBuilder {
     // Geo
     {
       boneTransformManager.ProjectVertexPositionNormalTangent(
-          vertexAccessor,
+          vertex,
           out var outPosition,
           out var outNormal,
           out var outTangent);
@@ -88,9 +86,9 @@ public sealed class GltfVertexBuilder {
     // Material
     if (!this.UvIndices) {
       vertexBuilder.SetMaterial(
-          GetVertexMaterial_(vertexAccessor, colorCount, uvCount));
+          GetVertexMaterial_(vertex, colorCount, uvCount));
     } else {
-      var index = vertexAccessor.Index;
+      var index = vertex.Index;
 
       vertexBuilder.SetMaterial(
           new VertexTexture1(new Vector2(uvCount > 0 ? index : -1,
@@ -99,7 +97,7 @@ public sealed class GltfVertexBuilder {
 
     // Skinning
     {
-      var boneWeights = vertexAccessor.BoneWeights;
+      var boneWeights = vertex.BoneWeights;
       var skinningArray = boneWeights == null
           ? defaultSkinning_
           : this.skinningByBoneWeights_[boneWeights];
@@ -116,89 +114,88 @@ public sealed class GltfVertexBuilder {
     return vertexBuilder;
   }
 
-  private static IVertexMaterial GetVertexMaterial_<TVertexAccessor>(
-      TVertexAccessor vertexAccessor,
+  private static IVertexMaterial GetVertexMaterial_(
+      IReadOnlyVertex vertex,
       int colorCount,
-      int uvCount) where TVertexAccessor : IVertexAccessor<TVertexAccessor>
+      int uvCount)
     => colorCount switch {
         >= 2 => uvCount switch {
             >= 4 => new VertexColor2Texture4(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetColorOrDefault(1),
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1),
-                vertexAccessor.GetUvOrDefault(2),
-                vertexAccessor.GetUvOrDefault(3)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetColorOrDefault(1),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1),
+                vertex.GetUvOrDefault(2),
+                vertex.GetUvOrDefault(3)),
             3 => new VertexColor2Texture3(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetColorOrDefault(1),
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1),
-                vertexAccessor.GetUvOrDefault(2)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetColorOrDefault(1),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1),
+                vertex.GetUvOrDefault(2)),
             2 => new VertexColor2Texture2(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetColorOrDefault(1),
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetColorOrDefault(1),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1)),
             1 => new VertexColor2Texture1(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetColorOrDefault(1),
-                vertexAccessor.GetUvOrDefault(0)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetColorOrDefault(1),
+                vertex.GetUvOrDefault(0)),
             _ => new VertexColor2(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetColorOrDefault(1))
+                vertex.GetColorOrDefault(0),
+                vertex.GetColorOrDefault(1))
         },
         1 => uvCount switch {
             >= 4 => new VertexColor1Texture4(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1),
-                vertexAccessor.GetUvOrDefault(2),
-                vertexAccessor.GetUvOrDefault(3)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1),
+                vertex.GetUvOrDefault(2),
+                vertex.GetUvOrDefault(3)),
             3 => new VertexColor1Texture3(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1),
-                vertexAccessor.GetUvOrDefault(2)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1),
+                vertex.GetUvOrDefault(2)),
             2 => new VertexColor1Texture2(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1)),
             1 => new VertexColor1Texture1(
-                vertexAccessor.GetColorOrDefault(0),
-                vertexAccessor.GetUvOrDefault(0)),
+                vertex.GetColorOrDefault(0),
+                vertex.GetUvOrDefault(0)),
             _ => new VertexColor1(
-                vertexAccessor.GetColorOrDefault(0))
+                vertex.GetColorOrDefault(0))
         },
         _ => uvCount switch {
             >= 4 => new VertexTexture4(
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1),
-                vertexAccessor.GetUvOrDefault(2),
-                vertexAccessor.GetUvOrDefault(3)),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1),
+                vertex.GetUvOrDefault(2),
+                vertex.GetUvOrDefault(3)),
             3 => new VertexTexture3(
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1),
-                vertexAccessor.GetUvOrDefault(2)),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1),
+                vertex.GetUvOrDefault(2)),
             2 => new VertexTexture2(
-                vertexAccessor.GetUvOrDefault(0),
-                vertexAccessor.GetUvOrDefault(1)),
+                vertex.GetUvOrDefault(0),
+                vertex.GetUvOrDefault(1)),
             1 => new VertexTexture1(
-                vertexAccessor.GetUvOrDefault(0)),
+                vertex.GetUvOrDefault(0)),
             _ => new VertexEmpty()
         },
     };
 }
 
-public static class VertexAccessorExtensions {
-  extension<TVertexAccessor>(TVertexAccessor vertexAccessor)
-      where TVertexAccessor : IVertexAccessor<TVertexAccessor> {
+public static class VertexExtensions {
+  extension(IReadOnlyVertex vertex) {
     public Vector4 GetColorOrDefault(int index) {
-      var color = vertexAccessor.GetColor(index);
+      var color = vertex.GetColor(index);
       return new(color?.Rf ?? 1, color?.Gf ?? 1, color?.Bf ?? 1, color?.Af ?? 1);
     }
 
     public Vector2 GetUvOrDefault(int index)
-      => vertexAccessor.GetUv(index) ?? Vector2.Zero;
+      => vertex.GetUv(index) ?? Vector2.Zero;
   }
 }

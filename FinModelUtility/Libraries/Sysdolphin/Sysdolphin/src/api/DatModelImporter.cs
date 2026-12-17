@@ -536,7 +536,9 @@ public sealed class DatModelImporter
                   .Vertices
                   .Select(datVertex => {
                     var finVertex = finSkin.AddVertex(datVertex.Position);
-                    finVertex.SetLocalNormal(datVertex.Normal);
+                    if (datVertex.Normal is { } normal) {
+                      finVertex.SetLocalNormal(normal);
+                    }
                     // TODO: Add support for binormal/tangents for bump-mapping
 
                     finVertex.SetColor(datVertex.Color);

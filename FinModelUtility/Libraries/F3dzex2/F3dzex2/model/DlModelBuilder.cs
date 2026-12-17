@@ -62,11 +62,7 @@ public sealed partial class DlModelBuilder {
                         IFileBundle? fileBundle = null,
                         IReadOnlySet<IReadOnlyStandaloneFile>? files = null) {
     this.n64Hardware_ = n64Hardware;
-    this.Model
-        = new ModelImpl<Normal1Color2UvVertexImpl>((index, position) => new
-                                                       Normal1Color2UvVertexImpl(
-                                                           index,
-                                                           position)) {
+    this.Model = new ModelImpl {
             FileBundle = fileBundle,
             Files = files ?? new HashSet<IReadOnlyStandaloneFile>(),
         };
@@ -648,7 +644,7 @@ public sealed partial class DlModelBuilder {
     return false;
   }
 
-  public ModelImpl<Normal1Color2UvVertexImpl> Model { get; }
+  public ModelImpl Model { get; }
 
   public IMesh StartNewMesh(string name) {
     this.currentMesh_ = this.Model.Skin.AddMesh();

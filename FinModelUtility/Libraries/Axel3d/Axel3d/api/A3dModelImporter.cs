@@ -167,15 +167,15 @@ public sealed partial class A3dModelImporter
             var a3dNormals = a3dMeshNode.Normals.Cast<float, Vector3>();
             var a3dUvs = a3dMeshNode.Uvs.Cast<float, Vector2>();
 
-            var faces = new List<List<INormalVertex>>();
+            var faces = new List<List<IVertex>>();
 
-            var currentFaceVertices = new List<INormalVertex>();
+            var currentFaceVertices = new List<IVertex>();
             faces.Add(currentFaceVertices);
 
             for (var i = 0; i < a3dMeshNode.PositionIndices.Length; ++i) {
               var a3dPositionIndex = a3dMeshNode.PositionIndices[i];
               if (a3dPositionIndex == -1) {
-                currentFaceVertices = new List<INormalVertex>();
+                currentFaceVertices = new List<IVertex>();
                 faces.Add(currentFaceVertices);
                 continue;
               }

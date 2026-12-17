@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Numerics;
 
+using fin.color;
 using fin.util.asserts;
 
 using NUnit.Framework;
@@ -13,6 +15,21 @@ public sealed class SkinExtensionsTests {
       : IReadOnlyVertex {
     public IReadOnlyBoneWeights? BoneWeights
       => throw new NotImplementedException();
+
+    public bool TryGetLocalNormal(out Vector3 localNormal)
+      => throw new NotImplementedException();
+
+    public bool TryGetLocalTangent(out Vector4 localTangent)
+      => throw new NotImplementedException();
+
+    public IColor? GetColor() => throw new NotImplementedException();
+    public int ColorCount => throw new NotImplementedException();
+    public IColor? GetColor(int colorIndex)
+      => throw new NotImplementedException();
+
+    public Vector2? GetUv() => throw new NotImplementedException();
+    public int UvCount => throw new NotImplementedException();
+    public Vector2? GetUv(int uvIndex) => throw new NotImplementedException();
   }
 
   private class PrimitiveStub : IReadOnlyPrimitive {

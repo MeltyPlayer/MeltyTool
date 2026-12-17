@@ -2,6 +2,7 @@
 
 using fin.audio;
 using fin.math;
+using fin.model;
 using fin.model.impl;
 using fin.ui.rendering.gl.model;
 
@@ -9,7 +10,7 @@ using fin.ui.rendering.gl.model;
 namespace fin.ui.rendering.gl;
 
 public sealed class AotWaveformRenderer : IRenderable {
-  private IReadOnlyList<NormalTangentMultiColorMultiUvVertexImpl> vertices_;
+  private IReadOnlyList<IVertex> vertices_;
   private IDynamicModelRenderer renderer_;
 
   public IAotAudioPlayback<short>? ActivePlayback { get; set; }
@@ -33,12 +34,13 @@ public sealed class AotWaveformRenderer : IRenderable {
     }
 
     if (this.vertices_ == null) {
-      var model = ModelImpl.CreateForViewer(1000);
+      var model = ModelImpl.CreateForViewer(
+          new ModelOptions { VertexCount = 1000 });
 
       var material = model.MaterialManager.AddColorMaterial(Color.Red);
       var skin = model.Skin;
 
-      this.vertices_ = skin.TypedVertices;
+      this.vertices_ = skin.Vertices;
       var lineStrip = skin.AddMesh().AddLineStrip(this.vertices_);
           lineStrip.SetMaterial(material);
           lineStrip.SetLineWidth(1f);

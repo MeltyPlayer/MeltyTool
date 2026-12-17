@@ -3,7 +3,7 @@ using System.Drawing;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class MaterialManagerImpl {
     public IStandardMaterial AddStandardMaterial() {
       var material = new StandardMaterialImpl {

@@ -47,8 +47,7 @@ public sealed class GloModelImporter
       }
 
       var files = gloFile.AsFileSet();
-      var finModel = new ModelImpl<Normal1Color1UvVertexImpl>(
-          (index, position) => new Normal1Color1UvVertexImpl(index, position)) {
+      var finModel = new ModelImpl {
           FileBundle = gloModelFileBundle,
           Files = files
       };

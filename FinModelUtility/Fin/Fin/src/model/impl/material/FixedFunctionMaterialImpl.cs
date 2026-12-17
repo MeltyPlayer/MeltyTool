@@ -6,7 +6,7 @@ using fin.language.equations.fixedFunction;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class MaterialManagerImpl {
     public IFixedFunctionMaterial AddFixedFunctionMaterial() {
       this.Registers ??= new FixedFunctionRegisters();

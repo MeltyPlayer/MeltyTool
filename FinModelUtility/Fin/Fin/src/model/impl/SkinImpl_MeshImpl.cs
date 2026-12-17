@@ -3,7 +3,7 @@ using System.Diagnostics;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class SkinImpl {
     public IReadOnlyList<IMesh> Meshes => this.meshes_;
     public IReadOnlyList<IMesh> RootMeshes => this.rootMeshes_;

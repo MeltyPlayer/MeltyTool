@@ -8,7 +8,6 @@ using CommunityToolkit.HighPerformance;
 using fin.color;
 using fin.data.queues;
 using fin.math.matrix.four;
-using fin.model.accessor;
 using fin.model.skeleton;
 using fin.model.util;
 using fin.shaders.glsl;
@@ -30,7 +29,6 @@ public static class LowLevelGltfMeshBuilder {
       IDictionary<IReadOnlyMaterial, Material> finToTexCoordAndGltfMaterial,
       out IReadOnlyDictionary<IReadOnlyMesh, Node> outGltfNodeByFinMesh) {
     var skin = model.Skin;
-    var vertexAccessor = ConsistentVertexAccessor.GetAccessorForModel(model);
 
     var boneTransformManager = new BoneTransformManager();
     boneTransformManager.CalculateStaticMatricesForManualProjection(model);
@@ -51,8 +49,7 @@ public static class LowLevelGltfMeshBuilder {
     var positionSpan = positionView.Content.AsSpan().Cast<byte, Vector3>();
 
     for (var p = 0; p < pointsCount; ++p) {
-      vertexAccessor.Target(points[p]);
-      var point = vertexAccessor;
+      var point = points[p];
 
       boneTransformManager.ProjectVertexPositionNormalTangent(
           point,
@@ -77,11 +74,12 @@ public static class LowLevelGltfMeshBuilder {
       var normalSpan = normalView.Content.AsSpan().Cast<byte, Vector3>();
 
       for (var p = 0; p < pointsCount; ++p) {
-        vertexAccessor.Target(points[p]);
+        var point = points[p];
 
-        var outNormal = vertexAccessor.LocalNormal.GetValueOrDefault();
+        point.TryGetLocalNormal(out var outNormal);
+
         var transformMatrix =
-            boneTransformManager.GetTransformMatrix(vertexAccessor);
+            boneTransformManager.GetTransformMatrix(point);
         if (transformMatrix != null) {
           ProjectionUtil.ProjectNormal(transformMatrix.Impl, ref outNormal);
         }
@@ -105,11 +103,12 @@ public static class LowLevelGltfMeshBuilder {
       var tangentSpan = tangentView.Content.AsSpan().Cast<byte, Vector4>();
 
       for (var p = 0; p < pointsCount; ++p) {
-        vertexAccessor.Target(points[p]);
+        var point = points[p];
 
-        var outTangent = vertexAccessor.LocalTangent.GetValueOrDefault();
+        point.TryGetLocalTangent(out var outTangent);
+
         var transformMatrix =
-            boneTransformManager.GetTransformMatrix(vertexAccessor);
+            boneTransformManager.GetTransformMatrix(point);
         if (transformMatrix != null) {
           ProjectionUtil.ProjectTangent(transformMatrix.Impl, ref outTangent);
         }
@@ -210,8 +209,7 @@ public static class LowLevelGltfMeshBuilder {
       var colorSpan = colorView.Content.AsSpan().Cast<byte, Vector4>();
 
       for (var p = 0; p < pointsCount; ++p) {
-        vertexAccessor.Target(points[p]);
-        var point = vertexAccessor;
+        var point = points[p];
 
         var finColor0 = point.GetColor(0);
         var hasColor0 = finColor0 != null;
@@ -246,8 +244,7 @@ public static class LowLevelGltfMeshBuilder {
       var uvSpan = uvView.Content.AsSpan().Cast<byte, Vector2>();
 
       for (var p = 0; p < pointsCount; ++p) {
-        vertexAccessor.Target(points[p]);
-        var point = vertexAccessor;
+        var point = points[p];
 
         var finUv = point.GetUv(0);
         uvSpan[p] = finUv.Value;

@@ -4,7 +4,7 @@ using System.Drawing;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class MaterialManagerImpl {
     public IColorMaterial AddColorMaterial(Color color) {
       var material = new ColorMaterialImpl(color) {

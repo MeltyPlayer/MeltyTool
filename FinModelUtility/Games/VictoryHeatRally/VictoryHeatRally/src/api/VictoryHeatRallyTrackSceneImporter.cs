@@ -947,8 +947,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
   /// <summary>
   ///   Appends a flat-shaded road quad matching <c>gml_GlobalScript_build_model</c>.
   /// </summary>
-  private static void AddRoadQuad_<TVertex>(
-      ISkin<TVertex> skin,
+  private static void AddRoadQuad_(
+      ISkin skin,
       List<IReadOnlyVertex> quadVertices,
       Vector3 p0,
       (float u, float v) uv0,
@@ -957,8 +957,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       Vector3 p2,
       (float u, float v) uv2,
       Vector3 p3,
-      (float u, float v) uv3)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      (float u, float v) uv3) {
     var normal = TriangleUtil.CalculateNormal(p0, p1, p3);
     AddTexturedQuadVertex_(skin, quadVertices, p0, uv0.u, uv0.v, normal);
     AddTexturedQuadVertex_(skin, quadVertices, p1, uv1.u, uv1.v, normal);
@@ -966,14 +965,13 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     AddTexturedQuadVertex_(skin, quadVertices, p3, uv3.u, uv3.v, normal);
   }
 
-  private static void AddTexturedQuadVertex_<TVertex>(
-      ISkin<TVertex> skin,
+  private static void AddTexturedQuadVertex_(
+      ISkin skin,
       List<IReadOnlyVertex> quadVertices,
       Vector3 position,
       float u,
       float v,
-      Vector3 normal)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      Vector3 normal) {
     var vertex = skin.AddVertex(position);
     vertex.SetUv(u, v);
     vertex.SetLocalNormal(normal);
@@ -1075,8 +1073,8 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
     return wallModel;
   }
 
-  private static void AddWallSegment_<TVertex>(
-      ISkin<TVertex> skin,
+  private static void AddWallSegment_(
+      ISkin skin,
       List<IReadOnlyVertex> quadVertices,
       TrackNode node,
       TrackNode nextNode,
@@ -1085,8 +1083,7 @@ public sealed partial class VictoryHeatRallyTrackSceneImporter
       float sideSign,
       float bwid,
       float segHeightOffset,
-      float barrierHeight)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      float barrierHeight) {
     if (wallType <= 0) {
       return;
     }

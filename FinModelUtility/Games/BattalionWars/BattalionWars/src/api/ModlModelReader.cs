@@ -71,8 +71,7 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     var files = modlFile.Yield()
                         .ConcatIfNonnull(animFiles)
                         .ToHashSet<IReadOnlyStandaloneFile>();
-    var model = new ModelImpl<Normal1Color1UvVertexImpl>(
-        (index, position) => new Normal1Color1UvVertexImpl(index, position)) {
+    var model = new ModelImpl {
         FileBundle = modelFileBundle,
         Files = files,
     };

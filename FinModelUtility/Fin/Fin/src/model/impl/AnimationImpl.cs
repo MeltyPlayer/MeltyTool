@@ -6,7 +6,7 @@ using fin.animation.interpolation;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   public IAnimationManager AnimationManager { get; }
 
   private sealed partial class AnimationManagerImpl : IAnimationManager {

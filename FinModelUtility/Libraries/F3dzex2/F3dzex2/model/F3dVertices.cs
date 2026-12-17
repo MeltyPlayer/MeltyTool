@@ -26,7 +26,7 @@ public interface IF3dVertices {
 
 public sealed class F3dVertices(
     IN64Hardware n64Hardware,
-    ModelImpl<Normal1Color2UvVertexImpl> model) : IF3dVertices {
+    ModelImpl model) : IF3dVertices {
   private const int VERTEX_COUNT = 32;
 
   private readonly F3dVertex[] vertexDefinitions_ =

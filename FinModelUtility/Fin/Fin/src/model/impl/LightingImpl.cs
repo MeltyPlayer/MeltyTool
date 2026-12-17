@@ -3,12 +3,10 @@ using System.Drawing;
 using System.Numerics;
 
 using fin.color;
-using fin.math.xyz;
-using fin.schema.vector;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   public IReadOnlyLighting? Lighting { get; }
 }
 

@@ -599,7 +599,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                             finBone)
                         : null;
 
-                    var finVertices = new List<INormalVertex>();
+                    var finVertices = new List<IVertex>();
                     foreach (var vrmlVertex in faceVertices) {
                       var (coordIndex, texCoordIndex, colorIndex) = vrmlVertex;
 
@@ -655,7 +655,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                       continue;
                     }
 
-                    var finVertices = new List<INormalVertex>(lineGroup.Length);
+                    var finVertices = new List<IVertex>(lineGroup.Length);
                     for (var li = 0; li < lineGroup.Length; ++li) {
                       var coordIdx = lineGroup[li];
                       var coord = indexedLineSetNode.Coord.Point[coordIdx];
@@ -774,7 +774,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
     }
   }
 
-  private static void AddFaceNormal_(IReadOnlyList<INormalVertex> vertices,
+  private static void AddFaceNormal_(IReadOnlyList<IVertex> vertices,
                                      VertexOrder vertexOrder) {
     var a = vertices[0].LocalPosition;
     var b = vertices[1].LocalPosition;
@@ -998,16 +998,15 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
   private static string ReverseRunes_(string text)
     => string.Concat(text.EnumerateRunes().Reverse().Select(r => r.ToString()));
 
-  private static void AddCcwQuad_<TVertex>(
+  private static void AddCcwQuad_(
       IMesh finMesh,
-      ISkin<TVertex> finSkin,
+      ISkin finSkin,
       in Vector3 ul,
       in Vector3 ur,
       in Vector3 lr,
       in Vector3 ll,
       IReadOnlyMaterial material,
-      IBoneWeights? boneWeights)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      IBoneWeights? boneWeights) {
     var normal = TriangleUtil.CalculateNormal(ul, ll, lr);
 
     var vUl = finSkin.AddVertex(ul);
@@ -1038,14 +1037,13 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
            .SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
   }
 
-  private static void AddTextQuads_<TVertex>(
+  private static void AddTextQuads_(
       IMesh finMesh,
-      ISkin<TVertex> finSkin,
+      ISkin finSkin,
       in Vector3 topLeft,
       in Vector3 bottomRight,
       IReadOnlyMaterial material,
-      IBoneWeights? boneWeights)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      IBoneWeights? boneWeights) {
     var ur = new Vector3(bottomRight.X, topLeft.Y, 0);
     var ll = new Vector3(topLeft.X, bottomRight.Y, 0);
 
@@ -1081,13 +1079,12 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
            .SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
   }
 
-  private static void AddBox_<TVertex>(
+  private static void AddBox_(
       IMesh finMesh,
-      ISkin<TVertex> finSkin,
+      ISkin finSkin,
       in Vector3 size,
       IReadOnlyMaterial material,
-      IBoneWeights? boneWeights)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      IBoneWeights? boneWeights) {
     var hx = size.X * 0.5f;
     var hy = size.Y * 0.5f;
     var hz = size.Z * 0.5f;

@@ -16,14 +16,14 @@ namespace vrml.api;
 public static class VrmlTriangulation {
   public static IPrimitive? AddNgon(
       this IMesh finMesh,
-      ISkin<INormalVertex> finSkin,
-      IReadOnlyList<INormalVertex> finVertices,
+      ISkin finSkin,
+      IReadOnlyList<IVertex> finVertices,
       VertexOrder vertexOrdering) {
     if (finVertices.Count < 3) {
       return null;
     }
 
-    var hasNormal = finVertices.Any(v => v.LocalNormal != null);
+    var hasNormal = finVertices.Any(v => v.TryGetLocalNormal(out _));
 
     IPrimitive finPrimitive;
     if (finVertices.Count == 3) {
@@ -52,12 +52,12 @@ public static class VrmlTriangulation {
     return finPrimitive;
   }
 
-  private static INormalVertex[] TriangulateVertices_(
-      ISkin<INormalVertex> skin,
-      IReadOnlyList<INormalVertex> finVertices) {
+  private static IVertex[] TriangulateVertices_(
+      ISkin skin,
+      IReadOnlyList<IVertex> finVertices) {
     var mergedVertices = new List<ContourVertex>();
     {
-      INormalVertex? previousVertex = null;
+      IVertex? previousVertex = null;
       foreach (var finVertex in finVertices) {
         if (previousVertex != null &&
             finVertex.LocalPosition.IsRoughly(previousVertex.LocalPosition)) {
@@ -72,7 +72,7 @@ public static class VrmlTriangulation {
     }
 
     CombineCallback combineVertices = (position, otherVertexData, weights) => {
-      var otherVertices = otherVertexData.Cast<INormalVertex>().ToArray();
+      var otherVertices = otherVertexData.Cast<IVertex>().ToArray();
       var finVertex = skin.AddVertex(otherVertices.Average((v, i) => v.LocalPosition * weights[i]));
 
       {
@@ -100,47 +100,24 @@ public static class VrmlTriangulation {
         }
       }
 
-      if (finVertex is ISingleColorVertex singleColorVertex) {
-        var otherSingleColorVertices = otherVertices.Cast<ISingleColorVertex>();
-        if (otherSingleColorVertices.Any(v => v.GetColor() != null)) {
-          singleColorVertex
-              .SetColor(otherSingleColorVertices
-                            .Average((v, i) => (v.GetColor()?.AsVector4() ??
-                                                Vector4.Zero) * weights[i]));
-        }
-      } else if (finVertex is IMultiColorVertex multiColorVertex) {
-        var otherMultiColorVertices = otherVertices.Cast<IMultiColorVertex>();
-        var colorCount = otherMultiColorVertices.Max(v => v.ColorCount);
-        for (var i = 0; i < colorCount; ++i) {
-          if (otherMultiColorVertices.Any(v => v.GetColor(i) != null)) {
-            multiColorVertex
-                .SetColor(
-                    i,
-                    otherMultiColorVertices
-                        .Average((v, i) => (v.GetColor(i)?.AsVector4() ??
-                                      Vector4.Zero) * weights[i]));
-          }
+      var colorCount = otherVertices.Max(v => v.ColorCount);
+      for (var c = 0; c < colorCount; ++c) {
+        if (otherVertices.Any(v => v.GetColor(c) != null)) {
+          finVertex.SetColor(
+              c,
+              otherVertices.Average(
+                  (v, w) => (v.GetColor(c)?.AsVector4() ?? Vector4.Zero) *
+                            weights[w]));
         }
       }
 
-      if (finVertex is ISingleUvVertex singleUvVertex) {
-        var otherSingleUvVertices = otherVertices.Cast<ISingleUvVertex>();
-        if (otherSingleUvVertices.Any(v => v.GetUv() != null)) {
-          singleUvVertex
-              .SetUv(otherSingleUvVertices
-                         .Average((v, i) => (v.GetUv() ?? Vector2.Zero) * weights[i]));
-        }
-      } else if (finVertex is IMultiUvVertex multiUvVertex) {
-        var otherMultiUvVertices = otherVertices.Cast<IMultiUvVertex>();
-        var uvCount = otherMultiUvVertices.Max(v => v.UvCount);
-        for (var i = 0; i < uvCount; ++i) {
-          if (otherMultiUvVertices.Any(v => v.GetUv(i) != null)) {
-            multiUvVertex
-                .SetUv(
-                    i,
-                    otherMultiUvVertices
-                        .Average((v, i) => (v.GetUv(i) ?? Vector2.Zero) * weights[i]));
-          }
+      var uvCount = otherVertices.Max(v => v.UvCount);
+      for (var u = 0; u < uvCount; ++u) {
+        if (otherVertices.Any(v => v.GetUv(u) != null)) {
+          finVertex.SetUv(
+              u,
+              otherVertices.Average(
+                  (v, w) => (v.GetUv(u) ?? Vector2.Zero) * weights[w]));
         }
       }
 
@@ -152,7 +129,7 @@ public static class VrmlTriangulation {
     tess.Tessellate(combineCallback: combineVertices);
 
     var allVertices = tess.Vertices
-                          .Select(v => v.Data.AssertAsA<INormalVertex>())
+                          .Select(v => v.Data.AssertAsA<IVertex>())
                           .ToArray();
     foreach (var finVertex in allVertices) {
       finVertex.SetLocalNormal(tess.Normal.X, tess.Normal.Y, tess.Normal.Z);
@@ -161,7 +138,7 @@ public static class VrmlTriangulation {
     return tess.Elements.Select(e => allVertices[e]).ToArray();
   }
 
-  private static void AddFaceNormal_(IReadOnlyList<INormalVertex> vertices,
+  private static void AddFaceNormal_(IReadOnlyList<IVertex> vertices,
                                      VertexOrder vertexOrder) {
     var a = vertices[0].LocalPosition;
     var b = vertices[1].LocalPosition;

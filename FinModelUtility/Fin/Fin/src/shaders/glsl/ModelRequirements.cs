@@ -21,49 +21,10 @@ public sealed record ModelRequirements : IModelRequirements {
   private ModelRequirements(IReadOnlyModel model) {
     var skin = model.Skin;
 
-    switch (skin) {
-      case ISkin<INormalVertex> normalSkin: {
-        this.HasNormals
-            = normalSkin.TypedVertices.Any(v => v.LocalNormal != null);
-        break;
-      }
-    }
-
-    switch (skin) {
-      case ISkin<ITangentVertex> tangentSkin: {
-        this.HasTangents
-            = tangentSkin.TypedVertices.Any(v => v.LocalTangent != null);
-        break;
-      }
-    }
-
-    switch (skin) {
-      case ISkin<IMultiColorVertex> multiColorSkin: {
-        this.NumColors
-            = (uint) multiColorSkin.TypedVertices.MaxOrDefault(v => v.ColorCount);
-        break;
-      }
-      case ISkin<ISingleColorVertex> singleColorSkin: {
-        this.NumColors
-            = singleColorSkin.TypedVertices.Any(v => v.GetColor() != null)
-                ? (uint) 1
-                : 0;
-        break;
-      }
-    }
-
-    switch (skin) {
-      case ISkin<IMultiUvVertex> multiUvSkin: {
-        this.NumUvs = (uint) multiUvSkin.TypedVertices.MaxOrDefault(v => v.UvCount);
-        break;
-      }
-      case ISkin<ISingleUvVertex> singleUvSkin: {
-        this.NumUvs = singleUvSkin.TypedVertices.Any(v => v.GetUv() != null)
-            ? (uint) 1
-            : 0;
-        break;
-      }
-    }
+    this.HasNormals = skin.Vertices.Any(v => v.TryGetLocalNormal(out _));
+    this.HasTangents = skin.Vertices.Any(v => v.TryGetLocalTangent(out _));
+    this.NumColors = (uint) skin.Vertices.MaxOrDefault(v => v.ColorCount);
+    this.NumUvs = (uint) skin.Vertices.MaxOrDefault(v => v.UvCount);
 
     this.NumBones = (uint) skin.BoneWeights.MaxOrDefault(b => b.Weights.Count);
   }

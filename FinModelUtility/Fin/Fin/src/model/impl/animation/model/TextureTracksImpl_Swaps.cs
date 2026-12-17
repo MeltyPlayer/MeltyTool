@@ -4,7 +4,7 @@ using fin.util.optional;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class TextureTracksImpl {
     public IStairStepKeyframes<IReadOnlyTexture?> FlipbookSwaps { get; private set; }
 

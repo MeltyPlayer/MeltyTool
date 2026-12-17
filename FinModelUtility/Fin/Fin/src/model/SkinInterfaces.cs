@@ -13,6 +13,7 @@ namespace fin.model;
 [GenerateReadOnly]
 public partial interface ISkin {
   new IReadOnlyList<IVertex> Vertices { get; }
+  IVertex AddVertex(in Vector3 position);
 
   new IReadOnlyList<IMesh> RootMeshes { get; }
   new IReadOnlyList<IMesh> Meshes { get; }
@@ -32,13 +33,6 @@ public partial interface ISkin {
   IBoneWeights CreateBoneWeights(
       VertexSpace vertexSpace,
       params IReadOnlyBoneWeight[] weights);
-}
-
-[GenerateReadOnly]
-public partial interface ISkin<out TVertex> : ISkin
-    where TVertex : IReadOnlyVertex {
-  new IReadOnlyList<TVertex> TypedVertices { get; }
-  TVertex AddVertex(in Vector3 position);
 }
 
 [GenerateReadOnly]

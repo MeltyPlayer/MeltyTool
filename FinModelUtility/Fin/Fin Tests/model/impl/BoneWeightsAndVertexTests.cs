@@ -96,6 +96,17 @@ public sealed class BoneWeightsAndVertexTests {
   }
 
   [Test]
+  public void TestModelOptionsVertexCountAndCapacity() {
+    var populated = ModelImpl.CreateForViewer(new ModelOptions { VertexCount = 5 });
+    Assert.That(populated.Skin.Vertices.Count, Is.EqualTo(5));
+    Assert.That(populated.Skin.Vertices[4].Index, Is.EqualTo(4));
+    Assert.That(populated.Skin.Vertices[4].LocalPosition, Is.EqualTo(Vector3.Zero));
+
+    var reserved = ModelImpl.CreateForViewer(new ModelOptions { VertexCapacity = 5 });
+    Assert.That(reserved.Skin.Vertices.Count, Is.EqualTo(0));
+  }
+
+  [Test]
   public void TestOpenGlVersionServiceInitEs() {
     var prevEs = OpenGlVersionService.Es;
     var prevMajor = OpenGlVersionService.MajorVersion;

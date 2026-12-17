@@ -52,7 +52,7 @@ public sealed class D3dModelImporter
 
   public static void AddToModel(
       D3dModelFileBundle modelFileBundle,
-      IModel<ISkin<Normal1Color1UvVertexImpl>> finModel,
+      IModel finModel,
       ISet<IReadOnlyStandaloneFile> fileSet,
       IBone finRootBone,
       bool flipNormals = false) {
@@ -110,18 +110,13 @@ public sealed class D3dModelImporter
     AddToModel(d3d, finModel, finRootBone, out _, material, flipNormals);
   }
 
-  public static (IModel<ISkin<Normal1Color1UvVertexImpl>>, IBone) CreateModel(
+  public static (IModel, IBone) CreateModel(
       (IFileBundle fileBundle, IReadOnlySet<IReadOnlyStandaloneFile> files)?
           modelMetadata = null) {
-    var finModel =
-        new ModelImpl<Normal1Color1UvVertexImpl>((index, position)
-                                                     => new
-                                                         Normal1Color1UvVertexImpl(
-                                                             index,
-                                                             position)) {
-            FileBundle = modelMetadata?.fileBundle!,
-            Files = modelMetadata?.files!
-        };
+    var finModel = new ModelImpl {
+        FileBundle = modelMetadata?.fileBundle!,
+        Files = modelMetadata?.files!
+    };
     var finRootBone = CreateAdjustedRootBone(finModel);
     return (finModel, finRootBone);
   }
@@ -136,7 +131,7 @@ public sealed class D3dModelImporter
 
   public static void AddToModel(
       D3d d3d,
-      IModel<ISkin<Normal1Color1UvVertexImpl>> finModel,
+      IModel finModel,
       IReadOnlyBone bone,
       out IMesh finMesh,
       IMaterial? material = null,
@@ -211,7 +206,8 @@ public sealed class D3dModelImporter
 
           var finVertex = finSkin.AddVertex(new Vector3(d3dParams[..3]));
           finVertex.SetUv(new Vector2(d3dParams.Slice(3, 2)));
-          finVertex.SetColor(new Vector3(d3dParams.Slice(5, 3)) / 255f);
+          finVertex.SetColor(
+              new Vector4(new Vector3(d3dParams.Slice(5, 3)) / 255f, 1));
           finVertex.SetBoneWeights(boneWeights);
 
           finVertices.AddLast(finVertex);

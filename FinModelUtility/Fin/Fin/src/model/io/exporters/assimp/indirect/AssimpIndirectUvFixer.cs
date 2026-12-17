@@ -5,7 +5,6 @@ using System.Numerics;
 using Assimp;
 
 using fin.color;
-using fin.model.accessor;
 
 namespace fin.model.io.exporters.assimp.indirect;
 
@@ -13,10 +12,8 @@ public static class AssimpIndirectUvFixer {
   public static void Fix(IReadOnlyModel model, Scene sc) {
     var finVertices = model.Skin.Vertices;
 
-    var vertexAccessor = ConsistentVertexAccessor.GetAccessorForModel(model);
-    vertexAccessor.Target(finVertices[0]);
-    var uvCount = vertexAccessor.UvCount;
-    var colorCount = vertexAccessor.ColorCount;
+    var uvCount = finVertices[0].UvCount;
+    var colorCount = finVertices[0].ColorCount;
 
     // Has to have a value or it will get deleted. 
     var nullUv = new Vector3(0, 0, 0);
@@ -43,11 +40,7 @@ public static class AssimpIndirectUvFixer {
 
         var finVertex = assUvIndex != -1 ? finVertices[assUvIndex] : null;
         for (var t = 0; t < uvCount; ++t) {
-          Vector2? uv = null;
-          if (finVertex != null) {
-            vertexAccessor.Target(finVertex);
-            uv = vertexAccessor.GetUv(t);
-          }
+          var uv = finVertex?.GetUv(t);
 
           if (uv != null) {
             hadUv[t] = true;
@@ -70,11 +63,7 @@ public static class AssimpIndirectUvFixer {
         var finVertex =
             assColorIndex != -1 ? finVertices[assColorIndex] : null;
         for (var c = 0; c < colorCount; ++c) {
-          IColor? finColor = null;
-          if (finVertex != null) {
-            vertexAccessor.Target(finVertex);
-            finColor = vertexAccessor.GetColor(c);
-          }
+          var finColor = finVertex?.GetColor(c);
 
           if (finColor != null) {
             hadColor[c] = true;

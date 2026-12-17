@@ -8,7 +8,7 @@ using fin.math.transform;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   public ISkeleton Skeleton { get; } = new SkeletonImpl();
 
   private sealed class SkeletonImpl : ISkeleton {

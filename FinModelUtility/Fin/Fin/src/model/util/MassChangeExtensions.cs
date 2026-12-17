@@ -19,16 +19,16 @@ public static class MassChangeExtensions {
   }
 
   public static void RemoveAllNormals(this IModel model) {
-    foreach (var vertex in
-             model.Skin.Vertices.WhereIs<IVertex, INormalVertex>()) {
-      vertex.SetLocalNormal((Vector3?) null);
+    foreach (var vertex in model.Skin.Vertices) {
+      vertex.ClearLocalNormal();
     }
   }
 
   public static void FlipAllNormals(this IModel model) {
-    foreach (var vertex in
-             model.Skin.Vertices.WhereIs<IVertex, INormalVertex>()) {
-      vertex.SetLocalNormal(-vertex.LocalNormal);
+    foreach (var vertex in model.Skin.Vertices) {
+      if (vertex.TryGetLocalNormal(out var localNormal)) {
+        vertex.SetLocalNormal(-localNormal);
+      }
     }
   }
 

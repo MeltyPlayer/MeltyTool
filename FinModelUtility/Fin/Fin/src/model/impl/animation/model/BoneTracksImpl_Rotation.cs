@@ -9,7 +9,7 @@ using fin.util.optional;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class BoneTracksImpl {
     public IQuaternionInterpolatable? Rotations { get; private set; }
 

@@ -11,9 +11,9 @@ using fin.math.rotations;
 namespace fin.model.util;
 
 public static class MeshExtensions {
-  public static void AddSimpleQuad<TVertex>(
+  public static void AddSimpleQuad(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 ul,
       Vector3 ur,
       Vector3 lr,
@@ -21,7 +21,6 @@ public static class MeshExtensions {
       IReadOnlyMaterial? material = null,
       IReadOnlyBone? bone = null,
       (float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex
     => mesh.AddSimpleQuad(
         skin,
         (ul, new Vector2(0, 0)),
@@ -31,16 +30,15 @@ public static class MeshExtensions {
         material,
         bone);
 
-  public static void AddSimpleQuad<TVertex>(
+  public static void AddSimpleQuad(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       (Vector3 position, Vector2 uv) ulP,
       (Vector3 position, Vector2 uv) urP,
       (Vector3 position, Vector2 uv) lrP,
       (Vector3 position, Vector2 uv) llP,
       IReadOnlyMaterial? material = null,
-      IReadOnlyBone? bone = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      IReadOnlyBone? bone = null) {
     var (ul, ulUv) = ulP;
     var (ur, urUv) = urP;
     var (lr, lrUv) = lrP;
@@ -62,16 +60,15 @@ public static class MeshExtensions {
         bone);
   }
 
-  public static void AddSimpleQuad<TVertex>(
+  public static void AddSimpleQuad(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       (Vector3 position, Vector2 uv, Vector3? normal) ulP,
       (Vector3 position, Vector2 uv, Vector3? normal) urP,
       (Vector3 position, Vector2 uv, Vector3? normal) lrP,
       (Vector3 position, Vector2 uv, Vector3? normal) llP,
       IReadOnlyMaterial? material = null,
-      IReadOnlyBone? bone = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      IReadOnlyBone? bone = null) {
     var (ul, ulUv, ulNormal) = ulP;
     var (ur, urUv, urNormal) = urP;
     var (lr, lrUv, lrNormal) = lrP;
@@ -79,19 +76,27 @@ public static class MeshExtensions {
 
     var vUl = skin.AddVertex(ul);
     vUl.SetUv(ulUv);
-    vUl.SetLocalNormal(ulNormal);
+    if (ulNormal != null) {
+      vUl.SetLocalNormal(ulNormal.Value);
+    }
 
     var vUr = skin.AddVertex(ur);
     vUr.SetUv(urUv);
-    vUr.SetLocalNormal(urNormal);
+    if (urNormal != null) {
+      vUr.SetLocalNormal(urNormal.Value);
+    }
 
     var vLr = skin.AddVertex(lr);
     vLr.SetUv(lrUv);
-    vLr.SetLocalNormal(lrNormal);
+    if (lrNormal != null) {
+      vLr.SetLocalNormal(lrNormal.Value);
+    }
 
     var vLl = skin.AddVertex(ll);
     vLl.SetUv(llUv);
-    vLl.SetLocalNormal(llNormal);
+    if (llNormal != null) {
+      vLl.SetLocalNormal(llNormal.Value);
+    }
 
     if (bone != null) {
       var boneWeights
@@ -105,15 +110,14 @@ public static class MeshExtensions {
     mesh.AddQuads(vUl, vUr, vLr, vLl).SetMaterial(material);
   }
 
-  public static void AddSimpleWall<TVertex>(
+  public static void AddSimpleWall(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 point1,
       Vector3 point2,
       IReadOnlyMaterial? material = null,
       IReadOnlyBone? bone = null,
-      (float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      (float, float)? repeat = null) {
     var ul = (point1, new Vector2(0, 0));
     var ur = (point1 with { X = point2.X, Y = point2.Y },
               new Vector2(repeat?.Item1 ?? 1, 0));
@@ -125,15 +129,14 @@ public static class MeshExtensions {
     mesh.AddSimpleQuad(skin, ur, ul, ll, lr, material, bone);
   }
 
-  public static void AddSimpleFloor<TVertex>(
+  public static void AddSimpleFloor(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 point1,
       Vector3 point2,
       IReadOnlyMaterial? material = null,
       IReadOnlyBone? bone = null,
-      (float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      (float, float)? repeat = null) {
     var ul = (point1, new Vector2(0, 0));
     var ur = (point1 with { X = point2.X, Z = point2.Z },
               new Vector2(repeat?.Item1 ?? 1, 0));
@@ -145,15 +148,14 @@ public static class MeshExtensions {
     mesh.AddSimpleQuad(skin, ur, ul, ll, lr, material, bone);
   }
 
-  public static void AddSimpleCube<TVertex>(
+  public static void AddSimpleCube(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 point1,
       Vector3 point2,
       IReadOnlyMaterial? material = null,
       IReadOnlyBone? bone = null,
       (float, float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex
     => mesh.AddSimpleCube(skin,
                           point1,
                           point2,
@@ -162,16 +164,15 @@ public static class MeshExtensions {
                           bone,
                           repeat);
 
-  public static void AddSimpleCube<TVertex>(
+  public static void AddSimpleCube(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 point1,
       Vector3 point2,
       IReadOnlyMaterial? topBottomMaterial = null,
       IReadOnlyMaterial? sidesMaterial = null,
       IReadOnlyBone? bone = null,
       (float, float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex
     => mesh.AddSimpleCube(skin,
                           point1,
                           point2,
@@ -184,9 +185,9 @@ public static class MeshExtensions {
                           bone,
                           repeat);
 
-  public static void AddSimpleCube<TVertex>(
+  public static void AddSimpleCube(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 point1,
       Vector3 point2,
       IReadOnlyMaterial? topMaterial = null,
@@ -196,8 +197,7 @@ public static class MeshExtensions {
       IReadOnlyMaterial? rightMaterial = null,
       IReadOnlyMaterial? bottomMaterial = null,
       IReadOnlyBone? bone = null,
-      (float, float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      (float, float, float)? repeat = null) {
     var tUl = point1;
     var tUr = point1 with { X = point2.X };
     var tLr = point1 with { X = point2.X, Y = point2.Y };
@@ -284,16 +284,15 @@ public static class MeshExtensions {
     }
   }
 
-  public static void AddSimpleCylinder<TVertex>(
+  public static void AddSimpleCylinder(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 point1,
       Vector3 point2,
       int steps,
       IReadOnlyMaterial? material = null,
       IReadOnlyBone? bone = null,
-      (float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      (float, float)? repeat = null) {
     var center = (point1.Xy() + point2.Xy()) / 2;
     var xRadius = MathF.Abs(point2.X - point1.X) / 2;
     var yRadius = MathF.Abs(point2.Y - point1.Y) / 2;
@@ -333,16 +332,15 @@ public static class MeshExtensions {
     }
   }
 
-  public static void AddSimpleSphere<TVertex>(
+  public static void AddSimpleSphere(
       this IMesh mesh,
-      ISkin<TVertex> skin,
+      ISkin skin,
       Vector3 center,
       float radius,
       int steps,
       IReadOnlyMaterial? material = null,
       IReadOnlyBone? bone = null,
-      (float, float)? repeat = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      (float, float)? repeat = null) {
     for (var vI = 0; vI < steps; ++vI) {
       float vFrac1 = (1f * vI / steps);
       float vFrac2 = (1f * (vI + 1) / steps);
@@ -384,16 +382,15 @@ public static class MeshExtensions {
     }
   }
 
-  public static void AddSimpleYawOnlyBillboard<TVertex>(
+  public static void AddSimpleYawOnlyBillboard(
       this IMesh mesh,
       IBone bone,
-      ISkin<TVertex> skin,
+      ISkin skin,
       float width,
       float height,
       IReadOnlyMaterial? material = null,
       bool alignBottom = false,
-      bool flipX = false)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      bool flipX = false) {
     bone.AlwaysFaceTowardsCamera(
         FaceTowardsCameraType.YAW_ONLY,
         QuaternionUtil.CreateZyxRadians(-MathF.PI / 2, 0, 0));
@@ -412,14 +409,13 @@ public static class MeshExtensions {
     mesh.AddSimpleQuad(skin, ul, ur, lr, ll, material, bone);
   }
 
-  public static void AddSimpleYawAndPitchBillboard<TVertex>(
+  public static void AddSimpleYawAndPitchBillboard(
       this IMesh mesh,
       IBone bone,
-      ISkin<TVertex> skin,
+      ISkin skin,
       float width,
       float height,
-      IReadOnlyMaterial? material = null)
-      where TVertex : INormalVertex, ISingleUvVertex {
+      IReadOnlyMaterial? material = null) {
     bone.AlwaysFaceTowardsCamera(FaceTowardsCameraType.YAW_AND_PITCH);
     mesh.AddSimpleFloor(skin,
                         new Vector3(-width / 2f, height/2, 0),

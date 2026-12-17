@@ -497,7 +497,7 @@ public sealed class GeoModelImporter
       return;
     }
 
-    ISkin<NormalTangentMultiColorMultiUvVertexImpl> finSkin = finModel.Skin;
+    ISkin finSkin = finModel.Skin;
 
     Vector3[] geoPositions = geoMesh.Positions;
     Vector2[] geoTexcoords = geoMesh.Texcoords;
@@ -514,7 +514,7 @@ public sealed class GeoModelImporter
           (ushort positionIndex, ushort texcoordIndex0, ushort texcoordIndex1)
               = geoVertex;
 
-          NormalTangentMultiColorMultiUvVertexImpl finVertex
+          IVertex finVertex
               = AddVertex_(finSkin,
                            transform,
                            geoPositions[positionIndex],
@@ -565,7 +565,7 @@ public sealed class GeoModelImporter
                                        string name,
                                        float left,
                                        IMaterial? finMaterial) {
-    ISkin<NormalTangentMultiColorMultiUvVertexImpl> finSkin = finModel.Skin;
+    ISkin finSkin = finModel.Skin;
 
     float right = left + geoTexture.Width * TEXTURE_PLANE_SCALE_;
     float height = geoTexture.Height * TEXTURE_PLANE_SCALE_;
@@ -586,13 +586,13 @@ public sealed class GeoModelImporter
            .SetMaterial(finMaterial);
   }
 
-  private static NormalTangentMultiColorMultiUvVertexImpl AddVertex_(
-      ISkin<NormalTangentMultiColorMultiUvVertexImpl> finSkin,
+  private static IVertex AddVertex_(
+      ISkin finSkin,
       Matrix4x4 transform,
       Vector3 position,
       Vector3? normal,
       Vector2 uv) {
-    NormalTangentMultiColorMultiUvVertexImpl finVertex
+    IVertex finVertex
         = finSkin.AddVertex(Vector3.Transform(position, transform));
     if (normal != null) {
       finVertex.SetLocalNormal(

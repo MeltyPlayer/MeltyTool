@@ -3,7 +3,7 @@ using fin.util.asserts;
 
 namespace fin.model.impl;
 
-public partial class ModelImpl<TVertex> {
+public partial class ModelImpl {
   private partial class MaterialManagerImpl {
     public ITexture CreateTexture(IReadOnlyImage image)
       => this.CreateTexture([image]);
