@@ -16,16 +16,13 @@ public sealed class IndexedDescendantsSet : IIndexedDescendantsSet {
 
   public void AddChild(int parent, int child) {
     this.parents_[child] = parent;
-
-    IEnumerable<int> descendants = child.Yield();
-    if (this.TryGetDescendants(child, out var childChildren)) {
-      descendants = descendants.Concat(childChildren);
-    }
+    var hasChildChildren = this.TryGetDescendants(child, out var childChildren);
 
     do {
       var dst = this.descendants_.GetOrCreateSet(parent);
-      foreach (var descendant in descendants) {
-        dst.Add(descendant);
+      dst.Add(child);
+      if (hasChildChildren) {
+        dst.UnionWith(childChildren);
       }
     } while (this.parents_.TryGetValue(parent, out parent));
   }

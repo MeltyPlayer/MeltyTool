@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+using fin.data.indexable;
 
 namespace fin.data.lazy;
 
@@ -10,7 +13,7 @@ namespace fin.data.lazy;
 /// </summary>
 public sealed class LazyList<T> : ILazyArray<T> {
   private readonly List<T> impl_ = [];
-  private readonly List<bool> populated_ = [];
+  private IndexedBitSet populated_;
   private readonly Func<int, T> handler_;
 
   public LazyList(Func<int, T> handler) {
@@ -25,18 +28,24 @@ public sealed class LazyList<T> : ILazyArray<T> {
 
   public void Clear() {
     this.impl_.Clear();
-    this.populated_.Clear();
+    this.populated_.ClearAll();
   }
 
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public bool ContainsKey(int key)
-    => this.populated_.Count > key && this.populated_[key];
+    => (uint) key < (uint) this.impl_.Count && this.populated_.Contains(key);
 
   public T GetOrAdd(int key, Func<int, T> createHandler) {
     if (this.ContainsKey(key)) {
-      return this[key];
+      return this.impl_[key];
     }
 
-    return this[key] = createHandler(key);
+    if (key >= this.impl_.Count) {
+      CollectionsMarshal.SetCount(this.impl_, key + 1);
+    }
+
+    this.populated_.Set(key);
+    return this.impl_[key] = createHandler(key);
   }
 
   public bool Remove(int key) => this.Remove(key, out _);
@@ -44,7 +53,10 @@ public sealed class LazyList<T> : ILazyArray<T> {
   public bool Remove(int key, out T value) {
     if (this.ContainsKey(key)) {
       value = this.impl_[key];
-      this.populated_[key] = false;
+      this.populated_.Clear(key);
+      if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
+        this.impl_[key] = default!;
+      }
       return true;
     }
 
@@ -54,44 +66,48 @@ public sealed class LazyList<T> : ILazyArray<T> {
 
   public T this[int key] {
     get {
-      if (this.Count > key && this.populated_[key]) {
+      if (this.ContainsKey(key)) {
         return this.impl_[key];
       }
 
-      while (this.Count <= key) {
-        this.impl_.Add(default!);
-        this.populated_.Add(false);
+      if (key >= this.impl_.Count) {
+        CollectionsMarshal.SetCount(this.impl_, key + 1);
       }
 
-      this.populated_[key] = true;
+      this.populated_.Set(key);
       return this.impl_[key] = this.handler_(key);
     }
     set {
-      this.impl_.EnsureCapacity(key);
-
-      while (this.Count <= key) {
-        this.impl_.Add(default!);
-        this.populated_.Add(false);
+      if (key >= this.impl_.Count) {
+        CollectionsMarshal.SetCount(this.impl_, key + 1);
       }
 
-      this.populated_[key] = true;
+      this.populated_.Set(key);
       this.impl_[key] = value;
     }
   }
 
-  public IEnumerable<int> Keys
-    => Enumerable.Range(0, this.Count).Where(this.ContainsKey);
+  public IEnumerable<int> Keys {
+    get {
+      foreach (var i in this.populated_) {
+        yield return i;
+      }
+    }
+  }
 
-  public IEnumerable<T> Values
-    => this.impl_.Where((value, i) => this.ContainsKey(i));
+  public IEnumerable<T> Values {
+    get {
+      foreach (var i in this.populated_) {
+        yield return this.impl_[i];
+      }
+    }
+  }
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
   public IEnumerator<(int Key, T Value)> GetEnumerator() {
-    for (var i = 0; i < this.populated_.Count; ++i) {
-      if (this.populated_[i]) {
-        yield return (i, this.impl_[i]);
-      }
+    foreach (var i in this.populated_) {
+      yield return (i, this.impl_[i]);
     }
   }
 }

@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using System.Runtime.CompilerServices;
+
+using fin.data.indexable;
 
 namespace fin.data.lazy;
 
@@ -10,20 +12,20 @@ namespace fin.data.lazy;
 /// </summary>
 public sealed class LazyArray<T> : ILazyArray<T> {
   private readonly T[] impl_;
-  private readonly bool[] populated_;
+  private IndexedBitSet populated_;
   private readonly Func<int, T> handler_;
 
   private readonly object lock_ = new();
 
   public LazyArray(int count, Func<int, T> handler) {
     this.impl_ = new T[count];
-    this.populated_ = new bool[count];
+    this.populated_ = new IndexedBitSet(count);
     this.handler_ = handler;
   }
 
   public LazyArray(int count, Func<LazyArray<T>, int, T> handler) {
     this.impl_ = new T[count];
-    this.populated_ = new bool[count];
+    this.populated_ = new IndexedBitSet(count);
     this.handler_ = (int key) => handler(this, key);
   }
 
@@ -31,8 +33,9 @@ public sealed class LazyArray<T> : ILazyArray<T> {
 
   public void Clear() {
     lock (this.lock_) {
-      for (var i = 0; i < this.Count; ++i) {
-        this.populated_[i] = false;
+      this.populated_.ClearAll();
+      if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
+        Array.Clear(this.impl_);
       }
     }
   }
@@ -40,15 +43,17 @@ public sealed class LazyArray<T> : ILazyArray<T> {
   public T GetOrAdd(int key, Func<int, T> createHandler) {
     lock (this.lock_) {
       if (this.ContainsKey(key)) {
-        return this[key];
+        return this.impl_[key];
       }
 
-      return this[key] = createHandler(key);
+      this.populated_.Set(key);
+      return this.impl_[key] = createHandler(key);
     }
   }
 
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public bool ContainsKey(int key)
-    => this.populated_.Length > key && this.populated_[key];
+    => (uint) key < (uint) this.impl_.Length && this.populated_.Contains(key);
 
   public bool Remove(int key) => this.Remove(key, out _);
 
@@ -56,7 +61,10 @@ public sealed class LazyArray<T> : ILazyArray<T> {
     lock (this.lock_) {
       if (this.ContainsKey(key)) {
         value = this.impl_[key];
-        this.populated_[key] = false;
+        this.populated_.Clear(key);
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) {
+          this.impl_[key] = default!;
+        }
         return true;
       }
 
@@ -67,34 +75,46 @@ public sealed class LazyArray<T> : ILazyArray<T> {
 
   public T this[int key] {
     get {
-      if (this.ContainsKey(key)) {
-        return this.impl_[key];
-      }
+      lock (this.lock_) {
+        if (this.ContainsKey(key)) {
+          return this.impl_[key];
+        }
 
-      this.populated_[key] = true;
-      return this.impl_[key] = this.handler_(key);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint) key, (uint) this.impl_.Length, nameof(key));
+        this.populated_.Set(key);
+        return this.impl_[key] = this.handler_(key);
+      }
     }
     set {
       lock (this.lock_) {
-        this.populated_[key] = true;
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint) key, (uint) this.impl_.Length, nameof(key));
+        this.populated_.Set(key);
         this.impl_[key] = value;
       }
     }
   }
 
-  public IEnumerable<int> Keys
-    => Enumerable.Range(0, this.Count).Where(this.ContainsKey);
+  public IEnumerable<int> Keys {
+    get {
+      foreach (var i in this.populated_) {
+        yield return i;
+      }
+    }
+  }
 
-  public IEnumerable<T> Values
-    => this.impl_.Where((value, i) => this.ContainsKey(i));
+  public IEnumerable<T> Values {
+    get {
+      foreach (var i in this.populated_) {
+        yield return this.impl_[i];
+      }
+    }
+  }
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
   public IEnumerator<(int Key, T Value)> GetEnumerator() {
-    for (var i = 0; i < this.populated_.Length; ++i) {
-      if (this.populated_[i]) {
-        yield return (i, this.impl_[i]);
-      }
+    foreach (var i in this.populated_) {
+      yield return (i, this.impl_[i]);
     }
   }
 }

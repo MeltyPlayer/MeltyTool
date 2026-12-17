@@ -1,7 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 using readOnly;
 
@@ -36,45 +36,57 @@ public static class IndexedDictionaryExtensions {
 
 public sealed class IndexedDictionary<TValue>(int capacity)
     : IIndexedDictionary<TValue> {
-  private readonly List<(bool hasValue, TValue value)> impl_ = new(capacity);
+  private readonly List<TValue> values_ = new(capacity);
+  private IndexedBitSet bits_ = new(capacity);
 
   public IndexedDictionary() : this(0) { }
 
-  public void Clear() => this.impl_.Clear();
+  public void Clear() {
+    this.values_.Clear();
+    this.bits_.ClearAll();
+  }
 
   public TValue this[int index] {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    get => this.impl_[index].Item2;
+    get => this.values_[index];
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     set {
-      this.impl_.EnsureCapacity(index + 1);
-
-      while (this.impl_.Count <= index) {
-        this.impl_.Add((false, default));
+      if (index >= this.values_.Count) {
+        CollectionsMarshal.SetCount(this.values_, index + 1);
       }
 
-      this.impl_[index] = (true, value);
+      this.values_[index] = value;
+      this.bits_.Set(index);
     }
   }
 
-  public bool ContainsKey(int index) {
-    if (index >= this.impl_.Count) {
-      return false;
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool ContainsKey(int index) => this.bits_.Contains(index);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool TryGetValue(int index, out TValue value) {
+    if (this.bits_.Contains(index)) {
+      value = this.values_[index];
+      return true;
     }
 
-    return this.impl_[index].hasValue;
+    value = default!;
+    return false;
   }
-
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
-  public IEnumerator<(int, TValue)> GetEnumerator()
-    => this
-       .impl_.Index()
-       .Where(pairAndIndex => pairAndIndex.Item.hasValue)
-       .Select(pairAndIndex => (pairAndIndex.Index, pairAndIndex.Item.value))
-       .GetEnumerator();
+  public IEnumerator<(int, TValue)> GetEnumerator() {
+    foreach (var i in this.bits_) {
+      yield return (i, this.values_[i]);
+    }
+  }
 
-  public IEnumerable<TValue> Values => this.impl_.Where(pair => pair.hasValue)
-                                           .Select(pair => pair.value);
+  public IEnumerable<TValue> Values {
+    get {
+      foreach (var i in this.bits_) {
+        yield return this.values_[i];
+      }
+    }
+  }
 }

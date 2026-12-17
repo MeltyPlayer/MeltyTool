@@ -1,7 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 using readOnly;
 
@@ -53,33 +53,33 @@ public static class SparseIndexableDictionaryExtensions {
 public sealed class SparseIndexableDictionary<TIndexable, TValue>(int capacity)
     : ISparseIndexableDictionary<TIndexable, TValue>
     where TIndexable : IIndexable {
-  private readonly List<(bool hasValue, TValue value)> impl_ = new(capacity);
+  private readonly List<TValue> values_ = new(capacity);
+  private IndexedBitSet bits_ = new(capacity);
 
   public SparseIndexableDictionary() : this(0) { }
 
   public int Count { get; private set; }
 
   public void Clear() {
-    this.impl_.Clear();
-    this.impl_.EnsureCapacity(capacity);
+    this.values_.Clear();
+    this.bits_.ClearAll();
+    this.Count = 0;
   }
 
   public TValue this[int index] {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    get => this.impl_[index].Item2;
+    get => this.values_[index];
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     set {
-      this.impl_.EnsureCapacity(index + 1);
-
-      while (this.impl_.Count <= index) {
-        this.impl_.Add((false, default));
+      if (index >= this.values_.Count) {
+        CollectionsMarshal.SetCount(this.values_, index + 1);
       }
 
-      if (!this.impl_[index].hasValue) {
+      if (this.bits_.Set(index)) {
         ++this.Count;
       }
 
-      this.impl_[index] = (true, value);
+      this.values_[index] = value;
     }
   }
 
@@ -90,36 +90,59 @@ public sealed class SparseIndexableDictionary<TIndexable, TValue>(int capacity)
     set => this[key.Index] = value;
   }
 
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public bool ContainsKey(TIndexable key) => this.ContainsKey(key.Index);
 
-  public bool ContainsKey(int index) {
-    if (index >= this.impl_.Count) {
-      return false;
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool ContainsKey(int index) => this.bits_.Contains(index);
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool TryGetValue(TIndexable? key, out TValue value) {
+    if (key != null) {
+      return this.TryGetValue(key.Index, out value);
     }
 
-    return this.impl_[index].hasValue;
+    value = default!;
+    return false;
+  }
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool TryGetValue(int index, out TValue value) {
+    if (this.bits_.Contains(index)) {
+      value = this.values_[index];
+      return true;
+    }
+
+    value = default!;
+    return false;
   }
 
   public bool Remove(TIndexable key) {
-    if (!this.ContainsKey(key)) {
+    var index = key.Index;
+    if (!this.bits_.Clear(index)) {
       return false;
     }
 
     --this.Count;
-    this.impl_[key.Index] = (false, default!);
+    if (RuntimeHelpers.IsReferenceOrContainsReferences<TValue>()) {
+      this.values_[index] = default!;
+    }
     return true;
   }
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
-  public IEnumerator<TValue> GetEnumerator()
-    => this.impl_.Where(pair => pair.hasValue)
-           .Select(pair => pair.value)
-           .GetEnumerator();
+  public IEnumerator<TValue> GetEnumerator() {
+    foreach (var i in this.bits_) {
+      yield return this.values_[i];
+    }
+  }
 
   public SparseIndexableDictionary<TIndexable, TValue> Clone() {
-    var copy = new SparseIndexableDictionary<TIndexable, TValue>(this.impl_.Capacity);
-    copy.impl_.AddRange(this.impl_);
+    var copy = new SparseIndexableDictionary<TIndexable, TValue>(
+        this.values_.Capacity);
+    copy.values_.AddRange(this.values_);
+    copy.bits_ = this.bits_.Clone();
     copy.Count = this.Count;
     return copy;
   }

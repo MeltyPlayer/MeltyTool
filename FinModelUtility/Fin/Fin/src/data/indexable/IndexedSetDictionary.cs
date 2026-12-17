@@ -10,7 +10,7 @@ public sealed class IndexedSetDictionary<TValue>
 
   public void Clear() => this.impl_.Clear();
 
-  public ISet<TValue> GetOrCreateSet(int index) {
+  public HashSet<TValue> GetOrCreateSet(int index) {
     if (!this.impl_.TryGetValue(index, out var set)) {
       this.impl_[index] = set = [];
     }
@@ -29,7 +29,9 @@ public sealed class IndexedSetDictionary<TValue>
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
-  public IEnumerator<(int, IReadOnlySet<TValue>)> GetEnumerator()
-    => this.impl_.Select(t => (t.Item1, (IReadOnlySet<TValue>) t.Item2))
-           .GetEnumerator();
+  public IEnumerator<(int, IReadOnlySet<TValue>)> GetEnumerator() {
+    foreach (var (index, set) in this.impl_) {
+      yield return (index, set);
+    }
+  }
 }

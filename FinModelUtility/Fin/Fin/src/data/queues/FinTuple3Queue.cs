@@ -20,7 +20,7 @@ public interface ITuple3Queue<T1, T2, T3> : IEnumerable<(T1, T2, T3)> {
 }
 
 public sealed class FinTuple3Queue<T1, T2, T3> : ITuple3Queue<T1, T2, T3> {
-  private readonly FinQueue<(T1, T2, T3)> impl_ = new();
+  private readonly Queue<(T1, T2, T3)> impl_ = new();
 
   public FinTuple3Queue() { }
 
@@ -39,13 +39,13 @@ public sealed class FinTuple3Queue<T1, T2, T3> : ITuple3Queue<T1, T2, T3> {
                       params ReadOnlySpan<(T1, T2, T3)> rest) {
     this.impl_.Enqueue(first);
     foreach (var value in rest) {
-      this.Enqueue(value);
+      this.impl_.Enqueue(value);
     }
   }
 
   public void Enqueue(IEnumerable<(T1, T2, T3)> values) {
     foreach (var value in values) {
-      this.Enqueue(value);
+      this.impl_.Enqueue(value);
     }
   }
 

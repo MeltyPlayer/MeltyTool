@@ -22,13 +22,13 @@ public sealed class FinQueue<T> : IFinQueue<T> {
   public void Enqueue(T first, params ReadOnlySpan<T> rest) {
     this.impl_.Enqueue(first);
     foreach (var value in rest) {
-      this.Enqueue(value);
+      this.impl_.Enqueue(value);
     }
   }
 
   public void Enqueue(IEnumerable<T> values) {
     foreach (var value in values) {
-      this.Enqueue(value);
+      this.impl_.Enqueue(value);
     }
   }
 

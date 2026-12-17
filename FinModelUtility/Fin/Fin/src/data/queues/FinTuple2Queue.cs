@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace fin.data.queues;
@@ -8,7 +9,7 @@ public interface ITuple2Queue<T1, T2> : IEnumerable<(T1, T2)> {
 
   void Clear();
 
-  void Enqueue((T1, T2) first, params (T1, T2)[] rest);
+  void Enqueue((T1, T2) first, params ReadOnlySpan<(T1, T2)> rest);
   void Enqueue(IEnumerable<(T1, T2)> values);
 
   (T1, T2) Dequeue();
@@ -19,11 +20,11 @@ public interface ITuple2Queue<T1, T2> : IEnumerable<(T1, T2)> {
 }
 
 public sealed class FinTuple2Queue<T1, T2> : ITuple2Queue<T1, T2> {
-  private readonly FinQueue<(T1, T2)> impl_ = new();
+  private readonly Queue<(T1, T2)> impl_ = new();
 
   public FinTuple2Queue() { }
 
-  public FinTuple2Queue((T1, T2) first, params (T1, T2)[] rest)
+  public FinTuple2Queue((T1, T2) first, params ReadOnlySpan<(T1, T2)> rest)
     => this.Enqueue(first, rest);
 
   public FinTuple2Queue(IEnumerable<(T1, T2)> values)
@@ -33,16 +34,16 @@ public sealed class FinTuple2Queue<T1, T2> : ITuple2Queue<T1, T2> {
 
   public void Clear() => this.impl_.Clear();
 
-  public void Enqueue((T1, T2) first, params (T1, T2)[] rest) {
+  public void Enqueue((T1, T2) first, params ReadOnlySpan<(T1, T2)> rest) {
     this.impl_.Enqueue(first);
     foreach (var value in rest) {
-      this.Enqueue(value);
+      this.impl_.Enqueue(value);
     }
   }
 
   public void Enqueue(IEnumerable<(T1, T2)> values) {
     foreach (var value in values) {
-      this.Enqueue(value);
+      this.impl_.Enqueue(value);
     }
   }
 

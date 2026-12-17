@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 using fin.data.sets;
 
@@ -15,49 +16,61 @@ public partial interface IIndexableSet<TIndexable> : IFinSet<TIndexable>
   new bool Contains(int index);
 }
 
-public sealed class IndexableSet<TIndexable>(int capacity) : IIndexableSet<TIndexable>
+public sealed class IndexableSet<TIndexable>(int capacity)
+    : IIndexableSet<TIndexable>
     where TIndexable : IIndexable {
-  private readonly List<(bool hasValue, TIndexable value)>
-      impl_ = new(capacity);
+  private readonly List<TIndexable> values_ = new(capacity);
+  private IndexedBitSet bits_ = new(capacity);
 
   public IndexableSet() : this(0) { }
 
-  public int Count => this.impl_.Count;
-  public void Clear() => this.impl_.Clear();
+  public int Count { get; private set; }
 
+  public void Clear() {
+    this.values_.Clear();
+    this.bits_.ClearAll();
+    this.Count = 0;
+  }
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public bool Contains(TIndexable value) => this.Contains(value.Index);
 
-  public bool Contains(int index)
-    => index < this.Count && this.impl_[index].hasValue;
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool Contains(int index) => this.bits_.Contains(index);
 
   public bool Add(TIndexable value) {
     var index = value.Index;
-    this.impl_.EnsureCapacity(index);
-
-    while (this.impl_.Count <= index) {
-      this.impl_.Add((false, default));
+    if (index >= this.values_.Count) {
+      CollectionsMarshal.SetCount(this.values_, index + 1);
     }
 
-    var existed = this.impl_[index].hasValue;
-    this.impl_[index] = (true, value);
+    this.values_[index] = value;
+    if (this.bits_.Set(index)) {
+      ++this.Count;
+      return true;
+    }
 
-    return !existed;
+    return false;
   }
 
   public bool Remove(TIndexable value) {
     var index = value.Index;
-    if (value.Index >= this.Count) {
+    if (!this.bits_.Clear(index)) {
       return false;
     }
 
-    var existed = this.impl_[index].hasValue;
-    this.impl_[index] = (false, default);
-
-    return existed;
+    --this.Count;
+    if (RuntimeHelpers.IsReferenceOrContainsReferences<TIndexable>()) {
+      this.values_[index] = default!;
+    }
+    return true;
   }
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
-  public IEnumerator<TIndexable> GetEnumerator()
-    => this.impl_.Where(b => b.hasValue).Select(b => b.value).GetEnumerator();
+  public IEnumerator<TIndexable> GetEnumerator() {
+    foreach (var i in this.bits_) {
+      yield return this.values_[i];
+    }
+  }
 }

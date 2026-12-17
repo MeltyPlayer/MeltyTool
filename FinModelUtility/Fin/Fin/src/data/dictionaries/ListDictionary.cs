@@ -53,7 +53,16 @@ public sealed class ListDictionary<TKey, TValue>(
   public ListDictionary() : this(
       new NullFriendlyDictionary<TKey, List<TValue>>()) { }
 
-  public int TotalCount => impl.Values.Select(list => list.Count).Sum();
+  public int TotalCount {
+    get {
+      var total = 0;
+      foreach (var list in impl.Values) {
+        total += list.Count;
+      }
+
+      return total;
+    }
+  }
 
   public void Clear() => impl.Clear();
   public void ClearList(TKey key) => impl.Remove(key);
@@ -61,13 +70,22 @@ public sealed class ListDictionary<TKey, TValue>(
   public bool HasList(TKey key) => impl.ContainsKey(key);
 
   public void Add(TKey key, TValue value)
-    => impl.GetOrAdd(key, _ => []).Add(value);
+    => impl.GetOrAdd(key, static _ => []).Add(value);
 
   public void AddRange(TKey key, IEnumerable<TValue> values)
-    => impl.GetOrAdd(key, _ => []).AddRange(values);
+    => impl.GetOrAdd(key, static _ => []).AddRange(values);
 
   public List<TValue> this[TKey key] => impl[key];
 
   public IEnumerable<TKey> Keys => impl.Keys;
-  public IEnumerable<TValue> Values => impl.Values.SelectMany(v => v);
+
+  public IEnumerable<TValue> Values {
+    get {
+      foreach (var list in impl.Values) {
+        foreach (var value in list) {
+          yield return value;
+        }
+      }
+    }
+  }
 }

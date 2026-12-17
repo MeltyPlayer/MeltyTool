@@ -1,31 +1,28 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace fin.data.counters;
 
 public sealed class CounterSet<T> : IEnumerable<KeyValuePair<T, int>> where T : notnull {
   private readonly Dictionary<T, int> impl_ = new();
 
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public int GetCount(T key) => this.impl_.GetValueOrDefault(key, 0);
 
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public int Increment(T key) {
-    if (this.impl_.TryGetValue(key, out var count)) {
-      this.impl_[key] = ++count;
-    } else {
-      count = this.impl_[key] = 1;
-    }
-
-    return count;
+    ref var count = ref CollectionsMarshal.GetValueRefOrAddDefault(
+        this.impl_, key, out _);
+    return ++count;
   }
 
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public int Decrement(T key) {
-    if (this.impl_.TryGetValue(key, out var count)) {
-      this.impl_[key] = --count;
-    } else {
-      count = this.impl_[key] = -1;
-    }
-
-    return count;
+    ref var count = ref CollectionsMarshal.GetValueRefOrAddDefault(
+        this.impl_, key, out _);
+    return --count;
   }
 
   public void Clear() => this.impl_.Clear();

@@ -33,13 +33,22 @@ public sealed class SetDictionary<TKey, TValue>(
 
   public void Clear() => impl.Clear();
 
-  public int Count => impl.Values.Select(list => list.Count).Sum();
+  public int Count {
+    get {
+      var total = 0;
+      foreach (var set in impl.Values) {
+        total += set.Count;
+      }
+
+      return total;
+    }
+  }
 
   public void Add(TKey key, TValue value)
-    => impl.GetOrAdd(key, _ => new HashSet<TValue>()).Add(value);
+    => impl.GetOrAdd(key, static _ => new HashSet<TValue>()).Add(value);
 
   public void Add(TKey key, IEnumerable<TValue> values)
-    => impl.GetOrAdd(key, _ => new HashSet<TValue>()).Add(values);
+    => impl.GetOrAdd(key, static _ => new HashSet<TValue>()).Add(values);
 
   public ISet<TValue> this[TKey key] => impl[key];
 

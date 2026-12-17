@@ -17,12 +17,21 @@ public sealed class SortedSetDictionary<TKey, TValue>
   public void Clear() => this.impl_.Clear();
   public void ClearSet(TKey key) => this.impl_.Remove(key);
 
-  public int Count => this.impl_.Values.Select(list => list.Count).Sum();
+  public int Count {
+    get {
+      var total = 0;
+      foreach (var set in this.impl_.Values) {
+        total += set.Count;
+      }
+
+      return total;
+    }
+  }
 
   public bool HasSet(TKey key) => this.impl_.ContainsKey(key);
 
   public void Add(TKey key, TValue value)
-    => this.impl_.GetOrAdd(key, _ => []).Add(value);
+    => this.impl_.GetOrAdd(key, static _ => []).Add(value);
 
   public SortedSet<TValue> this[TKey key] => this.impl_[key];
 

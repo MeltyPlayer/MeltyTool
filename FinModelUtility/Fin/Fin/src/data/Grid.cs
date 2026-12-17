@@ -16,15 +16,15 @@ public partial interface IGrid<T> {
 }
 
 public sealed class Grid<T> : IGrid<T> {
-  private IList<T> impl_;
+  private readonly T[] impl_;
 
   public Grid(int width, int height, T defaultValue = default!) {
     this.Width = width;
     this.Height = height;
 
     this.impl_ = new T[width * height];
-    for (var i = 0; i < this.impl_.Count; ++i) {
-      this.impl_[i] = defaultValue;
+    if (!EqualityComparer<T>.Default.Equals(defaultValue, default!)) {
+      Array.Fill(this.impl_, defaultValue);
     }
   }
 
@@ -33,7 +33,7 @@ public sealed class Grid<T> : IGrid<T> {
     this.Height = height;
 
     this.impl_ = new T[width * height];
-    for (var i = 0; i < this.impl_.Count; ++i) {
+    for (var i = 0; i < this.impl_.Length; ++i) {
       this.impl_[i] = defaultValueHandler();
     }
   }
@@ -45,12 +45,15 @@ public sealed class Grid<T> : IGrid<T> {
     this.Height = height;
 
     this.impl_ = new T[width * height];
+    var i = 0;
     for (var y = 0; y < height; ++y) {
       for (var x = 0; x < width; ++x) {
-        this[x, y] = defaultValueHandler(x, y);
+        this.impl_[i++] = defaultValueHandler(x, y);
       }
     }
   }
+
+  internal void Fill(T value) => Array.Fill(this.impl_, value);
 
   public int Width { get; }
   public int Height { get; }
@@ -75,6 +78,11 @@ public sealed class Grid<T> : IGrid<T> {
 
 public static class GridExtensions {
   public static void Fill<T>(this IGrid<T> grid, T value) {
+    if (grid is Grid<T> concreteGrid) {
+      concreteGrid.Fill(value);
+      return;
+    }
+
     for (var y = 0; y < grid.Height; ++y) {
       for (var x = 0; x < grid.Width; ++x) {
         grid[x, y] = value;

@@ -1,40 +1,26 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace fin.data.sets;
 
-public sealed class OrderedHashSet<T> : IFinSet<T> {
-  // TODO: Can this be optimized??
-  private readonly LinkedList<T> list_ = [];
-  private readonly HashSet<T> set_ = [];
+public sealed class OrderedHashSet<T> : IFinSet<T> where T : notnull {
+  private readonly OrderedDictionary<T, byte> impl_ = [];
 
-  public int Count => this.list_.Count;
+  public int Count => this.impl_.Count;
 
-  public bool Contains(T value) => this.set_.Contains(value);
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool Contains(T value) => this.impl_.ContainsKey(value);
 
-  public void Clear() {
-    this.list_.Clear();
-    this.set_.Clear();
-  }
+  public void Clear() => this.impl_.Clear();
 
-  public bool Add(T value) {
-    if (this.set_.Add(value)) {
-      this.list_.AddLast(value);
-      return true;
-    }
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool Add(T value) => this.impl_.TryAdd(value, 0);
 
-    return false;
-  }
-
-  public bool Remove(T value) {
-    if (this.set_.Remove(value)) {
-      this.list_.Remove(value);
-      return true;
-    }
-
-    return false;
-  }
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  public bool Remove(T value) => this.impl_.Remove(value);
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
-  public IEnumerator<T> GetEnumerator() => this.list_.GetEnumerator();
+
+  public IEnumerator<T> GetEnumerator() => this.impl_.Keys.GetEnumerator();
 }
