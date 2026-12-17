@@ -11,15 +11,32 @@ using fin.ui.rendering.gl.material;
 
 namespace fin.ui.rendering.gl.model;
 
-using VisibilityMeshMaterialTuple =
-    (IReadOnlyMaterial? material, (IReadOnlyMesh mesh, bool isVisibilityAnimated
-    )? meshTuple);
-
 public partial class ModelRenderer {
   /// <summary>
   ///   Renderer for all primitives sharing a material in a single mesh.
   /// </summary>
   private sealed class MergedMaterialPrimitivesRenderer : IMaterialRenderer {
+    private enum PrimitiveMergeCategory {
+      SURFACE,
+      LINES,
+      LINE_STRIP,
+      POINTS,
+    }
+
+    private static PrimitiveMergeCategory GetMergeCategory_(
+        PrimitiveType primitiveType)
+      => primitiveType switch {
+          PrimitiveType.LINES      => PrimitiveMergeCategory.LINES,
+          PrimitiveType.LINE_STRIP => PrimitiveMergeCategory.LINE_STRIP,
+          PrimitiveType.POINTS     => PrimitiveMergeCategory.POINTS,
+          _                        => PrimitiveMergeCategory.SURFACE,
+      };
+
+    private readonly record struct VisibilityMeshMaterialKey(
+        IReadOnlyMaterial? Material,
+        PrimitiveMergeCategory Category,
+        (IReadOnlyMesh mesh, bool isVisibilityAnimated)? MeshTuple);
+
     private readonly IGlBufferRenderer bufferRenderer_;
     private readonly bool renderOnlyWhenSelected_;
 
@@ -74,12 +91,12 @@ public partial class ModelRenderer {
 
       var primitiveMerger = new PrimitiveMerger();
       var mergedMaterialQueue =
-          new RenderPriorityOrderedSet<VisibilityMeshMaterialTuple>();
+          new RenderPriorityOrderedSet<VisibilityMeshMaterialKey>();
       var unmergedMaterialQueue =
-          new RenderPriorityOrderedSet<VisibilityMeshMaterialTuple>();
+          new RenderPriorityOrderedSet<VisibilityMeshMaterialKey>();
       var primitivesByMaterial
-          = new ListDictionary<VisibilityMeshMaterialTuple, IReadOnlyPrimitive>(
-              new SimpleDictionary<VisibilityMeshMaterialTuple,
+          = new ListDictionary<VisibilityMeshMaterialKey, IReadOnlyPrimitive>(
+              new SimpleDictionary<VisibilityMeshMaterialKey,
                   List<IReadOnlyPrimitive>>());
 
       foreach (var mesh in model.Skin.Meshes) {
@@ -92,12 +109,14 @@ public partial class ModelRenderer {
                                TransparencyType.OPAQUE) ==
                               TransparencyType.TRANSPARENT;
 
+          var primitiveCategory = GetMergeCategory_(primitive.Type);
+
           if (!isVisibilityAnimated && !isHiddenByDefault) {
-            VisibilityMeshMaterialTuple visibilityMeshMaterialTuple =
-                (primitive.Material, null);
-            primitivesByMaterial.Add(visibilityMeshMaterialTuple, primitive);
+            var key = new VisibilityMeshMaterialKey(
+                primitive.Material, primitiveCategory, null);
+            primitivesByMaterial.Add(key, primitive);
             mergedMaterialQueue.Add(
-                visibilityMeshMaterialTuple,
+                key,
                 primitive.Index,
                 primitive.InversePriority,
                 isTransparent);
@@ -106,11 +125,12 @@ public partial class ModelRenderer {
           // Need to include this to support rendering meshes when selected or
           // when other meshes are hidden in the viewer.
           if (isVisibilityAnimated || SceneTypeService.IsASingleModel) {
-            var visibilityMeshMaterialTuple
-                = (primitive.Material, (mesh, isVisibilityAnimated));
-            primitivesByMaterial.Add(visibilityMeshMaterialTuple, primitive);
+            var key = new VisibilityMeshMaterialKey(
+                primitive.Material, primitiveCategory,
+                (mesh, isVisibilityAnimated));
+            primitivesByMaterial.Add(key, primitive);
             unmergedMaterialQueue.Add(
-                visibilityMeshMaterialTuple,
+                key,
                 primitive.Index,
                 primitive.InversePriority,
                 isTransparent);
@@ -122,9 +142,10 @@ public partial class ModelRenderer {
       var materialTuples
           = new List<(bool isTransparent, int minPrimitiveIndex, uint
               inversePriority,
-              VisibilityMeshMaterialTuple visibilityMeshMaterialTuple)>();
+              VisibilityMeshMaterialKey key)>();
       var mergedPrimitiveByMaterial
-          = new NullFriendlyDictionary<IReadOnlyMaterial?, MergedPrimitive>();
+          = new Dictionary<(IReadOnlyMaterial?, PrimitiveMergeCategory),
+              MergedPrimitive>();
 
       foreach (var meshTuple in
                mergedMaterialQueue.Select(t => (t, true))
@@ -132,25 +153,22 @@ public partial class ModelRenderer {
                                       unmergedMaterialQueue
                                           .Select(t => (t, false)))) {
         var (t, isMerged) = meshTuple;
-        var (isTransparent, minPrimitiveIndex, inversePriority,
-            visibilityMeshMaterialTuple) = t;
+        var (isTransparent, minPrimitiveIndex, inversePriority, key) = t;
 
-        var materialPrimitives =
-            primitivesByMaterial[visibilityMeshMaterialTuple];
+        var materialPrimitives = primitivesByMaterial[key];
         if (!primitiveMerger.TryToMergePrimitives(
                 materialPrimitives,
                 out var mergedPrimitive)) {
           continue;
         }
 
-        var material = visibilityMeshMaterialTuple.material;
+        var (material, primitiveCategory, meshInfo) = key;
         if (isMerged) {
-          mergedPrimitiveByMaterial[material] = mergedPrimitive;
-        } else if (visibilityMeshMaterialTuple.meshTuple
-                                              ?.isVisibilityAnimated is
-                   false) {
+          mergedPrimitiveByMaterial[(material, primitiveCategory)] =
+              mergedPrimitive;
+        } else if (meshInfo?.isVisibilityAnimated is false) {
           mergedPrimitive.Base = mergedPrimitiveByMaterial.TryGetValue(
-              material,
+              (material, primitiveCategory),
               out var baseMergedPrimitive)
               ? baseMergedPrimitive
               : null;
@@ -158,7 +176,7 @@ public partial class ModelRenderer {
 
         mergedPrimitives.Add(mergedPrimitive);
         materialTuples.Add((isTransparent, minPrimitiveIndex, inversePriority,
-                            visibilityMeshMaterialTuple));
+                            key));
       }
 
       var rendererByMergedPrimitive
@@ -167,12 +185,10 @@ public partial class ModelRenderer {
       return bufferManager
              .CreateRenderers(mergedPrimitives)
              .Select((bufferRenderer, i) => {
-               var (isTransparent, minPrimitiveIndex, inversePriority,
-                       visibilityMeshMaterialTuple)
+               var (isTransparent, minPrimitiveIndex, inversePriority, key)
                    = materialTuples[i];
 
-               var (material, visibilityMeshTuple) =
-                   visibilityMeshMaterialTuple;
+               var (material, _, visibilityMeshTuple) = key;
 
                var mergedPrimitive = mergedPrimitives[i];
                var renderer = new MergedMaterialPrimitivesRenderer(

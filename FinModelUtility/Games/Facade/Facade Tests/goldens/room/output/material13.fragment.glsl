@@ -7,4 +7,8 @@ out vec4 fragColor;
 
 void main() {
   fragColor = diffuseColor;
+
+  if (fragColor.a < .01) {
+    discard;
+  }
 }

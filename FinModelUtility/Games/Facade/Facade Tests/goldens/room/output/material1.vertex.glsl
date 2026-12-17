@@ -5,7 +5,7 @@ layout (std140, binding = 1) uniform GlobalMatrices {
 };
 layout (std140, binding = 2) uniform CurrentMatrices {
   mat4 modelMatrix;
-  mat4 boneMatrices[29];  
+  mat4 boneMatrices[26];  
 };
 
 uniform vec3 cameraPosition;
