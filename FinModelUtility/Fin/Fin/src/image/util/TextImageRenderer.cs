@@ -91,7 +91,8 @@ public static class TextImageRenderer {
     var pixelsPerEm = GetPixelsPerEm(font);
     if (string.IsNullOrWhiteSpace(text)) {
       metrics = new TextLayoutMetrics(1, 1, 0, pixelsPerEm);
-      return new Rgba32Image(PixelFormat.RGBA8888, 1, 1);
+      return new Rgba32Image(PixelFormat.RGBA8888,
+                             CreateTransparentImage_(1, 1, color));
     }
 
     var (_, minX, minY, width, height, baselineY)
@@ -103,8 +104,9 @@ public static class TextImageRenderer {
         new PointF(-minX, -minY),
         lineSpacing);
 
-    var image = new Image<Rgba32>(width, height);
+    var image = CreateTransparentImage_(width, height, color);
     image.Mutate(ctx => ctx.DrawText(drawOptions, text, color));
+    ForceStraightRgb_(image, color);
     metrics = new TextLayoutMetrics(width,
                                     height,
                                     baselineY - minY,
@@ -120,7 +122,8 @@ public static class TextImageRenderer {
     var pixelsPerEm = GetPixelsPerEm(font);
     if (string.IsNullOrWhiteSpace(text)) {
       metrics = new TextLayoutMetrics(1, 1, 0, pixelsPerEm);
-      return new Rgba32Image(PixelFormat.RGBA8888, 1, 1);
+      return new Rgba32Image(PixelFormat.RGBA8888,
+                             CreateTransparentImage_(1, 1, color));
     }
 
     var glyphs = new List<(string text, float minX, int width, float baselineY,
@@ -154,12 +157,13 @@ public static class TextImageRenderer {
 
     if (glyphs.Count == 0) {
       metrics = new TextLayoutMetrics(1, 1, 0, pixelsPerEm);
-      return new Rgba32Image(PixelFormat.RGBA8888, 1, 1);
+      return new Rgba32Image(PixelFormat.RGBA8888,
+                             CreateTransparentImage_(1, 1, color));
     }
 
     var floorMinY = MathF.Floor(minY);
     var totalHeight = Math.Max(1, (int) (MathF.Ceiling(maxY) - floorMinY));
-    var image = new Image<Rgba32>(maxWidth, totalHeight);
+    var image = CreateTransparentImage_(maxWidth, totalHeight, color);
     image.Mutate(ctx => {
       foreach (var (ch, _, _, glyphTopOffset, _, _) in glyphs) {
         var opts = CreateOptions_(
@@ -170,6 +174,7 @@ public static class TextImageRenderer {
         ctx.DrawText(opts, ch, color);
       }
     });
+    ForceStraightRgb_(image, color);
 
     metrics = new TextLayoutMetrics(
         maxWidth,
@@ -237,6 +242,36 @@ public static class TextImageRenderer {
         VerticalAlignment = VerticalAlignment.Top,
         Origin = origin,
     };
+
+  private static Image<Rgba32> CreateTransparentImage_(
+      int width,
+      int height,
+      SixLabors.ImageSharp.Color color) {
+    var background = color.ToPixel<Rgba32>();
+    background.A = 0;
+    return new Image<Rgba32>(width, height, background);
+  }
+
+  private static void ForceStraightRgb_(
+      Image<Rgba32> image,
+      SixLabors.ImageSharp.Color color) {
+    // ImageSharp DrawText overwrites untouched/covered pixels using premultiplied
+    // blending over transparent black, leaving (0,0,0,0) around glyphs that causes
+    // dark fringes under bilinear filtering and mipmapping. Reset all RGB channels
+    // to straight text color while keeping the rendered alpha coverage intact.
+    var rgb = color.ToPixel<Rgba32>();
+    image.ProcessPixelRows(accessor => {
+      for (var y = 0; y < accessor.Height; ++y) {
+        var row = accessor.GetRowSpan(y);
+        for (var x = 0; x < row.Length; ++x) {
+          ref var pixel = ref row[x];
+          pixel.R = rgb.R;
+          pixel.G = rgb.G;
+          pixel.B = rgb.B;
+        }
+      }
+    });
+  }
 
   private static FontFamily LoadEmbeddedFontFamily_(string fontFileName) {
     var resourceName = $"fin.resources.fonts.{fontFileName}";

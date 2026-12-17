@@ -35,15 +35,14 @@ public sealed class TextImageRendererTests {
 
     var hasOpaquePixel = false;
     image.Access(getHandler => {
-      for (var y = 0; y < image.Height && !hasOpaquePixel; ++y) {
+      for (var y = 0; y < image.Height; ++y) {
         for (var x = 0; x < image.Width; ++x) {
           getHandler(x, y, out var r, out var g, out var b, out var a);
+          Assert.That(r, Is.EqualTo(255));
+          Assert.That(g, Is.EqualTo(255));
+          Assert.That(b, Is.EqualTo(255));
           if (a > 0) {
-            Assert.That(r, Is.EqualTo(255));
-            Assert.That(g, Is.EqualTo(255));
-            Assert.That(b, Is.EqualTo(255));
             hasOpaquePixel = true;
-            break;
           }
         }
       }
