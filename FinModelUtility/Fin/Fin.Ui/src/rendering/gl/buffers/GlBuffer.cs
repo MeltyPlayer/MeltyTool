@@ -58,6 +58,7 @@ public static partial class GlBuffer {
       var deferredDisposeImpl = this.CreateDeferredDisposeImpl();
       GlUtil.RunOrEnqueueGlDeletion(this.ownerState_, () => {
         deferredDisposeImpl?.Invoke();
+        GlUtil.OnBufferDeleted(id);
         GL.DeleteBuffer(id);
       });
     }

@@ -22,10 +22,28 @@ public sealed class VrmlModelGoldenTests
         WrlFile = directory.GetFilesWithFileType(".wrl").Single()
     };
 
-  private static IFileHierarchyDirectory[] GetGoldenDirectories_()
-    => GoldenAssert
-       .GetGoldenDirectories(
-           GoldenAssert
-               .GetRootGoldensDirectory(Assembly.GetExecutingAssembly()))
-       .ToArray();
+  private static IFileHierarchyDirectory[] GetGoldenDirectories_() {
+    var rootDir = GoldenAssert.GetRootGoldensDirectory(
+        Assembly.GetExecutingAssembly());
+    return CollectGoldenDirectories_(FileHierarchy.From(rootDir).Root)
+        .ToArray();
+  }
+
+  private static IEnumerable<IFileHierarchyDirectory> CollectGoldenDirectories_(
+      IFileHierarchyDirectory dir) {
+    foreach (var subdir in dir.GetExistingSubdirs()) {
+      if (subdir.Name.SequenceEqual("tmp")) {
+        continue;
+      }
+
+      if (subdir.GetExistingSubdirs().Any(d => d.Name.SequenceEqual("input"))) {
+        yield return subdir;
+        continue;
+      }
+
+      foreach (var nested in CollectGoldenDirectories_(subdir)) {
+        yield return nested;
+      }
+    }
+  }
 }

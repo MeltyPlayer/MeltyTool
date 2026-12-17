@@ -54,7 +54,7 @@ public sealed class PrimitiveMerger {
                                            primitive,
                                            (IEnumerable<IReadOnlyVertex>)
                                            primitive.Vertices)),
-          RequiresSeparators = false,
+          RequiresSeparators = primitiveType == PrimitiveType.LINE_STRIP,
           IsFlipped = false,
       };
 

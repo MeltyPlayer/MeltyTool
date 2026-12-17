@@ -66,4 +66,28 @@ public static partial class GlUtil {
         buffer.GpuRangeOffset,
         buffer.GpuRangeLength);
   }
+
+  public static void OnBufferDeleted(int bufferId) {
+    if (bufferId == 0 || currentState_ == null) {
+      return;
+    }
+
+    if (currentState_.CurrentUboDataId == bufferId) {
+      currentState_.CurrentUboDataId = 0;
+    }
+
+    for (var i = 0; i < currentState_.CurrentUboBufferBaseIdByIndex.Length; ++i) {
+      if (currentState_.CurrentUboBufferBaseIdByIndex[i] == bufferId) {
+        currentState_.CurrentUboBufferBaseIdByIndex[i] = 0;
+        currentState_.CurrentUboBufferRangeByIndex[i] = default;
+      }
+    }
+
+    for (var i = 0; i < currentState_.CurrentSsboBufferBaseIdByIndex.Length; ++i) {
+      if (currentState_.CurrentSsboBufferBaseIdByIndex[i]?.Id == bufferId) {
+        currentState_.CurrentSsboBufferBaseIdByIndex[i] = null;
+        currentState_.CurrentSsboBufferRangeByIndex[i] = default;
+      }
+    }
+  }
 }

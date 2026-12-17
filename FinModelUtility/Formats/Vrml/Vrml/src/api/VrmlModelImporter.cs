@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using CommunityToolkit.HighPerformance;
 
@@ -249,10 +249,11 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
             ITextureTransformNode? textureTransform,
             IReadOnlyTexture? explicitTexture,
             bool isDecal,
-            bool hasVertexColor), IMaterial>(
+            bool hasVertexColor,
+            bool isUnlit), IMaterial>(
             tuple => {
               var (vrmlMaterial, vrmlFrames, vrmlTextureTransform,
-                  finTexture, isDecal, hasVertexColor) = tuple;
+                  finTexture, isDecal, hasVertexColor, isUnlit) = tuple;
 
               var color = vrmlMaterial.DiffuseColor;
               var alpha = 1 - vrmlMaterial.Transparency;
@@ -270,6 +271,19 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
 
               if (finTexture != null) {
                 finMaterial.Name = finTexture.Name;
+              }
+
+              if (isUnlit) {
+                IColorValue unlitColor = hasVertexColor
+                    ? equations.CreateOrGetColorInput(
+                        FixedFunctionSource.VERTEX_COLOR_0)
+                    : equations.CreateColorConstant(
+                        vrmlMaterial.EmissiveColor ?? Vector3.One);
+                equations.SetOutputColorAlpha(
+                    (unlitColor, equations.CreateScalarConstant(alpha)));
+                finMaterial.SetDefaultAlphaCompare();
+                finMaterial.IsDecal = isDecal;
+                return finMaterial;
               }
 
               var (diffuseSurfaceColor, diffuseSurfaceAlpha)
@@ -311,6 +325,9 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
 
               finMaterial.SetDefaultAlphaCompare();
               finMaterial.IsDecal = isDecal;
+              if (isDecal) {
+                finMaterial.CullingMode = CullingMode.SHOW_FRONT_ONLY;
+              }
 
               return finMaterial;
             });
@@ -476,7 +493,7 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
       switch (vrmlNode) {
         case IIsbPictureNode pictureNode: {
             var finMaterial = lazyMaterialDictionary[
-                (new MaterialNode(), pictureNode.Frames, null, null, false, false)];
+                (new MaterialNode(), pictureNode.Frames, null, null, false, false, false)];
 
             var vtx0 = finSkin.AddVertex(0, 0, 1);
             vtx0.SetUv(0, 1 - 0);
@@ -521,6 +538,11 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
 
             if (geometry is TextNode textNode) {
               if (textNodeLayouts.TryGetValue(textNode, out var layouts)) {
+                var boneWeights = finBone != finSkeleton.Root
+                    ? finSkin.GetOrCreateBoneWeights(
+                        VertexSpace.RELATIVE_TO_BONE,
+                        finBone)
+                    : null;
                 foreach (var layout in layouts) {
                   var textMaterial = lazyMaterialDictionary[
                       (shapeNode.Appearance.Material,
@@ -528,18 +550,21 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                        null,
                        layout.Texture,
                        true,
+                       false,
                        false)];
-                  finMesh.AddSimpleFloor(finSkin,
-                                         layout.Point1,
-                                         layout.Point2,
-                                         textMaterial,
-                                         finBone);
+                  AddTextQuads_(finMesh,
+                                finSkin,
+                                layout.Point1,
+                                layout.Point2,
+                                textMaterial,
+                                boneWeights);
                 }
               }
 
               break;
             }
 
+            var isUnlit = geometry is IndexedLineSetNode;
             var finMaterial = lazyMaterialDictionary[
                 (shapeNode.Appearance.Material,
                  shapeNode.Appearance.Texture != null
@@ -548,15 +573,21 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
                  shapeNode.Appearance.TextureTransform,
                  null,
                  false,
-                 hasVertexColor)];
+                 hasVertexColor,
+                 isUnlit)];
 
             switch (geometry) {
               case BoxNode boxNode: {
-                  finMesh.AddSimpleCube(finSkin,
-                                        -boxNode.Size / 2,
-                                        boxNode.Size / 2,
-                                        finMaterial,
-                                        finBone);
+                  var boneWeights = finBone != finSkeleton.Root
+                      ? finSkin.GetOrCreateBoneWeights(
+                          VertexSpace.RELATIVE_TO_BONE,
+                          finBone)
+                      : null;
+                  AddBox_(finMesh,
+                          finSkin,
+                          boxNode.Size,
+                          finMaterial,
+                          boneWeights);
                   break;
                 }
               case IndexedFaceSetNode indexedFaceSetNode: {
@@ -966,4 +997,130 @@ public sealed class VrmlModelImporter : IModelImporter<VrmlModelImporter, VrmlMo
 
   private static string ReverseRunes_(string text)
     => string.Concat(text.EnumerateRunes().Reverse().Select(r => r.ToString()));
+
+  private static void AddCcwQuad_<TVertex>(
+      IMesh finMesh,
+      ISkin<TVertex> finSkin,
+      in Vector3 ul,
+      in Vector3 ur,
+      in Vector3 lr,
+      in Vector3 ll,
+      IReadOnlyMaterial material,
+      IBoneWeights? boneWeights)
+      where TVertex : INormalVertex, ISingleUvVertex {
+    var normal = TriangleUtil.CalculateNormal(ul, ll, lr);
+
+    var vUl = finSkin.AddVertex(ul);
+    vUl.SetUv(0, 0);
+    vUl.SetLocalNormal(normal);
+
+    var vLl = finSkin.AddVertex(ll);
+    vLl.SetUv(0, 1);
+    vLl.SetLocalNormal(normal);
+
+    var vLr = finSkin.AddVertex(lr);
+    vLr.SetUv(1, 1);
+    vLr.SetLocalNormal(normal);
+
+    var vUr = finSkin.AddVertex(ur);
+    vUr.SetUv(1, 0);
+    vUr.SetLocalNormal(normal);
+
+    if (boneWeights != null) {
+      vUl.SetBoneWeights(boneWeights);
+      vLl.SetBoneWeights(boneWeights);
+      vLr.SetBoneWeights(boneWeights);
+      vUr.SetBoneWeights(boneWeights);
+    }
+
+    finMesh.AddQuads(vUl, vLl, vLr, vUr)
+           .SetMaterial(material)
+           .SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
+  }
+
+  private static void AddTextQuads_<TVertex>(
+      IMesh finMesh,
+      ISkin<TVertex> finSkin,
+      in Vector3 topLeft,
+      in Vector3 bottomRight,
+      IReadOnlyMaterial material,
+      IBoneWeights? boneWeights)
+      where TVertex : INormalVertex, ISingleUvVertex {
+    var ur = new Vector3(bottomRight.X, topLeft.Y, 0);
+    var ll = new Vector3(topLeft.X, bottomRight.Y, 0);
+
+    // Front (+Z) face
+    AddCcwQuad_(finMesh, finSkin, topLeft, ur, bottomRight, ll, material, boneWeights);
+
+    // Back (-Z) face for two-sided VRML Text visibility (with flipped UVs)
+    var bUl = finSkin.AddVertex(ur);
+    bUl.SetUv(1, 0);
+    bUl.SetLocalNormal(new Vector3(0, 0, -1));
+
+    var bLl = finSkin.AddVertex(bottomRight);
+    bLl.SetUv(1, 1);
+    bLl.SetLocalNormal(new Vector3(0, 0, -1));
+
+    var bLr = finSkin.AddVertex(ll);
+    bLr.SetUv(0, 1);
+    bLr.SetLocalNormal(new Vector3(0, 0, -1));
+
+    var bUr = finSkin.AddVertex(topLeft);
+    bUr.SetUv(0, 0);
+    bUr.SetLocalNormal(new Vector3(0, 0, -1));
+
+    if (boneWeights != null) {
+      bUl.SetBoneWeights(boneWeights);
+      bLl.SetBoneWeights(boneWeights);
+      bLr.SetBoneWeights(boneWeights);
+      bUr.SetBoneWeights(boneWeights);
+    }
+
+    finMesh.AddQuads(bUl, bLl, bLr, bUr)
+           .SetMaterial(material)
+           .SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
+  }
+
+  private static void AddBox_<TVertex>(
+      IMesh finMesh,
+      ISkin<TVertex> finSkin,
+      in Vector3 size,
+      IReadOnlyMaterial material,
+      IBoneWeights? boneWeights)
+      where TVertex : INormalVertex, ISingleUvVertex {
+    var hx = size.X * 0.5f;
+    var hy = size.Y * 0.5f;
+    var hz = size.Z * 0.5f;
+
+    // Front (+Z)
+    AddCcwQuad_(finMesh, finSkin,
+                new(-hx, hy, hz), new(hx, hy, hz),
+                new(hx, -hy, hz), new(-hx, -hy, hz),
+                material, boneWeights);
+    // Back (-Z)
+    AddCcwQuad_(finMesh, finSkin,
+                new(hx, hy, -hz), new(-hx, hy, -hz),
+                new(-hx, -hy, -hz), new(hx, -hy, -hz),
+                material, boneWeights);
+    // Right (+X)
+    AddCcwQuad_(finMesh, finSkin,
+                new(hx, hy, hz), new(hx, hy, -hz),
+                new(hx, -hy, -hz), new(hx, -hy, hz),
+                material, boneWeights);
+    // Left (-X)
+    AddCcwQuad_(finMesh, finSkin,
+                new(-hx, hy, -hz), new(-hx, hy, hz),
+                new(-hx, -hy, hz), new(-hx, -hy, -hz),
+                material, boneWeights);
+    // Top (+Y)
+    AddCcwQuad_(finMesh, finSkin,
+                new(-hx, hy, -hz), new(hx, hy, -hz),
+                new(hx, hy, hz), new(-hx, hy, hz),
+                material, boneWeights);
+    // Bottom (-Y)
+    AddCcwQuad_(finMesh, finSkin,
+                new(-hx, -hy, hz), new(hx, -hy, hz),
+                new(hx, -hy, -hz), new(-hx, -hy, -hz),
+                material, boneWeights);
+  }
 }

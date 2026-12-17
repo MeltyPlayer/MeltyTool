@@ -187,6 +187,18 @@ public sealed class GltfSkinBuilder {
 
             break;
           }
+          case PrimitiveType.LINE_STRIP: {
+            var linePrimitive
+                = gltfMeshBuilder.UsePrimitive(materialBuilder, 2);
+            var verticesInPrimitive = primitive.Vertices;
+            for (var v = 0; v < verticesInPrimitive.Count - 1; ++v) {
+              linePrimitive.AddLine(
+                  vertexToBuilder[verticesInPrimitive[v]],
+                  vertexToBuilder[verticesInPrimitive[v + 1]]);
+            }
+
+            break;
+          }
           default: throw new NotSupportedException();
         }
       }

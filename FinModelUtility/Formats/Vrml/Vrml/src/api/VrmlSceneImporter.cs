@@ -41,8 +41,15 @@ public sealed class VrmlSceneImporter : ISceneImporter<VrmlSceneFileBundle> {
     var hasHeadlight = true;
     if (hasHeadlight) {
       var headlight = finLighting.CreateLight();
-      headlight.Strength = .7f;
-      headlight.AttachToCameraHeadlight(area.AddRootNode());
+      headlight.IsViewerSpace = true;
+      headlight.Strength = 1f;
+      headlight.SetAttenuationFunction(fin.model.AttenuationFunction.NONE);
+      var camera = fin.ui.Camera.Instance;
+      area.AddRootNode().AddTickComponent(_ => {
+        if (camera != null) {
+          headlight.SetNormal(camera.Normal);
+        }
+      });
     }
 
     if (allVrmlNodes.TryGetWhereIs<INode, IDirectionalLightNode>(
