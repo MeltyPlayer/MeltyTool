@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -8,7 +9,19 @@ using fin.util.asserts;
 
 namespace fin.data.lists;
 
-public sealed class SparseList<T>(int capacity = 0) : IFinList<T> {
+public interface IReadOnlySparseList<T> : IReadOnlyFinList<T> {
+  bool Has(int index);
+  bool TryGetValue(int index, [MaybeNullWhen(false)] out T value);
+  IEnumerable<(int Index, T Value)> GetIndexedValues();
+}
+
+public interface ISparseList<T> : IReadOnlySparseList<T>, IFinList<T> {
+  new int Count { get; }
+  new T this[int index] { get; set; }
+  bool Remove(int index);
+}
+
+public sealed class SparseList<T>(int capacity = 0) : ISparseList<T> {
   private readonly List<T> impl_ = [with(capacity)];
   private IndexedBitSet bits_ = new(capacity);
 
@@ -22,8 +35,8 @@ public sealed class SparseList<T>(int capacity = 0) : IFinList<T> {
 
   public T this[int index] {
     get {
-      Asserts.True(this.TryGetValue(index, out T value));
-      return value;
+      Asserts.True(this.TryGetValue(index, out T? value));
+      return value!;
     }
     set {
       if (index >= this.impl_.Count) {
@@ -52,13 +65,13 @@ public sealed class SparseList<T>(int capacity = 0) : IFinList<T> {
 
   public bool Has(int index) => this.bits_.Contains(index);
 
-  public bool TryGetValue(int index, out T value) {
+  public bool TryGetValue(int index, [MaybeNullWhen(false)] out T value) {
     if (this.bits_.Contains(index)) {
-      value = this.impl_[index];
+      value = this.impl_[index]!;
       return true;
     }
 
-    value = default!;
+    value = default;
     return false;
   }
 
@@ -67,6 +80,12 @@ public sealed class SparseList<T>(int capacity = 0) : IFinList<T> {
   public IEnumerator<T> GetEnumerator() {
     foreach (var i in this.bits_) {
       yield return this.impl_[i];
+    }
+  }
+
+  public IEnumerable<(int Index, T Value)> GetIndexedValues() {
+    foreach (var i in this.bits_) {
+      yield return (i, this.impl_[i]);
     }
   }
 }

@@ -26,6 +26,7 @@ public sealed partial class GlVertexBufferManager {
     private const int COLOR_SIZE_ = 4;
 
     private readonly IReadOnlyList<IReadOnlyVertex> vertices_;
+    private readonly IReadOnlyVertexSoa vertexSoa_;
 
     private readonly GlState? ownerState_ = GlUtil.CurrentState;
     private bool isDisposed_;
@@ -47,12 +48,13 @@ public sealed partial class GlVertexBufferManager {
                              BufferUsageHint bufferType,
                              bool hasBoneTransformManager) {
       this.model_ = model;
-      this.modelRequirements_ = ModelRequirements.FromModel(model);
+      this.modelRequirements_ = modelRequirements;
       this.bufferType_ = bufferType;
       this.unbakedBones_
           = GetUnbakedBoneSpaceBones(model, hasBoneTransformManager);
 
       this.vertices_ = model.Skin.Vertices;
+      this.vertexSoa_ = model.Skin.VertexSoa;
 
       var vboCount = 1;
       this.positionData_ = new Vector3[this.vertices_.Count];
@@ -141,7 +143,7 @@ public sealed partial class GlVertexBufferManager {
 
           Vector3 position;
           if (this.ShouldSkipBake_(vertex)) {
-            position = vertex.LocalPosition;
+            position = this.vertexSoa_.LocalPositions[i];
           } else {
             boneTransformManager.ProjectVertexPosition(
                 vertex,
@@ -151,13 +153,17 @@ public sealed partial class GlVertexBufferManager {
           this.positionData_[i] = position;
         }
       } else if (!this.modelRequirements_.HasTangents) {
+        var localNormals = this.vertexSoa_.LocalNormals;
         for (var i = 0; i < this.vertices_.Count; ++i) {
           var vertex = this.vertices_[i];
 
           Vector3 position, normal;
           if (this.ShouldSkipBake_(vertex)) {
-            position = vertex.LocalPosition;
-            vertex.TryGetLocalNormal(out normal);
+            position = this.vertexSoa_.LocalPositions[i];
+            if (localNormals == null ||
+                !localNormals.TryGetValue(i, out normal)) {
+              normal = default;
+            }
           } else {
             boneTransformManager.ProjectVertexPositionNormal(
                 vertex,
@@ -169,15 +175,23 @@ public sealed partial class GlVertexBufferManager {
           this.normalData_![i] = normal;
         }
       } else {
+        var localNormals = this.vertexSoa_.LocalNormals;
+        var localTangents = this.vertexSoa_.LocalTangents;
         for (var i = 0; i < this.vertices_.Count; ++i) {
           var vertex = this.vertices_[i];
 
           Vector3 position, normal;
           Vector4 tangent;
           if (this.ShouldSkipBake_(vertex)) {
-            position = vertex.LocalPosition;
-            vertex.TryGetLocalNormal(out normal);
-            vertex.TryGetLocalTangent(out tangent);
+            position = this.vertexSoa_.LocalPositions[i];
+            if (localNormals == null ||
+                !localNormals.TryGetValue(i, out normal)) {
+              normal = default;
+            }
+            if (localTangents == null ||
+                !localTangents.TryGetValue(i, out tangent)) {
+              tangent = default;
+            }
           } else {
             boneTransformManager.ProjectVertexPositionNormalTangent(
                 vertex,
@@ -208,7 +222,7 @@ public sealed partial class GlVertexBufferManager {
           var vertex = this.vertices_[i];
 
           if (!positionMorphs.TryGetValue(vertex, out var position)) {
-            position = vertex.LocalPosition;
+            position = this.vertexSoa_.LocalPositions[i];
           }
 
           var finTransformMatrix = this.ShouldSkipBake_(vertex)
@@ -222,14 +236,18 @@ public sealed partial class GlVertexBufferManager {
           this.positionData_[i] = position;
         }
       } else {
+        var localNormals = this.vertexSoa_.LocalNormals;
         for (var i = 0; i < this.vertices_.Count; ++i) {
           var vertex = this.vertices_[i];
 
           if (!positionMorphs.TryGetValue(vertex, out var position)) {
-            position = vertex.LocalPosition;
+            position = this.vertexSoa_.LocalPositions[i];
           }
           if (!normalMorphs.TryGetValue(vertex, out var normal)) {
-            vertex.TryGetLocalNormal(out normal);
+            if (localNormals == null ||
+                !localNormals.TryGetValue(i, out normal)) {
+              normal = default;
+            }
           }
 
           var finTransformMatrix = this.ShouldSkipBake_(vertex)
@@ -270,10 +288,10 @@ public sealed partial class GlVertexBufferManager {
           var vertex = this.vertices_[i];
 
           if (!fromPositionMorphs.TryGetValue(vertex, out var fromPosition)) {
-            fromPosition = vertex.LocalPosition;
+            fromPosition = this.vertexSoa_.LocalPositions[i];
           }
           if (!toPositionMorphs.TryGetValue(vertex, out var toPosition)) {
-            toPosition = vertex.LocalPosition;
+            toPosition = this.vertexSoa_.LocalPositions[i];
           }
 
           var finTransformMatrix = this.ShouldSkipBake_(vertex)
@@ -288,21 +306,28 @@ public sealed partial class GlVertexBufferManager {
           this.positionData_[i] = Vector3.Lerp(fromPosition, toPosition, fraction);
         }
       } else {
+        var localNormals = this.vertexSoa_.LocalNormals;
         for (var i = 0; i < this.vertices_.Count; ++i) {
           var vertex = this.vertices_[i];
 
           if (!fromPositionMorphs.TryGetValue(vertex, out var fromPosition)) {
-            fromPosition = vertex.LocalPosition;
+            fromPosition = this.vertexSoa_.LocalPositions[i];
           }
           if (!toPositionMorphs.TryGetValue(vertex, out var toPosition)) {
-            toPosition = vertex.LocalPosition;
+            toPosition = this.vertexSoa_.LocalPositions[i];
           }
           
           if (!fromNormalMorphs.TryGetValue(vertex, out var fromNormal)) {
-            vertex.TryGetLocalNormal(out fromNormal);
+            if (localNormals == null ||
+                !localNormals.TryGetValue(i, out fromNormal)) {
+              fromNormal = default;
+            }
           }
           if (!toNormalMorphs.TryGetValue(vertex, out var toNormal)) {
-            vertex.TryGetLocalNormal(out toNormal);
+            if (localNormals == null ||
+                !localNormals.TryGetValue(i, out toNormal)) {
+              toNormal = default;
+            }
           }
 
           var finTransformMatrix = this.ShouldSkipBake_(vertex)
@@ -329,27 +354,29 @@ public sealed partial class GlVertexBufferManager {
     }
 
     private void PopulateNonPositionData_(out int numBones) {
-      var usedBoneIndexMap = this.model_.Skin.BonesUsedByVertices
-                                 .Select((bone, index) => (index, bone))
-                                 .ToDictionary(
-                                     pair => pair.bone,
-                                     pair => pair.index);
-
       numBones = (int) this.modelRequirements_.NumBones;
-      for (var i = 0; i < this.vertices_.Count; ++i) {
-        var vertex = this.vertices_[i];
+      if (numBones > 0) {
+        var usedBoneIndexMap = this.model_.Skin.BonesUsedByVertices
+                                   .Select((bone, index) => (index, bone))
+                                   .ToDictionary(
+                                       pair => pair.bone,
+                                       pair => pair.index);
 
-        if (numBones > 0) {
-          if ((vertex.BoneWeights?.Weights.Count ?? 0) == 0) {
-            this.boneIdsData_[numBones * i] = 0;
-            this.boneWeightsData_[numBones * i] = 1;
+        var soaBoneWeights = this.vertexSoa_.BoneWeights;
+        for (var i = 0; i < this.vertices_.Count; ++i) {
+          IReadOnlyBoneWeights? bw = null;
+          soaBoneWeights?.TryGetValue(i, out bw);
+
+          if ((bw?.Weights.Count ?? 0) == 0) {
+            this.boneIdsData_![numBones * i] = 0;
+            this.boneWeightsData_![numBones * i] = 1;
 
             for (var b = 1; b < numBones; ++b) {
               this.boneIdsData_[numBones * i + b] = 0;
               this.boneWeightsData_[numBones * i + b] = 0;
             }
           } else {
-            var boneWeights = vertex.BoneWeights!.Weights;
+            var boneWeights = bw!.Weights;
             for (var b = 0; b < numBones; ++b) {
               int boneIndex;
               float weight;
@@ -363,37 +390,45 @@ public sealed partial class GlVertexBufferManager {
                 weight = 0;
               }
 
-              this.boneIdsData_[numBones * i + b] = boneIndex;
-              this.boneWeightsData_[numBones * i + b] = weight;
+              this.boneIdsData_![numBones * i + b] = boneIndex;
+              this.boneWeightsData_![numBones * i + b] = weight;
             }
           }
         }
+      }
 
-        if (this.uvData_ != null) {
-          var uvCount = Math.Min(this.uvData_.Length, vertex.UvCount);
-          for (var u = 0; u < uvCount; ++u) {
-            var uv = vertex.GetUv(u);
-            if (uv != null) {
-              var uvOffset = UV_SIZE_ * i;
-              var uvData = this.uvData_[u];
-              uvData[uvOffset + 0] = uv?.X ?? 0;
-              uvData[uvOffset + 1] = uv?.Y ?? 0;
-            }
+      var soaUvs = this.vertexSoa_.Uvs;
+      if (this.uvData_ != null && soaUvs != null) {
+        for (var u = 0; u < this.uvData_.Length; ++u) {
+          var channel = u < soaUvs.Count ? soaUvs[u] : null;
+          if (channel == null) {
+            continue;
+          }
+
+          var uvData = this.uvData_[u];
+          foreach (var (i, uv) in channel.GetIndexedValues()) {
+            var uvOffset = UV_SIZE_ * i;
+            uvData[uvOffset + 0] = uv.X;
+            uvData[uvOffset + 1] = uv.Y;
           }
         }
+      }
 
-        if (this.colorData_ != null) {
-          var colorCount = Math.Min(this.colorData_.Length, vertex.ColorCount);
-          for (var c = 0; c < colorCount; ++c) {
-            var color = vertex.GetColor(c);
-            if (color != null) {
-              var colorOffset = COLOR_SIZE_ * i;
-              var colorData = this.colorData_[c];
-              colorData[colorOffset + 0] = color?.Rf ?? 1;
-              colorData[colorOffset + 1] = color?.Gf ?? 1;
-              colorData[colorOffset + 2] = color?.Bf ?? 1;
-              colorData[colorOffset + 3] = color?.Af ?? 1;
-            }
+      var soaColors = this.vertexSoa_.Colors;
+      if (this.colorData_ != null && soaColors != null) {
+        for (var c = 0; c < this.colorData_.Length; ++c) {
+          var channel = c < soaColors.Count ? soaColors[c] : null;
+          if (channel == null) {
+            continue;
+          }
+
+          var colorData = this.colorData_[c];
+          foreach (var (i, color) in channel.GetIndexedValues()) {
+            var colorOffset = COLOR_SIZE_ * i;
+            colorData[colorOffset + 0] = color.Rf;
+            colorData[colorOffset + 1] = color.Gf;
+            colorData[colorOffset + 2] = color.Bf;
+            colorData[colorOffset + 3] = color.Af;
           }
         }
       }

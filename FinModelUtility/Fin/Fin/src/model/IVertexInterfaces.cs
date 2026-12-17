@@ -1,13 +1,24 @@
-﻿using System.Drawing;
+﻿using System.Collections.Generic;
+using System.Drawing;
 using System.Numerics;
 
 using fin.color;
 using fin.data.indexable;
+using fin.data.lists;
 using fin.math.xyz;
 
 using readOnly;
 
 namespace fin.model;
+
+public interface IReadOnlyVertexSoa {
+  IReadOnlyList<Vector3> LocalPositions { get; }
+  IReadOnlySparseList<Vector3>? LocalNormals { get; }
+  IReadOnlySparseList<Vector4>? LocalTangents { get; }
+  IReadOnlyList<IReadOnlySparseList<IColor>?>? Colors { get; }
+  IReadOnlyList<IReadOnlySparseList<Vector2>?>? Uvs { get; }
+  IReadOnlySparseList<IReadOnlyBoneWeights>? BoneWeights { get; }
+}
 
 [GenerateReadOnly]
 public partial interface IVertex : IIndexable {

@@ -1,5 +1,6 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
 
+using fin.data.lists;
 using fin.model;
 using fin.util.enumerables;
 
@@ -16,17 +17,35 @@ public interface IModelRequirements {
 
 public sealed record ModelRequirements : IModelRequirements {
   public static IModelRequirements FromModel(IReadOnlyModel model)
-    => new ModelRequirements(model);
+    => new ModelRequirements(model.Skin);
 
-  private ModelRequirements(IReadOnlyModel model) {
-    var skin = model.Skin;
+  public static IModelRequirements FromSkin(IReadOnlySkin skin)
+    => new ModelRequirements(skin);
 
-    this.HasNormals = skin.Vertices.Any(v => v.TryGetLocalNormal(out _));
-    this.HasTangents = skin.Vertices.Any(v => v.TryGetLocalTangent(out _));
-    this.NumColors = (uint) skin.Vertices.MaxOrDefault(v => v.ColorCount);
-    this.NumUvs = (uint) skin.Vertices.MaxOrDefault(v => v.UvCount);
+  private ModelRequirements(IReadOnlySkin skin) {
+    var vertexSoa = skin.VertexSoa;
+
+    this.HasNormals = (vertexSoa.LocalNormals?.Count ?? 0) > 0;
+    this.HasTangents = (vertexSoa.LocalTangents?.Count ?? 0) > 0;
+    this.NumColors = GetChannelCount_(vertexSoa.Colors);
+    this.NumUvs = GetChannelCount_(vertexSoa.Uvs);
 
     this.NumBones = (uint) skin.BoneWeights.MaxOrDefault(b => b.Weights.Count);
+  }
+
+  private static uint GetChannelCount_<T>(
+      IReadOnlyList<IReadOnlySparseList<T>?>? channels) {
+    if (channels == null) {
+      return 0;
+    }
+
+    for (var i = channels.Count - 1; i >= 0; --i) {
+      if ((channels[i]?.Count ?? 0) > 0) {
+        return (uint) (i + 1);
+      }
+    }
+
+    return 0;
   }
 
   public bool HasNormals { get; init; }

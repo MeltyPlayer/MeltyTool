@@ -211,13 +211,10 @@ public static class LowLevelGltfMeshBuilder {
       for (var p = 0; p < pointsCount; ++p) {
         var point = points[p];
 
-        var finColor0 = point.GetColor(0);
-        var hasColor0 = finColor0 != null;
-        var assColor0 = hasColor0
-            ? FinToGltfColor_(
-                finColor0)
+        var finColor = point.GetColor(colorI);
+        colorSpan[p] = finColor != null
+            ? FinToGltfColor_(finColor)
             : Vector4.One;
-        colorSpan[p] = assColor0;
       }
 
       var colorAccessor = gltfModel.CreateAccessor();
@@ -246,8 +243,8 @@ public static class LowLevelGltfMeshBuilder {
       for (var p = 0; p < pointsCount; ++p) {
         var point = points[p];
 
-        var finUv = point.GetUv(0);
-        uvSpan[p] = finUv.Value;
+        var finUv = point.GetUv(uvI);
+        uvSpan[p] = finUv ?? Vector2.Zero;
       }
 
       var uvAccessor = gltfModel.CreateAccessor();

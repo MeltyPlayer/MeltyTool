@@ -12,6 +12,8 @@ namespace fin.model;
 
 [GenerateReadOnly]
 public partial interface ISkin {
+  new IReadOnlyVertexSoa VertexSoa { get; }
+
   new IReadOnlyList<IVertex> Vertices { get; }
   IVertex AddVertex(in Vector3 position);
 

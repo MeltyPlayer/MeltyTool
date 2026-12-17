@@ -10,8 +10,9 @@ namespace fin.model.impl;
 
 public partial class ModelImpl {
   private partial class SkinImpl {
-    private readonly VertexSoa soa_;
+    private readonly VertexSoaImpl soa_;
     private readonly List<IVertex> vertices_;
+    public IReadOnlyVertexSoa VertexSoa => this.soa_;
     public IReadOnlyList<IVertex> Vertices => this.vertices_;
 
     public IVertex AddVertex(in Vector3 position) {
@@ -21,16 +22,30 @@ public partial class ModelImpl {
       return vertex;
     }
 
-    private sealed class VertexSoa(int initialVertexCount) {
+    private sealed class VertexSoaImpl(int initialVertexCount)
+        : IReadOnlyVertexSoa {
       public List<Vector3> LocalPositions { get; } = new(initialVertexCount);
       public SparseList<Vector3>? LocalNormals { get; set; }
       public SparseList<Vector4>? LocalTangents { get; set; }
-      public SparseList<SparseList<IColor>>? Colors { get; set; }
-      public SparseList<SparseList<Vector2>>? Uvs { get; set; }
-      public SparseList<IReadOnlyBoneWeights?>? BoneWeights { get; set; }
+      public SparseList<IColor>?[]? Colors { get; set; }
+      public SparseList<Vector2>?[]? Uvs { get; set; }
+      public SparseList<IReadOnlyBoneWeights>? BoneWeights { get; set; }
+
+      IReadOnlyList<Vector3> IReadOnlyVertexSoa.LocalPositions
+        => this.LocalPositions;
+      IReadOnlySparseList<Vector3>? IReadOnlyVertexSoa.LocalNormals
+        => this.LocalNormals;
+      IReadOnlySparseList<Vector4>? IReadOnlyVertexSoa.LocalTangents
+        => this.LocalTangents;
+      IReadOnlyList<IReadOnlySparseList<IColor>?>? IReadOnlyVertexSoa.Colors
+        => this.Colors;
+      IReadOnlyList<IReadOnlySparseList<Vector2>?>? IReadOnlyVertexSoa.Uvs
+        => this.Uvs;
+      IReadOnlySparseList<IReadOnlyBoneWeights>? IReadOnlyVertexSoa.BoneWeights
+        => this.BoneWeights;
     }
 
-    private sealed class VertexImpl(VertexSoa soa, int index) : IVertex {
+    private sealed class VertexImpl(VertexSoaImpl soa, int index) : IVertex {
       public int Index => index;
 
 
@@ -133,19 +148,16 @@ public partial class ModelImpl {
 
       private void SetColorImpl_(int colorIndex, IColor? color) {
         if (color == null) {
-          if (soa.Colors?.TryGetValue(colorIndex, out var existingChannel) ==
-              true) {
-            existingChannel.Remove(index);
+          if (soa.Colors != null &&
+              (uint) colorIndex < (uint) soa.Colors.Length) {
+            soa.Colors[colorIndex]?.Remove(index);
           }
 
           return;
         }
 
-        soa.Colors ??= new(colorIndex + 1);
-        if (!soa.Colors.TryGetValue(colorIndex, out var channel)) {
-          soa.Colors[colorIndex] = channel = new(soa.LocalPositions.Count);
-        }
-
+        soa.Colors ??= new SparseList<IColor>?[MaterialConstants.MAX_COLORS];
+        var channel = soa.Colors[colorIndex] ??= new(soa.LocalPositions.Count);
         channel[index] = color;
       }
 
@@ -182,12 +194,13 @@ public partial class ModelImpl {
 
       public int ColorCount {
         get {
-          if (soa.Colors == null) {
+          var colors = soa.Colors;
+          if (colors == null) {
             return 0;
           }
 
-          for (var c = MaterialConstants.MAX_COLORS - 1; c >= 0; --c) {
-            if (soa.Colors.TryGetValue(c, out var ch) && ch.Has(index)) {
+          for (var c = colors.Length - 1; c >= 0; --c) {
+            if (colors[c]?.Has(index) ?? false) {
               return c + 1;
             }
           }
@@ -200,20 +213,21 @@ public partial class ModelImpl {
 
       public IColor? GetColor(int colorIndex)
         => soa.Colors != null &&
-           soa.Colors.TryGetValue(colorIndex, out var channel) &&
-           channel.TryGetValue(index, out var color)
+           (uint) colorIndex < (uint) soa.Colors.Length &&
+           (soa.Colors[colorIndex]?.TryGetValue(index, out var color) ?? false)
             ? color
             : null;
 
 
       public int UvCount {
         get {
-          if (soa.Uvs == null) {
+          var uvs = soa.Uvs;
+          if (uvs == null) {
             return 0;
           }
 
-          for (var c = MaterialConstants.MAX_UVS - 1; c >= 0; --c) {
-            if (soa.Uvs.TryGetValue(c, out var ch) && ch.Has(index)) {
+          for (var c = uvs.Length - 1; c >= 0; --c) {
+            if (uvs[c]?.Has(index) ?? false) {
               return c + 1;
             }
           }
@@ -236,18 +250,16 @@ public partial class ModelImpl {
 
       private void SetUvImpl_(int uvIndex, Vector2? uv) {
         if (uv == null) {
-          if (soa.Uvs?.TryGetValue(uvIndex, out var existingChannel) == true) {
-            existingChannel.Remove(index);
+          if (soa.Uvs != null &&
+              (uint) uvIndex < (uint) soa.Uvs.Length) {
+            soa.Uvs[uvIndex]?.Remove(index);
           }
 
           return;
         }
 
-        soa.Uvs ??= new(uvIndex + 1);
-        if (!soa.Uvs.TryGetValue(uvIndex, out var channel)) {
-          soa.Uvs[uvIndex] = channel = new(soa.LocalPositions.Count);
-        }
-
+        soa.Uvs ??= new SparseList<Vector2>?[MaterialConstants.MAX_UVS];
+        var channel = soa.Uvs[uvIndex] ??= new(soa.LocalPositions.Count);
         channel[index] = uv.Value;
       }
 
@@ -258,8 +270,8 @@ public partial class ModelImpl {
 
       public Vector2? GetUv(int uvIndex)
         => soa.Uvs != null &&
-           soa.Uvs.TryGetValue(uvIndex, out var channel) &&
-           channel.TryGetValue(index, out var uv)
+           (uint) uvIndex < (uint) soa.Uvs.Length &&
+           (soa.Uvs[uvIndex]?.TryGetValue(index, out var uv) ?? false)
             ? uv
             : null;
 

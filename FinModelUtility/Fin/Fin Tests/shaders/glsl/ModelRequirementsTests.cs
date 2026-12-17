@@ -47,5 +47,32 @@ public sealed class ModelRequirementsTests {
 
     Assert.AreNotEqual(reqA, reqB);
   }
+
+  [Test]
+  public void TestChannelGapsAndClearedAttributes() {
+    var model = ModelImpl.CreateForViewer();
+    var vertex = model.Skin.AddVertex(Vector3.Zero);
+    vertex.SetUv(2, new Vector2(0.5f, 0.5f));
+    vertex.SetColor(1, System.Drawing.Color.Red);
+
+    var req = ModelRequirements.FromModel(model);
+    Assert.AreEqual((uint) 3, req.NumUvs);
+    Assert.AreEqual((uint) 2, req.NumColors);
+    Assert.IsFalse(req.HasNormals);
+    Assert.IsFalse(req.HasTangents);
+
+    var shaderReq = ShaderRequirements.FromModelAndMaterial(
+        model,
+        req,
+        model.MaterialManager.AddNullMaterial());
+    Assert.IsFalse(shaderReq.UsedColors[0]);
+
+    vertex.SetUv(2, (Vector2?) null);
+    vertex.SetColor(1, (System.Drawing.Color?) null);
+
+    var clearedReq = ModelRequirements.FromModel(model);
+    Assert.AreEqual((uint) 0, clearedReq.NumUvs);
+    Assert.AreEqual((uint) 0, clearedReq.NumColors);
+  }
 }
 

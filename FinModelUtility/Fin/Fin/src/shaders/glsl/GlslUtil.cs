@@ -145,7 +145,7 @@ public static partial class GlslUtil {
     for (var i = 0; i < modelRequirements.NumColors; ++i) {
       if (shaderRequirements.UsedColors[i]) {
         vertexSrc.AppendLine(
-            $"layout(location = {location++}) in vec4 in_Color{i};");
+            $"layout(location = {location}) in vec4 in_Color{i};");
       }
 
       location++;

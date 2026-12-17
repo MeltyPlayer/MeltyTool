@@ -5,15 +5,17 @@ using System.Numerics;
 using Assimp;
 
 using fin.color;
+using fin.shaders.glsl;
 
 namespace fin.model.io.exporters.assimp.indirect;
 
 public static class AssimpIndirectUvFixer {
   public static void Fix(IReadOnlyModel model, Scene sc) {
     var finVertices = model.Skin.Vertices;
+    var modelRequirements = ModelRequirements.FromModel(model);
 
-    var uvCount = finVertices[0].UvCount;
-    var colorCount = finVertices[0].ColorCount;
+    var uvCount = (int) modelRequirements.NumUvs;
+    var colorCount = (int) modelRequirements.NumColors;
 
     // Has to have a value or it will get deleted. 
     var nullUv = new Vector3(0, 0, 0);

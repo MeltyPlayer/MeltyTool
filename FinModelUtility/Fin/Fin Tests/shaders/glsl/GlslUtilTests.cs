@@ -1,5 +1,7 @@
+using System.Drawing;
 using System.Numerics;
 
+using fin.language.equations.fixedFunction;
 using fin.model;
 using fin.model.impl;
 
@@ -71,6 +73,37 @@ public sealed class GlslUtilTests {
                                       boneMatrices[in_BoneIds1.x] * in_BoneWeights1.x +
                                       boneMatrices[in_BoneIds1.y] * in_BoneWeights1.y;
             """.ReplaceLineEndings("\n")));
+  }
+
+  [Test]
+  public void TestGetVertexSrcWithTwoColorsHasConsecutiveLocations() {
+    var model = ModelImpl.CreateForViewer();
+    var v = model.Skin.AddVertex(Vector3.Zero);
+    v.SetColor(0, Color.Red);
+    v.SetColor(1, Color.Blue);
+
+    var material = model.MaterialManager.AddFixedFunctionMaterial();
+    var equations = material.Equations;
+    var color0 = equations.CreateOrGetColorInput(FixedFunctionSource.VERTEX_COLOR_0);
+    var color1 = equations.CreateOrGetColorInput(FixedFunctionSource.VERTEX_COLOR_1);
+    equations.CreateColorOutput(
+        FixedFunctionSource.OUTPUT_COLOR,
+        equations.ColorOps.Multiply(color0, color1));
+
+    var modelRequirements = ModelRequirements.FromModel(model);
+    var shaderRequirements = ShaderRequirements.FromModelAndMaterial(
+        model,
+        modelRequirements,
+        material);
+
+    var vertexSrc = GlslUtil.GetVertexSrc(
+        model,
+        modelRequirements,
+        shaderRequirements);
+
+    var normalizedSrc = vertexSrc.ReplaceLineEndings("\n");
+    Assert.IsTrue(normalizedSrc.Contains("layout(location = 1) in vec4 in_Color0;"));
+    Assert.IsTrue(normalizedSrc.Contains("layout(location = 2) in vec4 in_Color1;"));
   }
 
   private static IModel CreateModelWithBones_(int boneCount) {

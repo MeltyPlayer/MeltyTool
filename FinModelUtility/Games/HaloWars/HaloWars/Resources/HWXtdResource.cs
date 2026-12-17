@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-using CommunityToolkit.HighPerformance.Helpers;
-
 using Dxt;
 
 using fin.image;
@@ -99,53 +97,11 @@ public sealed class HWXtdResource : HWBinaryResource {
     var finVertices = finModel.Skin.Vertices;
 
     // Read vertex offsets/normals and add them to the mesh
-    ParallelHelper.For(0,
-                       finVertices.Count,
-                       new GridVertexGenerator(
-                           bytes,
-                           finVertices,
-                           gridSize,
-                           tileScale,
-                           positionOffset,
-                           normalOffset,
-                           posCompMin,
-                           posCompRange));
+    for (var i = 0; i < finVertices.Count; ++i) {
+      var x = i % gridSize;
+      var z = (i - x) / gridSize;
 
-    // Generate faces based on terrain grid
-    for (int x = 0; x < gridSize - 1; ++x) {
-      var triangleStripVertices = new IReadOnlyVertex[2 * gridSize];
-
-      for (int z = 0; z < gridSize; ++z) {
-        var a = finVertices[GetVertexIndex(x, z, gridSize)];
-        var b = finVertices[GetVertexIndex(x + 1, z, gridSize)];
-
-        triangleStripVertices[2 * z + 0] = b;
-        triangleStripVertices[2 * z + 1] = a;
-      }
-
-      finMesh.AddTriangleStrip(triangleStripVertices)
-             .SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
-    }
-
-    return finModel;
-  }
-
-  private readonly struct GridVertexGenerator(
-      byte[] bytes,
-      IReadOnlyList<IVertex> vertices,
-      int gridSize,
-      float tileScale,
-      int positionOffset,
-      int normalOffset,
-      Vector3 posCompMin,
-      Vector3 posCompRange)
-      : IAction {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Invoke(int index) {
-      var x = index % gridSize;
-      var z = (index - x) / gridSize;
-
-      int offset = index * 4;
+      int offset = i * 4;
 
       // Get offset position and normal for this vertex
       Vector3 position =
@@ -169,11 +125,29 @@ public sealed class HWXtdResource : HWBinaryResource {
       var texCoord = new Vector2(x / ((float) gridSize - 1),
                                  z / ((float) gridSize - 1));
 
-      var vertex = vertices[index];
+      var vertex = finVertices[i];
       vertex.SetLocalPosition(position);
       vertex.SetLocalNormal(normal);
       vertex.SetUv(texCoord);
     }
+
+    // Generate faces based on terrain grid
+    for (int x = 0; x < gridSize - 1; ++x) {
+      var triangleStripVertices = new IReadOnlyVertex[2 * gridSize];
+
+      for (int z = 0; z < gridSize; ++z) {
+        var a = finVertices[GetVertexIndex(x, z, gridSize)];
+        var b = finVertices[GetVertexIndex(x + 1, z, gridSize)];
+
+        triangleStripVertices[2 * z + 0] = b;
+        triangleStripVertices[2 * z + 1] = a;
+      }
+
+      finMesh.AddTriangleStrip(triangleStripVertices)
+             .SetVertexOrder(VertexOrder.COUNTER_CLOCKWISE);
+    }
+
+    return finModel;
   }
 
   [MethodImpl(MethodImplOptions.AggressiveInlining)]

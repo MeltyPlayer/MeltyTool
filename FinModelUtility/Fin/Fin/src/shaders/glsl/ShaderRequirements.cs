@@ -1,5 +1,7 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 
+using fin.data.lists;
 using fin.language.equations.fixedFunction;
 using fin.model;
 using fin.util.asserts;
@@ -37,21 +39,27 @@ public sealed class ShaderRequirements : IShaderRequirements {
     this.UsesLinearReflectionMapping
         = material?.Textures.Any(t => t.UvType is UvType.LINEAR) ?? false;
 
+    var vertexSoa = model.Skin.VertexSoa;
+
     if (modelRequirements.HasNormals) {
-      this.HasNormals = model.Skin.Meshes
+      var localNormals = vertexSoa.LocalNormals;
+      this.HasNormals = localNormals != null &&
+                        model.Skin.Meshes
                              .SelectMany(mesh => mesh.Primitives)
                              .Where(primitive => primitive.Material == material)
                              .SelectMany(primitive => primitive.Vertices)
-                             .Any(v => v.TryGetLocalNormal(out _));
+                             .Any(v => localNormals.Has(v.Index));
     }
 
     if (modelRequirements.HasTangents) {
+      var localTangents = vertexSoa.LocalTangents;
       this.TangentType
-          = model.Skin.Meshes
+          = localTangents != null &&
+            model.Skin.Meshes
                  .SelectMany(mesh => mesh.Primitives)
                  .Where(primitive => primitive.Material == material)
                  .SelectMany(primitive => primitive.Vertices)
-                 .Any(v => v.TryGetLocalTangent(out _))
+                 .Any(v => localTangents.Has(v.Index))
               ? TangentType.DEFINED
               : TangentType.NOT_PRESENT;
     }
@@ -66,8 +74,8 @@ public sealed class ShaderRequirements : IShaderRequirements {
     if (material != null && material is not IReadOnlyFixedFunctionMaterial) {
       foreach (var texture in material.Textures) {
         var uvIndex = texture.UvIndex;
-        Asserts.True(modelRequirements.NumUvs >= uvIndex + 1,
-                     $"Expected material mesh to have at least {uvIndex} UVs!");
+        Asserts.True(HasChannel_(vertexSoa.Uvs, uvIndex),
+                     $"Expected material mesh to have at least {uvIndex + 1} UVs!");
         this.UsedUvs[uvIndex] = true;
       }
     }
@@ -79,7 +87,7 @@ public sealed class ShaderRequirements : IShaderRequirements {
            or IReadOnlyTextureMaterial
            or IReadOnlyStandardMaterial
            or null: {
-        this.UsedColors[0] = modelRequirements.NumColors > 0;
+        this.UsedColors[0] = HasChannel_(vertexSoa.Colors, 0);
         break;
       }
       case IReadOnlyFixedFunctionMaterial fixedFunctionMaterial: {
@@ -93,8 +101,8 @@ public sealed class ShaderRequirements : IShaderRequirements {
           if (equations.DoOutputsDependOnTextureSource(i)) {
             if (textureSource.UvType == UvType.STANDARD) {
               var uvIndex = textureSource.UvIndex;
-              Asserts.True(modelRequirements.NumUvs >= uvIndex + 1,
-                           $"Expected material mesh to have at least {uvIndex} UVs!");
+              Asserts.True(HasChannel_(vertexSoa.Uvs, uvIndex),
+                           $"Expected material mesh to have at least {uvIndex + 1} UVs!");
               this.UsedUvs[uvIndex] = true;
             }
           }
@@ -103,8 +111,8 @@ public sealed class ShaderRequirements : IShaderRequirements {
         var normalTexture = fixedFunctionMaterial.NormalTexture;
         if (normalTexture != null) {
           var uvIndex = normalTexture.UvIndex;
-          Asserts.True(modelRequirements.NumUvs >= uvIndex + 1,
-                       $"Expected material mesh to have at least {uvIndex} UVs!");
+          Asserts.True(HasChannel_(vertexSoa.Uvs, uvIndex),
+                       $"Expected material mesh to have at least {uvIndex + 1} UVs!");
           this.UsedUvs[uvIndex] = true;
         }
 
@@ -113,8 +121,8 @@ public sealed class ShaderRequirements : IShaderRequirements {
                   FixedFunctionSource.VERTEX_COLOR_0 + i,
                   FixedFunctionSource.VERTEX_ALPHA_0 + i
               ])) {
-            Asserts.True(modelRequirements.NumColors >= i + 1,
-                         $"Expected material mesh to have at least {i} vertex colors!");
+            Asserts.True(HasChannel_(vertexSoa.Colors, i),
+                         $"Expected material mesh to have at least {i + 1} vertex colors!");
             this.UsedColors[i] = true;
           }
         }
@@ -123,6 +131,13 @@ public sealed class ShaderRequirements : IShaderRequirements {
       }
     }
   }
+
+  private static bool HasChannel_<T>(
+      IReadOnlyList<IReadOnlySparseList<T>?>? channels,
+      int index)
+    => channels != null &&
+       (uint) index < (uint) channels.Count &&
+       (channels[index]?.Count ?? 0) > 0;
 
   public bool UsesSphericalReflectionMapping { get; }
   public bool UsesLinearReflectionMapping { get; }
