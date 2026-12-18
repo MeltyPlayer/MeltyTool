@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using FastBitmapLib;
@@ -27,6 +28,8 @@ using Image = SixLabors.ImageSharp.Image;
 namespace fin.image;
 
 public static class FinImage {
+  internal static readonly Lock GdiLock = new();
+
   public static void Initialize() {
     Configuration.Default.PreferContiguousImageBuffers = true;
     // We have to create an image to warm up ImageSharp.

@@ -37,16 +37,20 @@ public abstract class BIndexedImage<TIndexPixel>(
 
   public Bitmap AsBitmap() => FinImage.ConvertToBitmap(this);
 
-  public void ExportToStream(Stream stream, LocalImageFormat imageFormat)
-    => this.AsBitmap()
-           .Save(stream,
-                 imageFormat switch {
-                     LocalImageFormat.BMP  => ImageFormat.Bmp,
-                     LocalImageFormat.PNG  => ImageFormat.Png,
-                     LocalImageFormat.JPEG => ImageFormat.Jpeg,
-                     LocalImageFormat.GIF  => ImageFormat.Gif,
-                     LocalImageFormat.WEBP => ImageFormat.Webp,
-                 });
+  public void ExportToStream(Stream stream, LocalImageFormat imageFormat) {
+    // GDI+ image encoders / Stream save are not thread-safe under parallel export.
+    lock (FinImage.GdiLock) {
+      using var bitmap = this.AsBitmap();
+      bitmap.Save(stream,
+                  imageFormat switch {
+                      LocalImageFormat.BMP  => ImageFormat.Bmp,
+                      LocalImageFormat.PNG  => ImageFormat.Png,
+                      LocalImageFormat.JPEG => ImageFormat.Jpeg,
+                      LocalImageFormat.GIF  => ImageFormat.Gif,
+                      LocalImageFormat.WEBP => ImageFormat.Webp,
+                  });
+    }
+  }
 
   public IImageLock<TIndexPixel> LockIndex() => impl.Lock();
   public FinUnsafeImageLock<TIndexPixel> UnsafeLockIndex() => impl.UnsafeLock();

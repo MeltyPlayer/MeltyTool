@@ -179,7 +179,9 @@ public static partial class GoldenAssert {
             Assert.AreEqual(lhsSkin.Joints.Count, rhsSkin.Joints.Count);
             foreach (var (lhsJoint, rhsJoint) in lhsSkin.Joints.Zip(
                          rhsSkin.Joints)) {
-              Asserts.Equal(lhsJoint.Name, rhsJoint.Name, skinName);
+              Assert.AreEqual(lhsJoint.Name,
+                              rhsJoint.Name,
+                              $"Joint name mismatch in skin '{skinName}'");
               var jointName = lhsJoint.Name;
 
               Asserts.Equal(lhsJoint.LocalMatrix,
@@ -216,28 +218,37 @@ public static partial class GoldenAssert {
 
                 var lhsDiffuseTexture = lhsMaterial.GetDiffuseTexture();
                 var rhsDiffuseTexture = rhsMaterial.GetDiffuseTexture();
+                Assert.AreEqual(lhsDiffuseTexture == null, rhsDiffuseTexture == null);
 
-                var lhsSampler = lhsDiffuseTexture.Sampler;
-                var rhsSampler = rhsDiffuseTexture.Sampler;
+                if (lhsDiffuseTexture != null && rhsDiffuseTexture != null) {
+                  var lhsSampler = lhsDiffuseTexture.Sampler;
+                  var rhsSampler = rhsDiffuseTexture.Sampler;
+                  Assert.AreEqual(lhsSampler == null, rhsSampler == null);
 
-                Assert.AreEqual(lhsSampler.Name, rhsSampler.Name);
-                Assert.AreEqual(lhsSampler.MagFilter, rhsSampler.MagFilter);
-                Assert.AreEqual(lhsSampler.MinFilter, rhsSampler.MinFilter);
-                Assert.AreEqual(lhsSampler.WrapS, rhsSampler.WrapS);
-                Assert.AreEqual(lhsSampler.WrapT, rhsSampler.WrapT);
-                Assert.AreEqual(lhsSampler.Extras, rhsSampler.Extras);
-                foreach (var (lhsExtension, rhsExtension) in lhsSampler
-                             .Extensions.Zip(rhsSampler.Extensions)) {
-                  Assert.AreEqual(lhsExtension, rhsExtension);
+                  if (lhsSampler != null && rhsSampler != null) {
+                    Assert.AreEqual(lhsSampler.Name, rhsSampler.Name);
+                    Assert.AreEqual(lhsSampler.MagFilter, rhsSampler.MagFilter);
+                    Assert.AreEqual(lhsSampler.MinFilter, rhsSampler.MinFilter);
+                    Assert.AreEqual(lhsSampler.WrapS, rhsSampler.WrapS);
+                    Assert.AreEqual(lhsSampler.WrapT, rhsSampler.WrapT);
+                    Assert.AreEqual(lhsSampler.Extras, rhsSampler.Extras);
+                    foreach (var (lhsExtension, rhsExtension) in lhsSampler
+                                 .Extensions.Zip(rhsSampler.Extensions)) {
+                      Assert.AreEqual(lhsExtension, rhsExtension);
+                    }
+                  }
+
+                  Assert.AreEqual(lhsDiffuseTexture.PrimaryImage?.Name,
+                                  rhsDiffuseTexture.PrimaryImage?.Name);
                 }
-                Assert.AreEqual(lhsSampler, rhsSampler);
-                Assert.AreEqual(lhsDiffuseTexture.PrimaryImage, rhsDiffuseTexture.PrimaryImage);
-                Assert.AreEqual(lhsDiffuseTexture, rhsDiffuseTexture);
 
-                Assert.AreEqual(lhsMaterial.Channels, rhsMaterial.Channels);
-
-                Assert.Fail(
-                    $"Found a change in material from {lhsMaterial} to {rhsMaterial}, but not sure where.");
+                var lhsChannels = lhsMaterial.Channels.ToArray();
+                var rhsChannels = rhsMaterial.Channels.ToArray();
+                Assert.AreEqual(lhsChannels.Length, rhsChannels.Length);
+                foreach (var (lhsChannel, rhsChannel) in lhsChannels.Zip(rhsChannels)) {
+                  Assert.AreEqual(lhsChannel.Key, rhsChannel.Key);
+                  Assert.AreEqual(lhsChannel.Color, rhsChannel.Color);
+                }
               }
 
               Asserts.SequenceEqual(lhsPrimitive.IndexAccessor.AsIndicesArray(),

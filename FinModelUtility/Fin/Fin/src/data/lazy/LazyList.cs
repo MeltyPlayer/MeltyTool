@@ -13,7 +13,7 @@ namespace fin.data.lazy;
 /// </summary>
 public sealed class LazyList<T> : ILazyArray<T> {
   private readonly List<T> impl_ = [];
-  private IndexedBitSet populated_;
+  private IndexedBitSet populated_ = new();
   private readonly Func<int, T> handler_;
 
   public LazyList(Func<int, T> handler) {

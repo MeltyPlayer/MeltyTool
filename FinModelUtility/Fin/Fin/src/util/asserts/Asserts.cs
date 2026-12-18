@@ -55,7 +55,7 @@ public sealed class Asserts {
       object? expected,
       object? actual,
       string? message = null) {
-    if (expected?.Equals(actual) ?? false) {
+    if (Equals(expected, actual)) {
       return true;
     }
 
@@ -114,7 +114,7 @@ public sealed class Asserts {
       T expected,
       T actual,
       string? message = null) {
-    if (expected?.Equals(actual) ?? false) {
+    if (EqualityComparer<T>.Default.Equals(expected, actual)) {
       return true;
     }
 
@@ -123,10 +123,10 @@ public sealed class Asserts {
   }
 
   public static bool Equal(
-      string expected,
-      string actual,
+      string? expected,
+      string? actual,
       string? message = null)
-    => Equal<string>(expected, actual, message);
+    => Equal<string?>(expected, actual, message);
 
   public static bool IsRoughly(float expected,
                                float actual,
