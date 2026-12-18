@@ -1,8 +1,8 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-
-using CommunityToolkit.HighPerformance.Helpers;
+using System.Linq;
+using System.Threading.Tasks;
 
 using fin.util.progress;
 
@@ -48,27 +48,44 @@ public sealed class ParallelFileBundleGathererAccumulator
   public void GatherFileBundles(
       IFileBundleOrganizer organizer,
       IMutablePercentageProgress mutablePercentageProgress) {
-    this.progress_.OnProgressChanged += (_, progress)
+    if (this.gatherers_.Count == 0) {
+      mutablePercentageProgress.ReportCompletion();
+      return;
+    }
+
+    var localOrganizers = new FileBundleListOrganizer[this.gatherers_.Count];
+    EventHandler<float> onProgressChanged = (_, progress)
         => mutablePercentageProgress.ReportProgress(progress);
-    this.progress_.OnComplete
-        += (_, _) => mutablePercentageProgress.ReportCompletion();
+    this.progress_.OnProgressChanged += onProgressChanged;
 
-    ParallelHelper.For(
-        0,
-        this.gatherers_.Count,
-        new GathererRunner(
-            organizer,
-            this.gatherers_,
-            this.progress_));
-  }
+    try {
+      Parallel.ForEach(
+          Partitioner.Create(
+              Enumerable.Range(0, this.gatherers_.Count),
+              EnumerablePartitionerOptions.NoBuffering),
+          i => {
+            var localOrganizer = new FileBundleListOrganizer();
+            localOrganizers[i] = localOrganizer;
+            this.gatherers_[i]
+                .TryToGatherAndReportCompletion(
+                    localOrganizer,
+                    this.progress_[i]);
+          });
+    } finally {
+      this.progress_.OnProgressChanged -= onProgressChanged;
+    }
 
-  private readonly struct GathererRunner(
-      IFileBundleOrganizer organizer,
-      IReadOnlyList<IFileBundleGatherer> gatherers,
-      DelayedSplitPercentageProgress splitProgresses) : IAction {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Invoke(int i)
-      => gatherers[i]
-          .TryToGatherAndReportCompletion(organizer, splitProgresses[i]);
+    for (var i = 0; i < localOrganizers.Length; ++i) {
+      var list = localOrganizers[i]?.List;
+      if (list == null) {
+        continue;
+      }
+
+      for (var j = 0; j < list.Count; ++j) {
+        organizer.Add(list[j]);
+      }
+    }
+
+    mutablePercentageProgress.ReportCompletion();
   }
 }

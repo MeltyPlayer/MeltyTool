@@ -2,8 +2,6 @@
 using System.Collections.Generic;
 using System.Threading;
 
-using fin.data.lazy;
-
 namespace fin.io.bundles;
 
 public interface IFileBundleOrganizer {
@@ -14,24 +12,13 @@ public sealed class FileBundleTreeOrganizer : IFileBundleOrganizer {
   private readonly Lock addLock_ = new();
   private readonly FileBundleDirectory root_ = new("(root)");
 
-  private readonly
-      LazyDictionary<IReadOnlyTreeDirectory, IFileBundleDirectory>
-      lazyDirToBundleDir_;
+  private readonly Dictionary<IReadOnlyTreeDirectory, IFileBundleDirectory>
+      dirToBundleDir_ = new();
 
   private readonly
       Dictionary<(IReadOnlyTreeDirectory parent, string name),
           IReadOnlyTreeDirectory?>
       existingSubdirCache_ = new();
-
-  public FileBundleTreeOrganizer() {
-    this.lazyDirToBundleDir_ = new((lazyDict, dir) => {
-      if (!dir.TryGetParent(out var parent)) {
-        return this.root_.AddSubdir(dir);
-      }
-
-      return lazyDict[parent].AddSubdir(dir);
-    });
-  }
 
   public void Add(IFileBundle fileBundle) {
     lock (this.addLock_) {
@@ -39,11 +26,24 @@ public sealed class FileBundleTreeOrganizer : IFileBundleOrganizer {
     }
   }
 
+  private IFileBundleDirectory GetOrAddBundleDir_(IReadOnlyTreeDirectory dir) {
+    if (this.dirToBundleDir_.TryGetValue(dir, out var bundleDir)) {
+      return bundleDir;
+    }
+
+    var parentBundleDir = dir.TryGetParent(out var parent)
+        ? this.GetOrAddBundleDir_(parent)
+        : this.root_;
+    bundleDir = parentBundleDir.AddSubdir(dir);
+    this.dirToBundleDir_[dir] = bundleDir;
+    return bundleDir;
+  }
+
   private IFileBundleDirectory GetBundleDirectory_(IFileBundle fileBundle) {
     IReadOnlyTreeDirectory dir = fileBundle.MainFile.AssertGetParent();
     string? virtualPath = fileBundle.VirtualDirectoryPath;
     if (virtualPath == null) {
-      return this.lazyDirToBundleDir_[dir];
+      return this.GetOrAddBundleDir_(dir);
     }
 
     while (dir.TryGetParent(out IReadOnlyTreeDirectory? parent)) {
@@ -70,15 +70,15 @@ public sealed class FileBundleTreeOrganizer : IFileBundleOrganizer {
         }
       }
 
-      virtualDir = (virtualDir ?? this.lazyDirToBundleDir_[dir])
+      virtualDir = (virtualDir ?? this.GetOrAddBundleDir_(dir))
           .GetOrAddSubdir(name);
     }
 
-    return virtualDir ?? this.lazyDirToBundleDir_[dir];
+    return virtualDir ?? this.GetOrAddBundleDir_(dir);
   }
 
   public IFileBundleDirectory CleanUpAndGetRoot() {
-    this.root_.CleanUp();
+    this.root_.CleanUpParallel();
     return this.root_;
   }
 }

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace fin.util.progress;
 
@@ -30,36 +29,62 @@ public sealed class DelayedSplitPercentageProgress(int capacity = 0)
   }
 
   private void ReportProgressChanged_() {
-    if (this.isComplete_) {
-      return;
-    }
-
+    float? progressToReport = null;
     lock (this.updateLock_) {
-      var totalProgress = 0f;
-      foreach (var (progress, isComplete) in this.progresses_.Zip(
-                   this.eachIsComplete_)) {
-        totalProgress += !isComplete ? progress.Progress : 1;
+      if (this.isComplete_) {
+        return;
       }
 
-      this.Progress = totalProgress / this.progresses_.Count;
-      this.OnProgressChanged?.Invoke(this, this.Progress);
+      progressToReport = this.ComputeTotalProgressLocked_();
+    }
+
+    if (progressToReport != null) {
+      this.OnProgressChanged?.Invoke(this, progressToReport.Value);
     }
   }
 
   private void ReportComplete_(int index) {
-    if (this.isComplete_) {
-      return;
-    }
-
+    float? progressToReport = null;
+    var completedNow = false;
     lock (this.updateLock_) {
+      if (this.isComplete_) {
+        return;
+      }
+
       this.eachIsComplete_[index] = true;
-      this.isComplete_ = this.eachIsComplete_.All(b => b);
+
+      var allComplete = true;
+      for (var i = 0; i < this.progresses_.Count; ++i) {
+        if (!this.eachIsComplete_[i]) {
+          allComplete = false;
+          break;
+        }
+      }
+
+      this.isComplete_ = allComplete;
       if (!this.isComplete_) {
-        this.ReportProgressChanged_();
+        progressToReport = this.ComputeTotalProgressLocked_();
       } else {
-        this.OnComplete?.Invoke(this, EventArgs.Empty);
+        completedNow = true;
       }
     }
+
+    if (completedNow) {
+      this.OnComplete?.Invoke(this, EventArgs.Empty);
+    } else if (progressToReport != null) {
+      this.OnProgressChanged?.Invoke(this, progressToReport.Value);
+    }
+  }
+
+  private float ComputeTotalProgressLocked_() {
+    var totalProgress = 0f;
+    for (var i = 0; i < this.progresses_.Count; ++i) {
+      totalProgress += !this.eachIsComplete_[i] ? this.progresses_[i].Progress : 1;
+    }
+
+    var progress = totalProgress / this.progresses_.Count;
+    this.Progress = progress;
+    return progress;
   }
 
   public float Progress { get; private set; }
