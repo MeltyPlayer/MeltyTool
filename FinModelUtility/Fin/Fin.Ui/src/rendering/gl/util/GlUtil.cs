@@ -33,6 +33,11 @@ public static partial class GlUtil {
       SwitchContext((object?) null);
     }
 
+    if (currentState_!.IsInitialized) {
+      ResetGl();
+      return;
+    }
+
     if (GlConstants.Debug) {
       GL.Enable(EnableCap.DebugOutput);
       GL.DebugMessageCallback(
@@ -61,6 +66,7 @@ public static partial class GlUtil {
     OpenGlFeatureServiceTester.TestForFeatures();
     GlMaterialConstants.Initialize();
 
+    currentState_.IsInitialized = true;
     ResetGl();
   }
 

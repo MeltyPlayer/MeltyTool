@@ -9,6 +9,7 @@ using OpenTK.Windowing.GraphicsLibraryFramework;
 namespace fin.ui.rendering.gl;
 
 public partial record GlState {
+  public bool IsInitialized { get; set; }
   public IGraphicsContext? GraphicsContext { get; set; }
   internal object ContextKey { get; init; } = new();
   internal ConcurrentQueue<Action> PendingDeletions { get; } = new();
