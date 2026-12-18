@@ -5,8 +5,10 @@ using Avalonia;
 using fin.services;
 using fin.ui.avalonia;
 using fin.ui.avalonia.util;
+using fin.util.tasks;
 
 using uni.cli;
+using uni.ui.avalonia.startup;
 
 namespace uni.ui.avalonia.desktop;
 
@@ -21,6 +23,10 @@ class Program {
     Cli.Run(args,
             () => {
               try {
+                StartupPipeline.Instance
+                               .RegisterModule(
+                                   new UniversalAssetToolStartupModule())
+                               .StartPhase(StartupPhase.BACKGROUND_PRE_UI);
                 BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
               } catch (Exception e) {
                 ExceptionService.HandleException(e, null);

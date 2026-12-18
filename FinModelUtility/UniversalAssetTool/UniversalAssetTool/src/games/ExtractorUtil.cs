@@ -113,26 +113,25 @@ public static partial class ExtractorUtil {
   public static partial IServiceCollection AddGatherers(
       this IServiceCollection services);
 
-  private static readonly Lazy<ServiceProvider> EXTRACTOR_SERVICE_PROVIDER_ =
+  private static readonly Lazy<INamedFileBundleGatherer[]> EXTRACTORS_ =
       new(() => {
         var gathererCollection = new ServiceCollection();
         gathererCollection.AddGatherers();
-        return gathererCollection.BuildServiceProvider();
-      });
+        using var serviceProvider = gathererCollection.BuildServiceProvider();
+        return serviceProvider.GetServices<INamedFileBundleGatherer>()
+                              .OrderBy(g => g.Name)
+                              .ToArray();
+      },
+          LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static IEnumerable<INamedFileBundleGatherer> GetAllExtractors()
-    => GetAllExtractorsUnordered_().OrderBy(g => g.Name);
-
-  private static IEnumerable<INamedFileBundleGatherer>
-      GetAllExtractorsUnordered_()
-    => EXTRACTOR_SERVICE_PROVIDER_.Value
-                                  .GetServices<INamedFileBundleGatherer>();
+  public static IReadOnlyList<INamedFileBundleGatherer> GetAllExtractors()
+    => EXTRACTORS_.Value;
 
   public static bool HasAnyExtractorWhichNeedsConfiguration() {
     var configuredExtractableGames
         = Config.Instance.Extractor.GamesToExtract?.Keys.ToHashSet() ?? [];
 
-    return GetAllExtractorsUnordered_().Any(
+    return EXTRACTORS_.Value.Any(
         g => g.IsListed &&
              !configuredExtractableGames.Contains(g.Name) &&
              g.IsAvailable);

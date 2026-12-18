@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
+using fin.util.tasks;
+
 using uni.games;
 using uni.ui.avalonia.settings;
 using uni.ui.avalonia.ViewModels;
@@ -19,7 +21,13 @@ public partial class App : Application {
   public override void OnFrameworkInitializationCompleted() {
     if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
         desktop) {
-      if (ExtractorUtil.HasAnyExtractorWhichNeedsConfiguration()) {
+      var hasAnyExtractorWhichNeedsConfiguration =
+          StartupPipeline.Instance.TryGet<ConfigAndExtractorsWarmupTask>(
+              out var warmupTask)
+              ? warmupTask.GetResultAsync().GetAwaiter().GetResult()
+              : ExtractorUtil.HasAnyExtractorWhichNeedsConfiguration();
+
+      if (hasAnyExtractorWhichNeedsConfiguration) {
         desktop.MainWindow = new FileBundleGathererSelectorWindow {
             ViewModel = new FileBundleGathererSelectorWindowViewModel(),
             Desktop = desktop,

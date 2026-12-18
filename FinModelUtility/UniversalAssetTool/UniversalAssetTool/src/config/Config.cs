@@ -1,4 +1,6 @@
-﻿using fin.common;
+﻿using System.Threading;
+
+using fin.common;
 using fin.config;
 using fin.data.dictionaries;
 using fin.io;
@@ -17,15 +19,19 @@ public enum ScaleSourceType {
 }
 
 public sealed class Config {
-  private static Config? instance_;
+  private static readonly Lock INSTANCE_LOCK_ = new();
+  private static volatile Config? instance_;
 
   public static Config Instance {
     get {
-      if (instance_ == null) {
-        ReloadSettings();
+      var instance = instance_;
+      if (instance != null) {
+        return instance;
       }
 
-      return instance_!;
+      lock (INSTANCE_LOCK_) {
+        return instance_ ??= DirectoryConstants.CONFIG_FILE.Deserialize<Config>();
+      }
     }
   }
 
@@ -34,8 +40,11 @@ public sealed class Config {
   public ExtractorSettings Extractor { get; } = new();
   public ViewerSettings Viewer { get; } = new();
 
-  public static void ReloadSettings()
-    => instance_ = DirectoryConstants.CONFIG_FILE.Deserialize<Config>();
+  public static void ReloadSettings() {
+    lock (INSTANCE_LOCK_) {
+      instance_ = DirectoryConstants.CONFIG_FILE.Deserialize<Config>();
+    }
+  }
 
   public static void SaveSettings()
     => DirectoryConstants.CONFIG_FILE.Serialize(Instance);

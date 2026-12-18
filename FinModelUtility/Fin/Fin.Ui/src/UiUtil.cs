@@ -8,11 +8,15 @@ using fin.util.time;
 namespace fin.ui;
 
 public static class UiUtil {
-  public static void Initialize() {
+  public static void Initialize(bool warmupImageSharp = true) {
     CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
     Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     FrameTime.Initialize();
     GpuUtil.Initialize();
-    FinImage.Initialize();
+    if (warmupImageSharp) {
+      FinImage.Initialize();
+    } else {
+      FinImage.InitializeConfigOnly();
+    }
   }
 }

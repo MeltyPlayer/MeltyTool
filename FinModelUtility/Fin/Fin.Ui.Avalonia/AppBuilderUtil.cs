@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 
-using fin.ui.avalonia.gl;
+using fin.ui.avalonia.startup;
+using fin.util.tasks;
 
 using ReactiveUI.Avalonia;
 
@@ -8,7 +9,9 @@ namespace fin.ui.avalonia;
 
 public static class AppBuilderUtil {
   public static AppBuilder CreateFor<TApp>() where TApp : Application, new() {
-    SharpDxInteropControl.StartPrewarmingDevice();
+    StartupPipeline.Instance
+                   .RegisterModule(new FinAvaloniaStartupModule())
+                   .StartPhase(StartupPhase.BACKGROUND_PRE_UI);
     return AppBuilder.Configure<TApp>()
                      .UsePlatformDetect()
                  .With(new Win32PlatformOptions {

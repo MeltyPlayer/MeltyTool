@@ -30,12 +30,18 @@ namespace fin.image;
 public static class FinImage {
   internal static readonly Lock GdiLock = new();
 
-  public static void Initialize() {
-    Configuration.Default.PreferContiguousImageBuffers = true;
+  public static void InitializeConfigOnly()
+    => Configuration.Default.PreferContiguousImageBuffers = true;
+
+  public static void WarmupPngEncoder() {
+    InitializeConfigOnly();
     // We have to create an image to warm up ImageSharp.
-    FinImage.Create1x1FromColor(Color.Magenta)
-            .ExportToStream(new MemoryStream(), LocalImageFormat.PNG);
+    using var image = FinImage.Create1x1FromColor(Color.Magenta);
+    using var stream = new MemoryStream();
+    image.ExportToStream(stream, LocalImageFormat.PNG);
   }
+
+  public static void Initialize() => WarmupPngEncoder();
 
   public static bool IsSupportedFileType(IReadOnlyTreeFile file) {
     var extension = file.FileType.ToLower()[1..];
