@@ -31,45 +31,41 @@ public partial class CachedFileHierarchy : IFileHierarchy {
     SchemaDirectoryInformation? populatedSubdirs = null;
     var useCaching = forceUseCaching || FinConfig.CacheFileHierarchies;
     if (useCaching) {
-      long? actualSize = FinConfig.VerifyCachedFileHierarchySize
-          ? FinDirectoryStatic.GetTotalSize(directory.FullPath)
-          : null;
       if (cacheFile.Exists) {
-        var header = cacheFile.ReadNew<CachedFileHierarchyDataHeader>();
-        if (header.Version == CachedFileHierarchyDataHeader.CURRENT_VERSION &&
-            (!FinConfig.VerifyCachedFileHierarchySize ||
-             header.Size == actualSize)) {
-          try {
-            var data = cacheFile.ReadNew<CachedFileHierarchyData>();
-            populatedSubdirs = data.Root;
-          } catch {
-            // TODO: Log error
+        try {
+          using var stream = cacheFile.OpenRead();
+          using var br = new SchemaBinaryReader(stream);
+          var header = br.ReadNew<CachedFileHierarchyDataHeader>();
+          if (header.Version == CachedFileHierarchyDataHeader.CURRENT_VERSION &&
+              (!FinConfig.VerifyCachedFileHierarchySize ||
+               header.Size ==
+               FinDirectoryStatic.GetTotalSize(directory.FullPath))) {
+            populatedSubdirs = br.ReadNew<SchemaDirectoryInformation>();
           }
+        } catch {
+          // TODO: Log error
         }
       }
 
-      populatedSubdirs ??= this.UpdateCacheFile_(actualSize);
+      populatedSubdirs ??= this.UpdateCacheFile_();
     }
 
-    populatedSubdirs ??= GetInfo_(directory);
+    populatedSubdirs ??=
+        SchemaSharpFileLister.FindNextFilePInvoke(directory.FullPath, "");
 
     this.finRootDirectory_ = new FinRootDirectory(name, directory);
     this.Root = new FileHierarchyDirectory(this, populatedSubdirs);
   }
 
-  private static SchemaDirectoryInformation GetInfo_(
-      IReadOnlyTreeDirectory directory)
-    => SchemaSharpFileLister.FindNextFilePInvoke(directory.FullPath, "");
-
-  private SchemaDirectoryInformation UpdateCacheFile_(
-      long? actualSize = null) {
-    actualSize
-        ??= FinDirectoryStatic.GetTotalSize(this.directory_.FullPath);
-    var populatedSubdirs = GetInfo_(this.directory_);
+  private SchemaDirectoryInformation UpdateCacheFile_() {
+    var (populatedSubdirs, actualSize) =
+        SchemaSharpFileLister.FindNextFilePInvokeWithSize(
+            this.directory_.FullPath,
+            "");
 
     var data = new CachedFileHierarchyData {
         Header = new CachedFileHierarchyDataHeader {
-            Size = actualSize.Value
+            Size = actualSize
         },
         Root = populatedSubdirs
     };
@@ -155,31 +151,18 @@ public partial class CachedFileHierarchy : IFileHierarchy {
   private sealed class FileHierarchyDirectory
       : BFileHierarchyIoObject,
         IFileHierarchyDirectory {
-    private readonly List<IFileHierarchyDirectory> subdirs_ = [];
-    private readonly List<IFileHierarchyFile> files_ = [];
+    private static readonly char[] pathSeparators_ = ['/', '\\'];
+
+    private readonly List<IFileHierarchyDirectory> subdirs_;
+    private readonly List<IFileHierarchyFile> files_;
 
     public FileHierarchyDirectory(
         CachedFileHierarchy hierarchy,
         SchemaDirectoryInformation paths) : base(hierarchy) {
       this.Impl = hierarchy.finRootDirectory_.Impl;
-
-      foreach (var fileName in paths.FileNames) {
-        var path = Path.Join(this.Impl.FullPath, fileName.Name);
-        this.files_.Add(
-            new FileHierarchyFile(hierarchy,
-                                  this,
-                                  new FinFile(path,
-                                              hierarchy.finRootDirectory_)));
-      }
-
-      foreach (var subdir in paths.Subdirs) {
-        var path = Path.Join(this.Impl.FullPath, subdir.Name);
-        this.subdirs_.Add(new FileHierarchyDirectory(
-                              hierarchy,
-                              this,
-                              new FinDirectory(path, hierarchy.finRootDirectory_),
-                              subdir));
-      }
+      this.files_ = new(paths.FileNames.Length);
+      this.subdirs_ = new(paths.Subdirs.Length);
+      this.PopulateFromSchema_(hierarchy, paths);
     }
 
     private FileHierarchyDirectory(
@@ -191,19 +174,29 @@ public partial class CachedFileHierarchy : IFileHierarchy {
         parent,
         directory) {
       this.Impl = directory;
+      this.files_ = new(paths.FileNames.Length);
+      this.subdirs_ = new(paths.Subdirs.Length);
+      this.PopulateFromSchema_(hierarchy, paths);
+    }
+
+    private void PopulateFromSchema_(
+        CachedFileHierarchy hierarchy,
+        SchemaDirectoryInformation paths) {
+      var basePath = this.Impl.FullPath;
+      var rootDir = hierarchy.finRootDirectory_;
 
       foreach (var fileName in paths.FileNames) {
-        var path = Path.Join(directory.FullPath, fileName.Name);
+        var path = Path.Join(basePath, fileName.Name);
         this.files_.Add(
-            new FileHierarchyFile(hierarchy, this, new FinFile(path, hierarchy.finRootDirectory_)));
+            new FileHierarchyFile(hierarchy, this, new FinFile(path, rootDir)));
       }
 
       foreach (var subdir in paths.Subdirs) {
-        var path = Path.Join(directory.FullPath, subdir.Name);
+        var path = Path.Join(basePath, subdir.Name);
         this.subdirs_.Add(new FileHierarchyDirectory(
                               hierarchy,
                               this,
-                              new FinDirectory(path, hierarchy.finRootDirectory_),
+                              new FinDirectory(path, rootDir),
                               subdir));
       }
     }
@@ -214,6 +207,8 @@ public partial class CachedFileHierarchy : IFileHierarchy {
         ISystemDirectory directory) :
         base(hierarchy, parent, directory) {
       this.Impl = directory;
+      this.files_ = [];
+      this.subdirs_ = [];
       this.Refresh();
     }
 
@@ -304,7 +299,7 @@ public partial class CachedFileHierarchy : IFileHierarchy {
       ReadOnlySpan<char> filePath = localPath;
       if (numSlashes > 0) {
         Span<Range> subdirRanges = stackalloc Range[1 + numSlashes];
-        localPath.SplitAny(subdirRanges, this.pathSeparators_);
+        localPath.SplitAny(subdirRanges, pathSeparators_);
 
         var lastSubdirRange = subdirRanges[^1];
         var parentDirPath
@@ -345,14 +340,12 @@ public partial class CachedFileHierarchy : IFileHierarchy {
         out IFileHierarchyDirectory outDirectory)
       => this.TryToGetExistingSubdirImpl_(localPath, out outDirectory);
 
-    private readonly char[] pathSeparators_ = ['/', '\\'];
-
     private bool TryToGetExistingSubdirImpl_(
         ReadOnlySpan<char> localPath,
         out IFileHierarchyDirectory outDirectory) {
       var numSlashes = localPath.Count('/') + localPath.Count('\\');
       Span<Range> subdirRanges = stackalloc Range[1 + numSlashes];
-      localPath.SplitAny(subdirRanges, this.pathSeparators_);
+      localPath.SplitAny(subdirRanges, pathSeparators_);
 
       IFileHierarchyDirectory current = this;
       foreach (var subdirRange in subdirRanges) {
@@ -392,27 +385,42 @@ public partial class CachedFileHierarchy : IFileHierarchy {
         string pathWithoutExtension,
         out IFileHierarchyFile outFile,
         params string[] fileTypes) {
-      outFile = null;
-      var subdirs = pathWithoutExtension.Split('/', '\\');
+      outFile = null!;
+      ReadOnlySpan<char> pathSpan = pathWithoutExtension;
+      var lastSlash = pathSpan.LastIndexOfAny('/', '\\');
 
       IFileHierarchyDirectory parentDir;
-      if (subdirs.Length == 1) {
+      ReadOnlySpan<char> fileNameWithoutExtension;
+      if (lastSlash < 0) {
         parentDir = this;
+        fileNameWithoutExtension = pathSpan;
       } else {
-        var parentDirPath = string.Join('/', subdirs.SkipLast(1));
-        if (!this.TryToGetExistingSubdir(parentDirPath, out parentDir)) {
+        var parentDirPath = pathSpan[..lastSlash];
+        if (!this.TryToGetExistingSubdirImpl_(parentDirPath, out parentDir)) {
           return false;
+        }
+
+        fileNameWithoutExtension = pathSpan[(lastSlash + 1)..];
+      }
+
+      foreach (var file in parentDir.GetExistingFiles()) {
+        if (!file.NameWithoutExtension.SequenceEqual(
+                fileNameWithoutExtension)) {
+          continue;
+        }
+
+        var fileName = file.Name;
+        var lastDot = fileName.LastIndexOf('.');
+        var ext = lastDot >= 0 ? fileName[lastDot..] : ReadOnlySpan<char>.Empty;
+        foreach (var fileType in fileTypes) {
+          if (ext.Equals(fileType, StringComparison.OrdinalIgnoreCase)) {
+            outFile = file;
+            return true;
+          }
         }
       }
 
-      var match =
-          parentDir.GetExistingFiles()
-                   .FirstOrDefault(
-                       file => file.NameWithoutExtension.SequenceEqual(
-                                   subdirs.Last()) &&
-                               fileTypes.Contains(file.FileType));
-      outFile = match;
-      return match != null;
+      return false;
     }
 
     public IEnumerable<IFileHierarchyFile> GetFilesWithNameRecursive(
@@ -520,8 +528,11 @@ public partial class CachedFileHierarchy : IFileHierarchy {
     public ReadOnlySpan<char> NameWithoutExtension
       => this.Impl.NameWithoutExtension;
 
+    private string? displayFullPath_;
+
     public string DisplayFullPath
-      => $"//{this.Hierarchy.Name}{this.LocalPath.Replace('\\', '/')}";
+      => this.displayFullPath_ ??=
+          $"//{this.Hierarchy.Name}{this.LocalPath.Replace('\\', '/')}";
 
     public bool HasRoot(out string rootName, out string localPath) {
       var root = this.TypedHierarchy.finRootDirectory_;

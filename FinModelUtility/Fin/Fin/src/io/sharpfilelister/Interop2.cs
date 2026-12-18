@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -17,8 +18,30 @@ public sealed class Interop2 {
   public const int FIND_FIRST_EX_CASE_SENSITIVE = 1;
   public const int FIND_FIRST_EX_LARGE_FETCH = 2;
 
-  public const int FIND_FIRST_EX_FLAGS
-      = FIND_FIRST_EX_CASE_SENSITIVE | FIND_FIRST_EX_LARGE_FETCH;
+  public const int FIND_FIRST_EX_FLAGS = FIND_FIRST_EX_LARGE_FETCH;
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  internal static char[] RentPathBuffer(string fullPath, int extraChars = 260) {
+    var buffer = ArrayPool<char>.Shared.Rent(
+        Math.Max(1024, fullPath.Length + extraChars));
+    fullPath.CopyTo(buffer);
+    return buffer;
+  }
+
+  [MethodImpl(MethodImplOptions.AggressiveInlining)]
+  internal static void EnsurePathBufferCapacity(
+      ref char[] buffer,
+      int requiredLength) {
+    if (buffer.Length >= requiredLength) {
+      return;
+    }
+
+    var newBuffer = ArrayPool<char>.Shared.Rent(
+        Math.Max(buffer.Length * 2, requiredLength));
+    buffer.AsSpan().CopyTo(newBuffer);
+    ArrayPool<char>.Shared.Return(buffer);
+    buffer = newBuffer;
+  }
 
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
   public unsafe struct WIN32_FIND_DATAW {
