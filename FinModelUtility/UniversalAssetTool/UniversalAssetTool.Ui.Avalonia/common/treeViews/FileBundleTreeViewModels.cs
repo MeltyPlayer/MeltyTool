@@ -21,6 +21,8 @@ using Material.Icons.Avalonia;
 
 using ObservableCollections;
 
+using ReactiveUI;
+
 using uni.ui.winforms.common.fileTreeView;
 
 
@@ -38,11 +40,12 @@ public class FileBundleTreeViewModel
 
   public FileBundleTreeViewModel(
       IReadOnlyList<IFileBundleNode> nodes,
-      string[]? autoCompleteItems = null) {
+      string[]? autoCompleteItems = null,
+      bool deferAutoComplete = false) {
     this.nodes_ = nodes;
 
-    this.AutoCompleteItems
-        = autoCompleteItems ?? BuildAutoCompleteItems(nodes);
+    this.AutoCompleteItems = autoCompleteItems ??
+        (deferAutoComplete ? [] : BuildAutoCompleteItems(nodes));
 
     var obsList = new ObservableList<IFileBundleNode>(nodes);
     this.FilteredNodes = obsList.CreateView(t => t);
@@ -131,7 +134,10 @@ public class FileBundleTreeViewModel
     return autoCompleteItems.ToArray();
   }
 
-  public string[] AutoCompleteItems { get; }
+  public string[] AutoCompleteItems {
+    get;
+    set => this.RaiseAndSetIfChanged(ref field, value);
+  }
 
   public event EventHandler<IFileBundleNode>? NodeSelected;
 

@@ -59,7 +59,7 @@ public partial class AutocompleteTextbox : UserControl, ITextBox {
       FilterModeProperty =
           AvaloniaProperty
               .Register<AutocompleteTextbox, AutoCompleteFilterMode>(
-                  nameof(Placeholder),
+                  nameof(FilterMode),
                   defaultValue: AutoCompleteFilterMode.ContainsOrdinal);
 
   public AutoCompleteFilterMode FilterMode {

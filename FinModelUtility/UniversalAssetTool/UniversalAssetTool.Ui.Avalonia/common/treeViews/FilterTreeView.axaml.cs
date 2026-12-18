@@ -12,14 +12,17 @@ public partial class FilterTreeView : BUserControl<IFilterTreeViewViewModel> {
 
   public FilterTreeView() {
     this.InitializeComponent();
-    this.ViewModel = new FileBundleTreeViewModelForDesigner();
+    if (Design.IsDesignMode) {
+      this.ViewModel = new FileBundleTreeViewModelForDesigner();
+    }
 
     this.filterDebounceTimer_ = new DispatcherTimer {
         Interval = TimeSpan.FromMilliseconds(150),
     };
     this.filterDebounceTimer_.Tick += (_, _) => {
       this.filterDebounceTimer_.Stop();
-      this.ViewModel?.UpdateFilter(this.autocompleteTextbox_.Text);
+      (this.DataContext as IFilterTreeViewViewModel)?.UpdateFilter(
+          this.autocompleteTextbox_.Text);
     };
 
     this.DetachedFromVisualTree += (_, _) => this.filterDebounceTimer_.Stop();
@@ -33,7 +36,7 @@ public partial class FilterTreeView : BUserControl<IFilterTreeViewViewModel> {
       TextChangedEventArgs e) {
     if (string.IsNullOrEmpty(this.autocompleteTextbox_.Text)) {
       this.filterDebounceTimer_.Stop();
-      this.ViewModel?.UpdateFilter(null);
+      (this.DataContext as IFilterTreeViewViewModel)?.UpdateFilter(null);
       return;
     }
 

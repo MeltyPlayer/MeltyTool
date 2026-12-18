@@ -76,5 +76,20 @@ public sealed class FileBundleTreeViewModelsTests {
     Assert.That(leaf.InFilter, Is.True);
     Assert.That(vm.FilteredNodes.Count, Is.EqualTo(1));
   }
+
+  [AvaloniaTest]
+  public void TestDeferAutoCompleteStartsEmptyAndCanBePopulatedLater() {
+    var leaf = new FileBundleLeafNode(
+        "hero.cmb",
+        new CmbModelFileBundle(new FinFile("chars/link/hero.cmb")));
+    var dir = new FileBundleDirectoryNode("link", [leaf]);
+
+    var vm = new FileBundleTreeViewModel([dir], deferAutoComplete: true);
+    Assert.That(vm.AutoCompleteItems, Is.Empty);
+
+    var items = FileBundleTreeViewModel.BuildAutoCompleteItems([dir]);
+    vm.AutoCompleteItems = items;
+    Assert.That(vm.AutoCompleteItems, Has.Member("link"));
+  }
 }
 

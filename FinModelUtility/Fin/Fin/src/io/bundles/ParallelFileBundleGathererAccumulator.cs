@@ -8,11 +8,14 @@ using fin.util.progress;
 
 namespace fin.io.bundles;
 
-public sealed class ParallelFileBundleGathererAccumulator
+public sealed class ParallelFileBundleGathererAccumulator(
+    int? maxDegreeOfParallelism = null)
     : IFileBundleGathererAccumulator<
         ParallelFileBundleGathererAccumulator> {
   private readonly DelayedSplitPercentageProgress progress_ = new();
   private readonly List<IFileBundleGatherer> gatherers_ = [];
+
+  public ParallelFileBundleGathererAccumulator() : this(null) { }
 
   public ParallelFileBundleGathererAccumulator Add(
       IFileBundleGatherer gatherer)
@@ -59,10 +62,14 @@ public sealed class ParallelFileBundleGathererAccumulator
     this.progress_.OnProgressChanged += onProgressChanged;
 
     try {
+      var parallelOptions = new ParallelOptions {
+          MaxDegreeOfParallelism = maxDegreeOfParallelism ?? -1,
+      };
       Parallel.ForEach(
           Partitioner.Create(
               Enumerable.Range(0, this.gatherers_.Count),
               EnumerablePartitionerOptions.NoBuffering),
+          parallelOptions,
           i => {
             var localOrganizer = new FileBundleListOrganizer();
             localOrganizers[i] = localOrganizer;

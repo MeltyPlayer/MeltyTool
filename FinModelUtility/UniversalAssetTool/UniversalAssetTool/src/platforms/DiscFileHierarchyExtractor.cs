@@ -26,29 +26,36 @@ public static class DiscFileHierarchyExtractor {
             gameName,
             out var isoFile,
             ".iso")) {
+      if (ExtractorUtil.HasBeenExtracted(gameName)) {
+        fileHierarchy = ExtractorUtil.GetFileHierarchy(
+            gameName,
+            ExtractorUtil.GetOrCreateExtractedDirectory(gameName));
+        return true;
+      }
+
       fileHierarchy = null;
       return false;
     }
 
-    var extractedDir = ExtractorUtil.GetOrCreateExtractedDirectory(gameName);
+    if (ExtractorUtil.HasNotBeenExtractedYet(gameName, out var extractedDir)) {
+      using var cdReader = new CDReader(isoFile.OpenRead(), true);
 
-    using var cdReader = new CDReader(isoFile.OpenRead(), true);
+      var directoryQueue = new FinQueue<string>(cdReader.Root.FullName);
+      while (directoryQueue.TryDequeue(out var currentDirPath)) {
+        new FinDirectory(Path.Join(extractedDir.FullPath, currentDirPath)).Create();
 
-    var directoryQueue = new FinQueue<string>(cdReader.Root.FullName);
-    while (directoryQueue.TryDequeue(out var currentDirPath)) {
-      new FinDirectory(Path.Join(extractedDir.FullPath, currentDirPath)).Create();
+        foreach (var rawLocalFilePath in cdReader.GetFiles(currentDirPath)) {
+          using var fileStream = cdReader.OpenFile(rawLocalFilePath, FileMode.Open);
 
-      foreach (var rawLocalFilePath in cdReader.GetFiles(currentDirPath)) {
-        var fileStream = cdReader.OpenFile(rawLocalFilePath, FileMode.Open);
+          var localFilePath = rawLocalFilePath.SubstringUpTo(';');
+          var dstFile = new FinFile(Path.Join(extractedDir.FullPath, localFilePath));
+          using var dstStream = dstFile.OpenWrite();
 
-        var localFilePath = rawLocalFilePath.SubstringUpTo(';');
-        var dstFile = new FinFile(Path.Join(extractedDir.FullPath, localFilePath));
-        using var dstStream = dstFile.OpenWrite();
+          fileStream.CopyTo(dstStream);
+        }
 
-        fileStream.CopyTo(dstStream);
+        directoryQueue.Enqueue(cdReader.GetDirectories(currentDirPath));
       }
-
-      directoryQueue.Enqueue(cdReader.GetDirectories(currentDirPath));
     }
 
     fileHierarchy = ExtractorUtil.GetFileHierarchy(gameName, extractedDir);

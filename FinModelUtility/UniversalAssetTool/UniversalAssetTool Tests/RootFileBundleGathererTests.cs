@@ -176,4 +176,45 @@ public sealed class RootFileBundleGathererTests {
                       out var foundRom));
     Assert.AreEqual(romPath, foundRom.FullPath);
   }
+
+  [Test]
+  public void TestDiscExtractorUsesExistingExtractedWithoutReextracting() {
+    var mockFileSystem = new MockFileSystem();
+    mockFileSystem.AddDirectory("FinModelUtility");
+    mockFileSystem.AddDirectory("cli/config");
+    mockFileSystem.AddDirectory("cli/out");
+    mockFileSystem.AddDirectory("cli/roms");
+    mockFileSystem.AddDirectory("cli/tools/dll");
+    mockFileSystem.AddDirectory("cli/tools/universal_asset_tool");
+    mockFileSystem.AddFile("cli/config.json", new MockFileData(CONFIG_JSON_));
+    mockFileSystem.Directory.SetCurrentDirectory("FinModelUtility/some/game");
+
+    FinFileSystem.FileSystem = mockFileSystem;
+
+    var extractedDir = ExtractorUtil.GetOrCreateExtractedDirectory("ps1_game");
+    mockFileSystem.AddFile(
+        Path.Join(extractedDir.FullPath, "DATA.BIN"),
+        new MockFileData("cached"));
+
+    Assert.IsTrue(
+        uni.platforms.DiscFileHierarchyExtractor.HasRomOrExtractedDirectory(
+            "ps1_game"));
+    Assert.IsTrue(
+        uni.platforms.DiscFileHierarchyExtractor.TryToExtractFromGame(
+            "ps1_game",
+            out var hierarchyWithoutIso));
+    Assert.IsNotNull(hierarchyWithoutIso);
+    Assert.AreEqual(1, hierarchyWithoutIso.Root.GetExistingFiles().Count());
+
+    // Even with an invalid dummy .iso present, existing extracted files prevent re-extraction.
+    var romPath = Path.Join(
+        fin.common.DirectoryConstants.ROMS_DIRECTORY.FullPath,
+        "ps1_game.iso");
+    mockFileSystem.AddFile(romPath, new MockFileData([0x00, 0x01]));
+    Assert.IsTrue(
+        uni.platforms.DiscFileHierarchyExtractor.TryToExtractFromGame(
+            "ps1_game",
+            out var hierarchyWithIso));
+    Assert.AreEqual(1, hierarchyWithIso.Root.GetExistingFiles().Count());
+  }
 }

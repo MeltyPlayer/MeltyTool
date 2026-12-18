@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia;
@@ -20,38 +21,136 @@ using uni.ui.winforms.common.fileTreeView;
 namespace uni.ui.avalonia.io;
 
 public static class FileBundleGatherersService {
+  private static readonly Lock STATE_LOCK_ = new();
+
+  private static ValueFractionProgress? activeProgress_;
   private static
+      Task<(INode<IFileBundle>[] rootSubdirs, Task<string[]> autoCompleteTask)>?
+      gatherTask_;
+  private static bool uiHooked_;
+
+  private static volatile
       IReadOnlyList<(INamedFileBundleGatherer gatherer,
-          IPercentageProgress progress)> gatherersAndProgresses_;
+          IPercentageProgress progress)>? gatherersAndProgresses_;
+
+  internal static void StartBackgroundWarmup(int? maxDegreeOfParallelism = null)
+    => EnsureBackgroundGatherStarted_(maxDegreeOfParallelism);
 
   public static ValueFractionProgress StartExtracting() {
+    ValueFractionProgress progress;
+    Task<(INode<IFileBundle>[] rootSubdirs, Task<string[]> autoCompleteTask)> task;
+    bool shouldAttachUi;
+
+    lock (STATE_LOCK_) {
+      (progress, task) = EnsureBackgroundGatherStartedLocked_(null);
+      shouldAttachUi = !uiHooked_;
+      uiHooked_ = true;
+    }
+
+    if (shouldAttachUi) {
+      AttachUiCompletion_(progress, task);
+    }
+
+    return progress;
+  }
+
+  private static void EnsureBackgroundGatherStarted_(int? maxDegreeOfParallelism) {
+    lock (STATE_LOCK_) {
+      EnsureBackgroundGatherStartedLocked_(maxDegreeOfParallelism);
+    }
+  }
+
+  private static (
+      ValueFractionProgress progress,
+      Task<(INode<IFileBundle>[] rootSubdirs, Task<string[]> autoCompleteTask)> task)
+      EnsureBackgroundGatherStartedLocked_(int? maxDegreeOfParallelism) {
+    if (activeProgress_ != null && gatherTask_ != null) {
+      return (activeProgress_, gatherTask_);
+    }
+
     var valueFractionProgress = new ValueFractionProgress();
-    var loadingProgress = valueFractionProgress.AsValueless();
+    var task = FinTask.Run(
+        () => GatherOnBackground_(valueFractionProgress,
+                                  maxDegreeOfParallelism));
+    activeProgress_ = valueFractionProgress;
+    gatherTask_ = task;
+    return (valueFractionProgress, task);
+  }
 
-    // Defer starting the parallel CPU/disk gather until the window has
-    // constructed and opened so gatherer threads don't contend with XAML
-    // loading and initial layout.
-    Dispatcher.UIThread.Post(() => FinTask.Run(() => {
-      var rootDirectory = new RootFileBundleGatherer()
-          .GatherAllFiles(
-              loadingProgress,
-              out var gatherersAndProgresses);
-      gatherersAndProgresses_ = gatherersAndProgresses;
+  private static
+      (INode<IFileBundle>[] rootSubdirs, Task<string[]> autoCompleteTask)
+      GatherOnBackground_(
+          ValueFractionProgress valueFractionProgress,
+          int? maxDegreeOfParallelism) {
+    var scaledLoadingProgress
+        = valueFractionProgress.AsValueless().Scale(0f, 0.96f);
 
-      var rootSubdirs = BuildRootSubdirNodes_(rootDirectory);
-      var autoCompleteItems
-          = FileBundleTreeViewModel.BuildAutoCompleteItems(rootSubdirs);
+    var rootDirectory = new RootFileBundleGatherer().GatherAllFiles(
+        scaledLoadingProgress,
+        gatherers => gatherersAndProgresses_ = gatherers,
+        out var gatherersAndProgresses,
+        maxDegreeOfParallelism);
+    gatherersAndProgresses_ = gatherersAndProgresses;
 
-      // TreeDataGrid columns derive from AvaloniaObject and must be created on
-      // the UI thread.
-      Dispatcher.UIThread.Post(() => {
-        var fileTreeViewModel
-            = CreateFileTreeViewModel_(rootSubdirs, autoCompleteItems);
-        valueFractionProgress.ReportCompletion(fileTreeViewModel);
-      });
-    }), DispatcherPriority.Loaded);
+    var rootSubdirs = BuildRootSubdirNodes_(rootDirectory);
+    valueFractionProgress.ReportProgress(0.99f);
 
-    return valueFractionProgress;
+    var autoCompleteTask = FinTask.Run(
+        () => FileBundleTreeViewModel.BuildAutoCompleteItems(rootSubdirs));
+    return (rootSubdirs, autoCompleteTask);
+  }
+
+  private static void AttachUiCompletion_(
+      ValueFractionProgress progress,
+      Task<(INode<IFileBundle>[] rootSubdirs, Task<string[]> autoCompleteTask)> task) {
+    if (task.IsCompletedSuccessfully) {
+      Dispatcher.UIThread.Post(
+          () => CompleteOnUiThread_(progress, task.Result),
+          DispatcherPriority.Loaded);
+      return;
+    }
+
+    var uiLoaded = false;
+    Dispatcher.UIThread.Post(
+        () => { uiLoaded = true; },
+        DispatcherPriority.Loaded);
+
+    _ = task.ContinueWith(
+        completedTask => {
+          var result = completedTask.GetAwaiter().GetResult();
+          Dispatcher.UIThread.Post(
+              () => CompleteOnUiThread_(progress, result),
+              uiLoaded
+                  ? DispatcherPriority.Normal
+                  : DispatcherPriority.Loaded);
+        },
+        TaskScheduler.Default);
+  }
+
+  private static void CompleteOnUiThread_(
+      ValueFractionProgress progress,
+      (INode<IFileBundle>[] rootSubdirs, Task<string[]> autoCompleteTask) result) {
+    var (rootSubdirs, autoCompleteTask) = result;
+    // TreeDataGrid columns derive from AvaloniaObject and must be created on
+    // the UI thread.
+    var fileTreeViewModel = CreateFileTreeViewModel_(rootSubdirs);
+    progress.ReportCompletion(fileTreeViewModel);
+
+    if (autoCompleteTask.IsCompletedSuccessfully) {
+      var items = autoCompleteTask.Result;
+      Dispatcher.UIThread.Post(
+          () => fileTreeViewModel.AutoCompleteItems = items,
+          DispatcherPriority.ApplicationIdle);
+    } else {
+      _ = autoCompleteTask.ContinueWith(
+          t => {
+            var items = t.GetAwaiter().GetResult();
+            Dispatcher.UIThread.Post(
+                () => fileTreeViewModel.AutoCompleteItems = items,
+                DispatcherPriority.ApplicationIdle);
+          },
+          TaskScheduler.Default);
+    }
   }
 
   private static INode<IFileBundle>[] BuildRootSubdirNodes_(
@@ -65,9 +164,9 @@ public static class FileBundleGatherersService {
   }
 
   private static FileBundleTreeViewModel CreateFileTreeViewModel_(
-      INode<IFileBundle>[] rootSubdirs,
-      string[] autoCompleteItems) {
-    var viewModel = new FileBundleTreeViewModel(rootSubdirs, autoCompleteItems);
+      INode<IFileBundle>[] rootSubdirs) {
+    var viewModel = new FileBundleTreeViewModel(rootSubdirs,
+                                                deferAutoComplete: true);
 
     viewModel.NodeSelected
         += (_, node) => {
@@ -146,7 +245,7 @@ public static class FileBundleGatherersService {
     visual.ShowNewWindow(() => new FileBundleGatherersProgressWindow {
         DataContext = new FileBundleGatherersProgressViewModel {
             FileBundleGatherers
-                = gatherersAndProgresses_
+                = (gatherersAndProgresses_ ?? [])
                   .Select(t => new FileBundleGathererProgressViewModel(
                               t.gatherer.Name,
                               t.progress))

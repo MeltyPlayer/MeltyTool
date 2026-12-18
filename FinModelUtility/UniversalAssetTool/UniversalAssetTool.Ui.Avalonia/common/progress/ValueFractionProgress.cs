@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 using fin.ui;
@@ -11,7 +12,9 @@ namespace uni.ui.avalonia.common.progress;
 
 public sealed class ValueFractionProgress
     : BViewModel, IMutablePercentageProgressValue<object> {
+  private readonly Lock lock_ = new();
   private bool isComplete_;
+  private float lastUiProgress_ = -1f;
 
   public float Progress {
     get;
@@ -29,26 +32,41 @@ public sealed class ValueFractionProgress
   public object? Value { get; private set; }
 
   public void ReportProgress(float progress) {
-    if (this.isComplete_) {
-      return;
+    progress = Math.Clamp(progress, 0f, 1f);
+
+    bool shouldPublish;
+    lock (this.lock_) {
+      if (this.isComplete_ || progress <= this.Progress && this.lastUiProgress_ >= 0f) {
+        return;
+      }
+
+      shouldPublish = this.lastUiProgress_ < 0f ||
+                      progress - this.lastUiProgress_ >= 0.005f ||
+                      progress >= 1f;
+      if (!shouldPublish) {
+        return;
+      }
+
+      this.lastUiProgress_ = progress;
+      this.Progress = progress;
     }
 
-    this.Progress = progress;
-
-    this.OnProgressChanged?.Invoke(this, this.Progress);
-    this.RaisePropertyChanged(nameof(this.Progress));
+    this.OnProgressChanged?.Invoke(this, progress);
   }
 
   public void ReportCompletion(object value) {
-    if (this.isComplete_) {
-      return;
+    lock (this.lock_) {
+      if (this.isComplete_) {
+        return;
+      }
+
+      this.isComplete_ = true;
+      this.lastUiProgress_ = 1f;
+      this.Progress = 1f;
+      this.Value = value;
     }
 
-    this.isComplete_ = true;
-
-    this.Value = value;
-
-    this.OnCompleteValue?.Invoke(this, this.Value);
+    this.OnCompleteValue?.Invoke(this, value);
     this.OnComplete?.Invoke(this, EventArgs.Empty);
 
     this.RaisePropertyChanged(nameof(this.Value));
