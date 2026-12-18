@@ -72,7 +72,12 @@ public static partial class ExtractorUtil {
   }
 
   public static bool HasBeenExtracted(string gameName)
-    => !HasNotBeenExtractedYet(gameName, out _);
+    => DirectoryConstants.ROMS_DIRECTORY.TryToGetExistingSubdir(
+           gameName,
+           out ISystemDirectory romDir) &&
+       romDir.TryToGetExistingSubdir(EXTRACTED,
+                                     out ISystemDirectory extractedDir) &&
+       !extractedDir.IsEmpty;
 
   public static bool HasNotBeenExtractedYet(
       IReadOnlyTreeFile romFile,
@@ -108,17 +113,20 @@ public static partial class ExtractorUtil {
   public static partial IServiceCollection AddGatherers(
       this IServiceCollection services);
 
+  private static readonly Lazy<ServiceProvider> EXTRACTOR_SERVICE_PROVIDER_ =
+      new(() => {
+        var gathererCollection = new ServiceCollection();
+        gathererCollection.AddGatherers();
+        return gathererCollection.BuildServiceProvider();
+      });
+
   public static IEnumerable<INamedFileBundleGatherer> GetAllExtractors()
     => GetAllExtractorsUnordered_().OrderBy(g => g.Name);
 
   private static IEnumerable<INamedFileBundleGatherer>
-      GetAllExtractorsUnordered_() {
-    var gathererCollection = new ServiceCollection();
-    gathererCollection.AddGatherers();
-
-    using var gathererProvider = gathererCollection.BuildServiceProvider();
-    return gathererProvider.GetServices<INamedFileBundleGatherer>();
-  }
+      GetAllExtractorsUnordered_()
+    => EXTRACTOR_SERVICE_PROVIDER_.Value
+                                  .GetServices<INamedFileBundleGatherer>();
 
   public static bool HasAnyExtractorWhichNeedsConfiguration() {
     var configuredExtractableGames

@@ -29,6 +29,12 @@ public static class Cli {
   public static void Run(string[] args,
                          Action launchUi,
                          Action? runDebug = null) {
+    if (args is [] or ["ui"]) {
+      ConsoleUtil.ShowConsole();
+      launchUi();
+      return;
+    }
+
     IEnumerable<Error>? errors = null;
 
     if (args is [] or ["ui"]) {

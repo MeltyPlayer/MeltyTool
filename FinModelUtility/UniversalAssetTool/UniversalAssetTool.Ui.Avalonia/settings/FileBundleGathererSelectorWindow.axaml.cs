@@ -155,10 +155,18 @@ public class FileBundleGathererSelectorWindowViewModel : BViewModel {
     get;
     set {
       this.RaiseAndSetIfChanged(ref field, value);
-      this.AvailableEnablements
-          = value.Where(e => e.Gatherer.IsAvailable).ToArray();
-      this.UnavailableEnablements
-          = value.Where(e => !e.Gatherer.IsAvailable).ToArray();
+      var available = new List<FileBundleGathererEnablement>(value.Count);
+      var unavailable = new List<FileBundleGathererEnablement>(value.Count);
+      foreach (var enablement in value) {
+        if (enablement.Gatherer.IsAvailable) {
+          available.Add(enablement);
+        } else {
+          unavailable.Add(enablement);
+        }
+      }
+
+      this.AvailableEnablements = available;
+      this.UnavailableEnablements = unavailable;
     }
   }
 

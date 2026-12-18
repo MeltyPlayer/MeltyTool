@@ -1,6 +1,9 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.IO.Abstractions;
+using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 
 using fin.archives;
 using fin.common;
@@ -82,15 +85,65 @@ public sealed class GcnFileHierarchyExtractor {
 
     // Fall back to the first ROM with one of the expected game IDs, in
     // case it wasn't renamed properly.
-    romFile = gameIDs.Count == 0
-        ? null
-        : DirectoryConstants.ROMS_DIRECTORY
-                            .GetExistingFiles()
-                            .WithFileTypes(ROM_FILE_TYPES)
-                            .FirstOrDefault(
-                                f => TryToReadGameId_(f, out string? gameID) &&
-                                     gameIDs.Contains(gameID));
-    return romFile != null;
+    if (gameIDs.Count == 0) {
+      romFile = null;
+      return false;
+    }
+
+    var romByGameId = GetRomByGameIdMap_();
+    foreach (var gameId in gameIDs) {
+      if (romByGameId.TryGetValue(gameId, out var matchedRomFile)) {
+        romFile = matchedRomFile;
+        return true;
+      }
+    }
+
+    romFile = null;
+    return false;
+  }
+
+  private sealed class RomGameIdCacheEntry_ {
+    public Lock Lock { get; } = new();
+    public string? RomsDirFullPath { get; set; }
+    public DateTime LastWriteTimeUtc { get; set; }
+    public IReadOnlyDictionary<string, ISystemFile>? ByGameId { get; set; }
+  }
+
+  private static readonly ConditionalWeakTable<IFileSystem, RomGameIdCacheEntry_>
+      ROM_GAME_ID_CACHE_ = new();
+
+  private static IReadOnlyDictionary<string, ISystemFile> GetRomByGameIdMap_() {
+    var romsDir = DirectoryConstants.ROMS_DIRECTORY;
+    if (!romsDir.Exists) {
+      return ImmutableDictionary<string, ISystemFile>.Empty;
+    }
+
+    var fileSystem = FinFileSystem.FileSystem;
+    var entry = ROM_GAME_ID_CACHE_.GetOrCreateValue(fileSystem);
+    var romsDirFullPath = romsDir.FullPath;
+    var lastWriteTimeUtc
+        = fileSystem.Directory.GetLastWriteTimeUtc(romsDirFullPath);
+
+    lock (entry.Lock) {
+      if (entry.ByGameId != null &&
+          entry.RomsDirFullPath == romsDirFullPath &&
+          entry.LastWriteTimeUtc == lastWriteTimeUtc) {
+        return entry.ByGameId;
+      }
+
+      var byGameId = new Dictionary<string, ISystemFile>(StringComparer.Ordinal);
+      foreach (var file in romsDir.GetExistingFiles()
+                                  .WithFileTypes(ROM_FILE_TYPES)) {
+        if (TryToReadGameId_(file, out string? gameId)) {
+          byGameId.TryAdd(gameId, file);
+        }
+      }
+
+      entry.RomsDirFullPath = romsDirFullPath;
+      entry.LastWriteTimeUtc = lastWriteTimeUtc;
+      entry.ByGameId = byGameId;
+      return byGameId;
+    }
   }
 
   // Reads the 6-character game ID from the ROM's disc header. This is the 
