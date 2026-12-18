@@ -49,12 +49,10 @@ public sealed class InfiniteGridRenderer : IRenderable {
     this.impl_.Render();
   }
 
-  private IModelRenderer GenerateModel_() {
+  public static (string VertexShaderSource, string FragmentShaderSource)
+      GetShaderSources() {
     var model = ModelImpl.CreateForViewer();
-
-    var mesh = model.Skin.AddMesh();
-
-    var material = model.MaterialManager.AddShaderMaterial(
+    return (
         $$"""
           #version {{GlslConstants.VERTEX_SHADER_VERSION}}
 
@@ -169,6 +167,17 @@ public sealed class InfiniteGridRenderer : IRenderable {
             }
           }
           """);
+  }
+
+  private IModelRenderer GenerateModel_() {
+    var model = ModelImpl.CreateForViewer();
+
+    var mesh = model.Skin.AddMesh();
+
+    var (vertexSrc, fragmentSrc) = GetShaderSources();
+    var material = model.MaterialManager.AddShaderMaterial(
+        vertexSrc,
+        fragmentSrc);
 
     var v0 = model.Skin.AddVertex(-1, -1, 0);
     var v1 = model.Skin.AddVertex(1, -1, 0);

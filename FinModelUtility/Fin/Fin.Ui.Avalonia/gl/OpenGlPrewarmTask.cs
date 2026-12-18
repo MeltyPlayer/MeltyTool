@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,18 +19,32 @@ namespace fin.ui.avalonia.gl;
 public sealed class PrewarmedGlWindow : IDisposable {
   private readonly uint creatorThreadId_;
   private readonly Thread ownerThread_;
+  private readonly IReadOnlyList<GlShaderProgram> pinnedShaders_;
+  private int releasedGl_;
   private int disposed_;
 
   internal PrewarmedGlWindow(
       NativeWindow window,
       uint creatorThreadId,
-      Thread ownerThread) {
+      Thread ownerThread,
+      IReadOnlyList<GlShaderProgram> pinnedShaders) {
     this.Window = window;
     this.creatorThreadId_ = creatorThreadId;
     this.ownerThread_ = ownerThread;
+    this.pinnedShaders_ = pinnedShaders;
   }
 
   public NativeWindow Window { get; }
+
+  public void ReleasePinnedGlResources() {
+    if (Interlocked.Exchange(ref this.releasedGl_, 1) != 0) {
+      return;
+    }
+
+    foreach (var shader in this.pinnedShaders_) {
+      shader.Dispose();
+    }
+  }
 
   public void Dispose() {
     if (Interlocked.Exchange(ref this.disposed_, 1) != 0) {
@@ -75,6 +90,7 @@ public sealed class OpenGlPrewarmTask : BStartupTask<PrewarmedGlWindow?> {
 
     var thread = new Thread(() => {
       NativeWindow? window = null;
+      PrewarmedGlWindow? owner = null;
       try {
         // Ensure a Win32 message queue exists on this thread before GLFW
         // creates the HWND and before PostThreadMessageW(WM_QUIT) can target it.
@@ -95,10 +111,17 @@ public sealed class OpenGlPrewarmTask : BStartupTask<PrewarmedGlWindow?> {
         GlUtil.SwitchContext(window.Context);
         GlUtil.InitGl();
 
+        var pinnedShaders = GlStartupPrewarmer.PrewarmStartupShaders();
+        GlShaderBinaryCache.ScheduleBackgroundPrune();
+
         window.Context.MakeNoneCurrent();
         GlUtil.ClearCurrentThreadContext();
 
-        var owner = new PrewarmedGlWindow(window, threadId, Thread.CurrentThread);
+        owner = new PrewarmedGlWindow(
+            window,
+            threadId,
+            Thread.CurrentThread,
+            pinnedShaders);
         tcs.TrySetResult(owner);
 
         // Pump messages on the HWND creator thread until Dispose posts WM_QUIT.
@@ -110,6 +133,11 @@ public sealed class OpenGlPrewarmTask : BStartupTask<PrewarmedGlWindow?> {
         tcs.TrySetException(e);
       } finally {
         if (window != null) {
+          if (owner != null) {
+            GlUtil.SwitchContext(window.Context);
+            owner.ReleasePinnedGlResources();
+            GlUtil.DrainPendingDeletions();
+          }
           if (window.Context.IsCurrent) {
             window.Context.MakeNoneCurrent();
           }

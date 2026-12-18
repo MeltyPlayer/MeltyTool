@@ -70,12 +70,10 @@ public sealed class SkyboxRenderer : ISkyboxRenderer {
     this.impl_.Render();
   }
 
-  private IModelRenderer GenerateModelIfNull_() {
+  public static (string VertexShaderSource, string FragmentShaderSource)
+      GetShaderSources() {
     var model = ModelImpl.CreateForViewer();
-
-    var mesh = model.Skin.AddMesh();
-
-    var material = model.MaterialManager.AddShaderMaterial(
+    return (
         $$"""
           #version {{GlslConstants.VERTEX_SHADER_VERSION}}
 
@@ -133,6 +131,17 @@ public sealed class SkyboxRenderer : ISkyboxRenderer {
             }
           }
           """);
+  }
+
+  private IModelRenderer GenerateModelIfNull_() {
+    var model = ModelImpl.CreateForViewer();
+
+    var mesh = model.Skin.AddMesh();
+
+    var (vertexSrc, fragmentSrc) = GetShaderSources();
+    var material = model.MaterialManager.AddShaderMaterial(
+        vertexSrc,
+        fragmentSrc);
     material.DepthMode = DepthMode.READ_ONLY;
 
     var v0 = model.Skin.AddVertex(-1, -1, 0);

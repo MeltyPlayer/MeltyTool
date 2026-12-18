@@ -280,6 +280,7 @@ public class SharpDxInteropControl : Control {
 
     if (this.openTkWindow_ != null) {
       this.teardownGl_();
+      this.prewarmedGlWindow_?.ReleasePinnedGlResources();
       GlUtil.DrainPendingDeletions();
       this.openTkWindow_.Context.MakeNoneCurrent();
       GlUtil.ClearCurrentThreadContext();

@@ -366,6 +366,8 @@ FodyWeavers.xsd
 
 # FinModelUtility
 
+cli/cache/**
+
 cli/out/**
 !cli/out/FILES WILL APPEAR HERE.txt
 
