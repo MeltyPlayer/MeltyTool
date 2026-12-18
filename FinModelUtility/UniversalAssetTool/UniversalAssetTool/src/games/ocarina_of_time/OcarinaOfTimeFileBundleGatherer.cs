@@ -45,36 +45,44 @@ public sealed class OcarinaOfTimeFileBundleGatherer : INamedFileBundleGatherer {
     var zObjectsDir = rootSysDir.GetOrCreateSubdir("zObjects");
 
     var zSegments = ZSegments.InitializeFromFile(ocarinaOfTimeRom);
-    var zObjectsAndPaths = zSegments.Objects.Select(zObject => {
-      var path = Path.Join(zObjectsDir.Name, $"{zObject.FileName}.zobj");
-      return (zObject, path);
-    });
+    var objects = zSegments.Objects;
+    var resolvedFiles = new IFileHierarchyFile?[objects.Count];
 
     {
       var n64Memory = new SlicedN64Memory(ocarinaOfTimeRom);
-
       var didWriteAny = false;
-      foreach (var (zObject, path) in zObjectsAndPaths) {
-        var zObjectFile = new FinFile(Path.Join(rootSysDir.FullPath, path));
-        if (!zObjectFile.Exists) {
-          didWriteAny = true;
-          using var fw = zObjectFile.OpenWrite();
-          using var br = n64Memory.OpenSegment(zObject.SegmentChunk);
-          br.CopyTo(fw);
+
+      for (var i = 0; i < objects.Count; ++i) {
+        var zObject = objects[i];
+        var path = Path.Join(zObjectsDir.Name, $"{zObject.FileName}.zobj");
+        if (root.TryToGetExistingFile(path, out var existingFile)) {
+          resolvedFiles[i] = existingFile;
+          continue;
         }
+
+        var zObjectFile = new FinFile(Path.Join(rootSysDir.FullPath, path));
+        didWriteAny = true;
+        using var fw = zObjectFile.OpenWrite();
+        using var br = n64Memory.OpenSegment(zObject.SegmentChunk);
+        br.CopyTo(fw);
       }
 
       if (didWriteAny) {
         fileHierarchy.RefreshRootAndUpdateCache();
+        for (var i = 0; i < objects.Count; ++i) {
+          if (resolvedFiles[i] == null) {
+            var path = Path.Join(zObjectsDir.Name, $"{objects[i].FileName}.zobj");
+            resolvedFiles[i] = root.AssertGetExistingFile(path);
+          }
+        }
       }
     }
 
-    foreach (var (zObject, path) in zObjectsAndPaths) {
-      var zObjectFile = root.AssertGetExistingFile(path);
+    for (var i = 0; i < objects.Count; ++i) {
       organizer.Add(new OotModelFileBundle(
                         ocarinaOfTimeRom,
-                        zObjectFile.Impl,
-                        zObject));
+                        resolvedFiles[i]!.Impl,
+                        objects[i]));
     }
   }
 }

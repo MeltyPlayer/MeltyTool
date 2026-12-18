@@ -18,6 +18,13 @@ namespace hpcos.api;
 ///   lighting) are only included once.
 /// </summary>
 public sealed class GeoUnplacedMeshCollector {
+  public readonly record struct CollectedMeshEntry(
+      GeoModelFileBundle GeoBundle,
+      string BaseName,
+      string MeshName,
+      int MeshOrdinal,
+      UInt128 ContentHash);
+
   private readonly record struct Variant_(
       GeoModelFileBundle GeoBundle,
       string MeshName,
@@ -37,26 +44,51 @@ public sealed class GeoUnplacedMeshCollector {
   ///   Only GEOs with layouts leave meshes out of their model, so other GEOs
   ///   are skipped.
   /// </summary>
-  public void Add(GeoModelFileBundle geoBundle, IBinaryReader geoBr) {
+  public static List<CollectedMeshEntry> ExtractEntries(
+      GeoModelFileBundle geoBundle,
+      IBinaryReader geoBr) {
     Geo geo = geoBr.ReadNew<Geo>();
     if (geo.Header.LayoutObjects.Length == 0) {
-      return;
+      return [];
     }
 
+    var entries = new List<CollectedMeshEntry>();
     foreach ((int ordinal, (GeoMeshHeader header, UInt128 contentHash)) in
              new GeoMeshTable(geo.Header, geoBr, geoBundle).ReadUnplacedMeshes(
                  (br, header) => (header,
                                   GetContentHash_(br, header, geo.Textures)))) {
+      entries.Add(new CollectedMeshEntry(
+                      geoBundle,
+                      header.BaseName,
+                      header.Name,
+                      ordinal,
+                      contentHash));
+    }
+
+    return entries;
+  }
+
+  public void AddEntries(IReadOnlyList<CollectedMeshEntry> entries) {
+    foreach (var entry in entries) {
       ref Dictionary<UInt128, Variant_>? variants
           = ref CollectionsMarshal.GetValueRefOrAddDefault(
               this.variantsByBaseName_,
-              header.BaseName,
+              entry.BaseName,
               out _);
       variants ??= [];
-      variants.TryAdd(contentHash,
-                      new Variant_(geoBundle, header.Name, ordinal));
+      variants.TryAdd(entry.ContentHash,
+                      new Variant_(entry.GeoBundle,
+                                   entry.MeshName,
+                                   entry.MeshOrdinal));
     }
   }
+
+  /// <summary>
+  ///   Only GEOs with layouts leave meshes out of their model, so other GEOs
+  ///   are skipped.
+  /// </summary>
+  public void Add(GeoModelFileBundle geoBundle, IBinaryReader geoBr)
+    => this.AddEntries(ExtractEntries(geoBundle, geoBr));
 
   /// <summary>
   ///   Bundles are named by base name. Variants with different content (e.g.

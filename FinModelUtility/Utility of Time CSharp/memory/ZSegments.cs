@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Text;
 
@@ -32,45 +34,76 @@ namespace UoT.memory {
     }
 
     public static ZSegments InitializeFromFile(IStandaloneFile romFile) {
-      using var br =
-          new SchemaBinaryReader(romFile.OpenRead(), Endianness.BigEndian);
-
-      for (long i = 0; i < br.Length; i += 16) {
-        var romId = br.ScopedReadAt(i, () => br.ReadString(6));
-        if (romId != "zelda@") {
-          continue;
-        }
-
-        i += 0xd;
-
-        br.Position = i;
-        while ((br.ReadByte() >> 4) != 3) {
-          ;
-        }
-
-        i = (br.Position -= 1);
-
-        var buildDate = br.ScopedReadAt(i, () => br.ReadString(17));
-        var segmentOffset = (int) (i + 0x20);
-
-        int nameOffset;
-
-        switch (buildDate) {
-          case "00-07-31 17:04:16": {
-            nameOffset = -1;
-            break;
-          }
-          case "03-02-21 00:16:31" or "03-02-21 00:49:18": {
-            nameOffset = 0xBE80;
-            break;
-          }
-          default: throw new NotSupportedException();
-        }
-
-        return InitializeFromSchemaBinaryReader(br, segmentOffset, nameOffset);
+      using var stream = romFile.OpenRead();
+      var romIdOffset = FindAlignedZeldaHeaderOffset_(stream);
+      if (romIdOffset < 0) {
+        throw new NotSupportedException();
       }
 
-      throw new NotSupportedException();
+      using var br =
+          new SchemaBinaryReader(stream, Endianness.BigEndian);
+      var i = romIdOffset + 0xd;
+
+      br.Position = i;
+      while ((br.ReadByte() >> 4) != 3) {
+        ;
+      }
+
+      i = (br.Position -= 1);
+
+      var buildDate = br.ScopedReadAt(i, () => br.ReadString(17));
+      var segmentOffset = (int) (i + 0x20);
+
+      int nameOffset;
+
+      switch (buildDate) {
+        case "00-07-31 17:04:16": {
+          nameOffset = -1;
+          break;
+        }
+        case "03-02-21 00:16:31" or "03-02-21 00:49:18": {
+          nameOffset = 0xBE80;
+          break;
+        }
+        default: throw new NotSupportedException();
+      }
+
+      return InitializeFromSchemaBinaryReader(br, segmentOffset, nameOffset);
+    }
+
+    private static long FindAlignedZeldaHeaderOffset_(Stream stream) {
+      const int chunkSize = 64 * 1024;
+      var buffer = ArrayPool<byte>.Shared.Rent(chunkSize);
+      try {
+        long chunkBaseOffset = 0;
+        int bytesRead;
+        while ((bytesRead = stream.ReadAtLeast(
+                    buffer.AsSpan(0, chunkSize),
+                    chunkSize,
+                    throwOnEndOfStream: false)) > 0) {
+          var span = buffer.AsSpan(0, bytesRead);
+          var searchPos = 0;
+          while (searchPos <= span.Length - 6) {
+            var relIdx = span[searchPos..].IndexOf("zelda@"u8);
+            if (relIdx < 0) {
+              break;
+            }
+
+            var matchPos = searchPos + relIdx;
+            if ((matchPos & 15) == 0) {
+              return chunkBaseOffset + matchPos;
+            }
+
+            searchPos = matchPos + 1;
+          }
+
+          chunkBaseOffset += bytesRead;
+        }
+
+        return -1;
+      } finally {
+        ArrayPool<byte>.Shared.Return(buffer);
+      }
     }
 
     public static ZSegments InitializeFromSchemaBinaryReader(

@@ -119,7 +119,11 @@ public class FileBundleTreeViewModel
         autoCompleteItems.Add(node.Label);
       }
 
-      if (node.FilteredSubNodes != null) {
+      if (node is FileBundleDirectoryNode dirNode) {
+        if (dirNode.SubNodes != null) {
+          nodeQueue.Enqueue(dirNode.SubNodes);
+        }
+      } else if (node.FilteredSubNodes != null) {
         nodeQueue.Enqueue(node.FilteredSubNodes);
       }
     }
@@ -147,7 +151,7 @@ public class FileBundleTreeViewModel
       this.FilteredNodes.AttachFilter(n => n.InFilter);
     }
 
-    this.Source.Items = this.FilteredNodes.Where(i => i.InFilter);
+    this.Source.Items = this.FilteredNodes;
   }
 }
 
@@ -176,8 +180,11 @@ public sealed class FileBundleDirectoryNode
     : BFileBundleNode, IFileBundleNode, IFileTreeParentNode {
   private readonly IReadOnlyList<IFileBundleNode>? subNodes_;
 
-  private readonly ISynchronizedView<IFileBundleNode,
-      IFileBundleNode>? filteredSubNodes_;
+  private ISynchronizedView<IFileBundleNode, IFileBundleNode>?
+      filteredSubNodes_;
+  private INotifyCollectionChangedSynchronizedViewList<IFileBundleNode>?
+      filteredSubNodesViewList_;
+  private IFilter<IFileBundle>? filter_;
 
   public FileBundleDirectoryNode(
       string label,
@@ -190,27 +197,46 @@ public sealed class FileBundleDirectoryNode
       IReadOnlyList<IFileBundleNode>? subNodes,
       IReadOnlySet<string> filterTerms) : base(label) {
     this.subNodes_ = subNodes;
-    foreach (var subNode in this.subNodes_) {
-      if (subNode is BFileBundleNode bNode) {
-        bNode.Parent = this;
+    if (this.subNodes_ != null) {
+      foreach (var subNode in this.subNodes_) {
+        if (subNode is BFileBundleNode bNode) {
+          bNode.Parent = this;
+        }
       }
     }
 
     this.Label = label;
     this.FilterTerms = filterTerms;
-    var obsList = subNodes != null
-        ? new ObservableList<IFileBundleNode>(subNodes)
-        : null;
-    this.filteredSubNodes_ = obsList?.CreateView(t => t);
-    this.FilteredSubNodes = this.filteredSubNodes_?.ToNotifyCollectionChanged();
   }
+
+  internal IReadOnlyList<IFileBundleNode>? SubNodes => this.subNodes_;
+  internal bool HasMaterializedFilteredSubNodes => this.filteredSubNodes_ != null;
 
   public IFileBundle? Value => null;
 
-  public bool HasChildren => true;
+  public bool HasChildren => this.subNodes_ is { Count: > 0 };
 
-  public INotifyCollectionChangedSynchronizedViewList<
-      IFileBundleNode>? FilteredSubNodes { get; }
+  public INotifyCollectionChangedSynchronizedViewList<IFileBundleNode>?
+      FilteredSubNodes {
+    get {
+      if (this.subNodes_ == null) {
+        return null;
+      }
+
+      if (this.filteredSubNodesViewList_ == null) {
+        var obsList = new ObservableList<IFileBundleNode>(this.subNodes_);
+        this.filteredSubNodes_ = obsList.CreateView(t => t);
+        if (this.filter_ != null) {
+          this.filteredSubNodes_.AttachFilter(n => n.InFilter);
+        }
+
+        this.filteredSubNodesViewList_ =
+            this.filteredSubNodes_.ToNotifyCollectionChanged();
+      }
+
+      return this.filteredSubNodesViewList_;
+    }
+  }
 
   public MaterialIconKind? Icon => null;
   public string Label { get; }
@@ -218,22 +244,27 @@ public sealed class FileBundleDirectoryNode
 
   public IFilter<IFileBundle>? Filter {
     set {
-      if (this.subNodes_ == null || this.FilteredSubNodes == null) {
+      this.filter_ = value;
+      if (this.subNodes_ == null) {
+        this.InFilter = value == null;
         return;
       }
 
+      var inFilter = false;
       foreach (var node in this.subNodes_) {
         node.Filter = value;
+        inFilter |= node.InFilter;
       }
 
-      if (value == null) {
-        this.filteredSubNodes_?.ResetFilter();
-        this.InFilter = true;
-        return;
-      }
+      this.InFilter = value == null || inFilter;
 
-      this.filteredSubNodes_?.AttachFilter(n => n.InFilter);
-      this.InFilter = this.subNodes_.Any(n => n.InFilter);
+      if (this.filteredSubNodes_ != null) {
+        if (value == null) {
+          this.filteredSubNodes_.ResetFilter();
+        } else {
+          this.filteredSubNodes_.AttachFilter(n => n.InFilter);
+        }
+      }
     }
   }
 
@@ -281,27 +312,44 @@ public sealed class FileBundleFilter(IReadOnlySet<string> tokens)
   }
 
   public bool MatchesNode(IFileBundleNode node) {
+    var fileBundle = node.Value;
+    if (fileBundle == null) {
+      return false;
+    }
+
+    var label = node.Label;
+    var displayFullPath = fileBundle.DisplayFullPath;
+    var mainFile = fileBundle.MainFile;
+    var mainMatchesBundlePath = mainFile != null &&
+        displayFullPath.SequenceEqual(mainFile.DisplayFullPath);
+
     foreach (var token in tokens) {
-      var annotatedFileBundle = node.Value;
-      var fileBundle = annotatedFileBundle;
-
-      if (this.ContainsToken_(node.Label, token)) {
-        goto FoundMatch;
+      if (this.ContainsToken_(label, token) ||
+          this.ContainsToken_(displayFullPath, token)) {
+        continue;
       }
 
-      if (this.ContainsToken_(annotatedFileBundle.DisplayFullPath, token)) {
-        goto FoundMatch;
+      if (mainFile != null &&
+          !mainMatchesBundlePath &&
+          this.ContainsToken_(mainFile.DisplayFullPath, token)) {
+        continue;
       }
 
+      var matchedExtraFile = false;
       foreach (var file in fileBundle.Files) {
+        if (ReferenceEquals(file, mainFile)) {
+          continue;
+        }
+
         if (this.ContainsToken_(file.DisplayFullPath, token)) {
-          goto FoundMatch;
+          matchedExtraFile = true;
+          break;
         }
       }
 
-      return false;
-
-      FoundMatch: ;
+      if (!matchedExtraFile) {
+        return false;
+      }
     }
 
     return true;

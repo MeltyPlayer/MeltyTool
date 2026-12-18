@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
 using fin.io;
 using fin.io.bundles;
 using fin.log;
@@ -20,6 +25,11 @@ public sealed class HPChamberOfSecretsFileBundleGatherer
   private static readonly ILogger LOGGER_
       = Logging.Create<HPChamberOfSecretsFileBundleGatherer>();
 
+  private readonly record struct GeoParseResult_(
+      GeoModelFileBundle? Bundle,
+      List<GeoUnplacedMeshCollector.CollectedMeshEntry>? Entries,
+      string? ErrorMessage);
+
   public override string Name => "hp_chamber_of_secrets";
   public override string Title => "Harry Potter and the Chamber of Secrets";
 
@@ -27,27 +37,49 @@ public sealed class HPChamberOfSecretsFileBundleGatherer
       IFileBundleOrganizer organizer,
       IMutablePercentageProgress mutablePercentageProgress,
       IFileHierarchy fileHierarchy) {
+    var geoFiles = fileHierarchy
+                   .SelectMany(directory => directory.FilesWithExtension(".geo"))
+                   .ToArray();
+    if (geoFiles.Length == 0) {
+      return;
+    }
+
+    var results = new GeoParseResult_[geoFiles.Length];
+    Parallel.For(0,
+                 geoFiles.Length,
+                 i => {
+                   var geoFile = geoFiles[i];
+                   using IBinaryReader br =
+                       geoFile.OpenReadAsBinary(Endianness.BigEndian);
+                   if (GeoHeader.ReadVersion(br) !=
+                       GeoHeader.SUPPORTED_VERSION) {
+                     return;
+                   }
+
+                   GeoModelFileBundle bundle =
+                       GeoModelFileBundle.Create(geoFile);
+                   try {
+                     var entries =
+                         GeoUnplacedMeshCollector.ExtractEntries(bundle, br);
+                     results[i] = new GeoParseResult_(bundle, entries, null);
+                   } catch (Exception e) {
+                     results[i] = new GeoParseResult_(bundle, null, e.Message);
+                   }
+                 });
+
     GeoUnplacedMeshCollector unplacedMeshes = new();
-    foreach (IFileHierarchyDirectory directory in fileHierarchy) {
-      foreach (IFileHierarchyFile geoFile in
-               directory.FilesWithExtension(".geo")) {
-        using IBinaryReader br
-            = geoFile.OpenReadAsBinary(Endianness.BigEndian);
-        if (GeoHeader.ReadVersion(br) != GeoHeader.SUPPORTED_VERSION) {
-          continue;
-        }
+    for (var i = 0; i < results.Length; ++i) {
+      var result = results[i];
+      if (result.Bundle == null) {
+        continue;
+      }
 
-        GeoModelFileBundle bundle = GeoModelFileBundle.Create(geoFile);
-        organizer.Add(bundle);
-
-        // A GEO that can't be read is still listed, so it fails on its own
-        // when opened rather than hiding every other bundle.
-        try {
-          unplacedMeshes.Add(bundle, br);
-        } catch (Exception e) {
-          LOGGER_.LogError(
-              $"Failed to collect unplaced meshes from {geoFile.DisplayFullPath}: {e.Message}");
-        }
+      organizer.Add(result.Bundle);
+      if (result.ErrorMessage != null) {
+        LOGGER_.LogError(
+            $"Failed to collect unplaced meshes from {geoFiles[i].DisplayFullPath}: {result.ErrorMessage}");
+      } else if (result.Entries != null) {
+        unplacedMeshes.AddEntries(result.Entries);
       }
     }
 
