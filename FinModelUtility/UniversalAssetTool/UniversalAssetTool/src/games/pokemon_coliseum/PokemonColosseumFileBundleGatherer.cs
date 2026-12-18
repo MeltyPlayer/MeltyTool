@@ -19,6 +19,8 @@ public sealed class PokemonColosseumFileBundleGatherer
       IFileBundleOrganizer organizer,
       IMutablePercentageProgress mutablePercentageProgress,
       IFileHierarchy fileHierarchy) {
+    return;
+
     var didAnyUpdate = false;
 
     foreach (var fsysFile in fileHierarchy.Root.GetFilesWithFileType(".fsys", true)) {

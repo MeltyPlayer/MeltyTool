@@ -17,6 +17,8 @@ public sealed class HarvestMoonBackToNatureFileBundleGatherer
       IFileBundleOrganizer organizer,
       IMutablePercentageProgress mutablePercentageProgress,
       IFileHierarchy fileHierarchy) {
+    return;
+
     var root = fileHierarchy.Root;
 
     if (root.TryToGetExistingFile("a_file.hdt", out var hdtFile)) {
