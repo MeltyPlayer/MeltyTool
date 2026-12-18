@@ -51,6 +51,22 @@ public sealed partial class GlShaderProgram : IShaderProgram {
           CachedShaderProgram> programCache_ =
           new(vertexAndFragmentSrc => {
                 var (vertexSrc, fragmentSrc) = vertexAndFragmentSrc;
+                if (GlShaderBinaryCache.TryLoadProgram(
+                        vertexSrc,
+                        fragmentSrc,
+                        out var cachedProgramId)) {
+                  return new CachedShaderProgram {
+                      OwnerState = GlUtil.CurrentState,
+                      ProgramId = cachedProgramId,
+                      VertexShaderId = UNDEFINED_ID,
+                      FragmentShaderId = UNDEFINED_ID,
+                      VertexShaderSource = vertexSrc,
+                      FragmentShaderSource = fragmentSrc,
+                      IsLinkChecked = true,
+                      NeedsBinarySave = false,
+                  };
+                }
+
                 var vertexShader =
                     vertexShaderCache_.GetAndIncrement(
                         vertexSrc);
@@ -59,6 +75,12 @@ public sealed partial class GlShaderProgram : IShaderProgram {
                         fragmentSrc);
 
                 var programId = GL.CreateProgram();
+                if (GlShaderBinaryCache.IsEnabled) {
+                  GL.ProgramParameter(
+                      programId,
+                      ProgramParameterName.ProgramBinaryRetrievableHint,
+                      1);
+                }
 
                 GL.AttachShader(programId, vertexShader.Id);
                 GL.AttachShader(programId, fragmentShader.Id);
@@ -71,6 +93,7 @@ public sealed partial class GlShaderProgram : IShaderProgram {
                     FragmentShaderId = fragmentShader.Id,
                     VertexShaderSource = vertexSrc,
                     FragmentShaderSource = fragmentSrc,
+                    NeedsBinarySave = GlShaderBinaryCache.IsEnabled,
                 };
               },
               (vertexAndFragmentSrc, cachedShaderProgram) => {
@@ -80,8 +103,12 @@ public sealed partial class GlShaderProgram : IShaderProgram {
                     () => GL.DeleteProgram(programId));
 
                 var (vertexSrc, fragmentSrc) = vertexAndFragmentSrc;
-                vertexShaderCache_.DecrementAndMaybeDispose(vertexSrc);
-                fragmentShaderCache_.DecrementAndMaybeDispose(fragmentSrc);
+                if (cachedShaderProgram.VertexShaderId != UNDEFINED_ID) {
+                  vertexShaderCache_.DecrementAndMaybeDispose(vertexSrc);
+                }
+                if (cachedShaderProgram.FragmentShaderId != UNDEFINED_ID) {
+                  fragmentShaderCache_.DecrementAndMaybeDispose(fragmentSrc);
+                }
               },
               count => DebugService.ProgramCount = count);
 
@@ -130,8 +157,12 @@ public sealed partial class GlShaderProgram : IShaderProgram {
   }
 
   public void AssertShadersCompiled() {
-    AssertShaderCompiled_(this.cachedShaderProgram_.VertexShaderId);
-    AssertShaderCompiled_(this.cachedShaderProgram_.FragmentShaderId);
+    if (this.cachedShaderProgram_.VertexShaderId != UNDEFINED_ID) {
+      AssertShaderCompiled_(this.cachedShaderProgram_.VertexShaderId);
+    }
+    if (this.cachedShaderProgram_.FragmentShaderId != UNDEFINED_ID) {
+      AssertShaderCompiled_(this.cachedShaderProgram_.FragmentShaderId);
+    }
   }
 
   private static void AssertShaderCompiled_(int shaderId) {
@@ -167,41 +198,53 @@ public sealed partial class GlShaderProgram : IShaderProgram {
   public string FragmentShaderSource
     => this.cachedShaderProgram_.FragmentShaderSource;
 
-  private bool hasBeenChecked_ = false;
+  public void EnsureLinked() {
+    if (this.isDisposed_ || this.cachedShaderProgram_.IsLinkChecked) {
+      return;
+    }
+
+    this.cachedShaderProgram_.IsLinkChecked = true;
+
+    if (ASSERT_LINK) {
+      GL.GetProgram(
+          this.ProgramId,
+          GetProgramParameterName.LinkStatus,
+          out var linkStatus);
+
+      if (linkStatus == 0) {
+        var errorSb
+            = new StringBuilder("Failed to link shader program: ");
+
+        GL.GetProgram(
+            this.ProgramId,
+            GetProgramParameterName.InfoLogLength,
+            out var infoLogLength);
+        GL.GetProgramInfoLog(
+            this.ProgramId,
+            infoLogLength,
+            out _,
+            out var linkError);
+        errorSb.Append(linkError);
+
+        Asserts.Fail(errorSb.ToString());
+      }
+    }
+
+    if (this.cachedShaderProgram_.NeedsBinarySave) {
+      this.cachedShaderProgram_.NeedsBinarySave = false;
+      GlShaderBinaryCache.TrySaveProgram(
+          this.ProgramId,
+          this.VertexShaderSource,
+          this.FragmentShaderSource);
+    }
+  }
 
   public void Use() {
     if (this.isDisposed_) {
       return;
     }
 
-    if (!this.hasBeenChecked_) {
-      this.hasBeenChecked_ = true;
-
-      if (ASSERT_LINK) {
-        GL.GetProgram(
-            this.ProgramId,
-            GetProgramParameterName.LinkStatus,
-            out var linkStatus);
-
-        if (linkStatus == 0) {
-          var errorSb
-              = new StringBuilder("Failed to link shader program: ");
-
-          GL.GetProgram(
-              this.ProgramId,
-              GetProgramParameterName.InfoLogLength,
-              out var infoLogLength);
-          GL.GetProgramInfoLog(
-              this.ProgramId,
-              infoLogLength,
-              out _,
-              out var linkError);
-          errorSb.Append(linkError);
-
-          Asserts.Fail(errorSb.ToString());
-        }
-      }
-    }
+    this.EnsureLinked();
 
     GlUtil.UseProgram(this.ProgramId);
 
@@ -230,6 +273,8 @@ public sealed partial class GlShaderProgram : IShaderProgram {
     }
 
     public GlState? OwnerState { get; init; }
+    public bool IsLinkChecked { get; set; }
+    public bool NeedsBinarySave { get; set; }
     public required int ProgramId { get; init; }
     public required int VertexShaderId { get; init; }
     public required int FragmentShaderId { get; init; }
