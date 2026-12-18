@@ -31,6 +31,12 @@ public static class Cli {
                          Action? runDebug = null) {
     IEnumerable<Error>? errors = null;
 
+    if (args is [] or ["ui"]) {
+      ConsoleUtil.ShowConsole();
+      launchUi();
+      return;
+    }
+
     var massExporterOptionsModule
         = AssemblyBuilder
           .DefineDynamicAssembly(
