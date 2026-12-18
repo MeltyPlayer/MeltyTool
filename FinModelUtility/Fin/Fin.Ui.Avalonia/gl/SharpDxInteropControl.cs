@@ -122,17 +122,25 @@ public class SharpDxInteropControl : Control {
     var interop = await this.compositor_.TryGetCompositionGpuInterop();
     bool res;
     string info;
-    if (interop == null)
+    if (interop == null) {
       (res, info) = (
           false, "Compositor doesn't support interop for the current backend");
-    else
-      (res, info) = this.InitializeGraphicsResources(this.Surface, interop);
+    } else {
+      (res, info) = await this.InitializeGraphicsResourcesAsync(
+          this.Surface,
+          interop);
+    }
     this.info_ = info;
     this.initialized_ = res;
+    if (!res) {
+      return;
+    }
 
-    var bindingsContext = new GLFWBindingsContext();
-    Wgl.LoadBindings(bindingsContext);
-    GL.LoadBindings(bindingsContext);
+    if (this.prewarmedGlWindow_ == null) {
+      var bindingsContext = new GLFWBindingsContext();
+      Wgl.LoadBindings(bindingsContext);
+      GL.LoadBindings(bindingsContext);
+    }
 
     GlUtil.SwitchContext(this.openTkWindow_!.Context);
 
@@ -193,6 +201,7 @@ public class SharpDxInteropControl : Control {
   private DeviceContext? context_;
   private PixelSize lastSize_;
 
+  private PrewarmedGlWindow? prewarmedGlWindow_;
   private NativeWindow? openTkWindow_;
 
   /// <summary>
@@ -205,10 +214,11 @@ public class SharpDxInteropControl : Control {
     _ = task.Start();
   }
 
-  protected (bool success, string info) InitializeGraphicsResources(
-      CompositionDrawingSurface surface,
-      ICompositionGpuInterop interop
-  ) {
+  protected async Task<(bool success, string info)>
+      InitializeGraphicsResourcesAsync(
+          CompositionDrawingSurface surface,
+          ICompositionGpuInterop interop
+      ) {
     if (
         !interop.SupportedImageHandleTypes.Contains(
             KnownPlatformGraphicsExternalImageHandleTypes
@@ -220,21 +230,31 @@ public class SharpDxInteropControl : Control {
           "DXGI shared handle import is not supported by the current graphics backend"
       );
 
+    var d3d11Task = StartupPipeline.Instance.TryGet<D3d11DevicePrewarmTask>(
+                        out var prewarmTask)
+        ? prewarmTask.TakeOrCreateDeviceAsync()
+        : Task.Run(D3d11DevicePrewarmTask.CreateDevice);
+    var openGlTask = StartupPipeline.Instance.TryGet<OpenGlPrewarmTask>(
+                         out var openGlPrewarmTask)
+        ? openGlPrewarmTask.TryTakePrewarmedWindowAsync()
+        : Task.FromResult<PrewarmedGlWindow?>(null);
+
+    await Task.WhenAll(d3d11Task, openGlTask);
+
     string adapterDescription;
-    if (StartupPipeline.Instance.TryGet<D3d11DevicePrewarmTask>(
-            out var prewarmTask)) {
-      (this.device_, adapterDescription) = prewarmTask.TakeOrCreateDevice();
-    } else {
-      (this.device_, adapterDescription)
-          = D3d11DevicePrewarmTask.CreateDevice();
-    }
+    (this.device_, adapterDescription) = await d3d11Task;
     this.swapchain_ = new D3d11Swapchain(this.device_, interop, surface);
     this.context_ = this.device_.ImmediateContext;
 
-    var nativeWindowSettings = GlfwConstants.CreateNewNativeWindowSettings();
-    nativeWindowSettings.ClientSize = new(100, 100);
+    this.prewarmedGlWindow_ = await openGlTask;
+    if (this.prewarmedGlWindow_ != null) {
+      this.openTkWindow_ = this.prewarmedGlWindow_.Window;
+    } else {
+      var nativeWindowSettings = GlfwConstants.CreateNewNativeWindowSettings();
+      nativeWindowSettings.ClientSize = new(100, 100);
 
-    this.openTkWindow_ = new NativeWindow(nativeWindowSettings);
+      this.openTkWindow_ = new NativeWindow(nativeWindowSettings);
+    }
 
     return (
         true,
@@ -263,7 +283,12 @@ public class SharpDxInteropControl : Control {
       GlUtil.DrainPendingDeletions();
       this.openTkWindow_.Context.MakeNoneCurrent();
       GlUtil.ClearCurrentThreadContext();
-      this.openTkWindow_.Dispose();
+      if (this.prewarmedGlWindow_ != null) {
+        this.prewarmedGlWindow_.Dispose();
+        this.prewarmedGlWindow_ = null;
+      } else {
+        this.openTkWindow_.Dispose();
+      }
       this.openTkWindow_ = null;
     } else {
       this.teardownGl_();
@@ -302,7 +327,9 @@ public class SharpDxInteropControl : Control {
         size.Width,
         size.Height);
 
-    this.openTkWindow_!.ClientSize = (size.Width, size.Height);
+    if (this.prewarmedGlWindow_ == null) {
+      this.openTkWindow_!.ClientSize = (size.Width, size.Height);
+    }
     GlUtil.SetViewport(new Rectangle(0, 0, size.Width, size.Height));
   }
 }

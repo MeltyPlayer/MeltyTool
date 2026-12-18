@@ -42,9 +42,10 @@ public sealed class D3d11DevicePrewarmTask
     return Task.FromResult<(Device, string)?>(CreateDevice());
   }
 
-  public (Device device, string adapterDescription) TakeOrCreateDevice() {
+  public async Task<(Device device, string adapterDescription)>
+      TakeOrCreateDeviceAsync() {
     if (Interlocked.Exchange(ref this.consumed_, 1) == 0) {
-      var prewarmed = this.GetResultAsync().GetAwaiter().GetResult();
+      var prewarmed = await this.GetResultAsync();
       if (prewarmed != null) {
         return prewarmed.Value;
       }
