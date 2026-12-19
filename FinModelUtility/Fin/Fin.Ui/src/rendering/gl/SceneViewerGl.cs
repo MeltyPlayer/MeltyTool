@@ -6,7 +6,6 @@ using fin.io.web;
 using fin.math.rotations;
 using fin.model;
 using fin.model.skeleton;
-using fin.model.util;
 using fin.scene;
 using fin.scene.components;
 using fin.services;
@@ -24,10 +23,11 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
   private SceneRenderer? sceneRenderer_;
   private Vector3? sceneBoundsCenter_;
   private float sceneBoundsRadius_;
-  private float customSkyboxRadius_;
 
   private ISceneAreaInstance? singleArea_;
   private SceneNodeRenderer? customSkyboxRenderer_;
+  private float customSkyboxRadius_;
+  private SkyboxType customSkyboxType_;
 
   private ViewMatricesUbo? viewMatricesUbo_;
 
@@ -87,13 +87,16 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
         var areas = this.scene_?.Areas;
         this.singleArea_ = areas is { Count: 1 } ? areas[0] : null;
 
+        var skyboxObject = this.singleArea_?.CustomSkyboxObject;
         this.customSkyboxRenderer_
-            = this.singleArea_?.CustomSkyboxObject is { } customSkyboxObject
+            = skyboxObject is { } customSkyboxObject
                 ? new SceneNodeRenderer(customSkyboxObject)
             : null;
-        this.customSkyboxRadius_ = this.singleArea_?.CustomSkyboxObject != null
-            ? ComputeCustomSkyboxRadius_(this.singleArea_.CustomSkyboxObject)
+        this.customSkyboxRadius_ = skyboxObject != null
+            ? ComputeCustomSkyboxRadius_(skyboxObject)
             : 0;
+        this.customSkyboxType_ = this.singleArea_?.CustomSkyboxType ??
+                                 SkyboxType.UNDEFINED;
 
         this.UpdateSceneBounds_(this.scene_!);
 
@@ -191,9 +194,17 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
     }
 
     if (this.customSkyboxRadius_ > 0) {
+      var skyboxScale = this.GetSkyboxScale_();
+      var skyboxDistanceFromCamera = this.customSkyboxType_ switch {
+          SkyboxType.ATTACH_TO_CAMERA_XY => MathF.Abs(this.Camera.Position.Z),
+          SkyboxType.ORIGIN              => this.Camera.Position.Length(),
+          _                              => 0f,
+      };
       glFarPlane = MathF.Max(
           glFarPlane,
-          this.customSkyboxRadius_ * this.GlobalScale * 1.1f);
+          (skyboxDistanceFromCamera +
+           this.customSkyboxRadius_ * skyboxScale) *
+          1.1f);
     }
 
     if (this.ShowGrid) {
@@ -281,8 +292,20 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
         this.backgroundRenderer_.AspectRatio = hWidth / hHeight;
         this.backgroundRenderer_.Render();
       } else if (this.customSkyboxRenderer_ != null) {
-        GlTransform.Translate(this.Camera.Position);
-        GlTransform.Scale(this.GlobalScale);
+        switch (this.customSkyboxType_) {
+          case SkyboxType.ATTACH_TO_CAMERA_XYZ: {
+            GlTransform.Translate(this.Camera.Position);
+            break;
+          }
+          case SkyboxType.ATTACH_TO_CAMERA_XY: {
+            GlTransform.Translate(this.Camera.Position with {
+                Z = 0,
+            });
+            break;
+          }
+        }
+
+        GlTransform.Scale(this.GetSkyboxScale_());
         this.customSkyboxRenderer_.Render();
       } else {
         this.BackdropRenderer?.Render();
@@ -298,6 +321,11 @@ public sealed class SceneViewerGl : ISceneViewer, IRenderable {
       this.infiniteGridRenderer_.Render();
     }
   }
+
+  private float GetSkyboxScale_()
+    => this.customSkyboxType_ is SkyboxType.ATTACH_TO_CAMERA_XYZ
+        ? this.GlobalScale
+        : this.GlobalScale * this.ViewerScale;
 
   private void RenderScene_() {
     GlTransform.MatrixMode(TransformMatrixMode.MODEL);

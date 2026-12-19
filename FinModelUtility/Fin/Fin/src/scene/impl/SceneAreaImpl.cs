@@ -26,9 +26,16 @@ public partial class SceneImpl {
     public Color? BackgroundColor { get; set; }
     public IReadOnlyImage? BackgroundImage { get; set; }
     public float BackgroundImageScale { get; set; } = 1;
-    public ISceneNode? CustomSkyboxNode { get; set; }
 
-    public ISceneNode CreateCustomSkyboxNode()
-      => this.CustomSkyboxNode = new SceneNodeImpl();
+    public ISceneNode? CustomSkyboxNode { get; set; }
+    public SkyboxType CustomSkyboxType { get; set; }
+
+    public ISceneNode CreateCustomSkyboxNode(
+        SkyboxType skyboxType = SkyboxType.ATTACH_TO_CAMERA_XYZ) {
+      var skyboxNode = new SceneNodeImpl();
+      this.CustomSkyboxNode = skyboxNode;
+      this.CustomSkyboxType = skyboxType;
+      return skyboxNode;
+    }
   }
 }

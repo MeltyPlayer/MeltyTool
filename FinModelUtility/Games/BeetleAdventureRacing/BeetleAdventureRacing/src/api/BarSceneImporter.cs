@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 using bar.schema;
 
@@ -6,6 +6,7 @@ using fin.color;
 using fin.data.lazy;
 using fin.io;
 using fin.model;
+using fin.model.util;
 using fin.scene;
 using fin.util.sets;
 
@@ -55,8 +56,7 @@ public sealed class BarSceneFileImporter
             $"uven/{barSceneEntry.UvenIndex}.uven"),
         rootDirectory,
         files,
-        finArea,
-        rootNode);
+        finArea);
 
     return finScene;
   }
@@ -96,17 +96,18 @@ public sealed class BarSceneFileImporter
       IReadOnlyTreeFile uvenFile,
       IReadOnlyTreeDirectory rootDirectory,
       HashSet<IReadOnlyStandaloneFile> files,
-      ISceneArea area,
-      ISceneNode rootNode) {
+      ISceneArea area) {
     var fileChunks = uvenFile.ReadNew<FileChunks>(Endianness.BigEndian);
     var uven = new SchemaBinaryReader(fileChunks.Chunks[0].Buffer,
                                       Endianness.BigEndian)
         .ReadNew<Uven>();
 
-    var uvenNode = rootNode.AddChildNode();
-    uvenNode.Name = $"UVEN #{uvenFile.NameWithoutExtension}";
-
-    area.CreateCustomSkyboxNode();
+    var skyboxType = uven.Uvmds.Any(
+        t => t.Flags.HasFlag(UvenModelFlags.ATTACH_TO_CAMERA_XY))
+        ? SkyboxType.ATTACH_TO_CAMERA_XY
+        : SkyboxType.ORIGIN;
+    var skyboxNode = area.CreateCustomSkyboxNode(skyboxType);
+    skyboxNode.Name = $"UVEN #{uvenFile.NameWithoutExtension}";
     area.BackgroundColor = uven.ClearColor.ToSystemColor();
 
     foreach (var uvmdTuple in uven.Uvmds) {
@@ -116,8 +117,11 @@ public sealed class BarSceneFileImporter
                   $"uvmd/{uvmdTuple.UvmdIndex}.uvmd"),
               rootDirectory),
           false);
+      if (!uvmdTuple.Flags.HasFlag(UvenModelFlags.ENABLE_DEPTH_TEST)) {
+        finModel.DisableDepthOnAllMaterials();
+      }
       files.Add(finModel.Files);
-      var uvmdNode = uvenNode.AddChildNode();
+      var uvmdNode = skyboxNode.AddChildNode();
       uvmdNode.AddSceneModel(finModel);
       uvmdNode.SetMatrix(
           Matrix4x4.CreateFromQuaternion(

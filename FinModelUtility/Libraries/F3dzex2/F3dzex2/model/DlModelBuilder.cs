@@ -20,6 +20,7 @@ using fin.language.equations.fixedFunction.impl;
 using fin.model;
 using fin.model.impl;
 using fin.model.util;
+using fin.shaders.glsl;
 using fin.util.enums;
 using fin.util.linq;
 
@@ -40,7 +41,7 @@ public sealed partial class DlModelBuilder {
   private readonly LazyDictionary<(ISegmentChunk?, ImageParams), IReadOnlyImage>
       lazyImageDictionary_;
 
-  private readonly LazyDictionary<(ISegmentChunk?, TextureParams)?, IReadOnlyTexture?>
+  private readonly LazyDictionary<(ISegmentChunk?, TextureParams, Vector2 scrollSpeed, Vector2 offset)?, IReadOnlyTexture?>
       lazyTextureDictionary_;
 
   private readonly LazyDictionary<MaterialParams, IReadOnlyMaterial>
@@ -51,7 +52,13 @@ public sealed partial class DlModelBuilder {
   private readonly IF3dVertices vertices_;
   private bool isMaterialTransparent_ = false;
 
-  public float TransparentCutoff { get; set; } = .5f;
+  public float TransparentCutoff { get; set; }
+    = GlslConstants.MIN_ALPHA_BEFORE_DISCARD_MASK;
+
+  public Vector2 Texture0ScrollSpeed { get; set; }
+  public Vector2 Texture1ScrollSpeed { get; set; }
+  public Vector2 Texture0Offset { get; set; }
+  public Vector2 Texture1Offset { get; set; }
 
   /// <summary>
   ///   Each model gets its own DlModelBuilder, but they all need to share
@@ -167,7 +174,7 @@ public sealed partial class DlModelBuilder {
         });
 
     var textureByImageAndParams
-        = new Dictionary<(IReadOnlyImage, WrapMode wrapModeU, WrapMode wrapModeV, float repeatCountS, float repeatCountT, UvType uvType, int uvIndex), IReadOnlyTexture>();
+        = new Dictionary<(IReadOnlyImage, WrapMode wrapModeU, WrapMode wrapModeV, float repeatCountS, float repeatCountT, UvType uvType, int uvIndex, Vector2 scrollSpeed, Vector2 offset), IReadOnlyTexture>();
 
     // TODO: Deduplicate textures with exact same data
     this.lazyTextureDictionary_ =
@@ -176,7 +183,8 @@ public sealed partial class DlModelBuilder {
             return null;
           }
 
-          var (segment, textureParams) = segmentAndTextureParamsOrNull.Value;
+          var (segment, textureParams, scrollSpeed, offset)
+              = segmentAndTextureParamsOrNull.Value;
 
           var imageParams = textureParams.ImageParams;
           var image = this.lazyImageDictionary_[(segment, imageParams)];
@@ -196,13 +204,22 @@ public sealed partial class DlModelBuilder {
           if (DEDUPLICATE_TEXTURES) {
             if (textureByImageAndParams.TryGetValue(
                     (image, wrapModeU, wrapModeV, repeatCountS, repeatCountT,
-                     uvType, uvIndex),
+                     uvType, uvIndex, scrollSpeed, offset),
                     out var existingTexture)) {
               return existingTexture;
             }
           }
 
-          var texture = this.Model.MaterialManager.CreateTexture(image);
+          ITexture texture = scrollSpeed != Vector2.Zero
+              ? this.Model.MaterialManager.CreateScrollingTexture(
+                  image,
+                  scrollSpeed.X,
+                  scrollSpeed.Y)
+              : this.Model.MaterialManager.CreateTexture(image);
+
+          if (offset != Vector2.Zero) {
+            texture.TextureTransform.SetTranslation2d(offset);
+          }
 
           var color = this.vertices_.OverrideVertexColor;
           texture.Name = !imageParams.IsInvalid
@@ -220,7 +237,7 @@ public sealed partial class DlModelBuilder {
           texture.UvIndex = uvIndex;
 
           textureByImageAndParams[
-              (image, wrapModeU, wrapModeV, repeatCountS, repeatCountT, uvType, uvIndex)] = texture;
+              (image, wrapModeU, wrapModeV, repeatCountS, repeatCountT, uvType, uvIndex, scrollSpeed, offset)] = texture;
 
           return texture;
         });
@@ -245,14 +262,17 @@ public sealed partial class DlModelBuilder {
               if (materialParams.HardcodedTexture0 != null) {
                 texture0 = materialParams.HardcodedTexture0;
               } else {
-                (ISegmentChunk?, TextureParams)? segmentAndTextureParams0
-                    = materialParams.TextureParams0 != null
-                        ? (n64Hardware.Memory.GetSegmentOrNull(
-                               materialParams.TextureParams0
-                                             .SegmentedAddress >>
-                               24),
-                           materialParams.TextureParams0)
-                        : null;
+                (ISegmentChunk?, TextureParams, Vector2, Vector2)?
+                    segmentAndTextureParams0
+                        = materialParams.TextureParams0 != null
+                            ? (n64Hardware.Memory.GetSegmentOrNull(
+                                   materialParams.TextureParams0
+                                                 .SegmentedAddress >>
+                                   24),
+                               materialParams.TextureParams0,
+                               this.Texture0ScrollSpeed,
+                               this.Texture0Offset)
+                            : null;
                
                 var usesTexel0 = cycleParams0.DependsOnTexel(0) ||
                                  (cycleParams1?.DependsOnTexel(1) ?? false);
@@ -266,13 +286,16 @@ public sealed partial class DlModelBuilder {
               if (materialParams.HardcodedTexture1 != null) {
                 texture1 = materialParams.HardcodedTexture1;
               } else {
-                (ISegmentChunk?, TextureParams)? segmentAndTextureParams1
-                    = materialParams.TextureParams1 != null
-                        ? (n64Hardware.Memory.GetSegmentOrNull(
-                               materialParams.TextureParams1.SegmentedAddress >>
-                               24),
-                           materialParams.TextureParams1)
-                        : null;
+                (ISegmentChunk?, TextureParams, Vector2, Vector2)?
+                    segmentAndTextureParams1
+                        = materialParams.TextureParams1 != null
+                            ? (n64Hardware.Memory.GetSegmentOrNull(
+                                   materialParams.TextureParams1.SegmentedAddress >>
+                                   24),
+                               materialParams.TextureParams1,
+                               this.Texture1ScrollSpeed,
+                               this.Texture1Offset)
+                            : null;
 
                 var usesTexel1 = cycleParams0.DependsOnTexel(1) ||
                                  (cycleParams1?.DependsOnTexel(0) ?? false);
@@ -322,6 +345,7 @@ public sealed partial class DlModelBuilder {
               finMaterial.Name = (texture0 == null, texture1 == null) switch {
                   (false, false) => $"[{texture0.Name}]/[{texture1.Name}]",
                   (false, true)  => $"[{texture0.Name}]",
+                  (true, false)  => $"[{texture1.Name}]",
                   (true, true)   => $"material{this.lazyMaterialDictionary_.Count}_{materialParams.GetHashCode()}",
               };
               finMaterial.CullingMode = materialParams.CullingMode;
@@ -547,25 +571,34 @@ public sealed partial class DlModelBuilder {
               equations.CreateScalarOutput(FixedFunctionSource.OUTPUT_ALPHA,
                                            combinedAlpha);
 
-              ApplyBlendMode_(n64Hardware, finMaterial);
+              var transparencyType = GetTransparencyType_(n64Hardware);
+              ApplyBlendMode_(n64Hardware, finMaterial, transparencyType);
 
-              finMaterial.SetDefaultAlphaCompare(
-                  GetTransparencyType_(n64Hardware));
-
-              // Shamelessly stolen from:
-              // https://github.com/magcius/noclip.website/blob/main/src/zelview/f3dzex.ts#L109
-              /*if (!rdp.ZCompare) {
-                finMaterial.DepthCompareType = DepthCompareType.Always;
+              if (transparencyType == TransparencyType.MASK) {
+                finMaterial.SetAlphaCompare(AlphaCompareType.Greater,
+                                            this.TransparentCutoff);
               } else {
-                finMaterial.DepthCompareType = rdp.ZMode switch {
-                    ZMode.ZMODE_DEC => DepthCompareType.GEqual,
-                    _               => DepthCompareType.Greater,
-                };
+                finMaterial.SetDefaultAlphaCompare(transparencyType);
               }
 
-              finMaterial.DepthMode = rdp.ZUpdate
-                  ? DepthMode.READ_AND_WRITE
-                  : DepthMode.READ_ONLY;*/
+              var isRdpDepthConfigured = rdp.ZCompare ||
+                                         rdp.ZUpdate ||
+                                         rdp.ForceBlending ||
+                                         rdp.UseCoverageForAlpha ||
+                                         rdp.MultiplyCoverageWithAlpha;
+              if (isRdpDepthConfigured) {
+                if (!rdp.ZCompare) {
+                  finMaterial.DepthCompareType = DepthCompareType.Always;
+                }
+
+                finMaterial.DepthMode = rdp.ZUpdate
+                    ? DepthMode.READ_AND_WRITE
+                    : DepthMode.READ_ONLY;
+              } else {
+                finMaterial.DepthMode = rdp.ZMode == ZMode.ZMODE_OPA
+                    ? DepthMode.READ_AND_WRITE
+                    : DepthMode.READ_ONLY;
+              }
 
               finMaterial.IsDecal = rdp.ZMode is ZMode.ZMODE_DEC;
 
@@ -580,6 +613,12 @@ public sealed partial class DlModelBuilder {
     }
 
     var rdp = n64Hardware.Rdp;
+    if (rdp.ZMode == ZMode.ZMODE_OPA &&
+        (rdp.MultiplyCoverageWithAlpha ||
+         rdp.AlphaCompare != AlphaCompare.NONE)) {
+      return TransparencyType.MASK;
+    }
+
     var usesBlendAlpha =
         rdp.ForceBlending &&
         (rdp.B0 is BlenderB.G_BL_1MA ||
@@ -600,7 +639,8 @@ public sealed partial class DlModelBuilder {
 
   private static void ApplyBlendMode_(
       IN64Hardware n64Hardware,
-      IMaterial finMaterial) {
+      IMaterial finMaterial,
+      TransparencyType transparencyType) {
     // TODO: What does "FORCE_BL" do?
     // TODO: Is it possible to support two-cycle blending, maybe via a shader?
     // TODO: Figure out how to better support this
@@ -622,7 +662,9 @@ public sealed partial class DlModelBuilder {
         MultiplyCoverageWithAlpha: false
     };
 
-    if (doAdditiveBlending && !useCoverageInsteadOfAlpha) {
+    if (transparencyType == TransparencyType.TRANSPARENT &&
+        doAdditiveBlending &&
+        !useCoverageInsteadOfAlpha) {
       finMaterial.SetSimpleBlending(SimpleBlendMode.NORMAL);
     } else {
       finMaterial.SetSimpleBlending(SimpleBlendMode.NONE);

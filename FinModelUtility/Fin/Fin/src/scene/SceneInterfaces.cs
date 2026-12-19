@@ -35,6 +35,13 @@ public partial interface IScene : IResource, IDisposable {
   ILighting CreateLighting();
 }
 
+public enum SkyboxType {
+  UNDEFINED,
+  ATTACH_TO_CAMERA_XYZ,
+  ATTACH_TO_CAMERA_XY,
+  ORIGIN,
+}
+
 /// <summary>
 ///   A single area in a scene. This is used to split out the different
 ///   regions into separate pieces that can be loaded separately; for
@@ -52,7 +59,10 @@ public partial interface ISceneArea : IDisposable {
   new float BackgroundImageScale { get; set; }
 
   new ISceneNode? CustomSkyboxNode { get; set; }
-  ISceneNode CreateCustomSkyboxNode();
+  new SkyboxType CustomSkyboxType { get; set; }
+
+  ISceneNode CreateCustomSkyboxNode(
+      SkyboxType skyboxType = SkyboxType.ATTACH_TO_CAMERA_XYZ);
 }
 
 public enum SceneNodeTag {

@@ -41,5 +41,7 @@ public partial class SceneInstanceImpl {
       = sceneArea.CustomSkyboxNode != null
           ? new SceneNodeInstanceImpl(null, sceneArea.CustomSkyboxNode)
           : null;
+
+    public SkyboxType CustomSkyboxType => sceneArea.CustomSkyboxType;
   }
 }

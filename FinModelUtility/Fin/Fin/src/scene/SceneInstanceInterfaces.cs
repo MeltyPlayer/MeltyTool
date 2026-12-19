@@ -34,6 +34,7 @@ public partial interface ISceneAreaInstance : ITickable, IDisposable {
   new IReadOnlyList<ISceneNodeInstance> RootNodes { get; }
 
   new ISceneNodeInstance? CustomSkyboxObject { get; }
+  new SkyboxType CustomSkyboxType { get; }
 }
 
 /// <summary>

@@ -34,8 +34,17 @@ public sealed partial class Uven : IBinaryDeserializable {
   public UvmdTuple[] Uvmds { get; set; }
 }
 
+[Flags]
+public enum UvenModelFlags : byte {
+  ENABLE_DEPTH_TEST = 1 << 0,
+  UNK_1 = 1 << 1,
+  ENABLE_FOG = 1 << 2,
+  ATTACH_TO_CAMERA_XY = 1 << 3,
+  DISABLE_TEX_GEN = 1 << 4,
+}
+
 [BinarySchema]
 public sealed partial class UvmdTuple : IBinaryDeserializable {
   public ushort UvmdIndex { get; set; }
-  public byte UnkFlags { get; set; }
+  public UvenModelFlags Flags { get; set; }
 }

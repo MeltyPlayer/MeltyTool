@@ -35,6 +35,7 @@ public partial interface IMaterialManager {
   ITexture CreateTexture(IReadOnlyImage image);
   ITexture CreateTexture(IReadOnlyImage[] mipmapImages);
 
+  [Obsolete]
   IScrollingTexture CreateScrollingTexture(IReadOnlyImage imageData,
                                            float scrollSpeedX,
                                            float scrollSpeedY);
@@ -586,6 +587,7 @@ public partial interface ITextureTransform {
   new Matrix4x4 AsMatrix();
 }
 
+[Obsolete]
 public interface IScrollingTexture : ITexture {
   float ScrollSpeedX { get; }
   float ScrollSpeedY { get; }

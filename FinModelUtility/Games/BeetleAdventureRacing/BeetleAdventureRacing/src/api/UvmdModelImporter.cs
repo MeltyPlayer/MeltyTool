@@ -97,7 +97,9 @@ public sealed class UvmdModelFileImporter
     var rsp = n64Hardware.Rsp = new Rsp {
         GeometryMode = GeometryMode.G_LIGHTING
     };
-    var dlModelBuilder = new DlModelBuilder(n64Hardware, fileBundle, files);
+    var dlModelBuilder = new DlModelBuilder(n64Hardware, fileBundle, files) {
+        TransparentCutoff = .5f,
+    };
     var finModel = dlModelBuilder.Model;
 
     var finSkeletonRoot = finModel.Skeleton.Root;
@@ -328,6 +330,10 @@ public sealed class UvmdModelFileImporter
     if (isTextured) {
       uvtxData = uvtxDataByIndex[materialMesh.UvtxIndex];
       var (uvtx0, uvtx1, segments, displayList) = uvtxData.Value;
+      dlModelBuilder.Texture0ScrollSpeed = -uvtx0.TexScrollAnim0Velocity;
+      dlModelBuilder.Texture1ScrollSpeed = -uvtx0.TexScrollAnim1Velocity;
+      dlModelBuilder.Texture0Offset = Vector2.Zero;
+      dlModelBuilder.Texture1Offset = -uvtx0.TexScrollAnim1Offset;
       rdp.PaletteSegmentedAddress = 0x02000000;
 
       foreach (var (segmentIndex, segment) in segments) {
@@ -335,6 +341,11 @@ public sealed class UvmdModelFileImporter
       }
 
       dlModelBuilder.AddDl(displayList);
+    } else {
+      dlModelBuilder.Texture0ScrollSpeed = Vector2.Zero;
+      dlModelBuilder.Texture1ScrollSpeed = Vector2.Zero;
+      dlModelBuilder.Texture0Offset = Vector2.Zero;
+      dlModelBuilder.Texture1Offset = Vector2.Zero;
     }
 
     var isTranslucent = rdp.ForceBlending;
