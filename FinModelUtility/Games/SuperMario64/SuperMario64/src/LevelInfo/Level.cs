@@ -37,7 +37,7 @@ namespace sm64.LevelInfo {
 
     public AreaBackgroundInfo bgInfo = new AreaBackgroundInfo();
 
-    public Model3DLods AreaModel = new(sm64Hardware);
+    public Model3DLods AreaModel = new(sm64Hardware) { IsAreaModel = true };
     public CollisionMap collision = new CollisionMap();
 
     public List<Object3D> Objects = [];

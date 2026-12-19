@@ -3,6 +3,8 @@
 using f3dzex2.image;
 using f3dzex2.model;
 
+using fin.model;
+
 using sm64.LevelInfo;
 using sm64.memory;
 using sm64.scripts;
@@ -21,6 +23,7 @@ namespace sm64 {
     public byte? GeoSegment { get; set; }
     public uint GeoOffset { get; set; }
     public byte? GeoAreaId { get; set; }
+    public bool IsAreaModel { get; init; }
     public int AnimatedPartCount { get; set; }
     public (uint AnimTableSegmentedAddress, int AnimIndex)? DefaultAnimSource {
       get;
@@ -70,23 +73,20 @@ namespace sm64 {
     }
 
     public void AddDl(uint address,
-                      GeoDrawingLayer drawingLayer = GeoDrawingLayer.OPAQUE_WITH_AA) {
+                      GeoDrawingLayer drawingLayer = GeoDrawingLayer.OPAQUE_WITH_AA,
+                      IBoneWeights? activeBoneWeights = null) {
       var rdp = this.sm64Hardware_.Rdp;
+      var rsp = this.sm64Hardware_.Rsp;
       var previousOtherModeL = rdp.OtherModeL;
+      var previousBoneWeights = rsp.ActiveBoneWeights;
       rdp.OtherModeL = GetDefaultOtherModeL_(drawingLayer);
+      rsp.ActiveBoneWeights = activeBoneWeights;
       try {
-        rdp.ZMode = drawingLayer switch {
-            GeoDrawingLayer.OPAQUE_NO_AA or GeoDrawingLayer.OPAQUE_WITH_AA =>
-                ZMode.ZMODE_OPA,
-            GeoDrawingLayer.INTERSECTING_POLYGONS => ZMode.ZMODE_INTER,
-            GeoDrawingLayer.DECALS                => ZMode.ZMODE_DEC,
-            _                                     => ZMode.ZMODE_XLU,
-        };
-
         var displayList = new F3dParser().Parse(this.sm64Hardware_.Memory, address);
         this.Current2.Matrix = this.Node?.matrix.Impl ?? Matrix4x4.Identity;
         this.Current2.AddDl(displayList);
       } finally {
+        rsp.ActiveBoneWeights = previousBoneWeights;
         rdp.OtherModeL = previousOtherModeL;
       }
     }

@@ -1,8 +1,10 @@
 ﻿using System.Numerics;
 
 using f3dzex2.io;
+using f3dzex2.model;
 
 using fin.math.matrix.four;
+using fin.model;
 using fin.model.impl;
 using fin.schema.vector;
 
@@ -17,12 +19,20 @@ namespace sm64.Scripts {
       public Sm64IdlePose? IdlePose { get; } = idlePose;
       public int BoneIndex { get; set; }
       public int MaxBoneIndex { get; set; }
+
+      public HashSet<(DlModelBuilder lod, uint dlAddress, GeoDrawingLayer layer, Matrix4x4 matrix, bool isBillboard)>
+          AddedDisplayLists { get; } = [];
+
+      public Dictionary<(ModelImpl model, Vector3 pivot), IBoneWeights>
+          BillboardBoneWeights { get; } = [];
     }
 
     private sealed class SwitchFrame(int baseBone) {
       public int BaseBone { get; } = baseBone;
       public int MaxEndBone { get; set; } = baseBone;
       public int Depth { get; set; } = 1;
+      public int ChildIndex { get; set; }
+      public bool HasStartedChild { get; set; }
     }
 
     public void parse(
@@ -71,7 +81,8 @@ namespace sm64.Scripts {
         Level lvl,
         IGeoCommandList commandList,
         GeoScriptNode root,
-        PoseTraversalState poseState) {
+        PoseTraversalState poseState,
+        bool suppressGeometry = false) {
       var parent = root;
       var lastNode = root;
       var nodeStack = new Stack<GeoScriptNode>();
@@ -83,13 +94,22 @@ namespace sm64.Scripts {
       foreach (var command in commandList.Commands) {
         switch (command) {
           case GeoOpenNodeCommand: {
-            nodeStack.Push(parent);
-            parent = lastNode;
             if (pendingSwitch) {
+              nodeStack.Push(parent);
+              parent = lastNode;
               switchStack.Push(new SwitchFrame(poseState.BoneIndex));
               pendingSwitch = false;
-            } else if (switchStack.Count > 0) {
-              switchStack.Peek().Depth++;
+            } else {
+              if (switchStack.Count > 0) {
+                var top = switchStack.Peek();
+                if (top.Depth == 1 && ReferenceEquals(lastNode, parent)) {
+                  AdvanceSwitchChild_(top);
+                }
+                top.Depth++;
+              }
+
+              nodeStack.Push(parent);
+              parent = lastNode;
             }
             continue;
           }
@@ -124,57 +144,81 @@ namespace sm64.Scripts {
 
         pendingSwitch = false;
 
-        IReadOnlyFinMatrix4x4 mulMatrix;
-        if (command is GeoAnimatedPartCommand geoAnimatedPartCommand) {
-          var boneIdx = poseState.BoneIndex++;
-          poseState.MaxBoneIndex =
-              Math.Max(poseState.MaxBoneIndex, poseState.BoneIndex);
-
-          var idlePose = poseState.IdlePose;
-          if (idlePose != null) {
-            var pos = new Vector3(
-                geoAnimatedPartCommand.Translation.X,
-                geoAnimatedPartCommand.Translation.Y,
-                geoAnimatedPartCommand.Translation.Z);
-            if (boneIdx == 0) {
-              pos += idlePose.RootTranslation;
-            }
-
-            var rot = boneIdx < idlePose.BoneRotationsDegrees.Count
-                ? idlePose.BoneRotationsDegrees[boneIdx]
-                : Vector3.Zero;
-            mulMatrix = FinMatrix4x4Util
-                        .FromTranslation(pos)
-                        .MultiplyInPlace(CreateXyzRotationMatrix_(rot));
-          } else {
-            mulMatrix = this.CreateTranslationMatrix_(
-                geoAnimatedPartCommand.Translation);
-          }
-        } else {
-          mulMatrix = command switch {
-              GeoBillboardCommand geoBillboardCommand
-                  => this.CreateTranslationMatrix_(
-                      geoBillboardCommand.Translation),
-              GeoRotationCommand geoRotationCommand
-                  => this.CreateRotationMatrix_(geoRotationCommand.Rotation),
-              GeoScaleCommand geoScaleCommand
-                  => FinMatrix4x4Util.FromScale(geoScaleCommand.Scale / 65536.0f),
-              GeoTranslateAndRotateCommand geoTranslateAndRotateCommand
-                  => this.CreateTranslationAndRotationMatrix_(
-                      geoTranslateAndRotateCommand.Translation,
-                      geoTranslateAndRotateCommand.Rotation),
-              GeoTranslationCommand geoTranslationCommand
-                  => this.CreateTranslationMatrix_(
-                      geoTranslationCommand.Translation),
-              _ => FinMatrix4x4.IDENTITY,
-          };
+        if (switchStack.Count > 0 && switchStack.Peek().Depth == 1) {
+          AdvanceSwitchChild_(switchStack.Peek());
         }
 
-        // Multiply child transform on the left (mulMatrix * parent.matrix) in row-vector convention
-        // without mutating parent.matrix so sibling nodes stay isolated.
-        var current = new GeoScriptNode(
-            parent,
-            parent.matrix.Clone().MultiplyInPlace(mulMatrix));
+        var shouldEmitGeometry = !suppressGeometry &&
+                                 (mdlLods.IsAreaModel ||
+                                  IsInActiveSwitchCase_(switchStack));
+
+        GeoScriptNode current;
+        if (command is GeoBillboardCommand geoBillboardCommand) {
+          // SM64 geo_process_billboard transforms the translation into parent
+          // space and resets the upper 3x3 matrix to scale 1, discarding ancestor
+          // scales and rotations while preserving world translation.
+          var worldPos = Vector3.Transform(
+              new Vector3(geoBillboardCommand.Translation.X,
+                          geoBillboardCommand.Translation.Y,
+                          geoBillboardCommand.Translation.Z),
+              parent.matrix.Impl);
+          current = new GeoScriptNode(
+              parent,
+              FinMatrix4x4Util.FromTranslation(worldPos)) {
+              BillboardPivot = worldPos,
+          };
+        } else {
+          IReadOnlyFinMatrix4x4 mulMatrix;
+          if (command is GeoAnimatedPartCommand geoAnimatedPartCommand) {
+            var boneIdx = poseState.BoneIndex++;
+            poseState.MaxBoneIndex =
+                Math.Max(poseState.MaxBoneIndex, poseState.BoneIndex);
+
+            var idlePose = poseState.IdlePose;
+            if (idlePose != null) {
+              var pos = new Vector3(
+                  geoAnimatedPartCommand.Translation.X,
+                  geoAnimatedPartCommand.Translation.Y,
+                  geoAnimatedPartCommand.Translation.Z);
+              if (boneIdx == 0) {
+                pos += idlePose.RootTranslation;
+              }
+
+              var rot = boneIdx < idlePose.BoneRotationsDegrees.Count
+                  ? idlePose.BoneRotationsDegrees[boneIdx]
+                  : Vector3.Zero;
+              mulMatrix = FinMatrix4x4Util
+                          .FromTranslation(pos)
+                          .MultiplyInPlace(CreateXyzRotationMatrix_(rot));
+            } else {
+              mulMatrix = this.CreateTranslationMatrix_(
+                  geoAnimatedPartCommand.Translation);
+            }
+          } else {
+            mulMatrix = command switch {
+                GeoRotationCommand geoRotationCommand
+                    => this.CreateRotationMatrix_(geoRotationCommand.Rotation),
+                GeoScaleCommand geoScaleCommand
+                    => FinMatrix4x4Util.FromScale(geoScaleCommand.Scale / 65536.0f),
+                GeoTranslateAndRotateCommand geoTranslateAndRotateCommand
+                    => this.CreateTranslationAndRotationMatrix_(
+                        geoTranslateAndRotateCommand.Translation,
+                        geoTranslateAndRotateCommand.Rotation),
+                GeoTranslationCommand geoTranslationCommand
+                    => this.CreateTranslationMatrix_(
+                        geoTranslationCommand.Translation),
+                _ => FinMatrix4x4.IDENTITY,
+            };
+          }
+
+          // Multiply child transform on the left (mulMatrix * parent.matrix) in row-vector convention
+          // without mutating parent.matrix so sibling nodes stay isolated.
+          current = new GeoScriptNode(
+              parent,
+              parent.matrix.Clone().MultiplyInPlace(mulMatrix)) {
+              BillboardPivot = parent.BillboardPivot,
+          };
+        }
         current.ID = id++;
         current.parent = parent;
         lastNode = current;
@@ -191,7 +235,8 @@ namespace sm64.Scripts {
                       lvl,
                       commandWithBranch.GeoCommandList,
                       current,
-                      poseState);
+                      poseState,
+                      !shouldEmitGeometry);
           }
 
           if (!commandWithBranch.StoreReturnAddress) {
@@ -203,12 +248,13 @@ namespace sm64.Scripts {
           mdlLods.AddLod(current);
         }
 
-        if (command is IGeoCommandWithDisplayList commandWithDisplayList) {
-          this.AddDisplayList(
+        if (shouldEmitGeometry &&
+            command is IGeoCommandWithDisplayList commandWithDisplayList) {
+          AddDisplayList_(
               mdlLods,
-              lvl,
               commandWithDisplayList.DisplayListSegmentedAddress,
-              commandWithDisplayList.DrawingLayer);
+              commandWithDisplayList.DrawingLayer,
+              poseState);
         }
 
         if (!pendingSwitch &&
@@ -252,14 +298,82 @@ namespace sm64.Scripts {
              FinMatrix4x4Util.FromRotation(
                  new RotationImpl().SetDegrees(0, 0, rotation.Z)));
 
+    private static void AdvanceSwitchChild_(SwitchFrame frame) {
+      if (frame.HasStartedChild) {
+        frame.ChildIndex++;
+      } else {
+        frame.HasStartedChild = true;
+      }
+    }
+
+    private static bool IsInActiveSwitchCase_(Stack<SwitchFrame> switchStack) {
+      foreach (var frame in switchStack) {
+        if (frame.ChildIndex > 0) {
+          return false;
+        }
+      }
+
+      return true;
+    }
+
     public void AddDisplayList(
         Model3DLods mdlLods,
         Level lvl,
         uint? displayListAddress,
-        GeoDrawingLayer drawingLayer = GeoDrawingLayer.OPAQUE_WITH_AA) {
-      if ((displayListAddress ?? 0) != 0) {
-        mdlLods.AddDl(displayListAddress.Value, drawingLayer);
+        GeoDrawingLayer drawingLayer = GeoDrawingLayer.OPAQUE_WITH_AA)
+      => AddDisplayList_(mdlLods, displayListAddress, drawingLayer, null);
+
+    private static void AddDisplayList_(
+        Model3DLods mdlLods,
+        uint? displayListAddress,
+        GeoDrawingLayer drawingLayer,
+        PoseTraversalState? poseState) {
+      if ((displayListAddress ?? 0) == 0) {
+        return;
       }
+
+      var node = mdlLods.Node;
+      var matrix = node?.matrix.Impl ?? Matrix4x4.Identity;
+      var isBillboard = node?.BillboardPivot != null;
+      if (poseState == null ||
+          poseState.AddedDisplayLists.Add(
+              (mdlLods.Current2,
+               displayListAddress!.Value,
+               drawingLayer,
+               matrix,
+               isBillboard))) {
+        IBoneWeights? billboardBoneWeights = null;
+        if (node?.BillboardPivot is { } pivot) {
+          billboardBoneWeights =
+              GetOrCreateBillboardBoneWeights_(mdlLods.Current2.Model,
+                                               pivot,
+                                               poseState);
+        }
+
+        mdlLods.AddDl(displayListAddress!.Value,
+                      drawingLayer,
+                      billboardBoneWeights);
+      }
+    }
+
+    private static IBoneWeights GetOrCreateBillboardBoneWeights_(
+        ModelImpl model,
+        Vector3 pivot,
+        PoseTraversalState? poseState) {
+      if (poseState != null &&
+          poseState.BillboardBoneWeights.TryGetValue((model, pivot),
+                                                     out var existing)) {
+        return existing;
+      }
+
+      var billboardBone = model.Skeleton.Root.AddChild(pivot.X, pivot.Y, pivot.Z);
+      billboardBone.AlwaysFaceTowardsCamera(FaceTowardsCameraType.YAW_AND_PITCH);
+      var boneWeights = model.Skin.GetOrCreateBoneWeights(
+          VertexSpace.RELATIVE_TO_BONE,
+          billboardBone);
+
+      poseState?.BillboardBoneWeights[(model, pivot)] = boneWeights;
+      return boneWeights;
     }
   }
 }

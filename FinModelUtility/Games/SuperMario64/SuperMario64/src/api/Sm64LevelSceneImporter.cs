@@ -153,9 +153,31 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
 
     finObject.SetScale(scale, scale, scale);
     if (billboard) {
-      finModel.Skeleton.Root.AlwaysFaceTowardsCamera(
-          FaceTowardsCameraType.YAW_ONLY,
-          QuaternionUtil.CreateZyxRadians(-MathF.PI / 2, 0, 0));
+      ConfigureBillboard(finModel);
     }
+  }
+
+  /// <summary>
+  ///   Binds unbound vertices to the root bone and configures yaw-only
+  ///   billboarding so static props rotate toward the camera.
+  /// </summary>
+  public static void ConfigureBillboard(IModel finModel) {
+    if (finModel.Skeleton.Root.FaceTowardsCameraType !=
+        FaceTowardsCameraType.NONE) {
+      return;
+    }
+
+    var rootBoneWeights = finModel.Skin.GetOrCreateBoneWeights(
+        VertexSpace.RELATIVE_TO_BONE,
+        finModel.Skeleton.Root);
+    foreach (var vertex in finModel.Skin.Vertices) {
+      if (vertex.BoneWeights == null) {
+        vertex.SetBoneWeights(rootBoneWeights);
+      }
+    }
+
+    finModel.Skeleton.Root.AlwaysFaceTowardsCamera(
+        FaceTowardsCameraType.YAW_ONLY,
+        QuaternionUtil.CreateZyxRadians(-MathF.PI / 2, 0, 0));
   }
 }
