@@ -35,7 +35,11 @@ public sealed class GauntletDarkLegacyWorldModelFileBundle
 public sealed class GauntletDarkLegacyWorldModelImporter
     : IModelImporter<GauntletDarkLegacyWorldModelImporter,
         GauntletDarkLegacyWorldModelFileBundle> {
-  public IModel Import(GauntletDarkLegacyWorldModelFileBundle fileBundle) {
+  public IModel Import(GauntletDarkLegacyWorldModelFileBundle fileBundle)
+    => this.Import(fileBundle, fileBundle.WorldsFile.ReadNew<Worlds>());
+
+  internal IModel Import(GauntletDarkLegacyWorldModelFileBundle fileBundle,
+                         Worlds worlds) {
     var objects = fileBundle.ObjectsFile.ReadNew<Objects>();
     var anim = fileBundle.AnimFile.ReadNew<Anim>();
 
@@ -47,7 +51,7 @@ public sealed class GauntletDarkLegacyWorldModelImporter
             fileBundle.AnimFile,
             fileBundle.TexturesFile,
         ]),
-        fileBundle.WorldsFile.ReadNew<Worlds>(),
+        worlds,
         objects,
         anim,
         fileBundle.TexturesFile,

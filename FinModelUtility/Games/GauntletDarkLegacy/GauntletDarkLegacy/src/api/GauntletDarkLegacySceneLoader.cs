@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System.Collections.Concurrent;
+using System.Drawing;
 
 using fin.data.lazy;
 using fin.io;
@@ -40,60 +41,78 @@ public sealed class GauntletDarkLegacySceneImporter
     finArea.CreateCustomSkyboxNode();
     finArea.BackgroundColor = Color.Black;
 
-    var mapNode = finArea.AddRootNode();
-    mapNode.AddComponent(
-        new SimpleModelRenderComponent(
-            new GauntletDarkLegacyWorldModelImporter().Import(
-                new GauntletDarkLegacyWorldModelFileBundle {
-                    WorldsFile = fileBundle.WorldsFile,
-                    ObjectsFile = fileBundle.ObjectsFile,
-                    AnimFile = fileBundle.AnimFile,
-                    TexturesFile = fileBundle.TexturesFile
-                })));
+    var worlds = fileBundle.WorldsFile.ReadNew<Worlds>();
+
+    var worldModelTask = Task.Run(
+        () => new GauntletDarkLegacyWorldModelImporter().Import(
+            new GauntletDarkLegacyWorldModelFileBundle {
+                WorldsFile = fileBundle.WorldsFile,
+                ObjectsFile = fileBundle.ObjectsFile,
+                AnimFile = fileBundle.AnimFile,
+                TexturesFile = fileBundle.TexturesFile
+            },
+            worlds));
 
     var monstersDirectory = fileBundle.MonstersDirectory;
+    var monsterBundles = new List<(string description,
+        GauntletDarkLegacyModelFileBundle bundle)>();
+    var seenDescriptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    foreach (var itemInstance in worlds.ItemInstances) {
+      var description =
+          worlds.ItemInstanceInfos[itemInstance.InstanceIndex].Description;
+      if (!seenDescriptions.Add(description)) {
+        continue;
+      }
 
-    var modelImporter = new GauntletDarkLegacyModelImporter();
+      if (monstersDirectory.TryToGetExistingSubdir(
+              description,
+              out var monsterDirectory) &&
+          monsterDirectory.TryToGetExistingFile(
+              "objects.ngc",
+              out var objectsFile) &&
+          monsterDirectory.TryToGetExistingFile(
+              "ANIM.PS2",
+              out var animFile) &&
+          monsterDirectory.TryToGetExistingFile(
+              "textures.ngc",
+              out var texturesFile)) {
+        monsterBundles.Add((description, new GauntletDarkLegacyModelFileBundle {
+            ObjectsFile = objectsFile,
+            AnimFile = animFile,
+            TexturesFile = texturesFile,
+            IncludeMeshAnimations = false,
+        }));
+      }
+    }
 
-    var lazyModels =
-        new LazyCaseInvariantStringDictionary<IReadOnlyModel?>(description => {
-          if (monstersDirectory.TryToGetExistingSubdir(
-                  description,
-                  out var monsterDirectory)) {
-            if (monsterDirectory.TryToGetExistingFile(
-                    "objects.ngc",
-                    out var objectsFile) &&
-                monsterDirectory.TryToGetExistingFile(
-                    "ANIM.PS2",
-                    out var animFile) &&
-                monsterDirectory.TryToGetExistingFile(
-                    "textures.ngc",
-                    out var texturesFile)) {
-              return modelImporter.Import(new GauntletDarkLegacyModelFileBundle {
-                  ObjectsFile = objectsFile,
-                  AnimFile = animFile,
-                  TexturesFile = texturesFile,
-                  IncludeMeshAnimations = false,
-              });
-            }
-          }
-
-          return null;
+    var modelsByDescription = new ConcurrentDictionary<string, IReadOnlyModel>(
+        StringComparer.OrdinalIgnoreCase);
+    Parallel.ForEach(
+        monsterBundles,
+        monsterBundle => {
+          modelsByDescription[monsterBundle.description] =
+              new GauntletDarkLegacyModelImporter().Import(
+                  monsterBundle.bundle);
         });
-    var lazyComponents =
-        new LazyCaseInvariantStringDictionary<
-            SimpleModelRenderComponent?>(description => {
-          var model = lazyModels[description];
-          return model != null ? new SimpleModelRenderComponent(model) : null;
-        });
 
-    var worlds = fileBundle.WorldsFile.ReadNew<Worlds>();
+    var mapNode = finArea.AddRootNode();
+    mapNode.AddComponent(
+        new SimpleModelRenderComponent(worldModelTask.GetAwaiter().GetResult()));
+
+    var componentsByDescription =
+        new Dictionary<string, SimpleModelRenderComponent>(
+            modelsByDescription.Count,
+            StringComparer.OrdinalIgnoreCase);
+    foreach (var (description, model) in modelsByDescription) {
+      componentsByDescription[description] = new SimpleModelRenderComponent(model);
+    }
+
     foreach (var itemInstance in worlds.ItemInstances) {
       var itemInstanceInfo =
           worlds.ItemInstanceInfos[itemInstance.InstanceIndex];
 
-      var component = lazyComponents[itemInstanceInfo.Description];
-      if (component != null) {
+      if (componentsByDescription.TryGetValue(itemInstanceInfo.Description,
+                                              out var component)) {
         var itemNode = finArea.AddRootNode();
         itemNode.Name = itemInstanceInfo.Description;
 
