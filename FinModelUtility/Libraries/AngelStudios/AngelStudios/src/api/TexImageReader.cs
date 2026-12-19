@@ -1,9 +1,5 @@
-﻿using System.Drawing;
-
-using BCnEncoder.Decoder;
-using BCnEncoder.Shared;
-
-using CommunityToolkit.HighPerformance;
+﻿using System;
+using System.Drawing;
 
 using fin.image;
 using fin.image.formats;
@@ -12,8 +8,6 @@ using fin.image.io.pixel;
 using fin.io;
 
 using schema.binary;
-
-using SixLabors.ImageSharp.PixelFormats;
 
 
 namespace xmod.api;
@@ -35,65 +29,24 @@ public sealed class TexImageReader {
                                .ReadImage(br);
     }
 
-    // Otherwise, this is DXT.
-    ColorRgba32[] loadedDxt;
-    IImage image;
-    PixelFormat pixelFormat;
-    switch (imageType) {
-      // DXT1
-      case 22: {
-        pixelFormat = PixelFormat.DXT1;
-        var expectedLength = width * height / 16 * (2 + 2 + 4);
-
-        br.Position = 0xe;
-        var bytes = br.ReadBytes(expectedLength);
-
-        loadedDxt =
-            new BcDecoder().DecodeRaw(bytes,
-                                      width,
-                                      height,
-                                      CompressionFormat.Bc1);
-        break;
-      }
-      // DXT3
-      case 14: {
-        pixelFormat = PixelFormat.DXT3;
-        var expectedLength = width * height / 16 * (8 + 2 + 2 + 4);
-
-        br.Position = 0xe;
-        var bytes = br.ReadBytes(expectedLength);
-
-        loadedDxt =
-            new BcDecoder().DecodeRaw(bytes,
-                                      width,
-                                      height,
-                                      CompressionFormat.Bc2);
-        break;
-      }
-      // DXT5
-      case 26: {
-        pixelFormat = PixelFormat.DXT5;
-        var expectedLength = width * height / 16 * (8 + 2 + 2 + 4);
-
-        br.Position = 0xe;
-        var bytes = br.ReadBytes(expectedLength);
-
-        loadedDxt =
-            new BcDecoder().DecodeRaw(bytes,
-                                      width,
-                                      height,
-                                      CompressionFormat.Bc3);
-        break;
-      }
-      default:
-        return FinImage.Create1x1FromColor(Color.Magenta);
+    (PixelFormat pixelFormat, int blockBytes)? dxtSpec = imageType switch {
+        22 => (PixelFormat.DXT1, 8),
+        14 => (PixelFormat.DXT3, 16),
+        26 => (PixelFormat.DXT5, 16),
+        _  => null,
+    };
+    if (dxtSpec == null) {
+      return FinImage.Create1x1FromColor(Color.Magenta);
     }
 
-    var rgbaImage = new Rgba32Image(pixelFormat, width, height);
-    image = rgbaImage;
-    using var imageLock = rgbaImage.Lock();
-    loadedDxt.AsSpan().Cast<ColorRgba32, Rgba32>().CopyTo(imageLock.Pixels);
+    var (pixelFormat, blockBytes) = dxtSpec.Value;
+    var expectedLength = Math.Max(1, (width + 3) >> 2) *
+                         Math.Max(1, (height + 3) >> 2) *
+                         blockBytes;
 
-    return image;
+    br.Position = 0xe;
+    var bytes = br.ReadBytes(expectedLength);
+
+    return new DxtCompressedImage(pixelFormat, width, height, bytes);
   }
 }

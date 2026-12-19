@@ -40,6 +40,10 @@ public static class AvaloniaBitmapUtil {
     var stride = 4 * image.Width;
 
     switch (image) {
+      case DxtCompressedImage dxtImage: {
+        bitmap = dxtImage.AsRgba32Image().AsAvaloniaImage();
+        break;
+      }
       case Rgba32Image rgba32Image: {
         using var fastLock = rgba32Image.Lock();
         fixed (Rgba32* ptr = &fastLock.Pixels.GetPinnableReference()) {
@@ -118,6 +122,15 @@ public static class AvaloniaBitmapUtil {
     var height = src.Height;
 
     switch (src) {
+      case DxtCompressedImage dxtImage: {
+        BlitFinImageIntoArray_(
+            dxtImage.AsRgba32Image(),
+            dstMemory,
+            baseDstX,
+            baseDstY,
+            dstStride);
+        return;
+      }
       case Rgba32Image rgba32Image: {
         var dstSpan = dstMemory.Span;
         var dstX = baseDstX;

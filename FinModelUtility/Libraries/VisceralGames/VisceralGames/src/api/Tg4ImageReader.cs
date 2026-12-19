@@ -1,13 +1,12 @@
+using System;
 using System.Drawing;
-
-using BCnEncoder.Decoder;
-using BCnEncoder.Shared;
-
-using CommunityToolkit.HighPerformance;
+using System.IO;
+using System.Threading.Tasks;
 
 using fin.image;
 using fin.image.formats;
 using fin.image.io;
+using fin.image.io.dxt;
 using fin.image.io.pixel;
 using fin.io;
 
@@ -23,7 +22,7 @@ public record Tg4ImageFileBundle {
 }
 
 public sealed class Tg4ImageReader {
-  public IImage ReadImage(Tg4ImageFileBundle bundle) {
+  public unsafe IImage ReadImage(Tg4ImageFileBundle bundle) {
     var headerFile = bundle.Tg4hFile;
     var dataFile = bundle.Tg4dFile;
 
@@ -81,79 +80,70 @@ public sealed class Tg4ImageReader {
       }
     }
 
-    CompressionFormat? compressionFormat = format switch {
-        "DXT1c"      => CompressionFormat.Bc1,
-        "DXT1a"      => CompressionFormat.Bc1WithAlpha,
-        "DXT3"       => CompressionFormat.Bc2,
-        "DXT5"       => CompressionFormat.Bc3,
-        "DXT5_NM"    => CompressionFormat.Bc3,
-        "DXT5_YCOCG" => CompressionFormat.Bc3,
+    (PixelFormat imageFormat, int blockBytes)? dxtSpec = format switch {
+        "DXT1c"      => (PixelFormat.DXT1, 8),
+        "DXT1a"      => (PixelFormat.DXT1A, 8),
+        "DXT3"       => (PixelFormat.DXT3, 16),
+        "DXT5"       => (PixelFormat.DXT5, 16),
+        "DXT5_NM"    => (PixelFormat.DXT5, 16),
+        "DXT5_YCOCG" => (PixelFormat.DXT5, 16),
         _            => null,
     };
 
-    if (compressionFormat == null) {
+    if (dxtSpec == null) {
       return FinImage.Create1x1FromColor(Color.Magenta);
     }
 
-    var isNormal = format == "DXT5_NM";
-    var isYCoCg = format == "DXT5_YCOCG";
-
-    var imageFormat = compressionFormat switch {
-        CompressionFormat.Bc1          => PixelFormat.DXT1,
-        CompressionFormat.Bc1WithAlpha => PixelFormat.DXT1A,
-        CompressionFormat.Bc2          => PixelFormat.DXT3,
-        CompressionFormat.Bc3          => PixelFormat.DXT5,
-        _                              => throw new ArgumentOutOfRangeException()
-    };
-
-    var bcDecoder = new BcDecoder();
-    bcDecoder.Options.IsParallel = true;
+    var (imageFormat, blockBytes) = dxtSpec.Value;
+    var expectedLength = Math.Max(1, (width + 3) >> 2) *
+                         Math.Max(1, (height + 3) >> 2) *
+                         blockBytes;
 
     using var dataS = dataFile.OpenRead();
-    var loadedDxt = bcDecoder
-                    .DecodeRaw(dataS, width, height, compressionFormat.Value)
-                    .AsSpan();
+    var byteCount = (int) Math.Min(expectedLength, dataS.Length);
+    var compressedBytes = GC.AllocateUninitializedArray<byte>(byteCount);
+    dataS.ReadExactly(compressedBytes);
 
-    var rgbaImage = new Rgba32Image(imageFormat, width, height);
-    using var dstLock = rgbaImage.Lock();
+    var isNormal = format == "DXT5_NM";
+    var isYCoCg = format == "DXT5_YCOCG";
+    if (!isNormal && !isYCoCg) {
+      return new DxtCompressedImage(
+          imageFormat,
+          width,
+          height,
+          compressedBytes);
+    }
+
+    var rgbaImage = DxtDecoder.DecodeDxt5(compressedBytes, width, height);
+    using var dstLock = rgbaImage.UnsafeLock();
+    var pixels = dstLock.pixelScan0;
+    var pixelCount = dstLock.lengthInPixels;
 
     if (isNormal) {
-      var dst = dstLock.Pixels;
-      for (var y = 0; y < height; y++) {
-        for (var x = 0; x < width; ++x) {
-          var i = y * width + x;
-
-          var src = loadedDxt[i];
-          var nx = src.a / 255f * 2f - 1f;
-          var ny = src.g / 255f * 2f - 1f;
-          var nz = MathF.Sqrt(MathF.Max(0f, 1f - nx * nx - ny * ny));
-          var bz = (byte) Math.Clamp(MathF.Round((nz * 0.5f + 0.5f) * 255f),
-                                     0f,
-                                     255f);
-          dst[i] = new Rgba32(src.a, src.g, bz, 255);
-        }
-      }
-    } else if (isYCoCg) {
-      var dst = dstLock.Pixels;
-      const float offset = 128f / 255f;
-      for (var y = 0; y < height; y++) {
-        for (var x = 0; x < width; ++x) {
-          var i = y * width + x;
-
-          var src = loadedDxt[i];
-          var scale = src.b / 8f + 1f;
-          var co = (src.r / 255f - offset) / scale;
-          var cg = (src.g / 255f - offset) / scale;
-          var lum = src.a / 255f;
-
-          var r = (byte) Math.Clamp(MathF.Round((lum + co - cg) * 255f), 0f, 255f);
-          var g = (byte) Math.Clamp(MathF.Round((lum + cg) * 255f), 0f, 255f);
-          var b = (byte) Math.Clamp(MathF.Round((lum - co - cg) * 255f), 0f, 255f);
-          dst[i] = new Rgba32(r, g, b, 255);
-        }
+      for (var i = 0; i < pixelCount; ++i) {
+        var src = pixels[i];
+        var nx = src.A / 255f * 2f - 1f;
+        var ny = src.G / 255f * 2f - 1f;
+        var nz = MathF.Sqrt(MathF.Max(0f, 1f - nx * nx - ny * ny));
+        var bz = (byte) Math.Clamp(MathF.Round((nz * 0.5f + 0.5f) * 255f),
+                                   0f,
+                                   255f);
+        pixels[i] = new Rgba32(src.A, src.G, bz, 255);
       }
     } else {
-      loadedDxt.AsBytes().CopyTo(dstLock.Bytes);
+      const float offset = 128f / 255f;
+      for (var i = 0; i < pixelCount; ++i) {
+        var src = pixels[i];
+        var scale = src.B / 8f + 1f;
+        var co = (src.R / 255f - offset) / scale;
+        var cg = (src.G / 255f - offset) / scale;
+        var lum = src.A / 255f;
+
+        var r = (byte) Math.Clamp(MathF.Round((lum + co - cg) * 255f), 0f, 255f);
+        var g = (byte) Math.Clamp(MathF.Round((lum + cg) * 255f), 0f, 255f);
+        var b = (byte) Math.Clamp(MathF.Round((lum - co - cg) * 255f), 0f, 255f);
+        pixels[i] = new Rgba32(r, g, b, 255);
+      }
     }
 
     return rgbaImage;

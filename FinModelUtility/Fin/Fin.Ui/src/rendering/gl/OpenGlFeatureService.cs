@@ -45,6 +45,10 @@ public static class OpenGlFeatureServiceTester {
           extensions.Contains("GL_ARB_clip_control") ||
           extensions.Contains("GL_EXT_clip_control");
 
+    OpenGlFeatureService.SupportsS3tc
+        = !OpenGlVersionService.Es &&
+          extensions.Contains("GL_EXT_texture_compression_s3tc");
+
     var vendor = GL.GetString(StringName.Vendor) ?? string.Empty;
     var renderer = GL.GetString(StringName.Renderer) ?? string.Empty;
     var version = GL.GetString(StringName.Version) ?? string.Empty;

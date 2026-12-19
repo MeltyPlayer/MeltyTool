@@ -318,7 +318,7 @@ public static class DxtDecoder {
   private static float GammaToLinear(float gamma)
     => MathF.Pow(gamma, 1 / 2.2f);
 
-  public static IImage DecompressDxt5a(
+  public static unsafe IImage DecompressDxt5a(
       byte[] src,
       int srcOffset,
       int width,
@@ -329,65 +329,54 @@ public static class DxtDecoder {
 
     var imageSize = width * height / 2;
 
-    var monoTable = new byte[8];
-    var rIndices = new byte[16];
+    var monoTable = stackalloc byte[8];
 
     var bitmap = new L8Image(PixelFormat.DXT5A, width, height);
-    using var imageLock = bitmap.Lock();
-    var ptr = imageLock.Pixels;
+    using var imageLock = bitmap.UnsafeLock();
+    var ptr = imageLock.byteScan0;
 
-    for (var i = 0; i < imageSize; i += 8) {
-      var iOff = srcOffset + i;
+    fixed (byte* srcBase = src) {
+      var srcPtr = srcBase + srcOffset;
+      for (var i = 0; i < imageSize; i += 8) {
+        var block = *(ulong*) (srcPtr + i);
 
-      // Gathers up color palette.
-      var mono0 = monoTable[0] = src[iOff + 0];
-      var mono1 = monoTable[1] = src[iOff + 1];
+        var mono0 = monoTable[0] = (byte) (block & 0xFF);
+        var mono1 = monoTable[1] = (byte) ((block >> 8) & 0xFF);
 
-      var useEightIndexMode = mono0 > mono1;
-      if (useEightIndexMode) {
-        monoTable[2] = (byte) ((6 * mono0 + 1 * mono1) / 7f);
-        monoTable[3] = (byte) ((5 * mono0 + 2 * mono1) / 7f);
-        monoTable[4] = (byte) ((4 * mono0 + 3 * mono1) / 7f);
-        monoTable[5] = (byte) ((3 * mono0 + 4 * mono1) / 7f);
-        monoTable[6] = (byte) ((2 * mono0 + 5 * mono1) / 7f);
-        monoTable[7] = (byte) ((1 * mono0 + 6 * mono1) / 7f);
-      } else {
-        monoTable[2] = (byte) ((4 * mono0 + 1 * mono1) / 5f);
-        monoTable[3] = (byte) ((3 * mono0 + 2 * mono1) / 5f);
-        monoTable[4] = (byte) ((2 * mono0 + 3 * mono1) / 5f);
-        monoTable[5] = (byte) ((1 * mono0 + 4 * mono1) / 5f);
-        monoTable[6] = 0;
-        monoTable[7] = 255;
-      }
+        if (mono0 > mono1) {
+          monoTable[2] = (byte) ((6 * mono0 + 1 * mono1) / 7);
+          monoTable[3] = (byte) ((5 * mono0 + 2 * mono1) / 7);
+          monoTable[4] = (byte) ((4 * mono0 + 3 * mono1) / 7);
+          monoTable[5] = (byte) ((3 * mono0 + 4 * mono1) / 7);
+          monoTable[6] = (byte) ((2 * mono0 + 5 * mono1) / 7);
+          monoTable[7] = (byte) ((1 * mono0 + 6 * mono1) / 7);
+        } else {
+          monoTable[2] = (byte) ((4 * mono0 + 1 * mono1) / 5);
+          monoTable[3] = (byte) ((3 * mono0 + 2 * mono1) / 5);
+          monoTable[4] = (byte) ((2 * mono0 + 3 * mono1) / 5);
+          monoTable[5] = (byte) ((1 * mono0 + 4 * mono1) / 5);
+          monoTable[6] = 0;
+          monoTable[7] = 255;
+        }
 
-      // Gathers up color indices.
-      ulong indices = 0;
-      for (var b = 0; b < 6; ++b) {
-        ulong part = src[iOff + 2 + b];
-        part <<= (8 * b);
-        indices |= part;
-      }
+        var indices = block >> 16;
 
-      for (var ii = 0; ii < 16; ++ii) {
-        rIndices[ii] = (byte) (indices & 7);
-        indices >>= 3;
-      }
+        // Writes pixels to output image.
+        // TODO: This might actually be flipped across the X/Y axis. This is
+        // kept this way to align with the albedo texture for now.
+        var tileIndex = i >> 3;
+        var tileY = tileIndex % blockCountY;
+        var tileX = (tileIndex - tileY) / blockCountX;
 
-      // Writes pixels to output image.
-      // TODO: This might actually be flipped across the X/Y axis. This is
-      // kept this way to align with the albedo texture for now.
-      var tileIndex = i / 8;
-      var tileY = tileIndex % blockCountY;
-      var tileX = (tileIndex - tileY) / blockCountX;
-
-      for (var j = 0; j < blockSize; j++) {
-        for (var k = 0; k < blockSize; k++) {
-          var value = monoTable[rIndices[(j * blockSize) + k]];
-
-          var outX = (tileX * blockSize) + j;
-          var outY = tileY * blockSize + k;
-
-          ptr[outY * width + outX] = new L8(value);
+        var baseX = tileX * blockSize;
+        var baseY = tileY * blockSize;
+        for (var j = 0; j < blockSize; ++j) {
+          var outX = baseX + j;
+          for (var k = 0; k < blockSize; ++k) {
+            var value = monoTable[(int) (indices & 7)];
+            indices >>= 3;
+            ptr[(baseY + k) * width + outX] = value;
+          }
         }
       }
     }

@@ -10,6 +10,7 @@ public static class OpenGlFeatureService {
   public static bool SupportsNamedBufferStorage { get; set; }
   public static bool SupportsSsbos { get; set; }
   public static bool SupportsClipControl { get; set; }
+  public static bool SupportsS3tc { get; set; }
   public static int MaxUniformBlockSize { get; set; } = 16384;
 
   public static string Vendor { get; set; } = string.Empty;
@@ -29,6 +30,7 @@ public static class OpenGlFeatureService {
     SupportsNamedBufferStorage = false;
     SupportsSsbos = false;
     SupportsClipControl = false;
+    SupportsS3tc = false;
     MaxUniformBlockSize = 16384;
     Vendor = string.Empty;
     Renderer = string.Empty;

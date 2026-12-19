@@ -159,6 +159,43 @@ public sealed class GlTexture : IGlTexture {
     var imageHeight = image.Height;
 
     switch (image) {
+      case DxtCompressedImage dxtImage
+          when OpenGlFeatureService.SupportsS3tc &&
+               ((this.params_ == null ||
+                 this.params_.Image is DxtCompressedImage baseDxt &&
+                 (baseDxt.Width & 3) == 0 &&
+                 (baseDxt.Height & 3) == 0) &&
+                (level > 0 ||
+                 ((imageWidth & 3) == 0 && (imageHeight & 3) == 0))): {
+        var internalFormat = dxtImage.PixelFormat switch {
+            fin.image.PixelFormat.DXT1 =>
+                InternalFormat.CompressedRgbS3tcDxt1Ext,
+            fin.image.PixelFormat.DXT1A =>
+                InternalFormat.CompressedRgbaS3tcDxt1Ext,
+            fin.image.PixelFormat.DXT3 =>
+                InternalFormat.CompressedRgbaS3tcDxt3Ext,
+            fin.image.PixelFormat.DXT5 =>
+                InternalFormat.CompressedRgbaS3tcDxt5Ext,
+            _ => throw new ArgumentOutOfRangeException(nameof(image)),
+        };
+        var compressedBytes = dxtImage.CompressedBytes;
+        fixed (byte* bytesPtr = compressedBytes) {
+          GL.CompressedTexImage2D(TextureTarget.Texture2D,
+                                  level,
+                                  internalFormat,
+                                  imageWidth,
+                                  imageHeight,
+                                  0,
+                                  compressedBytes.Length,
+                                  (IntPtr) bytesPtr);
+        }
+
+        break;
+      }
+      case DxtCompressedImage dxtImage: {
+        this.LoadImageIntoTexture_(dxtImage.AsRgba32Image(), level);
+        break;
+      }
       case Rgba32Image rgba32Image: {
         using var fastLock = rgba32Image.UnsafeLock();
         PassBytesIntoImage_(level,
