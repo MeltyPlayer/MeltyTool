@@ -20,48 +20,40 @@
               BorderBrush="{StaticResource BorderBrush}">
         <Panel Margin="0 2 0 0"
                ClipToBounds="True">
-          <DataGrid ItemsSource="{Binding Paths}"
-                    IsReadOnly="True"
-                    GridLinesVisibility="Horizontal"
-                    Margin="0 -2, 0 0"
-                    RowHeight="{StaticResource RegularHeight}"
-                    HeadersVisibility="None">
-            <DataGrid.Styles>
-              <Style Selector="DataGridRow /template/ Rectangle#BackgroundRectangle">
-                <Setter Property="IsVisible" Value="false" />
-              </Style>
-              <Style Selector="DataGridCell:current /template/ Grid#FocusVisual">
-                <Setter Property="IsVisible" Value="false" />
-              </Style>
-            </DataGrid.Styles>
+          <ListBox ItemsSource="{Binding Paths}"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   Margin="0 -2 0 0">
+            <ListBox.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Copy all files to directory" Click="CopyAllToDirectory_">
+                  <MenuItem.Icon>
+                    <avalonia:MaterialIcon Kind="InvoiceOutboundOutline" />
+                  </MenuItem.Icon>
+                </MenuItem>
+              </ContextMenu>
+            </ListBox.ContextMenu>
 
-            <DataGrid.Columns>
-              <DataGridTemplateColumn Width="*">
-                <DataGridTemplateColumn.CellTemplate>
-                  <DataTemplate>
-                    <!-- Make this selectable when it's no longer bugged. -->
-                    <!-- Use TextTrimming="LeadingCharacterEllipsis" when it's no longer broken. -->
-                    <TextBlock
-                        Classes="regular"
-                        Margin="7 0"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Left"
-                        Text="{Binding}">
-                      <TextBlock.ContextMenu>
-                        <ContextMenu>
-                          <MenuItem Header="Copy all files to directory" Click="CopyAllToDirectory_">
-                            <MenuItem.Icon>
-                              <avalonia:MaterialIcon Kind="InvoiceOutboundOutline" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                        </ContextMenu>
-                      </TextBlock.ContextMenu>
-                    </TextBlock>
-                  </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-              </DataGridTemplateColumn>
-            </DataGrid.Columns>
-          </DataGrid>
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="Height" Value="{StaticResource RegularHeight}" />
+                <Setter Property="Padding" Value="7 0" />
+                <Setter Property="MinHeight" Value="0" />
+              </Style>
+            </ListBox.Styles>
+
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <!-- Make this selectable when it's no longer bugged. -->
+                <!-- Use TextTrimming="LeadingCharacterEllipsis" when it's no longer broken. -->
+                <TextBlock
+                    Classes="regular"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Left"
+                    Text="{Binding}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
         </Panel>
       </Border>
     </controls:If.ContentWhenTrue>

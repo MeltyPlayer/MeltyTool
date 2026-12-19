@@ -19,12 +19,21 @@ public static class AvaloniaBitmapUtil {
   private static readonly ConcurrentDictionary<IReadOnlyImage, Bitmap>
       imageCache_ = new();
 
+  private static readonly ConcurrentDictionary<IReadOnlyTexture, Bitmap>
+      mergedMipmapCache_ = new();
+
   public static void ClearCache() {
     foreach (var bitmap in imageCache_.Values) {
       bitmap.Dispose();
     }
 
     imageCache_.Clear();
+
+    foreach (var bitmap in mergedMipmapCache_.Values) {
+      bitmap.Dispose();
+    }
+
+    mergedMipmapCache_.Clear();
   }
 
   public static Bitmap AsAvaloniaImage(this IReadOnlyTexture texture)
@@ -84,6 +93,10 @@ public static class AvaloniaBitmapUtil {
       return texture.AsAvaloniaImage();
     }
 
+    if (mergedMipmapCache_.TryGetValue(texture, out var cachedBitmap)) {
+      return cachedBitmap;
+    }
+
     var firstImage = texture.Image;
     var pixelSize = new PixelSize((int) (firstImage.Width * 1.5f),
                                   firstImage.Height);
@@ -104,12 +117,13 @@ public static class AvaloniaBitmapUtil {
     }
 
     fixed (Rgba32* ptr = data) {
-      return new Bitmap(PixelFormat.Rgba8888,
-                        AlphaFormat.Premul,
-                        new IntPtr(ptr),
-                        pixelSize,
-                        dpi,
-                        stride);
+      return mergedMipmapCache_[texture] = new Bitmap(
+          PixelFormat.Rgba8888,
+          AlphaFormat.Premul,
+          new IntPtr(ptr),
+          pixelSize,
+          dpi,
+          stride);
     }
   }
 
@@ -145,6 +159,42 @@ public static class AvaloniaBitmapUtil {
 
         break;
       }
+      case I8Image i8Image: {
+        BlitLockedImage_<L8, I8ToRgba32Converter>(
+            i8Image,
+            dstMemory,
+            baseDstX,
+            baseDstY,
+            dstStride);
+        break;
+      }
+      case L8Image l8Image: {
+        BlitLockedImage_<L8, L8ToRgba32Converter>(
+            l8Image,
+            dstMemory,
+            baseDstX,
+            baseDstY,
+            dstStride);
+        break;
+      }
+      case La16Image la16Image: {
+        BlitLockedImage_<La16, La16ToRgba32Converter>(
+            la16Image,
+            dstMemory,
+            baseDstX,
+            baseDstY,
+            dstStride);
+        break;
+      }
+      case Rgb24Image rgb24Image: {
+        BlitLockedImage_<Rgb24, Rgb24ToRgba32Converter>(
+            rgb24Image,
+            dstMemory,
+            baseDstX,
+            baseDstY,
+            dstStride);
+        break;
+      }
       default: {
         src.Access(get => {
           var dstSpan = dstMemory.Span;
@@ -159,6 +209,51 @@ public static class AvaloniaBitmapUtil {
           }
         });
         break;
+      }
+    }
+  }
+
+  private interface IPixelToRgba32Converter<in TPixel> {
+    static abstract Rgba32 Convert(TPixel pixel);
+  }
+
+  private readonly struct I8ToRgba32Converter : IPixelToRgba32Converter<L8> {
+    public static Rgba32 Convert(L8 p)
+      => new(p.PackedValue, p.PackedValue, p.PackedValue, p.PackedValue);
+  }
+
+  private readonly struct L8ToRgba32Converter : IPixelToRgba32Converter<L8> {
+    public static Rgba32 Convert(L8 p)
+      => new(p.PackedValue, p.PackedValue, p.PackedValue, 255);
+  }
+
+  private readonly struct La16ToRgba32Converter : IPixelToRgba32Converter<La16> {
+    public static Rgba32 Convert(La16 p) => new(p.L, p.L, p.L, p.A);
+  }
+
+  private readonly struct Rgb24ToRgba32Converter : IPixelToRgba32Converter<Rgb24> {
+    public static Rgba32 Convert(Rgb24 p) => new(p.R, p.G, p.B, 255);
+  }
+
+  private static void BlitLockedImage_<TPixel, TConverter>(
+      IImage<TPixel> src,
+      Memory<Rgba32> dstMemory,
+      int baseDstX,
+      int baseDstY,
+      int dstStride)
+      where TPixel : unmanaged, IPixel<TPixel>
+      where TConverter : IPixelToRgba32Converter<TPixel> {
+    var width = src.Width;
+    var height = src.Height;
+    var dstSpan = dstMemory.Span;
+
+    using var fastLock = src.Lock();
+    var srcSpan = fastLock.Pixels;
+    for (var y = 0; y < height; ++y) {
+      var srcRow = srcSpan.Slice(y * width, width);
+      var dstRow = dstSpan.Slice((baseDstY + y) * dstStride + baseDstX, width);
+      for (var x = 0; x < width; ++x) {
+        dstRow[x] = TConverter.Convert(srcRow[x]);
       }
     }
   }

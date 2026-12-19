@@ -1,3 +1,5 @@
+using System;
+using System.ComponentModel;
 using System.Drawing;
 
 using Avalonia;
@@ -31,15 +33,36 @@ public class TexturePreviewViewModel : BViewModel {
   private static readonly Bitmap missingImage_
       = FinImage.Create1x1FromColor(Color.Magenta).AsAvaloniaImage();
 
+  private int loadVersion_;
+  private bool hasRequestedLoad_;
+
   public required IReadOnlyTexture? Texture {
     get;
     set {
       this.RaiseAndSetIfChanged(ref field, value);
+      ++this.loadVersion_;
+      this.hasRequestedLoad_ = false;
       this.Image = null;
-      this.ImageAsync = Dispatcher.UIThread.InvokeAsync(
-          () => this.Image = value?.AsMergedMipmapAvaloniaImage() ??
-                             missingImage_);
+      this.ImageAsync = null;
     }
+  }
+
+  public void EnsureImageLoaded() {
+    if (this.hasRequestedLoad_) {
+      return;
+    }
+
+    this.hasRequestedLoad_ = true;
+    var texture = this.Texture;
+    var expectedVersion = this.loadVersion_;
+    this.ImageAsync = Dispatcher.UIThread.InvokeAsync(() => {
+      var bitmap = texture?.AsMergedMipmapAvaloniaImage() ?? missingImage_;
+      if (this.loadVersion_ == expectedVersion) {
+        this.Image = bitmap;
+      }
+
+      return bitmap;
+    });
   }
 
   protected Bitmap? Image {
@@ -56,17 +79,70 @@ public class TexturePreviewViewModel : BViewModel {
 }
 
 public partial class TexturePreview : BUserControl<TexturePreviewViewModel> {
+  private bool isAttached_;
+  private TexturePreviewViewModel? subscribedViewModel_;
+
   public TexturePreview() {
     this.InitializeComponent();
   }
 
-  private async void CopyToClipboard_(object? sender, RoutedEventArgs e) {
-    var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-    if (clipboard == null) {
+  protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+    base.OnAttachedToVisualTree(e);
+    this.isAttached_ = true;
+    this.UpdateSubscription_();
+  }
+
+  protected override void OnDetachedFromVisualTree(
+      VisualTreeAttachmentEventArgs e) {
+    this.isAttached_ = false;
+    this.Unsubscribe_();
+    base.OnDetachedFromVisualTree(e);
+  }
+
+  protected override void OnDataContextChanged(EventArgs e) {
+    base.OnDataContextChanged(e);
+    this.UpdateSubscription_();
+  }
+
+  private void UpdateSubscription_() {
+    this.Unsubscribe_();
+    if (!this.isAttached_ ||
+        this.DataContext is not TexturePreviewViewModel vm) {
       return;
     }
 
-    var bitmapTask = this.ViewModel.ImageAsync?.GetTask();
+    this.subscribedViewModel_ = vm;
+    vm.PropertyChanged += this.OnViewModelPropertyChanged_;
+    vm.EnsureImageLoaded();
+  }
+
+  private void Unsubscribe_() {
+    if (this.subscribedViewModel_ != null) {
+      this.subscribedViewModel_.PropertyChanged
+          -= this.OnViewModelPropertyChanged_;
+      this.subscribedViewModel_ = null;
+    }
+  }
+
+  private void OnViewModelPropertyChanged_(
+      object? sender,
+      PropertyChangedEventArgs e) {
+    if (this.isAttached_ &&
+        e.PropertyName == nameof(TexturePreviewViewModel.Texture) &&
+        sender is TexturePreviewViewModel vm) {
+      vm.EnsureImageLoaded();
+    }
+  }
+
+  private async void CopyToClipboard_(object? sender, RoutedEventArgs e) {
+    var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+    if (clipboard == null ||
+        this.DataContext is not TexturePreviewViewModel vm) {
+      return;
+    }
+
+    vm.EnsureImageLoaded();
+    var bitmapTask = vm.ImageAsync?.GetTask();
     var bitmap = bitmapTask != null ? await bitmapTask : null;
     await clipboard.SetBitmapAsync(bitmap);
   }
