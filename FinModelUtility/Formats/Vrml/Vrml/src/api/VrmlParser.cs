@@ -41,23 +41,39 @@ public partial class VrmlParser {
   private static Stream RemoveComments_(Stream input) {
     using var sr = new StreamReader(input);
 
-    var sb = new StringBuilder();
-    while (!sr.EndOfStream) {
-      ReadOnlySpan<char> line = sr.ReadLine();
+    var output = new MemoryStream(
+        input.CanSeek
+            ? (int) Math.Max(0, input.Length - input.Position)
+            : 4096);
+    var sw = new StreamWriter(output,
+                              Encoding.UTF8,
+                              bufferSize: 16384,
+                              leaveOpen: true);
 
-      var lineLength = 0;
-      var inString = false;
-      foreach (var c in line) {
-        if (c == '\"') {
-          inString = !inString;
+    while (sr.ReadLine() is { } lineStr) {
+      ReadOnlySpan<char> line = lineStr;
+
+      var commentIdx = line.IndexOf('#');
+      if (commentIdx >= 0) {
+        var quoteIdx = line.IndexOf('\"');
+        if (quoteIdx < 0 || commentIdx < quoteIdx) {
+          line = line[..commentIdx];
+        } else {
+          var lineLength = 0;
+          var inString = false;
+          foreach (var c in line) {
+            if (c == '\"') {
+              inString = !inString;
+            }
+
+            if (!inString && c == '#') {
+              line = line[..lineLength];
+              break;
+            }
+
+            lineLength++;
+          }
         }
-
-        if (!inString && c == '#') {
-          line = line[..lineLength];
-          break;
-        }
-
-        lineLength++;
       }
 
       line = line.Trim();
@@ -65,13 +81,9 @@ public partial class VrmlParser {
         continue;
       }
 
-      sb.Append(line);
-      sb.AppendLine();
+      sw.WriteLine(line);
     }
 
-    var output = new MemoryStream();
-    var sw = new StreamWriter(output);
-    sw.Write(sb);
     sw.Flush();
     output.Position = 0;
 
