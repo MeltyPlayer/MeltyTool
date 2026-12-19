@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System.Collections.Concurrent;
+using System.Drawing;
 using System.Numerics;
 
 using fin.animation.keyframes;
@@ -57,6 +58,22 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
       IReadOnlyTreeFile modlFile,
       IList<IReadOnlyTreeFile>? animFiles,
       GameVersion gameVersion,
+      out modl.schema.modl.IModl bwModel)
+    => this.ImportWithCaches(modelFileBundle,
+                               modlFile,
+                               animFiles,
+                               gameVersion,
+                               null,
+                               null,
+                               out bwModel);
+
+  internal IModel ImportWithCaches(
+      ModlModelFileBundle? modelFileBundle,
+      IReadOnlyTreeFile modlFile,
+      IList<IReadOnlyTreeFile>? animFiles,
+      GameVersion gameVersion,
+      TexrFileLookup? texrFileLookup,
+      ConcurrentDictionary<IReadOnlyTreeFile, Lazy<IAnim>>? animCache,
       out modl.schema.modl.IModl bwModel) {
     var flipSign = ModlFlags.FLIP_HORIZONTALLY ? -1 : 1;
 
@@ -83,12 +100,7 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
 
     var levelDir = modlFile.AssertGetParent();
     var baseLevelDir = levelDir.AssertGetParent();
-
-    var texrFilesByName = new Dictionary<string, IReadOnlyStandaloneFile>(
-        StringComparer.OrdinalIgnoreCase);
-    foreach (var texrFile in new[] { levelDir, baseLevelDir }.SelectMany(d => d.GetFilesWithFileType(".texr", true))) {
-      texrFilesByName.TryAdd(texrFile.NameWithoutExtension.ToString(), texrFile);
-    }
+    texrFileLookup ??= new TexrFileLookup();
 
     var textureImagesByName
         = ParallelUtil.ToDictionaryParallelized(
@@ -100,8 +112,10 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
                    .ToArray(),
             textureName => textureName,
             textureName => {
-              if (texrFilesByName.TryGetValue(textureName,
-                                              out var textureFile)) {
+              var textureFile = texrFileLookup.Find(textureName,
+                                                    levelDir,
+                                                    baseLevelDir);
+              if (textureFile != null) {
                 lock (files) {
                   files.Add(textureFile);
                 }
@@ -163,12 +177,13 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
         }
       }
 
-      foreach (var animFile in animFiles ?? Array.Empty<ISystemFile>()) {
+      foreach (var animFile in animFiles ?? Array.Empty<IReadOnlyTreeFile>()) {
         AddAnimFileToModel_(model,
                             animFile,
                             gameVersion,
                             flipSign,
-                            finBonesByIdentifier);
+                            finBonesByIdentifier,
+                            animCache);
       }
 
       var lazyBw2Textures =
@@ -326,13 +341,18 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
       IReadOnlyTreeFile animFile,
       GameVersion gameVersion,
       int flipSign,
-      IDictionary<string, List<IBone>> finBonesByIdentifier) {
-    var anim = gameVersion switch {
-        GameVersion.BW1 => (IAnim) animFile.ReadNew<Bw1Anim>(
-            Endianness.BigEndian),
-        GameVersion.BW2 => animFile.ReadNew<Bw2Anim>(
-            Endianness.BigEndian)
-    };
+      IDictionary<string, List<IBone>> finBonesByIdentifier,
+      ConcurrentDictionary<IReadOnlyTreeFile, Lazy<IAnim>>? animCache) {
+    IAnim ReadAnim(IReadOnlyTreeFile file)
+      => gameVersion switch {
+          GameVersion.BW1 => file.ReadNew<Bw1Anim>(Endianness.BigEndian),
+          GameVersion.BW2 => file.ReadNew<Bw2Anim>(Endianness.BigEndian),
+          _ => throw new ArgumentOutOfRangeException(nameof(gameVersion), gameVersion, null)
+      };
+
+    var anim = animCache != null
+        ? animCache.GetOrAdd(animFile, f => new Lazy<IAnim>(() => ReadAnim(f))).Value
+        : ReadAnim(animFile);
 
     var maxFrameCount = -1;
     foreach (var animBone in anim.AnimBones) {

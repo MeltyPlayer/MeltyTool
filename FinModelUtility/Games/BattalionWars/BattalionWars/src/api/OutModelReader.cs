@@ -45,7 +45,20 @@ public sealed class OutModelImporter
       IReadOnlyTreeFile outFile,
       GameVersion gameVersion,
       out IBwTerrain bwTerrain,
-      float terrainLightScale = 1) {
+      float terrainLightScale = 1)
+    => this.ImportModelWithLookup(modelFileBundle,
+                                  outFile,
+                                  gameVersion,
+                                  out bwTerrain,
+                                  terrainLightScale);
+
+  internal IModel ImportModelWithLookup(
+      OutModelFileBundle modelFileBundle,
+      IReadOnlyTreeFile outFile,
+      GameVersion gameVersion,
+      out IBwTerrain bwTerrain,
+      float terrainLightScale = 1,
+      TexrFileLookup? texrFileLookup = null) {
     var outName = outFile.Name.ToString()
                          .Replace(".out.gz", "")
                          .Replace(".out", "");
@@ -55,13 +68,14 @@ public sealed class OutModelImporter
                .Single(dir => dir.Name.StartsWith(outName + "_L"));
     var allMapsDirectory = outDirectory.AssertGetParent();
 
-    return this.ImportModel(
+    return this.ImportModelWithLookup(
         modelFileBundle,
         outFile,
         outDirectory.Yield().Concat(allMapsDirectory),
         gameVersion,
         out bwTerrain,
-        terrainLightScale);
+        terrainLightScale,
+        texrFileLookup);
   }
 
   public IModel ImportModel(
@@ -70,7 +84,22 @@ public sealed class OutModelImporter
       IEnumerable<IReadOnlyTreeDirectory> textureDirectoriesEnumerable,
       GameVersion gameVersion,
       out IBwTerrain bwTerrain,
-      float terrainLightScale = 1) {
+      float terrainLightScale = 1)
+    => this.ImportModelWithLookup(modelFileBundle,
+                                  outFile,
+                                  textureDirectoriesEnumerable,
+                                  gameVersion,
+                                  out bwTerrain,
+                                  terrainLightScale);
+
+  internal IModel ImportModelWithLookup(
+      OutModelFileBundle modelFileBundle,
+      IReadOnlyStandaloneFile outFile,
+      IEnumerable<IReadOnlyTreeDirectory> textureDirectoriesEnumerable,
+      GameVersion gameVersion,
+      out IBwTerrain bwTerrain,
+      float terrainLightScale = 1,
+      TexrFileLookup? texrFileLookup = null) {
     var isBw2 = gameVersion == GameVersion.BW2;
 
     using var stream = outFile.OpenRead();
@@ -86,16 +115,13 @@ public sealed class OutModelImporter
     };
 
     var textureDirectories = textureDirectoriesEnumerable.ToArray();
+    texrFileLookup ??= new TexrFileLookup();
     var lazyImageDictionary = new LazyDictionary<string, IImage>(imageName => {
       if (imageName == "Dummy") {
         return FinImage.Create1x1FromColor(Color.Magenta);
       }
 
-      var textureFile =
-          textureDirectories
-              .SelectMany(dir => dir.GetFilesWithNameRecursive(
-                              $"{imageName}.texr"))
-              .FirstOrDefault();
+      var textureFile = texrFileLookup.Find(imageName, textureDirectories);
 
       if (textureFile == null) {
         return FinImage.Create1x1FromColor(Color.Magenta);

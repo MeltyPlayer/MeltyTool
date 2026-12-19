@@ -14,6 +14,7 @@ using fin.scene;
 using fin.util.sets;
 
 using modl.api;
+using modl.schema.anim;
 using modl.schema.modl;
 using modl.schema.modl.common;
 using modl.schema.terrain;
@@ -85,27 +86,35 @@ public sealed class LevelXmlParser {
 
     var objectMap = this.ParseObjectMap_(objectTags);
 
-    IBwTerrain bwTerrain;
-    {
-      var terrainFilename =
-          levelfilesTag["terrain"]["file"].GetAttribute("name");
-      var outFile = mainXmlDirectory.AssertGetExistingFile(terrainFilename);
-      files.Add(outFile);
-      this.AddTerrain_(sceneArea,
-                       bwSceneFileBundle,
-                       outFile,
-                       out bwTerrain,
-                       terrainLightScale);
-    }
+    var texrFileLookup = new TexrFileLookup();
 
-    {
-      this.AddObjects_(files,
-                       sceneArea,
-                       levelXmlFile,
-                       gameVersion,
-                       bwTerrain,
-                       objectMap);
-    }
+    var terrainFilename =
+        levelfilesTag["terrain"]["file"].GetAttribute("name");
+    var outFile = mainXmlDirectory.AssertGetExistingFile(terrainFilename);
+    files.Add(outFile);
+
+    // Import terrain concurrently with level .modl objects; only add to sceneArea after both finish.
+    var terrainTask = Task.Run(() => {
+      var terrainModel = new OutModelImporter().ImportModelWithLookup(
+          new OutModelFileBundle {
+              GameVersion = bwSceneFileBundle.GameVersion,
+              OutFile = outFile
+          },
+          outFile,
+          bwSceneFileBundle.GameVersion,
+          out var terrain,
+          terrainLightScale,
+          texrFileLookup);
+      return (terrainModel, terrain);
+    });
+
+    this.AddObjects_(files,
+                     sceneArea,
+                     levelXmlFile,
+                     gameVersion,
+                     terrainTask,
+                     objectMap,
+                     texrFileLookup);
 
     return scene;
   }
@@ -334,31 +343,14 @@ public sealed class LevelXmlParser {
     return objectsById;
   }
 
-  private void AddTerrain_(ISceneArea sceneArea,
-                           BwSceneFileBundle sceneFileBundle,
-                           IReadOnlyTreeFile outFile,
-                           out IBwTerrain bwTerrain,
-                           float terrainLightScale) {
-    sceneArea.AddRootNode()
-             .AddSceneModel(
-                 new OutModelImporter().ImportModel(
-                     new OutModelFileBundle {
-                         GameVersion = sceneFileBundle.GameVersion,
-                         OutFile = outFile
-                     },
-                     outFile,
-                     sceneFileBundle.GameVersion,
-                     out bwTerrain,
-                     terrainLightScale));
-  }
-
   private void AddObjects_(
       ISet<IReadOnlyStandaloneFile> files,
       ISceneArea sceneArea,
       IReadOnlyTreeFile levelXmlFile,
       GameVersion gameVersion,
-      IBwTerrain bwTerrain,
-      IDictionary<string, IBwObject> objectMap) {
+      Task<(IModel terrainModel, IBwTerrain bwTerrain)> terrainTask,
+      IDictionary<string, IBwObject> objectMap,
+      TexrFileLookup texrFileLookup) {
     var parentDir = levelXmlFile.AssertGetParent();
     var levelDirectory =
         parentDir.GetExistingSubdirs()
@@ -386,12 +378,13 @@ public sealed class LevelXmlParser {
                       .ToArray();
 
     var modlReader = new ModlModelImporter();
+    var animCache = new ConcurrentDictionary<IReadOnlyTreeFile, Lazy<IAnim>>();
 
     var modelMap = new ConcurrentDictionary<string, IModel>();
     var modelBoundsMap = new ConcurrentDictionary<string, BwBoundingBox>();
     Parallel.ForEach(
         modelFiles,
-        async (modelFile, _) => {
+        (modelFile, _) => {
           var modelId = modelFile.NameWithoutExtension.ToString();
 
           IList<IReadOnlyTreeFile>? animFiles = null;
@@ -413,16 +406,21 @@ public sealed class LevelXmlParser {
             }
           }
 
-          modelMap[modelId] = modlReader.Import(
+          modelMap[modelId] = modlReader.ImportWithCaches(
               null,
               modelFile,
               animFiles,
               gameVersion,
+              texrFileLookup,
+              animCache,
               out var bwModel);
           if (bwModel.Nodes.Count > 0) {
             modelBoundsMap[modelId] = bwModel.Nodes[0].BoundingBox;
           }
         });
+
+    var (terrainModel, bwTerrain) = terrainTask.GetAwaiter().GetResult();
+    sceneArea.AddRootNode().AddSceneModel(terrainModel);
 
     files.Add(modelMap.Values.SelectMany(m => m.Files));
 
