@@ -18,43 +18,47 @@
     <controls:If.ContentWhenTrue>
       <Border BorderThickness="1"
               BorderBrush="{StaticResource BorderBrush}">
-        <Panel Margin="0 2 0 0"
-               ClipToBounds="True">
-          <ListBox ItemsSource="{Binding Paths}"
-                   Background="Transparent"
-                   BorderThickness="0"
-                   Margin="0 -2 0 0">
-            <ListBox.ContextMenu>
-              <ContextMenu>
-                <MenuItem Header="Copy all files to directory" Click="CopyAllToDirectory_">
-                  <MenuItem.Icon>
-                    <avalonia:MaterialIcon Kind="InvoiceOutboundOutline" />
-                  </MenuItem.Icon>
-                </MenuItem>
-              </ContextMenu>
-            </ListBox.ContextMenu>
+        <ItemsControl ItemsSource="{Binding Paths}"
+                      Background="Transparent"
+                      BorderThickness="0">
+          <ItemsControl.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Copy all files to directory" Click="CopyAllToDirectory_">
+                <MenuItem.Icon>
+                  <avalonia:MaterialIcon Kind="InvoiceOutboundOutline" />
+                </MenuItem.Icon>
+              </MenuItem>
+            </ContextMenu>
+          </ItemsControl.ContextMenu>
 
-            <ListBox.Styles>
-              <Style Selector="ListBoxItem">
-                <Setter Property="Height" Value="{StaticResource RegularHeight}" />
-                <Setter Property="Padding" Value="7 0" />
-                <Setter Property="MinHeight" Value="0" />
-              </Style>
-            </ListBox.Styles>
+          <ItemsControl.Template>
+            <ControlTemplate>
+              <ScrollViewer Background="{TemplateBinding Background}"
+                            HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Auto">
+                <ItemsPresenter VerticalAlignment="Top" />
+              </ScrollViewer>
+            </ControlTemplate>
+          </ItemsControl.Template>
 
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <!-- Make this selectable when it's no longer bugged. -->
-                <!-- Use TextTrimming="LeadingCharacterEllipsis" when it's no longer broken. -->
-                <TextBlock
-                    Classes="regular"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Left"
-                    Text="{Binding}" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </Panel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border BorderThickness="0 0 0 1"
+                      BorderBrush="{DynamicResource DataGridGridLinesBrush}"
+                      Padding="7 0"
+                      Background="Transparent">
+                <Panel MinHeight="{StaticResource RegularHeight}">
+                  <!-- Use TextTrimming="LeadingCharacterEllipsis" when it's no longer broken. -->
+                  <SelectableTextBlock
+                      Classes="regular"
+                      VerticalAlignment="Center"
+                      HorizontalAlignment="Left"
+                      Text="{Binding}" />
+                </Panel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </Border>
     </controls:If.ContentWhenTrue>
     <controls:If.ContentWhenFalse>
