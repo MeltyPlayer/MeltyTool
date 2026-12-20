@@ -3,7 +3,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:uni.ui.avalonia.common"
-             xmlns:controls="clr-namespace:fin.ui.avalonia.controls;assembly=Fin.Ui.Avalonia"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
              x:Class="uni.ui.avalonia.common.KeyValueGrid"
              x:DataType="common:KeyValueGridViewModel">
@@ -13,64 +12,55 @@
 
   <Border BorderThickness="1"
           BorderBrush="{StaticResource BorderBrush}">
-    <Panel Margin="0 2 0 0" 
-           ClipToBounds="True">
-      <DataGrid ItemsSource="{Binding KeyValuePairs}"
-                IsReadOnly="True"
-                GridLinesVisibility="Horizontal"
-                Margin="0 -2, 0 0"
-                HeadersVisibility="None">
-        <DataGrid.Styles>
-          <Style Selector="DataGridRow /template/ Rectangle#BackgroundRectangle">
-            <Setter Property="IsVisible" Value="false"/>
-          </Style>
-          <Style Selector="DataGridCell:current /template/ Grid#FocusVisual">
-            <Setter Property="IsVisible" Value="false" />
-          </Style>
-          <Style Selector="DataGridCell">
-            <Setter Property="MinHeight" Value="{StaticResource RegularHeight}" />
-          </Style>
-        </DataGrid.Styles>
+    <ItemsControl ItemsSource="{Binding KeyValuePairs}"
+                  Grid.IsSharedSizeScope="True"
+                  Background="Transparent"
+                  BorderThickness="0">
+      <ItemsControl.Styles>
+        <Style Selector="SelectableTextBlock.empty">
+          <Setter Property="Foreground" Value="{DynamicResource ForegroundMediumBrush}" />
+        </Style>
+      </ItemsControl.Styles>
 
-        <DataGrid.Columns>
-          <DataGridTemplateColumn Width="Auto">
-            <DataGridTemplateColumn.CellTemplate>
-              <DataTemplate>
-                <TextBlock
-                    Classes="regular"
-                    Margin="7 3"
-                    Text="{Binding Key}" />
-              </DataTemplate>
-            </DataGridTemplateColumn.CellTemplate>
-          </DataGridTemplateColumn>
+      <ItemsControl.Template>
+        <ControlTemplate>
+          <ScrollViewer Background="{TemplateBinding Background}"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <ItemsPresenter VerticalAlignment="Top" />
+          </ScrollViewer>
+        </ControlTemplate>
+      </ItemsControl.Template>
 
-          <DataGridTemplateColumn Width="*">
-            <DataGridTemplateColumn.CellTemplate>
-              <DataTemplate>
-                <controls:If Condition="{Binding Value, Converter={x:Static ObjectConverters.IsNotNull}}">
-                  <controls:If.ContentWhenTrue>
-                    <SelectableTextBlock
-                        Classes="regular"
-                        Margin="7 0 0 0"
-                        VerticalAlignment="Center"
-                        TextWrapping="Wrap"
-                        Text="{Binding Value}" />
-                  </controls:If.ContentWhenTrue>
-                  <controls:If.ContentWhenFalse>
-                    <TextBlock
-                        Classes="regular"
-                        Margin="7 0 0 0"
-                        VerticalAlignment="Center"
-                        TextWrapping="Wrap">
-                      —
-                    </TextBlock>
-                  </controls:If.ContentWhenFalse>
-                </controls:If>
-              </DataTemplate>
-            </DataGridTemplateColumn.CellTemplate>
-          </DataGridTemplateColumn>
-        </DataGrid.Columns>
-      </DataGrid>
-    </Panel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="common:KeyValuePairViewModel">
+          <Border BorderThickness="0 0 0 1"
+                  BorderBrush="{DynamicResource GridLinesBrush}"
+                  Background="Transparent">
+            <Grid MinHeight="{StaticResource RegularHeight}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Key" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+
+              <TextBlock
+                  Classes="regular"
+                  Margin="7 3"
+                  VerticalAlignment="Center"
+                  Text="{Binding Key}" />
+
+              <SelectableTextBlock
+                  Grid.Column="1"
+                  Classes="regular"
+                  Classes.empty="{Binding IsNull}"
+                  Margin="7 3"
+                  VerticalAlignment="Center"
+                  TextWrapping="Wrap"
+                  Text="{Binding DisplayValue}" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </Border>
 </UserControl>

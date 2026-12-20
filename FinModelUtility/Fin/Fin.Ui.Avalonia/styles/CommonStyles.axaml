@@ -105,6 +105,7 @@
       <SolidColorBrush x:Key="ForegroundMediumBrush" Color="{DynamicResource SystemBaseMediumColor}" />
       <SolidColorBrush x:Key="ForegroundLowBrush" Color="{DynamicResource SystemBaseLowColor}" />
       <SolidColorBrush x:Key="BorderBrush" Color="{DynamicResource SystemChromeHighColor}" />
+      <SolidColorBrush x:Key="GridLinesBrush" Color="{DynamicResource SystemBaseMediumLowColor}" />
 
       <system:Double x:Key="RegularFontSize">11</system:Double>
       <system:Double x:Key="RegularHeight">20</system:Double>

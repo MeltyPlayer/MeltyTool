@@ -41,16 +41,6 @@ public sealed class PopulatedTexturesPanelViewModelForDesigner
   }
 }
 
-public sealed class KeyValuePairViewModel(string key, string? value)
-    : BViewModel {
-  public string Key => key;
-  public string? Value => value;
-
-  public static implicit operator KeyValuePairViewModel(
-      (string key, object? value) tuple)
-    => new(tuple.key, tuple.value?.ToString());
-}
-
 public class TexturesPanelViewModel : BViewModel, ISelectablePanelViewModel {
   public IReadOnlyListDictionary<IReadOnlyModel, IReadOnlyTexture>
       ModelsAndTextures {
@@ -83,8 +73,7 @@ public class TexturesPanelViewModel : BViewModel, ISelectablePanelViewModel {
 
       var texture = value?.Texture;
       var transform = texture?.TextureTransform;
-      this.SelectedTextureKeyValueGrid = new KeyValueGridViewModel {
-          KeyValuePairs = [
+      this.SelectedTextureKeyValueGrid.KeyValuePairs = [
               ("Pixel format", texture?.Image.PixelFormat),
               ("Transparency type", texture?.TransparencyType),
               ("Width", texture?.Image.Width),
@@ -113,8 +102,7 @@ public class TexturesPanelViewModel : BViewModel, ISelectablePanelViewModel {
                transform?.IsTransform3d ?? false
                    ? transform.Scale
                    : transform?.Scale?.Xy()),
-          ]
-      };
+      ];
     }
   }
 
@@ -125,12 +113,7 @@ public class TexturesPanelViewModel : BViewModel, ISelectablePanelViewModel {
         value);
   }
 
-  public KeyValueGridViewModel SelectedTextureKeyValueGrid {
-    get;
-    private set
-      => this.RaiseAndSetIfChanged(ref field,
-                                   value);
-  }
+  public KeyValueGridViewModel SelectedTextureKeyValueGrid { get; } = new();
 
   public SelectableType Type => SelectableType.TEXTURE;
 

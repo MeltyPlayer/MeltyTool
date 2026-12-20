@@ -25,16 +25,6 @@ public sealed class AnimationsPanelViewModelForDesigner
   }
 }
 
-public class KeyValuePairViewModel(string key, string? value)
-    : BViewModel {
-  public string Key => key;
-  public string? Value => value;
-
-  public static implicit operator KeyValuePairViewModel(
-      (string key, object? value) tuple)
-    => new(tuple.key, tuple.value?.ToString());
-}
-
 public class AnimationsPanelViewModel : BViewModel {
   public IReadOnlyList<IReadOnlyAnimation>? Animations {
     get;

@@ -44,7 +44,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Border BorderThickness="0 0 0 1"
-                      BorderBrush="{DynamicResource DataGridGridLinesBrush}"
+                      BorderBrush="{DynamicResource GridLinesBrush}"
                       Padding="7 0"
                       Background="Transparent">
                 <Panel MinHeight="{StaticResource RegularHeight}">

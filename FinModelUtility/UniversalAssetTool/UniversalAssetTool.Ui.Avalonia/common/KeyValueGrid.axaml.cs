@@ -1,8 +1,7 @@
-using System.Collections.ObjectModel;
-
-using Avalonia.Controls;
+using System.Collections.Generic;
 
 using fin.ui;
+using fin.ui.avalonia.controls;
 
 using ReactiveUI;
 
@@ -26,23 +25,22 @@ public sealed class KeyValueGridViewModelForDesigner
 }
 
 public class KeyValueGridViewModel : BViewModel {
-  public ObservableCollection<KeyValuePairViewModel> KeyValuePairs {
+  public IReadOnlyList<KeyValuePairViewModel> KeyValuePairs {
     get;
     set => this.RaiseAndSetIfChanged(ref field, value);
   } = [];
 }
 
-public sealed class KeyValuePairViewModel(string key, string? value)
-    : BViewModel {
-  public string Key => key;
-  public string? Value => value;
+public sealed record KeyValuePairViewModel(string Key, string? Value) {
+  public string DisplayValue => this.Value ?? "—";
+  public bool IsNull => this.Value == null;
 
   public static implicit operator KeyValuePairViewModel(
       (string key, object? value) tuple)
     => new(tuple.key, tuple.value?.ToString());
 }
 
-public partial class KeyValueGrid : UserControl {
+public partial class KeyValueGrid : BUserControl<KeyValueGridViewModel> {
   public KeyValueGrid() {
     this.InitializeComponent();
   }

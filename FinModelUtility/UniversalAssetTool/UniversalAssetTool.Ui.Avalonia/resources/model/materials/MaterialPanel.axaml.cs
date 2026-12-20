@@ -36,22 +36,20 @@ public class MaterialPanelViewModel : BViewModel {
           ModelAndMaterial = value,
       };
 
-      this.MaterialKeyValueGrid = new KeyValueGridViewModel {
-          KeyValuePairs = [
-              ("Transparency type", material?.GetTransparencyType()),
-              ("Culling Mode", material?.CullingMode),
-              ("Depth Compare Type", material?.DepthCompareType),
-              ("Depth Mode", material?.DepthMode),
-              ("Is Decal", material?.IsDecal),
-              ("Alpha Blend Equation", material?.AlphaBlendEquation),
-              ("Alpha Dst Factor", material?.AlphaDstFactor),
-              ("Alpha Src Factor", material?.AlphaSrcFactor),
-              ("Color Blend Equation", material?.ColorBlendEquation),
-              ("Color Dst Factor", material?.ColorDstFactor),
-              ("Color Src Factor", material?.ColorSrcFactor),
-              ("Logic Op", material?.LogicOp),
-          ]
-      };
+      this.MaterialKeyValueGrid.KeyValuePairs = [
+          ("Transparency type", material?.GetTransparencyType()),
+          ("Culling Mode", material?.CullingMode),
+          ("Depth Compare Type", material?.DepthCompareType),
+          ("Depth Mode", material?.DepthMode),
+          ("Is Decal", material?.IsDecal),
+          ("Alpha Blend Equation", material?.AlphaBlendEquation),
+          ("Alpha Dst Factor", material?.AlphaDstFactor),
+          ("Alpha Src Factor", material?.AlphaSrcFactor),
+          ("Color Blend Equation", material?.ColorBlendEquation),
+          ("Color Dst Factor", material?.ColorDstFactor),
+          ("Color Src Factor", material?.ColorSrcFactor),
+          ("Logic Op", material?.LogicOp),
+      ];
     }
   }
 
@@ -67,12 +65,7 @@ public class MaterialPanelViewModel : BViewModel {
                                      value);
   }
 
-  public KeyValueGridViewModel MaterialKeyValueGrid {
-    get;
-    private set
-      => this.RaiseAndSetIfChanged(ref field,
-                                   value);
-  }
+  public KeyValueGridViewModel MaterialKeyValueGrid { get; } = new();
 }
 
 public partial class MaterialPanel : UserControl {
