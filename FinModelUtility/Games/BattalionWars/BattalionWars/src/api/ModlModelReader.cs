@@ -28,6 +28,7 @@ using modl.schema.modl;
 using modl.schema.modl.bw1;
 using modl.schema.modl.bw1.node;
 using modl.schema.modl.bw2;
+using modl.schema.modl.common;
 using modl.schema.res.texr;
 
 using schema.binary;
@@ -239,13 +240,8 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
                 : null;
 
         foreach (var modlMesh in modlNode.Meshes) {
-          var hasVertexColors =
-              !modlNode.IsHidden &&
-              gameVersion == GameVersion.BW1 &&
-              modlNode.Colors.Count > 0 &&
-              modlMesh.TriangleStrips.Any(
-                  ts => ts.VertexAttributeIndicesList.Any(
-                      v => v.Color0Index != null));
+          var (hasVertexColors, hasVertexAlpha) =
+              GetVertexColorFlags_(gameVersion, modlNode, modlMesh);
 
           IReadOnlyMaterial finMaterial;
           if (modlNode.IsHidden) {
@@ -257,7 +253,8 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
             finMaterial = gameVersion == GameVersion.BW1
                 ? lazyBw1Materials[
                     Bw1MaterialKey.From((Bw1Material) modlMaterial,
-                                        hasVertexColors)]
+                                        hasVertexColors,
+                                        hasVertexAlpha)]
                 : bw2FinMaterials![modlMesh.MaterialIndex];
           }
 
@@ -495,13 +492,42 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     }
   }
 
-  private readonly record struct Bw1TextureKey(
+  internal static (bool hasVertexColors, bool hasVertexAlpha)
+      GetVertexColorFlags_(
+          GameVersion gameVersion,
+          IBwNode modlNode,
+          BwMesh modlMesh) {
+    if (modlNode.IsHidden ||
+        gameVersion != GameVersion.BW1 ||
+        modlNode.Colors.Count == 0) {
+      return (false, false);
+    }
+
+    var hasVertexColors = false;
+    foreach (var ts in modlMesh.TriangleStrips) {
+      foreach (var v in ts.VertexAttributeIndicesList) {
+        if (v.Color0Index is { } colorIndex) {
+          hasVertexColors = true;
+          // Only incorporate VERTEX_ALPHA_0 into the material equation if any
+          // vertex actually uses non-opaque alpha; otherwise MASK foliage
+          // loses its alpha-cutout classification and gets edge halos.
+          if (modlNode.Colors[colorIndex].Ab < 255) {
+            return (true, true);
+          }
+        }
+      }
+    }
+
+    return (hasVertexColors, false);
+  }
+
+  internal readonly record struct Bw1TextureKey(
       string TextureName,
       WrapMode WrapModeU,
       WrapMode WrapModeV,
       UvType UvType);
 
-  private readonly record struct Bw1MaterialKey(
+  internal readonly record struct Bw1MaterialKey(
       string Texture1,
       string Texture2,
       uint MaterialColor,
@@ -512,9 +538,11 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
       ushort CullMode,
       bool ReflectionEnable,
       ushort LightingFlags,
-      bool HasVertexColors) {
+      bool HasVertexColors,
+      bool HasVertexAlpha) {
     public static Bw1MaterialKey From(Bw1Material material,
-                                      bool hasVertexColors) {
+                                      bool hasVertexColors,
+                                      bool hasVertexAlpha) {
       byte wrapMode0 = 0;
       byte wrapMode1 = 0;
       byte blendMode0 = 4;
@@ -574,7 +602,8 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
           cullMode,
           reflectionEnable,
           lightingFlags,
-          hasVertexColors);
+          hasVertexColors,
+          hasVertexAlpha);
     }
   }
 
@@ -582,7 +611,7 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     => ((mode & 0x01) != 0 ? WrapMode.CLAMP : WrapMode.REPEAT,
         (mode & 0x04) != 0 ? WrapMode.CLAMP : WrapMode.REPEAT);
 
-  private static IReadOnlyMaterial CreateBw1FixedFunctionMaterial_(
+  internal static IReadOnlyMaterial CreateBw1FixedFunctionMaterial_(
       IModel model,
       Bw1MaterialKey key,
       ILazyDictionary<Bw1TextureKey, IReadOnlyTexture> lazyTextures,
@@ -623,9 +652,11 @@ public sealed class ModlModelImporter : IModelImporter<ModlModelImporter, ModlMo
     if (key.HasVertexColors) {
       var vertexColor0 = equations.CreateOrGetColorInput(
           FixedFunctionSource.VERTEX_COLOR_0);
+      rasColor = colorOps.Multiply(rasColor, vertexColor0);
+    }
+    if (key.HasVertexAlpha) {
       var vertexAlpha0 = equations.CreateOrGetScalarInput(
           FixedFunctionSource.VERTEX_ALPHA_0);
-      rasColor = colorOps.Multiply(rasColor, vertexColor0);
       rasAlpha = scalarOps.Multiply(rasAlpha, vertexAlpha0);
     }
 

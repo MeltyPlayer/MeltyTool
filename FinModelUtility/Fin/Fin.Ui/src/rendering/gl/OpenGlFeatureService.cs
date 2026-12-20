@@ -38,12 +38,11 @@ public static class OpenGlFeatureServiceTester {
           extensions.Contains("GL_ARB_shader_storage_buffer_object");
 
     OpenGlFeatureService.SupportsClipControl
-        = (!OpenGlVersionService.Es &&
-           (OpenGlVersionService.MajorVersion > 4 ||
-            (OpenGlVersionService.MajorVersion == 4 &&
-             OpenGlVersionService.MinorVersion >= 5))) ||
-          extensions.Contains("GL_ARB_clip_control") ||
-          extensions.Contains("GL_EXT_clip_control");
+        = !OpenGlVersionService.Es &&
+          (OpenGlVersionService.MajorVersion > 4 ||
+           (OpenGlVersionService.MajorVersion == 4 &&
+            OpenGlVersionService.MinorVersion >= 5) ||
+           extensions.Contains("GL_ARB_clip_control"));
 
     OpenGlFeatureService.SupportsS3tc
         = !OpenGlVersionService.Es &&

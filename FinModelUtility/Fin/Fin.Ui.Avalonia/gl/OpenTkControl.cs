@@ -28,6 +28,7 @@ public class OpenTkControl(Action initGl, Action renderGl, Action teardownGl)
       this.avaloniaTkContext_ = new AvaloniaOpenTkContext(gl);
 
       GL.LoadBindings(this.avaloniaTkContext_);
+      OpenTK.Graphics.OpenGL.GL.LoadBindings(this.avaloniaTkContext_);
       isLoaded_ = true;
     }
 
