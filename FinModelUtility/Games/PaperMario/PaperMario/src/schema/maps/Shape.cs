@@ -22,7 +22,7 @@ public sealed partial class Shape : IBinaryDeserializable {
   public uint ColliderNameTableRamAddress { get; set; }
   public uint ZoneNameTableRamAddress { get; set; }
 
-  [RAtPointer(nameof(ModelTreeRootRamAddress), SubtractBase = BASE_RAM_ADDRESS)]
+  [RAtPointer(nameof(ModelTreeRootRamAddress), PointerOrigin = BASE_RAM_ADDRESS)]
   public ModelTreeNode ModelTreeRoot { get; } = new();
 
   [RLogic]

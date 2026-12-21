@@ -17,11 +17,11 @@ public sealed partial class GroupData : IBinaryDeserializable {
   private uint NumChildren { get; set; }
   public uint ChildrenTableRamAddress { get; set; }
 
-  [RAtPointerOrNull(nameof(ModelMatrixRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
+  [RAtPointerOrNull(nameof(ModelMatrixRamAddress), PointerOrigin = Shape.BASE_RAM_ADDRESS)]
   public RdpMatrix4x4? ModelMatrix { get; set; }
 
-  [RAtPointer(nameof(ChildrenTableRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
+  [RAtPointer(nameof(ChildrenTableRamAddress), PointerOrigin = Shape.BASE_RAM_ADDRESS)]
   [RElementCount(nameof(NumChildren))]
-  [RPointersToElements<uint>(SubtractBase = Shape.BASE_RAM_ADDRESS)]
+  [RPointersToElements<uint>(PointerOrigin = Shape.BASE_RAM_ADDRESS)]
   public ModelTreeNode[] Children { get; set; }
 }

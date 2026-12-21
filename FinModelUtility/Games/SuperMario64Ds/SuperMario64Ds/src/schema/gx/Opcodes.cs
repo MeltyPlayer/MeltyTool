@@ -19,11 +19,20 @@ public sealed partial class NoopOpcode : IOpcode, IBinaryConvertible {
   public OpcodeType Type => OpcodeType.NOOP;
 }
 
-public sealed class UnhandledOpcode(OpcodeType type) : IOpcode {
-  public OpcodeType Type => type;
+[BinarySchema]
+public sealed partial class UnhandledOpcode : IOpcode {
+  public UnhandledOpcode() { }
 
-  public void Read(IBinaryReader br) {
-    br.Position += type.GetLength();
+  public UnhandledOpcode(OpcodeType type) {
+    this.Type = type;
+  }
+
+  [SwitchTag]
+  public OpcodeType Type { get; set; }
+
+  [RLogic]
+  private void Skip_(IBinaryReader br) {
+    br.Position += this.Type.GetLength();
   }
 }
 

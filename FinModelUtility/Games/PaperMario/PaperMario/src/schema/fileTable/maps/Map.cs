@@ -18,11 +18,11 @@ public sealed partial class Map : IBinaryDeserializable {
   public uint InitCodeRamAddress { get; set; }
   public uint MapFlags { get; set; }
 
-  [RAtPointer(nameof(MapNameRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
+  [RAtPointer(nameof(MapNameRamAddress), PointerOrigin = MapTableUtil.SUBTRACT_BASE)]
   [CharCount(0x20)]
   public string MapName { get; set; }
 
-  [RAtPointerOrNull(nameof(BackgroundNameRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
+  [RAtPointerOrNull(nameof(BackgroundNameRamAddress), PointerOrigin = MapTableUtil.SUBTRACT_BASE)]
   [CharCount(0x10)]
   public string? BackgroundName { get; set; }
 

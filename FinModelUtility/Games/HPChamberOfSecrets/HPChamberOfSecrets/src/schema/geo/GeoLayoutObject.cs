@@ -1,38 +1,30 @@
 using System.Numerics;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace hpcos.schema.geo;
 
 /// <summary>
 ///   An instance of a mesh placed within a level.
 /// </summary>
-public sealed class GeoLayoutObject : IBinaryDeserializable {
+[BinarySchema]
+[FixedSize(SIZE)]
+public sealed partial class GeoLayoutObject : IBinaryDeserializable {
   public const int SIZE = 0xa0;
 
+  [SkipToPosition(0x04)]
   public Vector3 Position { get; private set; }
+
+  [SkipToPosition(0x10)]
   public Vector3 RotationRadians { get; private set; }
+
+  [SkipToPosition(0x30)]
   public Vector3 Scale { get; private set; }
 
   /// <summary>
   ///   Index of the mesh this object places, or -1 if it doesn't place one.
   /// </summary>
+  [SkipToPosition(0x48)]
   public int MeshIndex { get; private set; }
-
-  public void Read(IBinaryReader br) {
-    long offset = br.Position;
-
-    br.Position = offset + 0x04;
-    this.Position = br.ReadVector3();
-
-    br.Position = offset + 0x10;
-    this.RotationRadians = br.ReadVector3();
-
-    br.Position = offset + 0x30;
-    this.Scale = br.ReadVector3();
-
-    this.MeshIndex = br.ReadInt32At(offset + 0x48);
-
-    br.Position = offset + SIZE;
-  }
 }

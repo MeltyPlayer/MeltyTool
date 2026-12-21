@@ -70,7 +70,7 @@ public sealed partial class FloatProperty : IPropertyValue {
 public sealed partial class StringProperty : IPropertyValue {
   public uint StringRamAddress { get; set; }
 
-  [RAtPointerOrNull(nameof(StringRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
+  [RAtPointerOrNull(nameof(StringRamAddress), PointerOrigin = Shape.BASE_RAM_ADDRESS)]
   [CharCount(0x30)]
   public string? Value { get; set; }
 

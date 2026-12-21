@@ -1,4 +1,5 @@
 ﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace sm64ds.schema.gx;
 
@@ -9,96 +10,120 @@ public enum PolygonType {
   QUAD_STRIP,
 }
 
+[BinarySchema]
+public sealed partial class OpcodeStream : IBinaryDeserializable {
+  [RUntilEof]
+  public List<OpcodePacket> Packets { get; } = [];
+}
+
+[BinarySchema]
+public sealed partial class OpcodePacket : IBinaryDeserializable {
+  public OpcodeType Opcode0 { get; set; }
+  public OpcodeType Opcode1 { get; set; }
+  public OpcodeType Opcode2 { get; set; }
+  public OpcodeType Opcode3 { get; set; }
+
+  [SwitchOn(nameof(Opcode0))]
+  [SwitchCase(OpcodeType.NOOP, typeof(NoopOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x10, OpcodeType.MATRIX_UNK_0x13, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.MATRIX_RESTORE, typeof(MatrixRestoreOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x15, OpcodeType.MATRIX_UNK_0x1C, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.COLOR, typeof(ColorOpcode))]
+  [SwitchCase(OpcodeType.NORMAL, typeof(NormalOpcode))]
+  [SwitchCase(OpcodeType.TEXCOORD, typeof(TexCoordOpcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x23, typeof(Vertex0x23Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x24, typeof(Vertex0x24Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x25, typeof(Vertex0x25Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x26, typeof(Vertex0x26Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x27, typeof(Vertex0x27Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x28, typeof(Vertex0x28Opcode))]
+  [SwitchCaseRange(OpcodeType.UNK_0x29, OpcodeType.UNK_0x2B, typeof(UnhandledOpcode))]
+  [SwitchCaseRange(OpcodeType.LIGHTING_UNK_0x30, OpcodeType.LIGHTING_UNK_0x34, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.BEGIN_VERTEX_LIST, typeof(BeginVertexListOpcode))]
+  [SwitchCase(OpcodeType.END_VERTEX_LIST, typeof(EndVertexListOpcode))]
+  [SwitchCase(typeof(UnhandledOpcode), OpcodeType.UNK_0x50, OpcodeType.UNK_0x60)]
+  [SwitchCaseRange(OpcodeType.UNK_0x70, OpcodeType.UNK_0x72, typeof(UnhandledOpcode))]
+  public IOpcode Command0 { get; private set; }
+
+  [SwitchOn(nameof(Opcode1))]
+  [SwitchCase(OpcodeType.NOOP, typeof(NoopOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x10, OpcodeType.MATRIX_UNK_0x13, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.MATRIX_RESTORE, typeof(MatrixRestoreOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x15, OpcodeType.MATRIX_UNK_0x1C, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.COLOR, typeof(ColorOpcode))]
+  [SwitchCase(OpcodeType.NORMAL, typeof(NormalOpcode))]
+  [SwitchCase(OpcodeType.TEXCOORD, typeof(TexCoordOpcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x23, typeof(Vertex0x23Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x24, typeof(Vertex0x24Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x25, typeof(Vertex0x25Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x26, typeof(Vertex0x26Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x27, typeof(Vertex0x27Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x28, typeof(Vertex0x28Opcode))]
+  [SwitchCaseRange(OpcodeType.UNK_0x29, OpcodeType.UNK_0x2B, typeof(UnhandledOpcode))]
+  [SwitchCaseRange(OpcodeType.LIGHTING_UNK_0x30, OpcodeType.LIGHTING_UNK_0x34, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.BEGIN_VERTEX_LIST, typeof(BeginVertexListOpcode))]
+  [SwitchCase(OpcodeType.END_VERTEX_LIST, typeof(EndVertexListOpcode))]
+  [SwitchCase(typeof(UnhandledOpcode), OpcodeType.UNK_0x50, OpcodeType.UNK_0x60)]
+  [SwitchCaseRange(OpcodeType.UNK_0x70, OpcodeType.UNK_0x72, typeof(UnhandledOpcode))]
+  public IOpcode Command1 { get; private set; }
+
+  [SwitchOn(nameof(Opcode2))]
+  [SwitchCase(OpcodeType.NOOP, typeof(NoopOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x10, OpcodeType.MATRIX_UNK_0x13, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.MATRIX_RESTORE, typeof(MatrixRestoreOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x15, OpcodeType.MATRIX_UNK_0x1C, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.COLOR, typeof(ColorOpcode))]
+  [SwitchCase(OpcodeType.NORMAL, typeof(NormalOpcode))]
+  [SwitchCase(OpcodeType.TEXCOORD, typeof(TexCoordOpcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x23, typeof(Vertex0x23Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x24, typeof(Vertex0x24Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x25, typeof(Vertex0x25Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x26, typeof(Vertex0x26Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x27, typeof(Vertex0x27Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x28, typeof(Vertex0x28Opcode))]
+  [SwitchCaseRange(OpcodeType.UNK_0x29, OpcodeType.UNK_0x2B, typeof(UnhandledOpcode))]
+  [SwitchCaseRange(OpcodeType.LIGHTING_UNK_0x30, OpcodeType.LIGHTING_UNK_0x34, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.BEGIN_VERTEX_LIST, typeof(BeginVertexListOpcode))]
+  [SwitchCase(OpcodeType.END_VERTEX_LIST, typeof(EndVertexListOpcode))]
+  [SwitchCase(typeof(UnhandledOpcode), OpcodeType.UNK_0x50, OpcodeType.UNK_0x60)]
+  [SwitchCaseRange(OpcodeType.UNK_0x70, OpcodeType.UNK_0x72, typeof(UnhandledOpcode))]
+  public IOpcode Command2 { get; private set; }
+
+  [SwitchOn(nameof(Opcode3))]
+  [SwitchCase(OpcodeType.NOOP, typeof(NoopOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x10, OpcodeType.MATRIX_UNK_0x13, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.MATRIX_RESTORE, typeof(MatrixRestoreOpcode))]
+  [SwitchCaseRange(OpcodeType.MATRIX_UNK_0x15, OpcodeType.MATRIX_UNK_0x1C, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.COLOR, typeof(ColorOpcode))]
+  [SwitchCase(OpcodeType.NORMAL, typeof(NormalOpcode))]
+  [SwitchCase(OpcodeType.TEXCOORD, typeof(TexCoordOpcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x23, typeof(Vertex0x23Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x24, typeof(Vertex0x24Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x25, typeof(Vertex0x25Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x26, typeof(Vertex0x26Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x27, typeof(Vertex0x27Opcode))]
+  [SwitchCase(OpcodeType.VERTEX_0x28, typeof(Vertex0x28Opcode))]
+  [SwitchCaseRange(OpcodeType.UNK_0x29, OpcodeType.UNK_0x2B, typeof(UnhandledOpcode))]
+  [SwitchCaseRange(OpcodeType.LIGHTING_UNK_0x30, OpcodeType.LIGHTING_UNK_0x34, typeof(UnhandledOpcode))]
+  [SwitchCase(OpcodeType.BEGIN_VERTEX_LIST, typeof(BeginVertexListOpcode))]
+  [SwitchCase(OpcodeType.END_VERTEX_LIST, typeof(EndVertexListOpcode))]
+  [SwitchCase(typeof(UnhandledOpcode), OpcodeType.UNK_0x50, OpcodeType.UNK_0x60)]
+  [SwitchCaseRange(OpcodeType.UNK_0x70, OpcodeType.UNK_0x72, typeof(UnhandledOpcode))]
+  public IOpcode Command3 { get; private set; }
+}
+
 public sealed class OpcodeReader {
   public static IOpcode[] ReadOpcodes(IBinaryReader br) {
-    var opcodes = new LinkedList<IOpcode>();
-
-    while (!br.Eof) {
-      var opcode0 = (OpcodeType) br.ReadByte();
-      var opcode1 = (OpcodeType) br.ReadByte();
-      var opcode2 = (OpcodeType) br.ReadByte();
-      var opcode3 = (OpcodeType) br.ReadByte();
-
-      opcodes.AddLast(ReadOpcode_(br, opcode0));
-      opcodes.AddLast(ReadOpcode_(br, opcode1));
-      opcodes.AddLast(ReadOpcode_(br, opcode2));
-      opcodes.AddLast(ReadOpcode_(br, opcode3));
+    var packets = br.ReadNew<OpcodeStream>().Packets;
+    var opcodes = new IOpcode[packets.Count * 4];
+    for (var i = 0; i < packets.Count; ++i) {
+      var packet = packets[i];
+      var offset = i * 4;
+      opcodes[offset + 0] = packet.Command0;
+      opcodes[offset + 1] = packet.Command1;
+      opcodes[offset + 2] = packet.Command2;
+      opcodes[offset + 3] = packet.Command3;
     }
-
-    return opcodes.ToArray();
-  }
-
-  private static IOpcode ReadOpcode_(IBinaryReader br, OpcodeType type) {
-    switch (type) {
-      case OpcodeType.NOOP: {
-        return br.ReadNew<NoopOpcode>();
-      }
-      case OpcodeType.MATRIX_RESTORE: {
-        return br.ReadNew<MatrixRestoreOpcode>();
-      }
-      case OpcodeType.COLOR: {
-        return br.ReadNew<ColorOpcode>();
-      }
-      case OpcodeType.NORMAL: {
-        return br.ReadNew<NormalOpcode>();
-      }
-      case OpcodeType.TEXCOORD: {
-        return br.ReadNew<TexCoordOpcode>();
-      }
-      case OpcodeType.VERTEX_0x23: {
-        return br.ReadNew<Vertex0x23Opcode>();
-      }
-      case OpcodeType.VERTEX_0x24: {
-        return br.ReadNew<Vertex0x24Opcode>();
-      }
-      case OpcodeType.VERTEX_0x25: {
-        return br.ReadNew<Vertex0x25Opcode>();
-      }
-      case OpcodeType.VERTEX_0x26: {
-        return br.ReadNew<Vertex0x26Opcode>();
-      }
-      case OpcodeType.VERTEX_0x27: {
-        return br.ReadNew<Vertex0x27Opcode>();
-      }
-      case OpcodeType.VERTEX_0x28: {
-        return br.ReadNew<Vertex0x28Opcode>();
-      }
-      case OpcodeType.BEGIN_VERTEX_LIST: {
-        return br.ReadNew<BeginVertexListOpcode>();
-      }
-      case OpcodeType.END_VERTEX_LIST: {
-        return br.ReadNew<EndVertexListOpcode>();
-      }
-      case OpcodeType.MATRIX_UNK_0x10:
-      case OpcodeType.MATRIX_UNK_0x11:
-      case OpcodeType.MATRIX_UNK_0x12:
-      case OpcodeType.MATRIX_UNK_0x13:
-      case OpcodeType.MATRIX_UNK_0x15:
-      case OpcodeType.MATRIX_UNK_0x16:
-      case OpcodeType.MATRIX_UNK_0x17:
-      case OpcodeType.MATRIX_UNK_0x18:
-      case OpcodeType.MATRIX_UNK_0x19:
-      case OpcodeType.MATRIX_UNK_0x1A:
-      case OpcodeType.MATRIX_UNK_0x1B:
-      case OpcodeType.MATRIX_UNK_0x1C:
-      case OpcodeType.UNK_0x29:
-      case OpcodeType.UNK_0x2A:
-      case OpcodeType.UNK_0x2B:
-      case OpcodeType.LIGHTING_UNK_0x30:
-      case OpcodeType.LIGHTING_UNK_0x31:
-      case OpcodeType.LIGHTING_UNK_0x32:
-      case OpcodeType.LIGHTING_UNK_0x33:
-      case OpcodeType.LIGHTING_UNK_0x34:
-      case OpcodeType.UNK_0x50:
-      case OpcodeType.UNK_0x60:
-      case OpcodeType.UNK_0x70:
-      case OpcodeType.UNK_0x71:
-      case OpcodeType.UNK_0x72: {
-        var opcode = new UnhandledOpcode(type);
-        opcode.Read(br);
-        return opcode;
-      }
-      default: throw new ArgumentOutOfRangeException(nameof(type), type, null);
-    }
+    return opcodes;
   }
 }

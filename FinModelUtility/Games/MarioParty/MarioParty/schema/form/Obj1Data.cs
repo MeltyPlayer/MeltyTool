@@ -17,115 +17,79 @@ public sealed partial class Obj1Data : IBinaryDeserializable {
   [Unknown]
   public ushort Unk0 { get; set; }
 
+  [RElementCount(nameof(objCount_))]
+  private Obj1Entry[] entries_;
+
   [Ignore]
-  public IObject[] Objects { get; set; }
+  public IObject[] Objects => Array.ConvertAll(this.entries_, e => e.Object);
 
-  [RLogic]
-  private void Read_(IBinaryReader br) {
-    var objects = this.Objects = new IObject[this.objCount_];
-    for (var i = 0; i < this.objCount_; ++i) {
-      var size = br.ReadUInt16();
-      var type = br.ReadByte();
-      var globalIndex = br.ReadUInt16();
+  [BinarySchema]
+  public sealed partial class Obj1Entry : IBinaryDeserializable {
+    private ushort size_;
+    public byte Type { get; set; }
+    public ushort GlobalIndex { get; set; }
 
-      var baseOffset = br.Position;
-
-      switch (type) {
-        case 0x10: {
-          var skeletonGlobalIndex = br.ReadUInt16();
-          var transform = br.ReadNew<Transform>();
-          objects[i] = new Object0x10(skeletonGlobalIndex, transform){
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        case 0x3a: {
-          var unk0 = br.ReadByte();
-          var faceIndex = br.ReadUInt16();
-          var faceCount = br.ReadUInt16();
-          var transform = br.ReadNew<Transform>();
-          objects[i] = new Object0x3a(unk0, faceIndex, faceCount, transform) {
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        case 0x3b: {
-          // TODO: Support whatever properties are in this
-          objects[i] = new NoopObject {
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        case 0x3d: {
-          var subObjCount = br.ReadUInt16();
-          var children = br.ReadUInt16s(subObjCount);
-          var transform = br.ReadNew<Transform>();
-          objects[i] = new Object0x3d(children, transform) {
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        case 0x3e: {
-          // TODO: Support whatever properties are in this
-          objects[i] = new NoopObject {
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        case 0x5d: {
-          // TODO: Support whatever properties are in this
-          objects[i] = new NoopObject {
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        case 0x61: {
-          objects[i] = new Object0x61(br.ReadNew<Transform>()) {
-              Type = type,
-              GlobalIndex = globalIndex,
-          };
-          break;
-        }
-        default:
-          throw new NotImplementedException();
-      }
-
-      br.Position = baseOffset + size - 3;
-    }
+    [RScopedSize(nameof(size_), IncludedHeaderBytes = 3)]
+    [SwitchOn(nameof(Type))]
+    [SwitchCase((byte) 0x10, typeof(Object0x10))]
+    [SwitchCase((byte) 0x3a, typeof(Object0x3a))]
+    [SwitchCase((byte) 0x3d, typeof(Object0x3d))]
+    [SwitchCase((byte) 0x61, typeof(Object0x61))]
+    [SwitchCase(typeof(NoopObject), (byte) 0x3b, (byte) 0x3e, (byte) 0x5d)]
+    public IObject Object { get; set; }
   }
 }
 
 [UnionCandidate]
 public interface IObject {
-  byte Type { get; init; }
-  ushort GlobalIndex { get; init; }
+  byte Type { get; }
+  ushort GlobalIndex { get; }
   Transform? Transform { get; }
 }
 
-public abstract record BObject(Transform? Transform) : IObject {
-  public required byte Type { get; init; }
-  public required ushort GlobalIndex { get; init; }
+public abstract class BObject : IObject, IChildOf<Obj1Data.Obj1Entry> {
+  [Ignore]
+  public Obj1Data.Obj1Entry Parent { get; set; }
+
+  [SwitchTag]
+  public byte Type { get; set; }
+
+  [Ignore]
+  public ushort GlobalIndex => this.Parent.GlobalIndex;
+
+  [Ignore]
+  public abstract Transform? Transform { get; }
 }
 
-public sealed record NoopObject() : BObject((Transform?) null);
+[BinarySchema]
+public sealed partial class NoopObject : BObject, IBinaryDeserializable {
+  [Ignore]
+  public override Transform? Transform => null;
+}
 
-public sealed record Object0x10(ushort SkeletonGlobalIndex, Transform Transform)
-    : BObject(Transform);
+[BinarySchema]
+public sealed partial class Object0x10 : BObject, IBinaryDeserializable {
+  public ushort SkeletonGlobalIndex { get; set; }
+  public override Transform Transform { get; } = new();
+}
 
-public sealed record Object0x3a(
-    byte Unk0,
-    ushort FaceIndex,
-    ushort FaceCount,
-    Transform Transform)
-    : BObject(Transform);
+[BinarySchema]
+public sealed partial class Object0x3a : BObject, IBinaryDeserializable {
+  public byte Unk0 { get; set; }
+  public ushort FaceIndex { get; set; }
+  public ushort FaceCount { get; set; }
+  public override Transform Transform { get; } = new();
+}
 
-public sealed record Object0x3d(ushort[] Children, Transform Transform)
-    : BObject(Transform);
+[BinarySchema]
+public sealed partial class Object0x3d : BObject, IBinaryDeserializable {
+  [ElementCount<ushort>]
+  public ushort[] Children { get; set; }
 
-public sealed record Object0x61(Transform Transform) : BObject(Transform);
+  public override Transform Transform { get; } = new();
+}
+
+[BinarySchema]
+public sealed partial class Object0x61 : BObject, IBinaryDeserializable {
+  public override Transform Transform { get; } = new();
+}

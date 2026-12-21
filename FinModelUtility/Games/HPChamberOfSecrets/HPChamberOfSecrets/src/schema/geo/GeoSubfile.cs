@@ -1,4 +1,5 @@
 using schema.binary;
+using schema.binary.attributes;
 
 namespace hpcos.schema.geo;
 
@@ -6,16 +7,11 @@ namespace hpcos.schema.geo;
 ///   Describes a section of the accompanying GDT file. The first subfile is
 ///   the GEO itself, the rest are stored in the GDT.
 /// </summary>
-public sealed class GeoSubfile : IBinaryDeserializable {
+[BinarySchema]
+[FixedSize(SIZE)]
+public sealed partial class GeoSubfile : IBinaryDeserializable {
   public const int SIZE = 0x4c;
 
+  [SkipToPosition(0x1c)]
   public int GdtOffset { get; private set; }
-
-  public void Read(IBinaryReader br) {
-    long offset = br.Position;
-
-    this.GdtOffset = br.ReadInt32At(offset + 0x1c);
-
-    br.Position = offset + SIZE;
-  }
 }

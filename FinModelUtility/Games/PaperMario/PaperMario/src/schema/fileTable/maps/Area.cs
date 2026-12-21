@@ -14,15 +14,15 @@ public sealed partial class Area : IBinaryDeserializable {
   public uint AreaNameRamAddress { get; set; }
   public uint AreaNameSjisRamAddress  { get; set; }
 
-  [RAtPointer(nameof(MapTableRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
+  [RAtPointer(nameof(MapTableRamAddress), PointerOrigin = MapTableUtil.SUBTRACT_BASE)]
   [RElementCount(nameof(MapCount))]
   public Map[] Maps { get; set; }
 
-  [RAtPointer(nameof(AreaNameRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
+  [RAtPointer(nameof(AreaNameRamAddress), PointerOrigin = MapTableUtil.SUBTRACT_BASE)]
   [CharCount(0x10)]
   public string AreaName { get; set; }
 
-  [RAtPointer(nameof(AreaNameSjisRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
+  [RAtPointer(nameof(AreaNameSjisRamAddress), PointerOrigin = MapTableUtil.SUBTRACT_BASE)]
   [StringEncoding(TextEncoding.ShiftJis)]
   [CharCount(0x20)]
   public string AreaNameSjis { get; set; }

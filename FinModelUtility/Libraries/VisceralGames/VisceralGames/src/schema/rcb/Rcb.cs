@@ -1,80 +1,62 @@
 using System.Numerics;
 
-using fin.schema;
-
 using schema.binary;
+using schema.binary.attributes;
 
 namespace visceral.schema.rcb;
 
+[BinarySchema]
 public partial class Rcb : IBinaryDeserializable {
+  [SkipToPosition(8)]
   public uint MainBnkId { get; set; }
 
   public const float SCALE = 100;
 
-  public IReadOnlyList<Skeleton> Skeletons { get; private set; }
+  [SkipToPosition(24)]
+  private uint SkeletonCount { get; set; }
 
-  [Unknown]
-  public void Read(IBinaryReader br) {
-    var fileLength = br.ReadUInt32();
+  private uint DataOffset { get; set; }
 
-    br.Position += 4;
+  [RAtPointer(nameof(DataOffset))]
+  [RElementCount(nameof(SkeletonCount))]
+  private Skeleton[] skeletons_;
 
-    this.MainBnkId = br.ReadUInt32();
+  [Ignore]
+  public IReadOnlyList<Skeleton> Skeletons => this.skeletons_;
 
-    br.Position += 12;
-
-    var skeletonCount = br.ReadUInt32();
-
-    var dataOffset = br.ReadUInt32();
-    var unk4 = br.ReadUInt32();
-    var dataOffset2 = br.ReadUInt32();
-    br.Position += 16;
-
-    var unk5 = br.ReadUInt32();
-    var unk6 = br.ReadUInt32();
-    var dataOffset3 = br.ReadUInt32();
-
-    br.Position = dataOffset;
-    this.Skeletons = br.ReadNews<Skeleton>((int) skeletonCount);
-  }
-
-  public sealed class Skeleton : IBinaryDeserializable {
+  [BinarySchema]
+  public sealed partial class Skeleton : IBinaryDeserializable {
     public uint BnkId { get; private set; }
+
+    private uint SkeletonNameOffset { get; set; }
+    private uint BoneCount { get; set; }
+    private uint BoneIdTableOffset { get; set; }
+    private uint BoneStart { get; set; }
+    private uint UkwTableOffset { get; set; }
+
+    [RAtPointer(nameof(SkeletonNameOffset))]
+    [NullTerminated]
     public string SkeletonName { get; private set; }
-    public IReadOnlyList<int> BoneParentIdMap { get; private set; }
-    public IReadOnlyList<Bone> Bones { get; private set; }
 
-    [Unknown]
-    public void Read(IBinaryReader br) {
-      // Read skeleton header
-      this.BnkId = br.ReadUInt32();
+    [RAtPointer(nameof(BoneIdTableOffset))]
+    [RElementCount(nameof(BoneCount))]
+    private BoneParentIdEntry_[] BoneParentEntries { get; set; }
 
-      this.SkeletonName =
-          br.ScopedReadAt(br.ReadUInt32(), () => br.ReadNullTerminatedString());
-      var boneCount = br.ReadUInt32();
-      var boneIdTableOffset = br.ReadUInt32();
-      var boneStart = br.ReadUInt32();
-      var ukwTableOffset = br.ReadUInt32();
+    [Ignore]
+    public IReadOnlyList<int> BoneParentIdMap
+      => Array.ConvertAll(this.BoneParentEntries, e => e.ParentId);
 
-      // Get bone parent table
-      br.ScopedReadAt(
-          boneIdTableOffset,
-          () => {
-            br.Position = boneIdTableOffset;
+    [RAtPointer(nameof(BoneStart))]
+    [RElementCount(nameof(BoneCount))]
+    private Bone[] bones_;
 
-            var boneParentIdMap = new int[boneCount];
-            for (var i = 0; i < boneCount; i++) {
-              boneParentIdMap[i] = br.ReadInt32();
-              br.Position += 12;
-            }
+    [Ignore]
+    public IReadOnlyList<Bone> Bones => this.bones_;
 
-            this.BoneParentIdMap = boneParentIdMap;
-          });
-
-      // Read bone matrices
-      this.Bones = br.ScopedReadAt(
-          boneStart,
-          () => br.ReadNews<Bone>((int) boneCount));
+    [BinarySchema]
+    [FixedSize(16)]
+    private sealed partial class BoneParentIdEntry_ : IBinaryDeserializable {
+      public int ParentId { get; private set; }
     }
   }
 
