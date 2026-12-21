@@ -25,29 +25,17 @@ public sealed partial class ModelTreeNode : IBinaryDeserializable {
   public uint PropertyTableRamAddress { get; set; }
   public uint GroupDataRamAddress { get; set; }
 
-  [Ignore]
-  public uint DisplayDataOffset
-    => Shape.ConvertRamAddressToOffset(this.DisplayDataRamAddress);
-
-  [RAtPointer(nameof(DisplayDataOffset))]
+  [RAtPointer(nameof(DisplayDataRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
   public uint DisplayListRamAddress { get; set; }
 
   [Ignore]
   public uint DisplayListOffset
     => Shape.ConvertRamAddressToOffset(this.DisplayListRamAddress);
 
-  [Ignore]
-  public uint PropertyTableOffset
-    => Shape.ConvertRamAddressToOffset(this.PropertyTableRamAddress);
-
-  [RAtPointer(nameof(PropertyTableOffset))]
+  [RAtPointer(nameof(PropertyTableRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
   [RElementCount(nameof(NumProperties))]
   public Property[] Properties { get; set; }
 
-  [Ignore]
-  public uint GroupDataOffset
-    => Shape.ConvertRamAddressToOffset(this.GroupDataRamAddress);
-
-  [RAtPointerOrNull(nameof(GroupDataOffset))]
+  [RAtPointerOrNull(nameof(GroupDataRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
   public GroupData? GroupData { get; set; }
 }

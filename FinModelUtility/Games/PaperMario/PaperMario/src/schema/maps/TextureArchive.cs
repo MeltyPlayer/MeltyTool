@@ -26,7 +26,7 @@ public enum ImageStorageType : byte {
 }
 
 [BitFieldSchema<uint>]
-public partial struct TextureDimensionAttr : IBinaryDeserializable {
+public partial struct TextureDimensionAttr : IBinaryConvertible {
   [Bits(16)]
   public partial ushort Primary { get; set; }
 
@@ -35,7 +35,7 @@ public partial struct TextureDimensionAttr : IBinaryDeserializable {
 }
 
 [BitFieldSchema<uint>(AllowUnusedBits = true)]
-public partial struct TextureAttr2 : IBinaryDeserializable {
+public partial struct TextureAttr2 : IBinaryConvertible {
   [Bits(4)]
   public partial N64ColorFormat Format0 { get; set; }
 
@@ -50,7 +50,7 @@ public partial struct TextureAttr2 : IBinaryDeserializable {
 }
 
 [BitFieldSchema<uint>]
-public partial struct TextureAttr3 : IBinaryDeserializable {
+public partial struct TextureAttr3 : IBinaryConvertible {
   [Bits(4)]
   public partial byte TexFilter { get; set; }
 

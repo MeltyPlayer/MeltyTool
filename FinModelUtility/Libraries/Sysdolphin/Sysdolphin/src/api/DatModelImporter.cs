@@ -165,15 +165,15 @@ public sealed class DatModelImporter
       var sObjAnimations
           = datSubfile
             .GetRootNodesOfType<SObj>()
-            .SelectMany(sObj => sObj.JObjDescs?.Values ?? [])
-            .SelectMany(jObjDesc => jObjDesc.JointAnimations?.Values.Select(
+            .SelectMany(sObj => sObj.JObjDescs ?? [])
+            .SelectMany(jObjDesc => jObjDesc.JointAnimations?.Select(
                                         a => (jObjDesc.RootJObj, a)) ??
                                     []);
       var gObjAnimations
           = datSubfile
             .GetRootNodesOfType<GrMapHead>()
             .SelectMany(mapHead => mapHead.ModelGroups ?? [])
-            .SelectMany(gObj => gObj.JointAnimations?.Values.Select(
+            .SelectMany(gObj => gObj.JointAnimations?.Select(
                                     a => (gObj.RootJObj, a)) ??
                                 []);
       var rootJointAnims

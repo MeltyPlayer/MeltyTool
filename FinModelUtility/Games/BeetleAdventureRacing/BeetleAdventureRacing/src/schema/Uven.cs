@@ -44,7 +44,7 @@ public enum UvenModelFlags : byte {
 }
 
 [BinarySchema]
-public sealed partial class UvmdTuple : IBinaryDeserializable {
+public sealed partial class UvmdTuple : IBinaryConvertible {
   public ushort UvmdIndex { get; set; }
   public UvenModelFlags Flags { get; set; }
 }

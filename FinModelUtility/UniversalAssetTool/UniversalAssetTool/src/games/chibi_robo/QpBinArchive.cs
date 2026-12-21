@@ -108,7 +108,7 @@ public sealed class QpBinArchiveExtractor {
 }
 
 [BinarySchema]
-public sealed partial class QpBinArchiveHeader : IBinaryDeserializable {
+public sealed partial class QpBinArchiveHeader : IBinaryConvertible {
   private readonly uint magic_ = 0x55aa382d;
 
   public uint FileStringTableOffset { get; set; }
@@ -125,7 +125,7 @@ public interface IFileStringTableEntry {
 
 [BinarySchema]
 public sealed partial class FileStringTableDirectory
-    : IFileStringTableEntry, IBinaryDeserializable {
+    : IFileStringTableEntry, IBinaryConvertible {
   [IntegerFormat(IntegerType.UInt24)]
   public uint NameOffset { get; set; }
 
@@ -135,7 +135,7 @@ public sealed partial class FileStringTableDirectory
 
 [BinarySchema]
 public sealed partial class FileStringTableFile
-    : IFileStringTableEntry, IBinaryDeserializable {
+    : IFileStringTableEntry, IBinaryConvertible {
   [IntegerFormat(IntegerType.UInt24)]
   public uint NameOffset { get; set; }
 

@@ -30,9 +30,6 @@ public sealed partial class Object : IBinaryDeserializable {
   public uint[] Unk0 { get; set; }
 
   [Ignore]
-  public SubObjectModels? SubObjectModels { get; set; }
-
-  [Ignore]
   private int TrueSubObjCount_ => Math.Max(0, ((int) this.SubObjectCount) - 1);
 
   [RAtPointer(nameof(SubObjectPointer))]
@@ -44,20 +41,7 @@ public sealed partial class Object : IBinaryDeserializable {
     => this.SubObjectCount == 0
         ? []
         : this.SubObject0.Yield().Concat(this.SubObjectsPast0);
-  
-  [RLogic]
-  private void ReadMesh_(IBinaryReader br) {
-    if (this.SubObjectModelsPointer == 0) {
-      this.SubObjectModels = null;
-      return;
-    }
 
-    br.ScopedReadAt(this.SubObjectModelsPointer,
-                 () => {
-                   this.SubObjectModels ??= new SubObjectModels {
-                       Parent = this,
-                   };
-                   this.SubObjectModels.Read(br);
-                 });
-  }
+  [RAtPointerOrNull(nameof(SubObjectModelsPointer))]
+  public SubObjectModels? SubObjectModels { get; set; }
 }

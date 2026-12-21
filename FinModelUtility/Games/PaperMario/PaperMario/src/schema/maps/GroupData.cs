@@ -17,32 +17,11 @@ public sealed partial class GroupData : IBinaryDeserializable {
   private uint NumChildren { get; set; }
   public uint ChildrenTableRamAddress { get; set; }
 
-  [Ignore]
-  public uint ModelMatrixOffset
-    => Shape.ConvertRamAddressToOffset(this.ModelMatrixRamAddress);
-
-  [RAtPointerOrNull(nameof(ModelMatrixOffset))]
+  [RAtPointerOrNull(nameof(ModelMatrixRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
   public RdpMatrix4x4? ModelMatrix { get; set; }
 
-  [Ignore]
-  public uint ChildrenTableOffset
-    => Shape.ConvertRamAddressToOffset(this.ChildrenTableRamAddress);
-
-  [RAtPointer(nameof(ChildrenTableOffset))]
+  [RAtPointer(nameof(ChildrenTableRamAddress), SubtractBase = Shape.BASE_RAM_ADDRESS)]
   [RElementCount(nameof(NumChildren))]
-  public uint[] ChildRamAddresses { get; set; }
-
-  [Ignore]
+  [RPointersToElements<uint>(SubtractBase = Shape.BASE_RAM_ADDRESS)]
   public ModelTreeNode[] Children { get; set; }
-
-  [RLogic]
-  private void ReadChildren_(IBinaryReader br)
-    => this.Children
-        = this
-          .ChildRamAddresses
-          .Select(Shape.ConvertRamAddressToOffset)
-          .Select(childOffset => br.ScopedReadAt(
-                      childOffset,
-                      () => br.ReadNew<ModelTreeNode>()))
-          .ToArray();
 }

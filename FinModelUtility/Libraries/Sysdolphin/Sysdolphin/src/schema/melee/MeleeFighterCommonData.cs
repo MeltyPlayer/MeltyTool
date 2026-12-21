@@ -77,7 +77,7 @@ public sealed partial class PlCoDynamicBoneTable : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class PlCoDynamicBoneEntry : IBinaryDeserializable {
+public sealed partial class PlCoDynamicBoneEntry : IBinaryConvertible {
   public byte PartIndex { get; set; }
   public byte ParentPartIndex { get; set; }
   public byte AttachMode { get; set; }

@@ -1,13 +1,11 @@
 ﻿using System.Numerics;
-using System.Runtime.InteropServices;
-
-using CommunityToolkit.HighPerformance;
 
 using schema.binary;
 
 namespace f3dzex2.model;
 
-public record struct F3dVertex : IBinaryDeserializable {
+[BinarySchema]
+public partial record struct F3dVertex : IBinaryConvertible {
   public short X { get; set; }
   public short Y { get; set; }
   public short Z { get; set; }
@@ -39,10 +37,4 @@ public record struct F3dVertex : IBinaryDeserializable {
            this.NormalYOrG / 255f,
            this.NormalZOrB / 255f,
            this.A / 255f);
-
-  public void Read(IBinaryReader br) {
-    var bytes = MemoryMarshal.CreateSpan(ref this, 1).AsBytes();
-    br.ReadInt16s(bytes.Cast<byte, short>()[..6]);
-    br.ReadBytes(bytes[(6 * 2)..]);
-  }
 }

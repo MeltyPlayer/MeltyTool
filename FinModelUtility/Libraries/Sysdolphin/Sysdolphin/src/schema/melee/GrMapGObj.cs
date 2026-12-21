@@ -19,5 +19,7 @@ public sealed partial class GrMapGObj : IBinaryDeserializable {
   public JObj? RootJObj { get; private set; }
 
   [RAtPointerOrNull(nameof(JointAnimationsOffset))]
-  public HsdNullTerminatedPointerArray<AnimJoint>? JointAnimations { get; private set; }
+  [RPointersToElements<uint>]
+  [UntilSentinel(0u)]
+  public AnimJoint[]? JointAnimations { get; private set; }
 }

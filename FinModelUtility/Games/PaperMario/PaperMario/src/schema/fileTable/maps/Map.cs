@@ -8,7 +8,7 @@ namespace pm.schema.fileTable.maps;
 ///   https://github.com/magcius/noclip.website/blob/main/src/PaperMario64/tools/extractor.ts#L76
 /// </summary>
 [BinarySchema]
-public sealed partial class Map : IBinaryConvertible {
+public sealed partial class Map : IBinaryDeserializable {
   public uint MapNameRamAddress { get; set; }
   public uint HeaderRamAddress { get; set; }
   public uint RomOverlayStartOffset { get; set; }
@@ -18,22 +18,11 @@ public sealed partial class Map : IBinaryConvertible {
   public uint InitCodeRamAddress { get; set; }
   public uint MapFlags { get; set; }
 
-  [Ignore]
-  public uint MapNameOffset
-    => MapTableUtil.ConvertRamAddressToRomOffset(this.MapNameRamAddress);
-
-  [Ignore]
-  public uint BackgroundNameOffset
-    => this.BackgroundNameRamAddress != 0
-        ? MapTableUtil.ConvertRamAddressToRomOffset(
-            this.BackgroundNameRamAddress)
-        : 0;
-
-  [RAtPointer(nameof(MapNameOffset))]
+  [RAtPointer(nameof(MapNameRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
   [CharCount(0x20)]
   public string MapName { get; set; }
 
-  [RAtPointerOrNull(nameof(BackgroundNameOffset))]
+  [RAtPointerOrNull(nameof(BackgroundNameRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
   [CharCount(0x10)]
   public string? BackgroundName { get; set; }
 

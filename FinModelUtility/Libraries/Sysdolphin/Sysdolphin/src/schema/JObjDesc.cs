@@ -22,5 +22,7 @@ public sealed partial class JObjDesc : IBinaryDeserializable {
   public JObj? RootJObj { get; private set; }
 
   [RAtPointerOrNull(nameof(JointAnimationsOffset))]
-  public HsdNullTerminatedPointerArray<AnimJoint>? JointAnimations { get; private set; }
+  [RPointersToElements<uint>]
+  [UntilSentinel(0u)]
+  public AnimJoint[]? JointAnimations { get; private set; }
 }

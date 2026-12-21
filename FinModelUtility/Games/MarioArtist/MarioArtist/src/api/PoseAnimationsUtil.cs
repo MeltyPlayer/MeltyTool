@@ -753,7 +753,7 @@ public static class PoseAnimationsUtil {
 ///   rotations around the x axis but sometimes the y axis (the hands).
 /// </summary>
 [BinarySchema]
-public sealed partial class Pose1 : IBinaryDeserializable {
+public sealed partial class Pose1 : IBinaryConvertible {
   public short HeadRotation { get; set; }
   public short LeftForearmRotation { get; set; }
   public short LeftHandRotation { get; set; }
@@ -783,7 +783,7 @@ public sealed partial class Pose1 : IBinaryDeserializable {
 ///   changed.
 /// </summary>
 [BinarySchema]
-public sealed partial class Pose2 : IBinaryDeserializable {
+public sealed partial class Pose2 : IBinaryConvertible {
   public Vector3s Root { get; } = new();
   public Vector3s Unk0 { get; } = new();
 
@@ -820,7 +820,7 @@ public sealed partial class Pose2 : IBinaryDeserializable {
 ///   screen+/away from screen-.
 /// </summary>
 [BinarySchema]
-public sealed partial class Pose3 : IBinaryDeserializable {
+public sealed partial class Pose3 : IBinaryConvertible {
   public Vector3s Head { get; } = new();
   public Vector3s LeftHand { get; } = new();
   public Vector3s RightHand { get; } = new();

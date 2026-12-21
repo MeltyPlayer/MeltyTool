@@ -45,8 +45,16 @@
     <PackageReference Include="SubstreamSharp" Version="1.0.3" />
     <PackageReference Include="System.IO.Abstractions" Version="22.2.0" />
     <PackageReference Include="System.Drawing.Common" Version="11.0.0" />
-    <PackageReference Include="schema" Version="0.8.0" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Schema\Schema\Schema.csproj"
+                      AdditionalProperties="Platform=AnyCPU" />
+    <ProjectReference Include="..\..\..\..\Schema\Schema.Abstractions\Schema.Abstractions.csproj"
+                      AdditionalProperties="Platform=AnyCPU" />
+    <ProjectReference Include="..\..\..\..\Schema\Schema.Types\Schema.Types.csproj"
+                      AdditionalProperties="Platform=AnyCPU" />
   </ItemGroup>
 
   <ItemGroup>

@@ -59,7 +59,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
     => this.GetRootNodesOfType<JObj>()
            .Concat(this.GetRootNodesOfType<SObj>()
                        .SelectMany(
-                           sObj => sObj.JObjDescs?.Values.Select(
+                           sObj => sObj.JObjDescs?.Select(
                                        jObjDesc => jObjDesc.RootJObj) ??
                                    [])
                        .WhereNonnull())
@@ -168,7 +168,7 @@ public sealed class DatSubfile : IBinaryDeserializable {
           var sObj = br.ReadNew<SObj>();
           node = sObj;
 
-          var jObjDescs = sObj.JObjDescs?.Values;
+          var jObjDescs = sObj.JObjDescs;
           if (jObjDescs != null) {
             foreach (var jObjDesc in jObjDescs) {
               var rootJObj = jObjDesc.RootJObj;

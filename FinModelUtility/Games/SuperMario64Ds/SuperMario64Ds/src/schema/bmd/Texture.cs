@@ -14,7 +14,7 @@ public enum TextureType {
 }
 
 [BitFieldSchema<uint>(AllowUnusedBits = true)]
-public partial struct TextureParametersBits : IBinaryDeserializable {
+public partial struct TextureParametersBits : IBinaryConvertible {
   [PadBits(26)]
   [Bits(3)]
   public partial TextureType TextureType { get; set; }

@@ -17,7 +17,9 @@ public sealed partial class SObj : IDatNode, IBinaryDeserializable {
   public uint FogAdjOffset { get; set; }
 
   [RAtPointerOrNull(nameof(JObjDescOffset))]
-  public HsdNullTerminatedPointerArray<JObjDesc>? JObjDescs {
+  [RPointersToElements<uint>]
+  [UntilSentinel(0u)]
+  public JObjDesc[]? JObjDescs {
     get;
     private set;
   }

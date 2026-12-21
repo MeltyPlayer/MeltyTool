@@ -6,7 +6,7 @@ using schema.binary.attributes;
 namespace berserkDc.schema.bml;
 
 [BinarySchema]
-public sealed partial class Bml : IBinaryDeserializable {
+public sealed partial class Bml : IBinaryConvertible {
   [WElementCountOf(nameof(Entries))]
   private uint entryCount_;
 

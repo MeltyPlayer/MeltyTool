@@ -16,8 +16,9 @@ public sealed partial class FigaTree : IDatNode, IBinaryDeserializable {
   public int TrackDataOffset { get; set; }
 
 
-  [Ignore]
-  public LinkedList<byte> TrackCounts { get; } = [];
+  [RAtPointer(nameof(TrackCountsOffset))]
+  [UntilSentinel(byte.MaxValue)]
+  public List<byte> TrackCounts { get; set; } = [];
 
   [Ignore]
   public LinkedList<LinkedList<FigaTreeTrack>> TrackNodes { get; } = [];
@@ -25,17 +26,7 @@ public sealed partial class FigaTree : IDatNode, IBinaryDeserializable {
 
   [RLogic]
   private void ReadTracks_(IBinaryReader br) {
-      this.TrackCounts.Clear();
       this.TrackNodes.Clear();
-
-      br.ScopedReadAt(
-          this.TrackCountsOffset,
-          () => {
-            byte trackCount;
-            while ((trackCount = br.ReadByte()) != byte.MaxValue) {
-              this.TrackCounts.AddLast(trackCount);
-            }
-          });
 
       br.ScopedReadAt(
           this.TrackDataOffset,

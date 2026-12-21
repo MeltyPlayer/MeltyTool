@@ -14,27 +14,15 @@ public sealed partial class Area : IBinaryDeserializable {
   public uint AreaNameRamAddress { get; set; }
   public uint AreaNameSjisRamAddress  { get; set; }
 
-  [Ignore]
-  public uint MapTableOffset
-    => MapTableUtil.ConvertRamAddressToRomOffset(this.MapTableRamAddress);
-
-  [Ignore]
-  public uint AreaNameOffset
-    => MapTableUtil.ConvertRamAddressToRomOffset(this.AreaNameRamAddress);
-
-  [Ignore]
-  public uint AreaNameSjisOffset
-    => MapTableUtil.ConvertRamAddressToRomOffset(this.AreaNameSjisRamAddress);
-
-  [RAtPointer(nameof(MapTableOffset))]
+  [RAtPointer(nameof(MapTableRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
   [RElementCount(nameof(MapCount))]
   public Map[] Maps { get; set; }
 
-  [RAtPointer(nameof(AreaNameOffset))]
+  [RAtPointer(nameof(AreaNameRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
   [CharCount(0x10)]
   public string AreaName { get; set; }
 
-  [RAtPointer(nameof(AreaNameSjisOffset))]
+  [RAtPointer(nameof(AreaNameSjisRamAddress), SubtractBase = MapTableUtil.SUBTRACT_BASE)]
   [StringEncoding(TextEncoding.ShiftJis)]
   [CharCount(0x20)]
   public string AreaNameSjis { get; set; }

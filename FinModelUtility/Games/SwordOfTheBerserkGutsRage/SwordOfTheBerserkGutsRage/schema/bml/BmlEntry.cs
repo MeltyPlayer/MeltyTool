@@ -7,7 +7,7 @@ namespace berserkDc.schema.bml;
 
 [BinarySchema]
 [PadEnd(12)]
-public sealed partial class BmlEntry : IBinaryDeserializable {
+public sealed partial class BmlEntry : IBinaryConvertible {
   [CharCount(20)]
   public string Name { get; set; }
 

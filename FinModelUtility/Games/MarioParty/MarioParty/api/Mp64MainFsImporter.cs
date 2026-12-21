@@ -40,16 +40,16 @@ public sealed class Mp64MainFsImporter
 
     var mainFs = romBr.ReadNew<MainFs>();
 
-    var dirPtrs = mainFs.Directories;
-    for (var d = 0; d < dirPtrs.Length; ++d) {
-      var dir = dirPtrs[d].Value;
+    var dirs = mainFs.Directories;
+    for (var d = 0; d < dirs.Length; ++d) {
+      var dir = dirs[d];
 
       var dirName = GetDirName_(game, d) ?? $"{d}";
       var builderDir = builderRoot.AddSubdir(dirName);
 
-      var filePtrs = dir.Files;
-      for (var f = 0; f < filePtrs.Length; ++f) {
-        var file = filePtrs[f].Value;
+      var files = dir.Files;
+      for (var f = 0; f < files.Length; ++f) {
+        var file = files[f];
 
         var data = file.DecompressedBytes;
 

@@ -69,7 +69,7 @@ public sealed class MeleeDynamicChain : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class MeleeDynamicBoneParam : IBinaryDeserializable {
+public sealed partial class MeleeDynamicBoneParam : IBinaryConvertible {
   public float Inertia { get; set; }
   public float RotRigidity { get; set; }
   public Vector3 RestRotationRadians { get; set; }

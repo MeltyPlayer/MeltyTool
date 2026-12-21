@@ -43,7 +43,7 @@ public sealed partial class UvtrCell : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class UvtrCellData : IBinaryDeserializable {
+public sealed partial class UvtrCellData : IBinaryConvertible {
   public Matrix4x4 Transform { get; set; }
   public sbyte Rotation { get; set; }
   public ushort UvctIndex { get; set; }

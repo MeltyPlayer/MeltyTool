@@ -76,7 +76,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoBranchAndStoreCommand
-      : IGeoCommandWithBranch, IBinaryDeserializable {
+      : IGeoCommandWithBranch, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.BRANCH_AND_STORE;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -93,7 +93,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoTerminateCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.TERMINATE;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -102,7 +102,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoBranchCommand
-      : IGeoCommandWithBranch, IBinaryDeserializable {
+      : IGeoCommandWithBranch, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.BRANCH;
 
     [IntegerFormat(IntegerType.Byte)]
@@ -118,7 +118,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoReturnFromBranchCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.RETURN_FROM_BRANCH;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -126,7 +126,7 @@ namespace sm64.scripts {
   }
 
   [BinarySchema]
-  public sealed partial class GeoOpenNodeCommand : IGeoCommand, IBinaryDeserializable {
+  public sealed partial class GeoOpenNodeCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.OPEN_NODE;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -135,7 +135,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class
-      GeoCloseNodeCommand : IGeoCommand, IBinaryDeserializable {
+      GeoCloseNodeCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.CLOSE_NODE;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -143,7 +143,7 @@ namespace sm64.scripts {
   }
 
   [BinarySchema]
-  public sealed partial class GeoViewportCommand : IGeoCommand, IBinaryDeserializable {
+  public sealed partial class GeoViewportCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.VIEWPORT;
     private readonly byte padding_ = 0;
 
@@ -156,7 +156,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoOrthoMatrixCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.ORTHO_MATRIX;
     private readonly byte padding_ = 0;
 
@@ -165,7 +165,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoCameraFrustumCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.CAMERA_FRUSTUM;
 
     [IntegerFormat(IntegerType.Byte)]
@@ -181,7 +181,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoStartLayoutCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.START_LAYOUT;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -190,7 +190,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoToggleDepthBufferCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.TOGGLE_DEPTH_BUFFER;
 
     [IntegerFormat(IntegerType.Byte)]
@@ -202,7 +202,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoSetRenderRangeCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.SET_RENDER_RANGE;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -213,7 +213,7 @@ namespace sm64.scripts {
   }
 
   [BinarySchema]
-  public sealed partial class GeoSwitchCommand : IGeoCommand, IBinaryDeserializable {
+  public sealed partial class GeoSwitchCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.SWITCH;
     private readonly byte padding_ = 0;
 
@@ -224,7 +224,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoCameraLookAtCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.CAMERA_LOOK_AT;
     private readonly byte padding_ = 0;
 
@@ -354,7 +354,7 @@ namespace sm64.scripts {
   }
 
   [BinarySchema]
-  public sealed partial class GeoShadowCommand : IGeoCommand, IBinaryDeserializable {
+  public sealed partial class GeoShadowCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.SHADOW;
     private readonly byte padding_ = 0;
 
@@ -365,7 +365,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class
-      GeoObjectListCommand : IGeoCommand, IBinaryDeserializable {
+      GeoObjectListCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.OBJECT_LIST;
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -374,7 +374,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoDisplayListFromAsm
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.DISPLAY_LIST_FROM_ASM;
 
     private readonly byte padding_ = 0;
@@ -385,7 +385,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class
-      GeoBackgroundCommand : IGeoCommand, IBinaryDeserializable {
+      GeoBackgroundCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.BACKGROUND;
 
     private readonly byte padding_ = 0;
@@ -396,7 +396,7 @@ namespace sm64.scripts {
   }
 
   [BinarySchema]
-  public sealed partial class GeoNoopCommand : IGeoCommand, IBinaryDeserializable {
+  public sealed partial class GeoNoopCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id { get; set; }
 
     [IntegerFormat(IntegerType.UInt24)]
@@ -407,7 +407,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class
-      GeoHeldObjectCommand : IGeoCommand, IBinaryDeserializable {
+      GeoHeldObjectCommand : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.HELD_OBJECT;
 
     [Unknown]
@@ -446,7 +446,7 @@ namespace sm64.scripts {
 
   [BinarySchema]
   public sealed partial class GeoCullingRadiusCommand
-      : IGeoCommand, IBinaryDeserializable {
+      : IGeoCommand, IBinaryConvertible {
     public GeoCommandId Id => GeoCommandId.CULLING_RADIUS;
 
     private readonly byte padding_ = 0;

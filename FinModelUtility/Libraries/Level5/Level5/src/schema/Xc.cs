@@ -10,7 +10,7 @@ namespace level5.schema;
 public record XcFile(string Name, byte[] Data);
 
 [BitFieldSchema(IntegerType.UInt16, AllowUnusedBits = true)]
-public partial struct XcFileCountField : IBinaryDeserializable {
+public partial struct XcFileCountField : IBinaryConvertible {
   [Bits(12)]
   public partial ushort FileCount { get; private set; }
 }

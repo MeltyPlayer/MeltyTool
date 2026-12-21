@@ -57,7 +57,7 @@ public enum TObjTevActive : uint {
 ///   Per-TObj TEV combiner stage descriptor (HSD_TObjTevDesc at +0x58 of TObj).
 /// </summary>
 [BinarySchema]
-public sealed partial class TObjTev : IBinaryDeserializable {
+public sealed partial class TObjTev : IBinaryConvertible {
   public TevOp ColorOp { get; set; }
   public TevOp AlphaOp { get; set; }
   public TevBias ColorBias { get; set; }

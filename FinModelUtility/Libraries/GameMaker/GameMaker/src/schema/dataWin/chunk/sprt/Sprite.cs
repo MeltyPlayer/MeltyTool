@@ -20,29 +20,13 @@ public sealed partial class Sprite : IBinaryDeserializable {
   [ElementCount(18)]
   public uint[] Unk0 { get; set; }
 
-  [Ignore]
+  [ElementCount<uint>]
+  [RPointersToElements<uint>]
   public Frame[] Frames { get; set; }
-
-  [RLogic]
-  public void ReadTexturePages(IBinaryReader br) {
-    var texturePageCount = br.ReadUInt32();
-    this.Frames = new Frame[texturePageCount];
-
-    for (var i = 0; i < texturePageCount; ++i) {
-      var address = br.ReadUInt32();
-
-      var tmp = br.Position;
-      br.Position = address;
-
-      this.Frames[i] = br.ReadNew<Frame>();
-
-      br.Position = tmp;
-    }
-  }
 }
 
 [BinarySchema]
-public sealed partial class Frame : IBinaryDeserializable {
+public sealed partial class Frame : IBinaryConvertible {
   public ushort X { get; set; }
   public ushort Y { get; set; }
   public ushort Width { get; set; }

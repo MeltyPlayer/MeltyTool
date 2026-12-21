@@ -14,7 +14,7 @@ public interface IOpcode : IBinaryDeserializable {
 }
 
 [BinarySchema]
-public sealed partial class NoopOpcode : IOpcode {
+public sealed partial class NoopOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.NOOP;
 }
@@ -28,7 +28,7 @@ public sealed class UnhandledOpcode(OpcodeType type) : IOpcode {
 }
 
 [BinarySchema]
-public sealed partial class MatrixRestoreOpcode : IOpcode {
+public sealed partial class MatrixRestoreOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.MATRIX_RESTORE;
 
@@ -38,14 +38,14 @@ public sealed partial class MatrixRestoreOpcode : IOpcode {
   public byte TransformId => this.bits_.TransformId;
 
   [BitFieldSchema<uint>(AllowUnusedBits = true)]
-  private partial struct MatrixRestoreBits_ : IBinaryDeserializable {
+  private partial struct MatrixRestoreBits_ : IBinaryConvertible {
     [Bits(5)]
     public partial byte TransformId { get; set; }
   }
 }
 
 [BinarySchema]
-public sealed partial class ColorOpcode : IOpcode {
+public sealed partial class ColorOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.COLOR;
 
@@ -57,7 +57,7 @@ public sealed partial class ColorOpcode : IOpcode {
        255f;
 
   [BitFieldSchema<uint>(AllowUnusedBits = true)]
-  private partial struct ColorBits_ : IBinaryDeserializable {
+  private partial struct ColorBits_ : IBinaryConvertible {
     [Bits(5)]
     public partial byte R { get; set; }
 
@@ -70,7 +70,7 @@ public sealed partial class ColorOpcode : IOpcode {
 }
 
 [BinarySchema]
-public sealed partial class NormalOpcode : IOpcode {
+public sealed partial class NormalOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.NORMAL;
 
@@ -80,7 +80,7 @@ public sealed partial class NormalOpcode : IOpcode {
   public Vector3 Normal => new(this.bits_.X, this.bits_.Y, this.bits_.Z);
 
   [BitFieldSchema<uint>(AllowUnusedBits = true)]
-  private partial struct NormalBits_ : IBinaryDeserializable {
+  private partial struct NormalBits_ : IBinaryConvertible {
     [Bits(10)]
     [FixedPoint(1, 0, 9)]
     public partial float X { get; set; }
@@ -96,7 +96,7 @@ public sealed partial class NormalOpcode : IOpcode {
 }
 
 [BinarySchema]
-public sealed partial class TexCoordOpcode : IOpcode {
+public sealed partial class TexCoordOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.TEXCOORD;
 
@@ -117,7 +117,7 @@ public interface IVertexOpcode : IOpcode {
 }
 
 [BinarySchema]
-public sealed partial class Vertex0x23Opcode : IVertexOpcode {
+public sealed partial class Vertex0x23Opcode : IVertexOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x23;
 
@@ -143,7 +143,7 @@ public sealed partial class Vertex0x23Opcode : IVertexOpcode {
 }
 
 [BinarySchema]
-public sealed partial class Vertex0x24Opcode : IVertexOpcode {
+public sealed partial class Vertex0x24Opcode : IVertexOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x24;
 
@@ -159,7 +159,7 @@ public sealed partial class Vertex0x24Opcode : IVertexOpcode {
   public float? Z => this.bits_.Z;
 
   [BitFieldSchema<uint>(AllowUnusedBits = true)]
-  private partial struct Vertex0x24Bits_ : IBinaryDeserializable {
+  private partial struct Vertex0x24Bits_ : IBinaryConvertible {
     [Bits(10)]
     [FixedPoint(1, 3, 6)]
     public partial float X { get; set; }
@@ -175,7 +175,7 @@ public sealed partial class Vertex0x24Opcode : IVertexOpcode {
 }
 
 [BinarySchema]
-public sealed partial class Vertex0x25Opcode : IVertexOpcode {
+public sealed partial class Vertex0x25Opcode : IVertexOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x25;
 
@@ -196,7 +196,7 @@ public sealed partial class Vertex0x25Opcode : IVertexOpcode {
 }
 
 [BinarySchema]
-public sealed partial class Vertex0x26Opcode : IVertexOpcode {
+public sealed partial class Vertex0x26Opcode : IVertexOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x26;
 
@@ -217,7 +217,7 @@ public sealed partial class Vertex0x26Opcode : IVertexOpcode {
 }
 
 [BinarySchema]
-public sealed partial class Vertex0x27Opcode : IVertexOpcode {
+public sealed partial class Vertex0x27Opcode : IVertexOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x27;
 
@@ -238,7 +238,7 @@ public sealed partial class Vertex0x27Opcode : IVertexOpcode {
 }
 
 [BinarySchema]
-public sealed partial class Vertex0x28Opcode : IOpcode {
+public sealed partial class Vertex0x28Opcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.VERTEX_0x28;
 
@@ -249,7 +249,7 @@ public sealed partial class Vertex0x28Opcode : IOpcode {
     => new Vector3(this.bits_.X, this.bits_.Y, this.bits_.Z) / 8f;
 
   [BitFieldSchema<uint>(AllowUnusedBits = true)]
-  private partial struct Vertex0x28Bits_ : IBinaryDeserializable {
+  private partial struct Vertex0x28Bits_ : IBinaryConvertible {
     [Bits(10)]
     [FixedPoint(1, 0, 9)]
     public partial float X { get; set; }
@@ -265,7 +265,7 @@ public sealed partial class Vertex0x28Opcode : IOpcode {
 }
 
 [BinarySchema]
-public sealed partial class BeginVertexListOpcode : IOpcode {
+public sealed partial class BeginVertexListOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.BEGIN_VERTEX_LIST;
 
@@ -275,14 +275,14 @@ public sealed partial class BeginVertexListOpcode : IOpcode {
   public PolygonType PolygonType => this.bits_.PolygonType;
 
   [BitFieldSchema<uint>(AllowUnusedBits = true)]
-  private partial struct BeginVertexListBits_ : IBinaryDeserializable {
+  private partial struct BeginVertexListBits_ : IBinaryConvertible {
     [Bits(2)]
     public partial PolygonType PolygonType { get; set; }
   }
 }
 
 [BinarySchema]
-public sealed partial class EndVertexListOpcode : IOpcode {
+public sealed partial class EndVertexListOpcode : IOpcode, IBinaryConvertible {
   [Ignore]
   public OpcodeType Type => OpcodeType.END_VERTEX_LIST;
 }

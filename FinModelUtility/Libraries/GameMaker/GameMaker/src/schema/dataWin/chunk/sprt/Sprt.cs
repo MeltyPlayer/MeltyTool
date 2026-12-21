@@ -1,3 +1,11 @@
-﻿namespace gm.schema.dataWin.chunk.sprt;
+﻿using schema.binary;
+using schema.binary.attributes;
 
-public sealed class Sprt : BListChunk<Sprite>;
+namespace gm.schema.dataWin.chunk.sprt;
+
+[BinarySchema]
+public sealed partial class Sprt : IBinaryDeserializable {
+  [ElementCount<uint>]
+  [RPointersToElements<uint>]
+  public Sprite[] Elements { get; set; }
+}

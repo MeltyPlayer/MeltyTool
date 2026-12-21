@@ -22,25 +22,13 @@ public sealed partial class Shape : IBinaryDeserializable {
   public uint ColliderNameTableRamAddress { get; set; }
   public uint ZoneNameTableRamAddress { get; set; }
 
-  [Ignore]
-  public uint ModelTreeRootOffset
-    => ConvertRamAddressToOffset(this.ModelTreeRootRamAddress);
-
-  [RAtPointer(nameof(ModelTreeRootOffset))]
+  [RAtPointer(nameof(ModelTreeRootRamAddress), SubtractBase = BASE_RAM_ADDRESS)]
   public ModelTreeNode ModelTreeRoot { get; } = new();
-
-  [Ignore]
-  public uint VertexTableOffset
-    => ConvertRamAddressToOffset(this.VertexTableRamAddress);
-
-  [Ignore]
-  public uint ModelNameTableOffset
-    => ConvertRamAddressToOffset(this.ModelNameTableRamAddress);
 
   [RLogic]
   private void AddNames_(IBinaryReader br) {
     br.ScopedReadAt(
-        this.ModelNameTableOffset,
+        ConvertRamAddressToOffset(this.ModelNameTableRamAddress),
         () => {
           var modelTreeNodeQueue = new FinQueue<ModelTreeNode>(this.ModelTreeRoot);
           while (modelTreeNodeQueue.TryDequeue(out var modelTreeNode)) {
@@ -57,12 +45,4 @@ public sealed partial class Shape : IBinaryDeserializable {
           }
         });
   }
-
-  [Ignore]
-  public uint ColliderNameTableOffset
-    => ConvertRamAddressToOffset(this.ColliderNameTableRamAddress);
-
-  [Ignore]
-  public uint ZoneNameTableOffset
-    => ConvertRamAddressToOffset(this.ZoneNameTableRamAddress);
 }
