@@ -35,7 +35,7 @@ public sealed class PlCoBoneMapper {
   ///   hats) via DynamicBoneTables and shared PlyTaro animations via
   ///   CommonPartToPart (main.dol 0x8006fce4 / 0x80075028).
   /// </summary>
-  public IEnumerable<(JObj jObj, LinkedList<FigaTreeTrack> trackNode)> MapTrackNodes(
+  public IEnumerable<(JObj jObj, List<FigaTreeTrack> trackNode)> MapTrackNodes(
       MeleeFighterKind? fighterKind,
       JObj[] jObjs,
       FigaTree figaTree,
@@ -100,13 +100,13 @@ public sealed class PlCoBoneMapper {
     return jObjs.Zip(trackNodes);
   }
 
-  private static IEnumerable<(JObj jObj, LinkedList<FigaTreeTrack> trackNode)>
+  private static IEnumerable<(JObj jObj, List<FigaTreeTrack> trackNode)>
       MapCommonPartTrackNodes_(
           PlCoFighterPartInfo partInfo,
           PlCoDynamicBoneTable? dynamicTable,
           IReadOnlyList<IReadOnlyList<byte>>? groups,
           JObj[] jObjs,
-          LinkedList<LinkedList<FigaTreeTrack>> trackNodes) {
+          List<List<FigaTreeTrack>> trackNodes) {
     var commonPartToPart = partInfo.CommonPartToPart!;
     var dynamicEntries = dynamicTable?.Entries;
 

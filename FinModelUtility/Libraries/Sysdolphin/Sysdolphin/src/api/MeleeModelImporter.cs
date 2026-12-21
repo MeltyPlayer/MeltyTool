@@ -188,7 +188,7 @@ public sealed class MeleeModelImporter : IModelImporter<MeleeModelImporter, Mele
                                           .SubstringUpTo("_figatree");
           finAnimation.FrameCount = (int) figaTree.FrameCount;
 
-          IEnumerable<(JObj jObj, LinkedList<FigaTreeTrack> trackNode)> pairs;
+          IEnumerable<(JObj jObj, List<FigaTreeTrack> trackNode)> pairs;
           var needsPlCoMapping =
               (figaTree.TrackNodes.Count != jObjs.Length ||
                figaTreeName.StartsWith("PlyTaro_", StringComparison.Ordinal)) &&

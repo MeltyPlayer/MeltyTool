@@ -51,7 +51,7 @@ public sealed class PlCoBoneMapperTests {
   private static FigaTree CreateFigaTree_(int trackCount) {
     var tree = new FigaTree();
     for (var i = 0; i < trackCount; ++i) {
-      tree.TrackNodes.AddLast(new LinkedList<FigaTreeTrack>());
+      tree.TrackNodes.Add(new List<FigaTreeTrack>());
     }
     return tree;
   }
