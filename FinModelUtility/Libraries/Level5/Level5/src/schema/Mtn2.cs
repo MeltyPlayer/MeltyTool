@@ -19,81 +19,50 @@ namespace level5.schema;
 /// <summary>
 ///   Skeletal and mesh-visibility animation (<c>.mtn2</c> / <c>MTN2</c>).
 /// </summary>
-public sealed class Mtn2 {
+public sealed partial class Mtn2 {
   public GenericAnimation Anim { get; } = new GenericAnimation();
 
   public ListDictionary<uint, (short, short)> Somethings { get; } = new();
 
-  public sealed class AnimTrack {
-    public int Type { get; set; }
-    public int DataType { get; set; }
+  [BinarySchema]
+  public sealed partial class AnimTrack : IBinaryDeserializable {
+    public byte Type { get; set; }
+    public byte DataType { get; set; }
 
     [Unknown]
-    public int Unk { get; set; }
+    public byte Unk { get; set; }
 
-    public int DataCount { get; set; }
-    public int Start { get; set; }
-    public int End { get; set; }
+    public byte DataCount { get; set; }
+    public ushort Start { get; set; }
+    public ushort End { get; set; }
   }
 
   public void Open(IReadOnlyStandaloneFile mtn2File) {
     var endianness = Endianness.LittleEndian;
     using var r = mtn2File.OpenReadAsBinary(endianness);
-    r.Position = 0x08;
-    var decomSize = r.ReadInt32();
-    var nameOffset = r.ReadUInt32();
-    var compDataOffset = r.ReadUInt32();
-    var positionCount = r.ReadInt32();
-    var rotationCount = r.ReadInt32();
-    var scaleCount = r.ReadInt32();
+    var fileHeader = r.ReadNew<Mtn2FileHeader_>();
+    var positionCount = fileHeader.PositionCount;
+    var rotationCount = fileHeader.RotationCount;
+    var scaleCount = fileHeader.ScaleCount;
+    var toggledPrmCount = fileHeader.ToggledPrmCount;
+    var boneCount = fileHeader.BoneCount;
 
-    // This corresponds to PRMs that may be toggled on/off in the animation.
-    var toggledPrmCount = r.ReadInt32();
-    // This corresponds to bones that will be moved in the animation.
-    var boneCount = r.ReadInt32();
+    this.Anim.FrameCount = fileHeader.FrameCount;
+    this.Anim.NameHash = fileHeader.NameInfo.NameHash;
+    this.Anim.Name = fileHeader.NameInfo.Name;
 
-    r.Position = 0x54;
-    this.Anim.FrameCount = r.ReadInt32();
-
-    r.Position = nameOffset;
-    this.Anim.NameHash = r.ReadUInt32();
-    this.Anim.Name = r.ReadNullTerminatedString(TextEncoding.ShiftJis);
-
-    var data = new Level5Decompressor().Decompress(
-        r.ScopedReadAt(compDataOffset,
-                    () => r.ReadBytes(
-                        (int) (r.Length - compDataOffset))));
+    var data = new Level5Decompressor().Decompress(fileHeader.CompressedData);
 
     using (var d =
            new SchemaBinaryReader(new MemoryStream(data), endianness)) {
-      // Header
-      var hashTableOffset = d.ReadUInt32();
-      var trackInfoOffset = d.ReadUInt32();
-      var dataOffset = d.ReadUInt32();
+      var dataHeader = d.ReadNew<Mtn2DataHeader_>();
+      var trackInfoOffset = dataHeader.TrackInfoOffset;
+      var dataOffset = dataHeader.DataOffset;
 
-      // Bone Hashes
-      List<uint> hashes = [];
-      d.Position = (hashTableOffset);
-      while (d.Position < trackInfoOffset) {
-        hashes.Add(d.ReadUInt32());
-      }
-      Asserts.Equal(toggledPrmCount + boneCount, hashes.Count);
+      var hashes = dataHeader.Hashes;
+      Asserts.Equal(toggledPrmCount + boneCount, hashes.Length);
 
-      // Track Information
-      List<AnimTrack> tracks = [];
-      for (int i = 0; i < 4; i++) {
-        d.Position = ((uint) (trackInfoOffset + 2 * i));
-        d.Position = (d.ReadUInt16());
-
-        tracks.Add(new AnimTrack() {
-            Type = d.ReadByte(),
-            DataType = d.ReadByte(),
-            Unk = d.ReadByte(),
-            DataCount = d.ReadByte(),
-            Start = d.ReadUInt16(),
-            End = d.ReadUInt16()
-        });
-      }
+      var tracks = dataHeader.Tracks;
 
       // Data
 
@@ -137,6 +106,63 @@ public sealed class Mtn2 {
                           tracks[3],
                           hashes);
     }
+  }
+
+  [BinarySchema]
+  private sealed partial class Mtn2FileHeader_ : IBinaryDeserializable {
+    [SkipToPosition(0x08)]
+    public int DecomSize { get; private set; }
+
+    private uint nameOffset_;
+    private uint compDataOffset_;
+    public int PositionCount { get; private set; }
+    public int RotationCount { get; private set; }
+    public int ScaleCount { get; private set; }
+
+    // This corresponds to PRMs that may be toggled on/off in the animation.
+    public int ToggledPrmCount { get; private set; }
+
+    // This corresponds to bones that will be moved in the animation.
+    public int BoneCount { get; private set; }
+
+    [SkipToPosition(0x54)]
+    public int FrameCount { get; private set; }
+
+    [RAtPointer(nameof(nameOffset_))]
+    public Mtn2NameInfo_ NameInfo { get; } = new();
+
+    [RAtPointer(nameof(compDataOffset_))]
+    [RUntilEof]
+    public byte[] CompressedData { get; private set; } = [];
+  }
+
+  [BinarySchema]
+  private sealed partial class Mtn2NameInfo_ : IBinaryDeserializable {
+    public uint NameHash { get; private set; }
+
+    [StringEncoding(TextEncoding.ShiftJis)]
+    [NullTerminated]
+    public string Name { get; private set; }
+  }
+
+  [BinarySchema]
+  private sealed partial class Mtn2DataHeader_ : IBinaryDeserializable {
+    private uint hashTableOffset_;
+    public uint TrackInfoOffset { get; private set; }
+    public uint DataOffset { get; private set; }
+
+    [Ignore]
+    private int HashCount_
+      => (int) ((this.TrackInfoOffset - this.hashTableOffset_) / sizeof(uint));
+
+    [RAtPointer(nameof(hashTableOffset_))]
+    [RElementCount(nameof(HashCount_))]
+    public uint[] Hashes { get; private set; }
+
+    [RAtPointer(nameof(TrackInfoOffset))]
+    [ElementCount(4)]
+    [RPointersToElements(IntegerType.UInt16)]
+    public AnimTrack[] Tracks { get; private set; }
   }
 
   private void ReadFrameData_(IBinaryReader br,

@@ -234,8 +234,12 @@ namespace sm64.scripts {
     public uint Function { get; set; }
   }
 
-  public sealed class GeoTranslateAndRotateCommand : IGeoCommandWithDisplayList {
+  [BinarySchema]
+  public sealed partial class GeoTranslateAndRotateCommand
+      : IGeoCommandWithDisplayList, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.TRANSLATE_AND_ROTATE;
+
+    private readonly byte padding_ = 0;
 
     /// <summary>
     ///   Determines whether display list is enabled.
@@ -244,18 +248,63 @@ namespace sm64.scripts {
     /// </summary>
     public byte Params { get; set; }
 
+    [Ignore]
     public GeoDrawingLayer DrawingLayer
       => GeoUtils.GetDrawingLayerFromParams(this.Params);
 
+    [Ignore]
     public bool HasDisplayList
       => GeoUtils.IsDisplayListAndDrawingLayerEnabled(this.Params);
 
+    [Ignore]
     public GeoTranslateAndRotateFormat Format
       => GeoUtils.GetTranslateAndRotateFormat(this.Params);
 
-    public Vector3s Translation { get; } = new();
-    public Vector3s Rotation { get; } = new();
+    [Ignore]
+    private bool IsTranslationAndRotation_
+      => this.Format == GeoTranslateAndRotateFormat.TRANSLATION_AND_ROTATION;
 
+    [Ignore]
+    private bool HasTranslation_
+      => this.Format is GeoTranslateAndRotateFormat.TRANSLATION_AND_ROTATION
+                        or GeoTranslateAndRotateFormat.TRANSLATION;
+
+    [Ignore]
+    private bool HasRotation_
+      => this.Format is GeoTranslateAndRotateFormat.TRANSLATION_AND_ROTATION
+                        or GeoTranslateAndRotateFormat.ROTATION;
+
+    [Ignore]
+    private bool IsYaw_ => this.Format == GeoTranslateAndRotateFormat.YAW;
+
+    [RIf(nameof(IsTranslationAndRotation_))]
+    private ushort? translationAndRotationPadding_;
+
+    [RIf(nameof(HasTranslation_))]
+    private Vector3s? translation_;
+
+    [RIf(nameof(HasRotation_))]
+    private Vector3s? rotation_;
+
+    [RIf(nameof(IsYaw_))]
+    private short? yaw_;
+
+    [Ignore]
+    private Vector3s? fallbackTranslation_;
+
+    [Ignore]
+    private Vector3s? fallbackRotation_;
+
+    [Ignore]
+    public Vector3s Translation
+      => this.translation_ ?? (this.fallbackTranslation_ ??= new());
+
+    [Ignore]
+    public Vector3s Rotation
+      => this.rotation_ ??
+         (this.fallbackRotation_ ??= new() { Y = this.yaw_ ?? 0 });
+
+    [RIf(nameof(HasDisplayList))]
     public uint? DisplayListSegmentedAddress { get; set; }
   }
 

@@ -1,4 +1,5 @@
 using schema.binary;
+using schema.binary.attributes;
 
 namespace hpcos.schema.geo;
 
@@ -6,70 +7,102 @@ namespace hpcos.schema.geo;
 ///   Header of a GameCube GEO file: its counts and tables, without any
 ///   texture or mesh data.
 /// </summary>
-public sealed class GeoHeader : IBinaryDeserializable {
+[BinarySchema]
+public sealed partial class GeoHeader : IBinaryDeserializable {
   public const byte SUPPORTED_VERSION = 0x10;
   private const int VERSION_OFFSET_ = 0x06;
-
-  public byte Version { get; private set; }
-
-  /// <summary>
-  ///   Total number of meshes, including those stored in the GDT.
-  /// </summary>
-  public int TotalMeshCount { get; private set; }
-
-  /// <summary>
-  ///   Offset of the GEO's mesh table, which only contains the meshes that
-  ///   aren't stored in its GDT.
-  /// </summary>
-  public long MeshesOffset { get; private set; }
-
-  public int TextureCount { get; private set; }
-  public long TexturesOffset { get; private set; }
-
-  public GeoLayoutObject[] LayoutObjects { get; private set; } = [];
-
-  /// <summary>
-  ///   Indices of the meshes that layout objects place.
-  /// </summary>
-  public IReadOnlySet<int> PlacedMeshIndices { get; private set; }
-    = new HashSet<int>();
-
-  public GeoSubfile[] Subfiles { get; private set; } = [];
 
   public static byte ReadVersion(IBinaryReader br) {
     br.Position = VERSION_OFFSET_;
     return br.ReadByte();
   }
 
-  public void Read(IBinaryReader br) {
-    this.Version = ReadVersion(br);
+  [SkipToPosition(VERSION_OFFSET_)]
+  public byte Version { get; private set; }
+
+  [RLogic]
+  private void ValidateVersion_(IBinaryReader _) {
     if (this.Version != SUPPORTED_VERSION) {
       throw new NotSupportedException(
           $"Unsupported GEO version: 0x{this.Version:X2}");
     }
+  }
 
-    this.TotalMeshCount = br.ReadInt32At(0x0c);
-    this.MeshesOffset = br.ReadRelativePointerAt(0x10);
+  /// <summary>
+  ///   Total number of meshes, including those stored in the GDT.
+  /// </summary>
+  [SkipToPosition(0x0c)]
+  public int TotalMeshCount { get; private set; }
 
-    this.TextureCount = br.ReadInt32At(0x14);
-    this.TexturesOffset = br.ReadRelativePointerAt(0x18);
+  [RPosition]
+  private long meshesPtrPos_;
 
-    // Only the first layout is used.
-    int layoutCount = br.ReadInt32At(0x2c);
-    long layoutsOffset = br.ReadRelativePointerAt(0x30);
-    if (layoutCount > 0) {
-      int objectCount = br.ReadInt32At(layoutsOffset + 0x64);
-      long objectsOffset = br.ReadRelativePointerAt(layoutsOffset + 0x68);
-      this.LayoutObjects
-          = br.ReadNewsAt<GeoLayoutObject>(objectsOffset, objectCount);
-      this.PlacedMeshIndices = this.LayoutObjects
-                                   .Select(o => o.MeshIndex)
-                                   .Where(meshIndex => meshIndex >= 0)
-                                   .ToHashSet();
-    }
+  private int meshesRelOffset_;
 
-    int subfileCount = br.ReadInt32At(0x64);
-    long subfilesOffset = br.ReadRelativePointerAt(0x68);
-    this.Subfiles = br.ReadNewsAt<GeoSubfile>(subfilesOffset, subfileCount);
+  /// <summary>
+  ///   Offset of the GEO's mesh table, which only contains the meshes that
+  ///   aren't stored in its GDT.
+  /// </summary>
+  [Ignore]
+  public long MeshesOffset => this.meshesPtrPos_ + this.meshesRelOffset_;
+
+  public int TextureCount { get; private set; }
+
+  [RPosition]
+  private long texturesPtrPos_;
+
+  private int texturesRelOffset_;
+
+  [Ignore]
+  public long TexturesOffset => this.texturesPtrPos_ + this.texturesRelOffset_;
+
+  // Only the first layout is used.
+  [SkipToPosition(0x2c)]
+  private int layoutCount_;
+
+  private int firstLayoutRelOffset_;
+
+  [Ignore]
+  private bool HasLayout_ => this.layoutCount_ > 0;
+
+  [RIf(nameof(HasLayout_))]
+  [RAtPointer(nameof(firstLayoutRelOffset_), SelfRelative = true)]
+  private GeoLayoutHeader_? firstLayout_;
+
+  [SkipToPosition(0x64)]
+  private int subfileCount_;
+
+  private int subfilesRelOffset_;
+
+  [RAtPointer(nameof(subfilesRelOffset_), SelfRelative = true)]
+  [RElementCount(nameof(subfileCount_))]
+  public GeoSubfile[] Subfiles { get; private set; } = [];
+
+  [Ignore]
+  public GeoLayoutObject[] LayoutObjects => this.firstLayout_?.Objects ?? [];
+
+  [Ignore]
+  private HashSet<int>? placedMeshIndices_;
+
+  /// <summary>
+  ///   Indices of the meshes that layout objects place.
+  /// </summary>
+  [Ignore]
+  public IReadOnlySet<int> PlacedMeshIndices
+    => this.placedMeshIndices_ ??= this.LayoutObjects
+                                       .Select(o => o.MeshIndex)
+                                       .Where(meshIndex => meshIndex >= 0)
+                                       .ToHashSet();
+
+  [BinarySchema]
+  private sealed partial class GeoLayoutHeader_ : IBinaryDeserializable {
+    [SkipToPosition(0x64)]
+    private int objectCount_;
+
+    private int objectsRelOffset_;
+
+    [RAtPointer(nameof(objectsRelOffset_), SelfRelative = true)]
+    [RElementCount(nameof(objectCount_))]
+    public GeoLayoutObject[] Objects { get; private set; } = [];
   }
 }

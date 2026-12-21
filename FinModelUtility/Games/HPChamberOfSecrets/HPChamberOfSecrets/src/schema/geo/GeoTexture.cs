@@ -4,6 +4,7 @@ using gx;
 using gx.image;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace hpcos.schema.geo;
 
@@ -13,41 +14,50 @@ public enum GeoTextureFormat {
   RGBA8 = 3,
 }
 
-public sealed class GeoTexture : IBinaryDeserializable {
+[BinarySchema]
+[FixedSize(SIZE)]
+public sealed partial class GeoTexture : IBinaryDeserializable {
   public const int SIZE = 0xbc;
 
+  [RPosition]
   public long Offset { get; private set; }
+
+  [SkipToPosition(0x30)]
   public int Width { get; private set; }
+
   public int Height { get; private set; }
-  public GxWrapMode WrapModeU { get; private set; }
-  public GxWrapMode WrapModeV { get; private set; }
+
+  private int wrapModes_;
+  private int nameRelOffset_;
+
+  [RAtPointer(nameof(nameRelOffset_), SelfRelative = true)]
+  [NullTerminated]
   public string Name { get; private set; }
+
+  [SkipToPosition(0x4c)]
   public GeoTextureFormat Format { get; private set; }
 
-  public long DataOffset { get; private set; }
+  [SkipToPosition(0x58)]
+  [RPosition]
+  private long dataPtrPos_;
+
+  private int dataRelOffset_;
+
+  [Ignore]
+  public GxWrapMode WrapModeU => (GxWrapMode) (((this.wrapModes_ ^ 2) >> 1) & 1);
+
+  [Ignore]
+  public GxWrapMode WrapModeV => (GxWrapMode) (((this.wrapModes_ ^ 4) >> 2) & 1);
+
+  [Ignore]
+  public long DataOffset => this.dataPtrPos_ + this.dataRelOffset_;
 
   /// <summary>
   ///   Textures in unknown formats are kept so that texture indices still
   ///   line up, but can't be decoded.
   /// </summary>
+  [Ignore]
   public bool IsSupported => Enum.IsDefined(this.Format);
-
-  public void Read(IBinaryReader br) {
-    this.Offset = br.Position;
-
-    this.Width = br.ReadInt32At(this.Offset + 0x30);
-    this.Height = br.ReadInt32At(this.Offset + 0x34);
-
-    var wrapModes = br.ReadInt32At(this.Offset + 0x38);
-    this.WrapModeU = (GxWrapMode) (((wrapModes ^ 2) >> 1) & 1);
-    this.WrapModeV = (GxWrapMode) (((wrapModes ^ 4) >> 2) & 1);
-
-    this.Name = br.ReadRelativeStringAt(this.Offset + 0x3c);
-    this.Format = (GeoTextureFormat) br.ReadInt32At(this.Offset + 0x4c);
-    this.DataOffset = br.ReadRelativePointerAt(this.Offset + 0x58);
-
-    br.Position = this.Offset + SIZE;
-  }
 
   /// <summary>
   ///   Reads and decodes the top mip level. Image data is only read on demand,

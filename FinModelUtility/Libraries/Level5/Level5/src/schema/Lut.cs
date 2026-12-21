@@ -1,13 +1,14 @@
 using level5.decompression;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace level5.schema;
 
 /// <summary>
 ///   Level-5 3DS PICA200 lighting lookup table (<c>.lut</c> / <c>LUTC00</c>).
 /// </summary>
-public sealed class Lut {
+public sealed partial class Lut {
   public const int SAMPLE_COUNT = 256;
 
   public byte FormatFlags { get; }
@@ -40,11 +41,9 @@ public sealed class Lut {
   public static Lut Parse(byte[] data) {
     using var r = new SchemaBinaryReader(new MemoryStream(data),
                                          Endianness.LittleEndian);
-    r.AssertString("LUTC");
-    r.ReadUInt32(); // "00\0\0"
-    var formatFlags = r.ReadByte();
-    r.ReadByte();
-    var dataOffset = r.ReadUInt16();
+    var header = r.ReadNew<LutHeader_>();
+    var formatFlags = header.FormatFlags;
+    var dataOffset = header.DataOffset;
 
     var payload = data.AsSpan(dataOffset).ToArray();
     if (!new Level5Decompressor().TryDecompress(payload, out var decompressed)) {
@@ -74,5 +73,15 @@ public sealed class Lut {
     var values = new float[SAMPLE_COUNT];
     Array.Fill(values, value);
     return new Lut(values);
+  }
+
+  [BinarySchema]
+  private sealed partial class LutHeader_ : IBinaryDeserializable {
+    [Magic("LUTC")]
+    [SkipToPosition(0x08)]
+    public byte FormatFlags { get; private set; }
+
+    private byte unk_;
+    public ushort DataOffset { get; private set; }
   }
 }

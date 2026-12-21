@@ -1,18 +1,21 @@
 using schema.binary;
+using schema.binary.attributes;
 
 namespace hpcos.schema.gdt;
 
 /// <summary>
 ///   A section of a GDT file, as referenced by one of its GEO's subfiles.
 /// </summary>
-public sealed class GdtSection : IBinaryDeserializable {
+[BinarySchema]
+public sealed partial class GdtSection : IBinaryDeserializable {
+  [SkipToPosition(0x18)]
   public int MeshCount { get; private set; }
-  public long MeshesOffset { get; private set; }
 
-  public void Read(IBinaryReader br) {
-    long offset = br.Position;
+  [RPosition]
+  private long meshesPtrPos_;
 
-    this.MeshCount = br.ReadInt32At(offset + 0x18);
-    this.MeshesOffset = br.ReadRelativePointerAt(offset + 0x1c);
-  }
+  private int meshesRelOffset_;
+
+  [Ignore]
+  public long MeshesOffset => this.meshesPtrPos_ + this.meshesRelOffset_;
 }

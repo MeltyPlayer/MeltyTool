@@ -7,10 +7,11 @@ using fin.schema;
 using level5.decompression;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace level5.schema;
 
-public sealed class Prm {
+public sealed partial class Prm {
   public string Name { get; private set; }
 
   public uint NodeNameHash { get; private set; }
@@ -33,62 +34,84 @@ public sealed class Prm {
 
   [Unknown]
   public void Open(IBinaryReader r) {
-    r.AssertString("XMPR");
-    var prmOffset = r.ReadUInt32();
-    var unknownOffset = r.ReadUInt32();
-    var prmHashesOffset = r.ReadUInt32();
+    var header = r.ReadNew<PrmHeader_>();
 
-    r.Position = prmOffset;
-    r.AssertString("XPRM");
+    this.nodeTable_ = header.NodeTable;
+    this.Name = header.Name;
+    this.MaterialName = header.MaterialName;
 
-    // buffers-------------------------------------------
+    this.Triangles = this.ParseIndexBuffer_(header.Section.PolygonVertexIndexBuffer);
+    this.Vertices = this.ParseBuffer_(header.Section.PolygonVertexBuffer);
 
-    uint pvbOffset = r.ReadUInt32();
-    int pvbSize = r.ReadInt32();
-    var polygonVertexBuffer =
-        r.ScopedReadAt(pvbOffset + prmOffset, () => r.ReadBytes(pvbSize));
-
-    uint pviOffset = r.ReadUInt32();
-    int pviSize = r.ReadInt32();
-    var polygonVertexIndexBuffer =
-        r.ScopedReadAt(pviOffset + prmOffset, () => r.ReadBytes(pviSize));
-
-    // node table-------------------------------------------
-
-    r.Position = 0x28;
-    uint noOffset = r.ReadUInt32();
-    int noSize = r.ReadInt32() / 4 + 1;
-
-    this.nodeTable_ = new uint[noSize];
-    r.Position = noOffset;
-    for (int i = 0; i < noSize; i++) {
-      this.nodeTable_[i] = r.ReadUInt32();
-    }
-
-    // name and material-------------------------------------------
-    r.Position = 0x30;
-
-    var nameOffset = r.ReadUInt32();
-    var nameLength = r.ReadUInt32();
-    var name = r.ScopedReadAt(nameOffset, () => r.ReadString(nameLength));
-    this.Name = name;
-
-    var mtlNameOffset = r.ReadUInt32();
-    var mtlNameLength = r.ReadUInt32();
-    var mtlName
-        = r.ScopedReadAt(mtlNameOffset, () => r.ReadString(mtlNameLength));
-    this.MaterialName = mtlName;
-
-    this.Triangles = this.ParseIndexBuffer_(polygonVertexIndexBuffer);
-    this.Vertices = this.ParseBuffer_(polygonVertexBuffer);
-
-    // hashes
-    r.Position = prmHashesOffset;
-    this.AnimationReferenceHashes = r.ReadUInt32s(4);
+    this.AnimationReferenceHashes = header.AnimationReferenceHashes;
     this.NodeNameHash = this.AnimationReferenceHashes[0];
     this.MaterialNameHash = this.AnimationReferenceHashes[1];
     this.ShaderProgramHash = this.AnimationReferenceHashes[2];
     this.PartNameHash = this.AnimationReferenceHashes[3];
+  }
+
+  [BinarySchema]
+  private sealed partial class PrmHeader_ : IBinaryDeserializable {
+    [Magic("XMPR")]
+    public uint PrmOffset { get; private set; }
+
+    private uint unknownOffset_;
+    public uint PrmHashesOffset { get; private set; }
+
+    [RAtPointer(nameof(PrmOffset))]
+    public XprmSection_ Section { get; } = new();
+
+    [SkipToPosition(0x28)]
+    private uint noOffset_;
+
+    private int noSizeBytes_;
+
+    [Ignore]
+    private int NodeTableCount_ => this.noSizeBytes_ / 4 + 1;
+
+    [RAtPointer(nameof(noOffset_))]
+    [RElementCount(nameof(NodeTableCount_))]
+    public uint[] NodeTable { get; private set; }
+
+    [SkipToPosition(0x30)]
+    private uint nameOffset_;
+
+    private uint nameLength_;
+
+    [RAtPointer(nameof(nameOffset_))]
+    [RCharCount(nameof(nameLength_))]
+    public string Name { get; private set; }
+
+    private uint mtlNameOffset_;
+    private uint mtlNameLength_;
+
+    [RAtPointer(nameof(mtlNameOffset_))]
+    [RCharCount(nameof(mtlNameLength_))]
+    public string MaterialName { get; private set; }
+
+    [RAtPointer(nameof(PrmHashesOffset))]
+    [ElementCount(4)]
+    public uint[] AnimationReferenceHashes { get; private set; }
+  }
+
+  [BinarySchema]
+  [BasePositionScope]
+  private sealed partial class XprmSection_ : IBinaryDeserializable {
+    [Magic("XPRM")]
+    private uint pvbOffset_;
+
+    private int pvbSize_;
+
+    [RAtPointer(nameof(pvbOffset_))]
+    [RElementCount(nameof(pvbSize_))]
+    public byte[] PolygonVertexBuffer { get; private set; }
+
+    private uint pviOffset_;
+    private int pviSize_;
+
+    [RAtPointer(nameof(pviOffset_))]
+    [RElementCount(nameof(pviSize_))]
+    public byte[] PolygonVertexIndexBuffer { get; private set; }
   }
 
 

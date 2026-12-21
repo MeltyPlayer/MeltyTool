@@ -154,38 +154,7 @@ namespace sm64.scripts.geo {
             break;
           }
           case GeoCommandId.TRANSLATE_AND_ROTATE: {
-            var translateAndRotateCommand = new GeoTranslateAndRotateCommand();
-            br.ReadByte();
-            translateAndRotateCommand.Params = br.ReadByte();
-
-            switch (translateAndRotateCommand.Format) {
-              case GeoTranslateAndRotateFormat.TRANSLATION_AND_ROTATION: {
-                br.ReadUInt16();
-                translateAndRotateCommand.Translation.Read(br);
-                translateAndRotateCommand.Rotation.Read(br);
-                break;
-              }
-              case GeoTranslateAndRotateFormat.TRANSLATION: {
-                translateAndRotateCommand.Translation.Read(br);
-                break;
-              }
-              case GeoTranslateAndRotateFormat.ROTATION: {
-                translateAndRotateCommand.Rotation.Read(br);
-                break;
-              }
-              case GeoTranslateAndRotateFormat.YAW: {
-                translateAndRotateCommand.Rotation.Y = br.ReadInt16();
-                break;
-              }
-              default: throw new ArgumentOutOfRangeException();
-            }
-
-            if (translateAndRotateCommand.HasDisplayList) {
-              translateAndRotateCommand.DisplayListSegmentedAddress =
-                  br.ReadUInt32();
-            }
-
-            command = translateAndRotateCommand;
+            command = br.ReadNew<GeoTranslateAndRotateCommand>();
             break;
           }
           case GeoCommandId.TRANSLATE: {

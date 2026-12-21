@@ -93,6 +93,28 @@ public abstract class BN64Memory(Endianness endianness = Endianness.BigEndian)
                                    segment.Length);
   }
 
+  public bool TryOpenReaderAt(uint segmentedAddress, out IBinaryReader? reader) {
+    if (!this.IsValidSegmentedAddress(segmentedAddress) ||
+        !this.TryToOpenPossibilitiesAtSegmentedAddress(
+            segmentedAddress,
+            out var possibilities)) {
+      reader = null;
+      return false;
+    }
+
+    var list = possibilities.ToArray();
+    if (list.Length != 1) {
+      foreach (var item in list) {
+        item.Dispose();
+      }
+      reader = null;
+      return false;
+    }
+
+    reader = list[0];
+    return true;
+  }
+
   public bool IsSegmentCompressed(uint segmentIndex)
     => this.segments_[segmentIndex].Single() is SliceSegmentChunk {
         Decompressor: not null

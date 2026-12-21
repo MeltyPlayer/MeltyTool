@@ -3,61 +3,38 @@
 using f3dzex2.combiner;
 using f3dzex2.image;
 
-using fin.math;
-using fin.math.fixedPoint;
-
 using schema.binary;
+using schema.binary.attributes;
 
 
 namespace f3dzex2.displaylist.opcodes.f3d;
 
-public static class F3dUtil {
+public static partial class F3dUtil {
   public static SetCombineOpcodeCommand ParseSetCombineOpcodeCommand(
       IBinaryReader br) {
-    //           aaaa cccc ceee gggi iiik kkkk 
-    // bbbb jjjj mmmo oodd dfff hhhl llnn nppp
-
-    var first = br.ReadUInt24();
-    var second = br.ReadUInt32();
-
-    var a = BitLogic.ExtractFromRight(first, 20, 4);
-    var c = BitLogic.ExtractFromRight(first, 15, 5);
-    var e = BitLogic.ExtractFromRight(first, 12, 3);
-    var g = BitLogic.ExtractFromRight(first, 9, 3);
-    var i = BitLogic.ExtractFromRight(first, 5, 4);
-    var k = BitLogic.ExtractFromRight(first, 0, 5);
-
-    var b = BitLogic.ExtractFromRight(second, 28, 4);
-    var j = BitLogic.ExtractFromRight(second, 24, 4);
-    var m = BitLogic.ExtractFromRight(second, 21, 3);
-    var o = BitLogic.ExtractFromRight(second, 18, 3);
-    var d = BitLogic.ExtractFromRight(second, 15, 3);
-    var f = BitLogic.ExtractFromRight(second, 12, 3);
-    var h = BitLogic.ExtractFromRight(second, 9, 3);
-    var l = BitLogic.ExtractFromRight(second, 6, 3);
-    var n = BitLogic.ExtractFromRight(second, 3, 3);
-    var p = BitLogic.ExtractFromRight(second, 0, 3);
+    br.Position -= 1;
+    var p = br.ReadNew<SetCombineRawPacket_>();
 
     return new SetCombineOpcodeCommand {
         CombinerCycleParams0 = new CombinerCycleParams {
-            ColorMuxA = GetColorMuxA_(a),
-            ColorMuxB = GetColorMuxB_(b),
-            ColorMuxC = GetColorMuxC_(c),
-            ColorMuxD = GetColorMuxD_(d),
-            AlphaMuxA = GetAlphaMuxABD_(e),
-            AlphaMuxB = GetAlphaMuxABD_(f),
-            AlphaMuxC = GetAlphaMuxC_(g),
-            AlphaMuxD = GetAlphaMuxABD_(h),
+            ColorMuxA = GetColorMuxA_(p.A),
+            ColorMuxB = GetColorMuxB_(p.B),
+            ColorMuxC = GetColorMuxC_(p.C),
+            ColorMuxD = GetColorMuxD_(p.D),
+            AlphaMuxA = GetAlphaMuxABD_(p.E),
+            AlphaMuxB = GetAlphaMuxABD_(p.F),
+            AlphaMuxC = GetAlphaMuxC_(p.G),
+            AlphaMuxD = GetAlphaMuxABD_(p.H),
         },
         CombinerCycleParams1 = new CombinerCycleParams {
-            ColorMuxA = GetColorMuxA_(i),
-            ColorMuxB = GetColorMuxB_(j),
-            ColorMuxC = GetColorMuxC_(k),
-            ColorMuxD = GetColorMuxD_(l),
-            AlphaMuxA = GetAlphaMuxABD_(m),
-            AlphaMuxB = GetAlphaMuxABD_(n),
-            AlphaMuxC = GetAlphaMuxC_(o),
-            AlphaMuxD = GetAlphaMuxABD_(p),
+            ColorMuxA = GetColorMuxA_(p.I),
+            ColorMuxB = GetColorMuxB_(p.J),
+            ColorMuxC = GetColorMuxC_(p.K),
+            ColorMuxD = GetColorMuxD_(p.L),
+            AlphaMuxA = GetAlphaMuxABD_(p.M),
+            AlphaMuxB = GetAlphaMuxABD_(p.N),
+            AlphaMuxC = GetAlphaMuxC_(p.O),
+            AlphaMuxD = GetAlphaMuxABD_(p.P),
         }
     };
   }
@@ -151,75 +128,241 @@ public static class F3dUtil {
   public static LoadBlockOpcodeCommand ParseLoadBlockOpcodeCommand(
       IBinaryReader br) {
     br.Position -= 1;
-
-    var first = br.ReadUInt32();
-    var second = br.ReadUInt32();
-
-    var uls = FixedPointFloatUtil.Convert16(
-        (ushort) first.ExtractFromRight(12, 12),
-        false,
-        10,
-        2);
-    var ult = FixedPointFloatUtil.Convert16(
-        (ushort) first.ExtractFromRight(0, 12),
-        false,
-        10,
-        2);
-
-    var tileDescriptor =
-        (TileDescriptorIndex) second.ExtractFromRight(24, 4);
-    var texels = (ushort) second.ExtractFromRight(12, 12);
-    var dxt = (ushort) second.ExtractFromRight(0, 12);
+    var p = br.ReadNew<LoadBlockRawPacket_>();
 
     return new LoadBlockOpcodeCommand {
-        TileDescriptorIndex = tileDescriptor,
-        Uls = uls,
-        Ult = ult,
-        Texels = texels,
-        Dxt = dxt,
+        TileDescriptorIndex = p.TileDescriptorIndex,
+        Uls = p.Uls,
+        Ult = p.Ult,
+        Texels = p.Texels,
+        Dxt = p.Dxt,
     };
   }
 
   public static SetTileOpcodeCommand ParseSetTileOpcodeCommand(
       IBinaryReader br) {
     br.Position -= 1;
-    var first = br.ReadUInt32();
-    var second = br.ReadUInt32();
-
-    var colorFormat =
-        (N64ColorFormat) BitLogic.ExtractFromRight(first, 21, 3);
-    var bitSize =
-        (BitsPerTexel) BitLogic.ExtractFromRight(first, 19, 2);
-    var num64BitValuesPerRow =
-        (ushort) BitLogic.ExtractFromRight(first, 9, 9);
-    var offsetOfTextureInTmem =
-        (ushort) BitLogic.ExtractFromRight(first, 0, 9);
-
-    var tileDescriptor =
-        (TileDescriptorIndex) BitLogic.ExtractFromRight(second, 24, 3);
-    var palette = (ushort) BitLogic.ExtractFromRight(second, 20, 4);
-
-    var wrapModeT = (F3dWrapMode) second.ExtractFromRight(18, 2);
-    var maskT = (ushort) second.ExtractFromRight(14, 4);
-    var shiftT = (ushort) second.ExtractFromRight(10, 4);
-
-    var wrapModeS = (F3dWrapMode) second.ExtractFromRight(8, 2);
-    var maskS = (ushort) second.ExtractFromRight(4, 4);
-    var shiftS = (ushort) second.ExtractFromRight(0, 4);
+    var p = br.ReadNew<SetTileRawPacket_>();
 
     return new SetTileOpcodeCommand {
-        TileDescriptorIndex = tileDescriptor,
-        ColorFormat = colorFormat,
-        BitsPerTexel = bitSize,
-        Palette = palette,
-        WrapModeS = wrapModeS,
-        MaskS = maskS,
-        ShiftS = shiftS,
-        WrapModeT = wrapModeT,
-        MaskT = maskT,
-        ShiftT = shiftT,
-        Num64BitValuesPerRow = num64BitValuesPerRow,
-        OffsetOfTextureInTmem = offsetOfTextureInTmem,
+        TileDescriptorIndex = p.TileDescriptorIndex,
+        ColorFormat = (N64ColorFormat) p.ColorFormat,
+        BitsPerTexel = (BitsPerTexel) p.BitsPerTexel,
+        Palette = p.Palette,
+        WrapModeS = p.WrapModeS,
+        MaskS = p.MaskS,
+        ShiftS = p.ShiftS,
+        WrapModeT = p.WrapModeT,
+        MaskT = p.MaskT,
+        ShiftT = p.ShiftT,
+        Num64BitValuesPerRow = p.Num64BitValuesPerRow,
+        OffsetOfTextureInTmem = p.OffsetOfTextureInTmem,
     };
+  }
+
+  public static SetTileSizeOpcodeCommand ParseSetTileSizeOpcodeCommand(
+      IBinaryReader br) {
+    br.Position -= 1;
+    var p = br.ReadNew<TileCoordsRawPacket_>();
+
+    return new SetTileSizeOpcodeCommand {
+        TileDescriptorIndex = p.TileDescriptorIndex,
+        Uls = p.Uls,
+        Ult = p.Ult,
+        Lrs = p.Lrs,
+        Lrt = p.Lrt,
+    };
+  }
+
+  public static LoadTileOpcodeCommand ParseLoadTileOpcodeCommand(
+      IBinaryReader br) {
+    br.Position -= 1;
+    var p = br.ReadNew<TileCoordsRawPacket_>();
+
+    return new LoadTileOpcodeCommand {
+        TileDescriptorIndex = p.TileDescriptorIndex,
+        Uls = p.Uls,
+        Ult = p.Ult,
+        Lrs = p.Lrs,
+        Lrt = p.Lrt,
+    };
+  }
+
+  public static TextureOpcodeCommand ParseTextureOpcodeCommand(
+      IBinaryReader br,
+      bool shiftStateByOne) {
+    br.AssertByte(0);
+    var p = br.ReadNew<TextureTileBits_>();
+    var stateByte = br.ReadByte();
+    var newTileDescriptorState =
+        (TileDescriptorState) (shiftStateByOne ? stateByte >> 1 : stateByte);
+    var horizontalScale = br.ReadUInt16();
+    var verticalScale = br.ReadUInt16();
+
+    return new TextureOpcodeCommand {
+        TileDescriptorIndex = p.TileDescriptorIndex,
+        NewTileDescriptorState = newTileDescriptorState,
+        HorizontalScaling = horizontalScale,
+        VerticalScaling = verticalScale,
+        MaximumNumberOfMipmapsMinus1 = p.MaximumNumberOfMipmapsMinus1,
+    };
+  }
+
+  [BitFieldSchema<byte>(BitOrder.MsbFirst)]
+  private partial struct TextureTileBits_ : IBinaryConvertible {
+    [PadBits(2)]
+    [Bits(3)]
+    public partial byte MaximumNumberOfMipmapsMinus1 { get; set; }
+
+    [Bits(3)]
+    public partial TileDescriptorIndex TileDescriptorIndex { get; set; }
+  }
+
+  [BitFieldSchema<ulong>(BitOrder.MsbFirst)]
+  private partial struct SetCombineRawPacket_ : IBinaryConvertible {
+    [Bits(8)]
+    public partial byte Opcode { get; set; }
+
+    [Bits(4)]
+    public partial byte A { get; set; }
+
+    [Bits(5)]
+    public partial byte C { get; set; }
+
+    [Bits(3)]
+    public partial byte E { get; set; }
+
+    [Bits(3)]
+    public partial byte G { get; set; }
+
+    [Bits(4)]
+    public partial byte I { get; set; }
+
+    [Bits(5)]
+    public partial byte K { get; set; }
+
+    [Bits(4)]
+    public partial byte B { get; set; }
+
+    [Bits(4)]
+    public partial byte J { get; set; }
+
+    [Bits(3)]
+    public partial byte M { get; set; }
+
+    [Bits(3)]
+    public partial byte O { get; set; }
+
+    [Bits(3)]
+    public partial byte D { get; set; }
+
+    [Bits(3)]
+    public partial byte F { get; set; }
+
+    [Bits(3)]
+    public partial byte H { get; set; }
+
+    [Bits(3)]
+    public partial byte L { get; set; }
+
+    [Bits(3)]
+    public partial byte N { get; set; }
+
+    [Bits(3)]
+    public partial byte P { get; set; }
+  }
+
+  [BitFieldSchema<ulong>(BitOrder.MsbFirst)]
+  private partial struct LoadBlockRawPacket_ : IBinaryConvertible {
+    [Bits(8)]
+    public partial byte Opcode { get; set; }
+
+    [Bits(12)]
+    [FixedPoint(0, 10, 2)]
+    public partial float Uls { get; set; }
+
+    [Bits(12)]
+    [FixedPoint(0, 10, 2)]
+    public partial float Ult { get; set; }
+
+    [PadBits(4)]
+    [Bits(4)]
+    public partial TileDescriptorIndex TileDescriptorIndex { get; set; }
+
+    [Bits(12)]
+    public partial ushort Texels { get; set; }
+
+    [Bits(12)]
+    public partial ushort Dxt { get; set; }
+  }
+
+  [BitFieldSchema<ulong>(BitOrder.MsbFirst)]
+  private partial struct SetTileRawPacket_ : IBinaryConvertible {
+    [Bits(8)]
+    public partial byte Opcode { get; set; }
+
+    [Bits(3)]
+    public partial byte ColorFormat { get; set; }
+
+    [Bits(2)]
+    public partial byte BitsPerTexel { get; set; }
+
+    [PadBits(1)]
+    [Bits(9)]
+    public partial ushort Num64BitValuesPerRow { get; set; }
+
+    [Bits(9)]
+    public partial ushort OffsetOfTextureInTmem { get; set; }
+
+    [PadBits(5)]
+    [Bits(3)]
+    public partial TileDescriptorIndex TileDescriptorIndex { get; set; }
+
+    [Bits(4)]
+    public partial ushort Palette { get; set; }
+
+    [Bits(2)]
+    public partial F3dWrapMode WrapModeT { get; set; }
+
+    [Bits(4)]
+    public partial ushort MaskT { get; set; }
+
+    [Bits(4)]
+    public partial ushort ShiftT { get; set; }
+
+    [Bits(2)]
+    public partial F3dWrapMode WrapModeS { get; set; }
+
+    [Bits(4)]
+    public partial ushort MaskS { get; set; }
+
+    [Bits(4)]
+    public partial ushort ShiftS { get; set; }
+  }
+
+  [BitFieldSchema<ulong>(BitOrder.MsbFirst)]
+  private partial struct TileCoordsRawPacket_ : IBinaryConvertible {
+    [Bits(8)]
+    public partial byte Opcode { get; set; }
+
+    [Bits(12)]
+    [FixedPoint(0, 10, 2)]
+    public partial float Uls { get; set; }
+
+    [Bits(12)]
+    [FixedPoint(0, 10, 2)]
+    public partial float Ult { get; set; }
+
+    [PadBits(4)]
+    [Bits(4)]
+    public partial TileDescriptorIndex TileDescriptorIndex { get; set; }
+
+    [Bits(12)]
+    [FixedPoint(0, 10, 2)]
+    public partial float Lrs { get; set; }
+
+    [Bits(12)]
+    [FixedPoint(0, 10, 2)]
+    public partial float Lrt { get; set; }
   }
 }

@@ -202,6 +202,16 @@ public sealed class Sm64TransformTests {
     public SchemaBinaryReader OpenAtSegmentedAddress(uint segmentedAddress)
       => new(displayLists[segmentedAddress], this.Endianness);
 
+    public bool TryOpenReaderAt(uint segmentedAddress, out IBinaryReader? reader) {
+      if (displayLists.TryGetValue(segmentedAddress, out var bytes)) {
+        reader = new SchemaBinaryReader(bytes, this.Endianness);
+        return true;
+      }
+
+      reader = null;
+      return false;
+    }
+
     public IEnumerable<SchemaBinaryReader> OpenPossibilitiesAtSegmentedAddress(
         uint address)
       => this.OpenAtSegmentedAddress(address).Yield();

@@ -1,14 +1,13 @@
 ﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace visceral.schema.bnk;
 
-public sealed class Bnk : IBinaryDeserializable {
-  public void Read(IBinaryReader br) {
-      br.Position = 0x24;
+[BinarySchema]
+public sealed partial class Bnk : IBinaryDeserializable {
+  [SkipToPosition(0x24)]
+  public uint AnimationHeaderCount { get; private set; }
 
-      var animationHeaderCount = br.ReadUInt32();
-
-      br.Position = 0x2C;
-      var animationDataCount = br.ReadUInt32();
-    }
+  [SkipToPosition(0x2C)]
+  public uint AnimationDataCount { get; private set; }
 }

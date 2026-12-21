@@ -9,7 +9,7 @@ using schema.binary;
 
 namespace f3dzex2.io;
 
-public interface IReadOnlyN64Memory {
+public interface IReadOnlyN64Memory : ISchemaPointerResolver<uint> {
   Endianness Endianness { get; }
 
   SchemaBinaryReader OpenAtSegmentedAddress(uint segmentedAddress);

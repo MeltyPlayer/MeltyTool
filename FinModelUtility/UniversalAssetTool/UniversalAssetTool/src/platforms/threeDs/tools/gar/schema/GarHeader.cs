@@ -1,34 +1,19 @@
-﻿using fin.util.asserts;
-
-using schema.binary;
+﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace uni.platforms.threeDs.tools.gar.schema;
 
-public sealed class GarHeader {
-  public int Version { get; }
+[BinarySchema]
+public sealed partial class GarHeader : IBinaryDeserializable {
+  [Magic("GAR")]
+  public byte Version { get; private set; }
 
-  public int Size { get; }
+  public int Size { get; private set; }
 
-  public short FileTypeCount { get; }
-  public short FileCount { get; }
+  public short FileTypeCount { get; private set; }
+  public short FileCount { get; private set; }
 
-  public int FileTypesOffset { get; }
-  public int FileMetadataOffset { get; }
-  public int DataOffset { get; }
-
-  public GarHeader(IBinaryReader br) {
-    br.AssertString("GAR");
-
-    this.Version = br.ReadByte();
-    Asserts.True(this.Version is 2 or 5);
-
-    this.Size = br.ReadInt32();
-
-    this.FileTypeCount = br.ReadInt16();
-    this.FileCount = br.ReadInt16();
-
-    this.FileTypesOffset = br.ReadInt32();
-    this.FileMetadataOffset = br.ReadInt32();
-    this.DataOffset = br.ReadInt32();
-  }
+  public int FileTypesOffset { get; private set; }
+  public int FileMetadataOffset { get; private set; }
+  public int DataOffset { get; private set; }
 }

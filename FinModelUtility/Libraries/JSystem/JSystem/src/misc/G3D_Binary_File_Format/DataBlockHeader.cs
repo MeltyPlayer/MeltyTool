@@ -5,13 +5,19 @@
 // Assembly location: R:\Documents\CSharpWorkspace\Pikmin2Utility\MKDS Course Modifier\MKDS Course Modifier.exe
 
 using schema.binary;
+using schema.binary.attributes;
 
 
 namespace jsystem.G3D_Binary_File_Format;
 
-public sealed class DataBlockHeader {
+[BinarySchema]
+public sealed partial class DataBlockHeader : IBinaryConvertible {
+  [CharCount(4)]
   public string kind;
+
   public uint size;
+
+  public DataBlockHeader() {}
 
   public DataBlockHeader(IBinaryReader br, string Signature, out bool OK) {
     this.kind = br.ReadString(4);
@@ -26,10 +32,5 @@ public sealed class DataBlockHeader {
   public DataBlockHeader(string kind, uint size) {
     this.kind = kind;
     this.size = size;
-  }
-
-  public void Write(IBinaryWriter bw, int size) {
-    bw.WriteString(this.kind);
-    bw.WriteInt32(size);
   }
 }

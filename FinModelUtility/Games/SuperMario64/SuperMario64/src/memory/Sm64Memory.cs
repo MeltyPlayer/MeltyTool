@@ -57,6 +57,11 @@ namespace sm64.memory {
       return br;
     }
 
+    public bool TryOpenReaderAt(uint segmentedAddress, out IBinaryReader? reader) {
+      reader = this.OpenAtSegmentedAddress(segmentedAddress);
+      return true;
+    }
+
     public SchemaBinaryReader OpenSegment(uint segmentIndex) {
       throw new NotImplementedException();
     }

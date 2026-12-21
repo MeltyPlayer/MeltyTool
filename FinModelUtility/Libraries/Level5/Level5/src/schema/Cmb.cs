@@ -2,6 +2,7 @@ using System.IO;
 using fin.io;
 using level5.decompression;
 using schema.binary;
+using schema.binary.attributes;
 
 namespace level5.schema;
 
@@ -10,7 +11,7 @@ namespace level5.schema;
 ///   Decoded and uploaded to PICA200 TEXENV registers at ExeFS VA 0x0022BFB0 (file 0x13BFB0),
 ///   using lookup tables at ExeFS VA 0x001FA7A4..0x001FA844 / 0x0033E024..0x0033E052.
 /// </summary>
-public sealed class Cmb {
+public sealed partial class Cmb {
   public CmbStage[] Stages { get; }
 
   public Cmb(IReadOnlyStandaloneFile file) : this(file.ReadAllBytes()) {}
@@ -18,10 +19,9 @@ public sealed class Cmb {
   public Cmb(byte[] rawData) {
     using var er = new SchemaBinaryReader(new MemoryStream(rawData),
                                           Endianness.LittleEndian);
-    er.AssertString("CMBC00");
-    er.Position = 8;
-    var dataOffset = er.ReadUInt16();
-    var stageCount = er.ReadUInt16();
+    var header = er.ReadNew<CmbHeader_>();
+    var dataOffset = header.DataOffset;
+    var stageCount = header.StageCount;
 
     var compressed = rawData.AsSpan(dataOffset).ToArray();
     var decompressed = new Level5Decompressor().Decompress(compressed);
@@ -58,6 +58,15 @@ public sealed class Cmb {
           AlphaBufferUpdate: decompressed[o + 20] != 0,
           ConstRgba: BitConverter.ToUInt32(decompressed, o + 24));
     }
+  }
+
+  [BinarySchema]
+  private sealed partial class CmbHeader_ : IBinaryDeserializable {
+    [Magic("CMBC00")]
+    [SkipToPosition(8)]
+    public ushort DataOffset { get; private set; }
+
+    public ushort StageCount { get; private set; }
   }
 }
 
