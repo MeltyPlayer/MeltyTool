@@ -820,10 +820,10 @@ public sealed class TstltModelImporter
     }
 
     foreach (var patternIndex in patternIndices) {
-      var primitiveDlSegmentedAddress
-          = meshDefinition.PrimitiveDisplayListSegmentedAddresses[patternIndex];
-      var vertexDlSegmentedAddress
-          = meshDefinition.VertexDisplayListSegmentedAddresses[patternIndex];
+      var dlAddresses
+          = meshDefinition.DisplayListSegmentedAddresses[patternIndex];
+      var primitiveDlSegmentedAddress = dlAddresses.Primitive;
+      var vertexDlSegmentedAddress = dlAddresses.Vertex;
 
       if (primitiveDlSegmentedAddress == 0) {
         continue;

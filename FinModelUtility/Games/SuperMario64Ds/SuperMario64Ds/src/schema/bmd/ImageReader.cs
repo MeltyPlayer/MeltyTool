@@ -5,6 +5,7 @@ using fin.util.asserts;
 using fin.color;
 
 using schema.binary;
+using schema.binary.attributes;
 
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -14,7 +15,20 @@ namespace sm64ds.schema.bmd;
 ///   Shamelessly stolen from:
 ///   https://github.com/Arisotura/SM64DSe/blob/master/SM64DSFormats/BMD.NitroTexture.cs
 /// </summary>
-public sealed class ImageReader {
+public sealed partial class ImageReader {
+  [BinarySchema]
+  private sealed partial class Tex4x4Data_ : IBinaryConvertible {
+    [StructOfArrays]
+    [RUntilEof]
+    public Tex4x4Block_[] Blocks { get; set; } = [];
+  }
+
+  [BinarySchema]
+  private partial struct Tex4x4Block_ : IBinaryConvertible {
+    public uint Pixels { get; set; }
+    public ushort PaletteIndex { get; set; }
+  }
+
   public static IImage ReadImage(Texture texture,
                                  Palette? palette) {
     switch (texture.TextureType) {
@@ -108,16 +122,14 @@ public sealed class ImageReader {
     var blockSize = 4;
     var blockXCount = width / blockSize;
 
-    var blockCount = texture.Data.Length / 6;
     using var textureBr = new SchemaBinaryReader(texture.Data);
-    var blocks = textureBr.ReadUInt32s(blockCount);
-    var palIndices = textureBr.ReadUInt16s(blockCount);
+    var texData = textureBr.ReadNew<Tex4x4Data_>();
 
-    foreach (var (i, (blox0, palidx_data)) in blocks.Zip(palIndices).Index()) {
+    foreach (var (i, block) in texData.Blocks.Index()) {
+      var blox = block.Pixels;
+      var palidx_data = block.PaletteIndex;
       var blockX = i % blockXCount;
       var blockY = (i - blockX) / blockXCount;
-
-      var blox = blox0;
 
       for (int subY = 0; subY < blockSize; subY++) {
         for (int subX = 0; subX < blockSize; subX++) {

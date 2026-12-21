@@ -74,11 +74,13 @@ public sealed class CmbCombinerGenerator {
       var activeFragSources = cmbCombiners
           .Nonnull()
           .SelectMany(combiner =>
-                          combiner.colorSources
+                          combiner.colorStages
                                   .Take(GetActiveSourceCount_(combiner.combinerModeColor))
-                                  .Concat(combiner.alphaSources.Take(
-                                              GetActiveSourceCount_(
-                                                  combiner.combinerModeAlpha))))
+                                  .Select(s => s.Source)
+                                  .Concat(combiner.alphaStages
+                                                  .Take(GetActiveSourceCount_(
+                                                            combiner.combinerModeAlpha))
+                                                  .Select(s => s.Source)))
           .ToHashSet();
 
       var usesFragPrimary =
@@ -225,9 +227,8 @@ public sealed class CmbCombinerGenerator {
       // Combine values
       var activeColorCount = GetActiveSourceCount_(cmbCombiner.combinerModeColor);
       var colorSources =
-          cmbCombiner.colorSources
+          cmbCombiner.colorStages
                      .Take(activeColorCount)
-                     .Zip(cmbCombiner.colorOperands.Take(activeColorCount))
                      .Select(this.GetOppedSourceColor_)
                      .ToArray();
       var newPreviousColor = this.Combine_(
@@ -238,9 +239,8 @@ public sealed class CmbCombinerGenerator {
 
       var activeAlphaCount = GetActiveSourceCount_(cmbCombiner.combinerModeAlpha);
       var alphaSources =
-          cmbCombiner.alphaSources
+          cmbCombiner.alphaStages
                      .Take(activeAlphaCount)
-                     .Zip(cmbCombiner.alphaOperands.Take(activeAlphaCount))
                      .Select(this.GetOppedSourceAlpha_)
                      .ToArray();
       var newPreviousAlpha = this.Combine_(
@@ -271,9 +271,8 @@ public sealed class CmbCombinerGenerator {
       this.previousAlphaBuffer_ = newPreviousAlphaBuffer;
     }
 
-  private IColorValue GetOppedSourceColor_(
-      (TexCombinerSource combinerSource, TexCombinerColorOp colorOp) input) {
-      var (combinerSource, colorOp) = input;
+  private IColorValue GetOppedSourceColor_(ColorCombinerStage stage) {
+      var (combinerSource, colorOp) = (stage.Source, stage.Operand);
 
       if (colorOp is TexCombinerColorOp.Color
                      or TexCombinerColorOp.OneMinusColor) {
@@ -293,10 +292,9 @@ public sealed class CmbCombinerGenerator {
       return new ColorWrapper(channelValue);
     }
 
-  private IScalarValue GetOppedSourceAlpha_(
-      (TexCombinerSource combinerSource, TexCombinerAlphaOp alphaOp) input)
-    => this.GetScalarValue_(input.combinerSource,
-                            this.GetChannelAndIsOneMinus_(input.alphaOp));
+  private IScalarValue GetOppedSourceAlpha_(AlphaCombinerStage stage)
+    => this.GetScalarValue_(stage.Source,
+                            this.GetChannelAndIsOneMinus_(stage.Operand));
 
   private IColorValue GetColorValue_(TexCombinerSource combinerSource)
     => combinerSource switch {

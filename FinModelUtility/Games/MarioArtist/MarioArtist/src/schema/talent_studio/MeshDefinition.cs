@@ -1,4 +1,5 @@
 ﻿using schema.binary;
+using schema.binary.attributes;
 
 
 namespace marioartist.schema.talent_studio;
@@ -15,8 +16,16 @@ public sealed partial class MeshDefinition : IBinaryConvertible {
   public uint[] Unk3 { get; } = new uint[3];
   public float[] Unk4 { get; } = new float[6];
 
-  public uint[] PrimitiveDisplayListSegmentedAddresses { get; } = new uint[13];
-  public uint[] VertexDisplayListSegmentedAddresses { get; } = new uint[13];
+  [StructOfArrays]
+  public DisplayListSegmentedAddressPair[] DisplayListSegmentedAddresses {
+    get;
+  } = new DisplayListSegmentedAddressPair[13];
 
   public uint Unk5 { get; set; }
+}
+
+[BinarySchema]
+public partial struct DisplayListSegmentedAddressPair : IBinaryConvertible {
+  public uint Primitive { get; set; }
+  public uint Vertex { get; set; }
 }

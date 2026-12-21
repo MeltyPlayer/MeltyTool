@@ -27,15 +27,19 @@ public sealed partial class Header : IBinaryConvertible {
   public Vector3 BoundingBoxMin { get; set; }
   public Vector3 BoundingBoxMax { get; set;}
 
+  [StructOfArrays]
   [ElementCount(25)]
-  public int[] BlockTypeCounts { get; set; }
-
-  [ElementCount(25)]
-  public uint[] BlockTypeOffsets { get; set; }
+  public BlockTypeEntry[] Blocks { get; set; }
 
   public int GetCount(BlockType blockType)
-    => this.BlockTypeCounts[(int) blockType];
+    => this.Blocks[(int) blockType].Count;
 
   public uint GetOffset(BlockType blockType)
-    => this.BlockTypeOffsets[(int) blockType];
+    => this.Blocks[(int) blockType].Offset;
+}
+
+[BinarySchema]
+public partial struct BlockTypeEntry : IBinaryConvertible {
+  public int Count { get; set; }
+  public uint Offset { get; set; }
 }
