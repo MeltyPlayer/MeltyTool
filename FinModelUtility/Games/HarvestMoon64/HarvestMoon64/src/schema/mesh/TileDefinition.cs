@@ -106,7 +106,7 @@ public partial class TileCommand : IBinaryConvertible {
   public TileUv? QuadUv { get; set; }
 
   [RIfNot(nameof(IsTextured_))]
-  public TileSolidColor? SolidColor { get; set; }
+  public (byte R, byte G, byte B)? SolidColor { get; set; }
 
   public PackedTriangle Triangle1 { get; set; }
 
@@ -161,13 +161,6 @@ public partial struct PackedTriangle : IBinaryConvertible {
 
   [Bits(1)]
   public partial bool Unused { get; set; }
-}
-
-[BinarySchema]
-public partial struct TileSolidColor : IBinaryConvertible {
-  public byte R { get; set; }
-  public byte G { get; set; }
-  public byte B { get; set; }
 }
 
 public class Face {

@@ -29,17 +29,11 @@ public sealed partial class Header : IBinaryConvertible {
 
   [StructOfArrays]
   [ElementCount(25)]
-  public BlockTypeEntry[] Blocks { get; set; }
+  public (int Count, uint Offset)[] Blocks { get; set; }
 
   public int GetCount(BlockType blockType)
     => this.Blocks[(int) blockType].Count;
 
   public uint GetOffset(BlockType blockType)
     => this.Blocks[(int) blockType].Offset;
-}
-
-[BinarySchema]
-public partial struct BlockTypeEntry : IBinaryConvertible {
-  public int Count { get; set; }
-  public uint Offset { get; set; }
 }

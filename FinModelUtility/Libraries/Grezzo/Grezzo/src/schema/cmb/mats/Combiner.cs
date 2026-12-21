@@ -4,18 +4,6 @@ using schema.binary.attributes;
 namespace grezzo.schema.cmb.mats;
 
 [BinarySchema]
-public partial struct ColorCombinerStage : IBinaryConvertible {
-  public TexCombinerSource Source { get; set; }
-  public TexCombinerColorOp Operand { get; set; }
-}
-
-[BinarySchema]
-public partial struct AlphaCombinerStage : IBinaryConvertible {
-  public TexCombinerSource Source { get; set; }
-  public TexCombinerAlphaOp Operand { get; set; }
-}
-
-[BinarySchema]
 public sealed partial class Combiner : IBinaryConvertible {
   public TexCombineMode combinerModeColor;
   public TexCombineMode combinerModeAlpha;
@@ -26,11 +14,11 @@ public sealed partial class Combiner : IBinaryConvertible {
 
   [StructOfArrays]
   [ElementCount(3)]
-  public ColorCombinerStage[] colorStages;
+  public (TexCombinerSource Source, TexCombinerColorOp Operand)[] colorStages;
 
   [StructOfArrays]
   [ElementCount(3)]
-  public AlphaCombinerStage[] alphaStages;
+  public (TexCombinerSource Source, TexCombinerAlphaOp Operand)[] alphaStages;
 
   public int constColorIndex;
 }

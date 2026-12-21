@@ -12,13 +12,7 @@ public sealed partial class MapChunk : IBinaryConvertible {
   public int Y { get; set; }
   public uint Unk0 { get; set; }
 
-  public OffsetAndSize[] DlTable { get; } = new OffsetAndSize[4];
+  public (int Offset, int Size)[] DlTable { get; } = new (int, int)[4];
 
-  public OffsetAndSize VertexOffsetAndSize { get; set; }
-}
-
-[BinarySchema]
-public partial struct OffsetAndSize : IBinaryConvertible {
-  public int Offset { get; set; }
-  public int Size { get; set; }
+  public (int Offset, int Size) VertexOffsetAndSize { get; set; }
 }

@@ -271,7 +271,8 @@ public sealed class CmbCombinerGenerator {
       this.previousAlphaBuffer_ = newPreviousAlphaBuffer;
     }
 
-  private IColorValue GetOppedSourceColor_(ColorCombinerStage stage) {
+  private IColorValue GetOppedSourceColor_(
+      (TexCombinerSource Source, TexCombinerColorOp Operand) stage) {
       var (combinerSource, colorOp) = (stage.Source, stage.Operand);
 
       if (colorOp is TexCombinerColorOp.Color
@@ -292,7 +293,8 @@ public sealed class CmbCombinerGenerator {
       return new ColorWrapper(channelValue);
     }
 
-  private IScalarValue GetOppedSourceAlpha_(AlphaCombinerStage stage)
+  private IScalarValue GetOppedSourceAlpha_(
+      (TexCombinerSource Source, TexCombinerAlphaOp Operand) stage)
     => this.GetScalarValue_(stage.Source,
                             this.GetChannelAndIsOneMinus_(stage.Operand));
 

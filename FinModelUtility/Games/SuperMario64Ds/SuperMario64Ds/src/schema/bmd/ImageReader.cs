@@ -20,13 +20,7 @@ public sealed partial class ImageReader {
   private sealed partial class Tex4x4Data_ : IBinaryConvertible {
     [StructOfArrays]
     [RUntilEof]
-    public Tex4x4Block_[] Blocks { get; set; } = [];
-  }
-
-  [BinarySchema]
-  private partial struct Tex4x4Block_ : IBinaryConvertible {
-    public uint Pixels { get; set; }
-    public ushort PaletteIndex { get; set; }
+    public (uint Pixels, ushort PaletteIndex)[] Blocks { get; set; } = [];
   }
 
   public static IImage ReadImage(Texture texture,

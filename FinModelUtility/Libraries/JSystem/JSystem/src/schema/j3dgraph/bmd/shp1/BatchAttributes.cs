@@ -11,15 +11,9 @@ using schema.binary.attributes;
 namespace jsystem.schema.j3dgraph.bmd.shp1;
 
 [BinarySchema]
-public partial struct BatchAttributeEntry : IBinaryConvertible {
-  public GxVertexAttribute Attribute { get; set; }
-  public GxAttributeType DataType { get; set; }
-}
-
-[BinarySchema]
 public sealed partial class BatchAttributes : IVertexDescriptor, IBinaryConvertible {
   [UntilPredicate(nameof(IsNullAttribute_), IncludeTerminator = true)]
-  private BatchAttributeEntry[] entries_;
+  private (GxVertexAttribute Attribute, GxAttributeType DataType)[] entries_;
 
   [Ignore]
   public uint Value { get; set; }
@@ -27,7 +21,8 @@ public sealed partial class BatchAttributes : IVertexDescriptor, IBinaryConverti
   [Ignore]
   internal int ByteLength => this.entries_.Length * 8;
 
-  private static bool IsNullAttribute_(BatchAttributeEntry entry)
+  private static bool IsNullAttribute_(
+      (GxVertexAttribute Attribute, GxAttributeType DataType) entry)
     => entry.Attribute == GxVertexAttribute.NULL;
 
   IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();

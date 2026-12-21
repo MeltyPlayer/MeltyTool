@@ -17,15 +17,9 @@ public sealed partial class MeshDefinition : IBinaryConvertible {
   public float[] Unk4 { get; } = new float[6];
 
   [StructOfArrays]
-  public DisplayListSegmentedAddressPair[] DisplayListSegmentedAddresses {
+  public (uint Primitive, uint Vertex)[] DisplayListSegmentedAddresses {
     get;
-  } = new DisplayListSegmentedAddressPair[13];
+  } = new (uint, uint)[13];
 
   public uint Unk5 { get; set; }
-}
-
-[BinarySchema]
-public partial struct DisplayListSegmentedAddressPair : IBinaryConvertible {
-  public uint Primitive { get; set; }
-  public uint Vertex { get; set; }
 }
