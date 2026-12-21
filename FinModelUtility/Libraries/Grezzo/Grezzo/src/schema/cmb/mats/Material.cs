@@ -167,40 +167,36 @@ public sealed partial class Material : IBinaryConvertible {
 
   public readonly float[] blendColor = new float[4];
 
-  [Ignore]
-  private bool SupportsStencilBuffer_
-    => this.version_.SupportsStencilBuffer();
-
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   [IntegerFormat<byte>]
   private bool? stencilEnabled_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private byte? stencilReferenceValue_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private byte? stencilBufferMask_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private byte? stencilBuffer_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   [IntegerFormat<ushort>]
   private TestFunc? stencilFunc_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   [IntegerFormat<ushort>]
   private StencilTestOp? stencilFailOp_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   [IntegerFormat<ushort>]
   private StencilTestOp? stencilZFailOp_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   [IntegerFormat<ushort>]
   private StencilTestOp? stencilZPassOp_;
 
-  [RIf(nameof(SupportsStencilBuffer_))]
+  [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private uint? stenilUnk1_; // CRC32 of something
 
   [Ignore]

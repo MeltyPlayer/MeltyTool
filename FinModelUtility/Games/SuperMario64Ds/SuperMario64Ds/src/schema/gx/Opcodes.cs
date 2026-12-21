@@ -20,6 +20,7 @@ public sealed partial class NoopOpcode : IOpcode, IBinaryConvertible {
 }
 
 [BinarySchema]
+[FixedSize(nameof(ByteLength_))]
 public sealed partial class UnhandledOpcode : IOpcode {
   public UnhandledOpcode() { }
 
@@ -30,10 +31,8 @@ public sealed partial class UnhandledOpcode : IOpcode {
   [SwitchTag]
   public OpcodeType Type { get; set; }
 
-  [RLogic]
-  private void Skip_(IBinaryReader br) {
-    br.Position += this.Type.GetLength();
-  }
+  [Ignore]
+  private uint ByteLength_ => (uint) this.Type.GetLength();
 }
 
 [BinarySchema]

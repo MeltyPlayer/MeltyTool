@@ -13,16 +13,11 @@ public enum EsSigType : uint {
   HMAC_SHA1 = 0x00010006, /* HMAC-SHA1 160 bit signature */
 };
 
-public partial class CiaCertificates : IChildOf<Cia>, IBinaryDeserializable {
+[BinarySchema]
+[FixedSize("Parent.Header.CertificateSize")]
+public sealed partial class CiaCertificates
+    : IChildOf<Cia>, IBinaryDeserializable {
   public Cia Parent { get; set; }
 
   public EsSigType SigType { get; set; }
-
-  public void Read(IBinaryReader br) {
-      var startingPosition = br.Position;
-
-      this.SigType = (EsSigType) br.ReadUInt32();
-
-      br.Position = startingPosition + this.Parent.Header.CertificateSize;
-    }
 }

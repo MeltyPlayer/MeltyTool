@@ -5,6 +5,12 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.cmb;
 
+internal enum CmbLabel {
+  Qtrs,
+  FaceIndices,
+  TextureData,
+}
+
 [BinarySchema]
 [Magic("cmb ")]
 public sealed partial class CmbHeader : IBinaryConvertible, IChildOf<Cmb> {
@@ -38,7 +44,7 @@ public sealed partial class CmbHeader : IBinaryConvertible, IChildOf<Cmb> {
   [WLogic]
   private void WriteQtrsOffset_(IBinaryWriter bw) {
     if (this.SupportsQtrs_) {
-      bw.WritePointerToLabel(IntegerType.UInt32, this.Parent.QtrsLabel);
+      bw.WritePointerToLabel(IntegerType.UInt32, CmbLabel.Qtrs);
     }
   }
 
@@ -60,27 +66,11 @@ public sealed partial class CmbHeader : IBinaryConvertible, IChildOf<Cmb> {
   [WPointerTo(nameof(Parent.vatr))]
   public uint vatrOffset { get; private set; }
 
-  [Ignore]
+  [WPointerToLabel(CmbLabel.FaceIndices)]
   public uint faceIndicesOffset { get; private set; }
 
-  [Ignore]
+  [WPointerToLabelOrNull(CmbLabel.TextureData, NullIfNot = "Parent.HasTextureData")]
   public uint textureDataOffset { get; private set; }
-
-  [RLogic]
-  private void ReadTailOffsets_(IBinaryReader br) {
-    this.faceIndicesOffset = br.ReadUInt32();
-    this.textureDataOffset = br.ReadUInt32();
-  }
-
-  [WLogic]
-  private void WriteTailOffsets_(IBinaryWriter bw) {
-    bw.WritePointerToLabel(IntegerType.UInt32, this.Parent.FaceIndicesLabel);
-    if (this.Parent.HasTextureData) {
-      bw.WritePointerToLabel(IntegerType.UInt32, this.Parent.TextureDataLabel);
-    } else {
-      bw.WriteUInt32(0);
-    }
-  }
 
   [RIf(nameof(version), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private uint? unk0_;

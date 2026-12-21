@@ -4,6 +4,7 @@ using fin.io;
 using fin.schema;
 using level5.decompression;
 using schema.binary;
+using schema.binary.attributes;
 
 namespace level5.schema;
 
@@ -11,7 +12,7 @@ namespace level5.schema;
 ///   Level-5 3DS PICA render, blend, depth, and stencil state (<c>.atr</c> / <c>ATRC01</c> or <c>ATRC00</c>).
 ///   Nullable properties represent <c>0xFF</c>/<c>0xFFFF</c>/<c>-1.0f</c> ("inherit default").
 /// </summary>
-public sealed class Atr {
+public sealed partial class Atr {
   public ushort PayloadSize { get; }
 
   [Unknown]
@@ -75,52 +76,37 @@ public sealed class Atr {
                                           Endianness.LittleEndian);
     switch (magic) {
       case "ATRC01": {
-        this.PayloadSize = pr.ReadUInt16();
-        this.Unknown02 = pr.ReadUInt16();
-
-        var colorMask = pr.ReadByte();
-        this.ColorWriteMask = colorMask == 0xFF
-            ? null
-            : (AtrColorWriteMask) colorMask;
-        this.DepthWriteEnabled = ReadOptionalBool(pr);
-        this.StencilWriteEnabled = ReadOptionalBool(pr);
-        pr.ReadByte(); // 0x07 padding
-
-        this.Unknown08 = ReadOptionalByte(pr);
-        this.BlendEnabled = ReadOptionalBool(pr);
-        this.AlphaTestEnabled = ReadOptionalBool(pr);
-        this.DepthTestEnabled = ReadOptionalBool(pr);
-        this.Unknown0C = ReadOptionalBool(pr);
-        this.StencilTestEnabled = ReadOptionalBool(pr);
-        this.Unknown0E = ReadOptionalByte(pr);
-        this.CullingEnabled = ReadOptionalBool(pr);
-
-        pr.Position = 0x14;
-        this.LogicOp = ReadOptionalEnum<AtrLogicOp>(pr);
-
-        pr.Position = 0x18;
-        this.BlendEquationRgb = ReadOptionalEnum<AtrBlendEquation>(pr);
-        this.BlendSrcRgb = ReadOptionalEnum<AtrBlendFactor>(pr);
-        this.BlendDstRgb = ReadOptionalEnum<AtrBlendFactor>(pr);
-        this.BlendEquationAlpha = ReadOptionalEnum<AtrBlendEquation>(pr);
-        this.BlendSrcAlpha = ReadOptionalEnum<AtrBlendFactor>(pr);
-        this.BlendDstAlpha = ReadOptionalEnum<AtrBlendFactor>(pr);
-
-        pr.Position = 0x20;
-        this.Unknown20 = ReadOptionalFloat(pr);
-        this.AlphaTestReference = ReadOptionalFloat(pr);
-        this.AlphaTestFunction = ReadOptionalEnum<AtrCompareFunction>(pr);
-
-        pr.Position = 0x2C;
-        this.DepthTestFunction = ReadOptionalEnum<AtrCompareFunction>(pr);
-
-        pr.Position = 0x30;
-        this.StencilTestFunction = ReadOptionalEnum<AtrCompareFunction>(pr);
-        this.StencilFailOp = ReadOptionalEnum<AtrStencilOp>(pr);
-        this.StencilDepthFailOp = ReadOptionalEnum<AtrStencilOp>(pr);
-        this.StencilDepthPassOp = ReadOptionalEnum<AtrStencilOp>(pr);
-        this.StencilReference = ReadOptionalUInt16(pr);
-        this.StencilMask = ReadOptionalUInt16(pr);
+        var body = pr.ReadNew<AtrC01Body_>();
+        this.PayloadSize = body.PayloadSize;
+        this.Unknown02 = body.Unknown02;
+        this.ColorWriteMask = body.ColorWriteMask;
+        this.DepthWriteEnabled = body.DepthWriteEnabled;
+        this.StencilWriteEnabled = body.StencilWriteEnabled;
+        this.Unknown08 = body.Unknown08;
+        this.BlendEnabled = body.BlendEnabled;
+        this.AlphaTestEnabled = body.AlphaTestEnabled;
+        this.DepthTestEnabled = body.DepthTestEnabled;
+        this.Unknown0C = body.Unknown0C;
+        this.StencilTestEnabled = body.StencilTestEnabled;
+        this.Unknown0E = body.Unknown0E;
+        this.CullingEnabled = body.CullingEnabled;
+        this.LogicOp = body.LogicOp;
+        this.BlendEquationRgb = body.BlendEquationRgb;
+        this.BlendSrcRgb = body.BlendSrcRgb;
+        this.BlendDstRgb = body.BlendDstRgb;
+        this.BlendEquationAlpha = body.BlendEquationAlpha;
+        this.BlendSrcAlpha = body.BlendSrcAlpha;
+        this.BlendDstAlpha = body.BlendDstAlpha;
+        this.Unknown20 = body.Unknown20;
+        this.AlphaTestReference = body.AlphaTestReference;
+        this.AlphaTestFunction = body.AlphaTestFunction;
+        this.DepthTestFunction = body.DepthTestFunction;
+        this.StencilTestFunction = body.StencilTestFunction;
+        this.StencilFailOp = body.StencilFailOp;
+        this.StencilDepthFailOp = body.StencilDepthFailOp;
+        this.StencilDepthPassOp = body.StencilDepthPassOp;
+        this.StencilReference = body.StencilReference;
+        this.StencilMask = body.StencilMask;
         break;
       }
       case "ATRC00": {
@@ -157,14 +143,123 @@ public sealed class Atr {
     }
   }
 
-  private static byte? ReadOptionalByte(IBinaryReader r) {
-    var b = r.ReadByte();
-    return b == 0xFF ? null : b;
-  }
+  [BinarySchema]
+  private sealed partial class AtrC01Body_ : IBinaryDeserializable {
+    public ushort PayloadSize { get; private set; }
+    public ushort Unknown02 { get; private set; }
 
-  private static bool? ReadOptionalBool(IBinaryReader r) {
-    var b = r.ReadByte();
-    return b == 0xFF ? null : b != 0;
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrColorWriteMask? ColorWriteMask { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? DepthWriteEnabled { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? StencilWriteEnabled { get; private set; }
+
+    private byte padding07_;
+
+    [NullIf((byte) 0xFF)]
+    public byte? Unknown08 { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? BlendEnabled { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? AlphaTestEnabled { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? DepthTestEnabled { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? Unknown0C { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? StencilTestEnabled { get; private set; }
+
+    [NullIf((byte) 0xFF)]
+    public byte? Unknown0E { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public bool? CullingEnabled { get; private set; }
+
+    [SkipToPosition(0x14)]
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrLogicOp? LogicOp { get; private set; }
+
+    [SkipToPosition(0x18)]
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrBlendEquation? BlendEquationRgb { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrBlendFactor? BlendSrcRgb { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrBlendFactor? BlendDstRgb { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrBlendEquation? BlendEquationAlpha { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrBlendFactor? BlendSrcAlpha { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrBlendFactor? BlendDstAlpha { get; private set; }
+
+    [SkipToPosition(0x20)]
+    [NullIf(IfCompare.Less, 0f, Sentinel = -1f)]
+    public float? Unknown20 { get; private set; }
+
+    [NullIf(IfCompare.Less, 0f, Sentinel = -1f)]
+    public float? AlphaTestReference { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrCompareFunction? AlphaTestFunction { get; private set; }
+
+    [SkipToPosition(0x2C)]
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrCompareFunction? DepthTestFunction { get; private set; }
+
+    [SkipToPosition(0x30)]
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrCompareFunction? StencilTestFunction { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrStencilOp? StencilFailOp { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrStencilOp? StencilDepthFailOp { get; private set; }
+
+    [IntegerFormat(IntegerType.Byte)]
+    [NullIf((byte) 0xFF)]
+    public AtrStencilOp? StencilDepthPassOp { get; private set; }
+
+    [NullIf((ushort) 0xFFFF)]
+    public ushort? StencilReference { get; private set; }
+
+    [NullIf((ushort) 0xFFFF)]
+    public ushort? StencilMask { get; private set; }
   }
 
   private static bool? ReadOptionalIntBool(IBinaryReader r) {
@@ -172,20 +267,9 @@ public sealed class Atr {
     return v < 0 ? null : v != 0;
   }
 
-  private static ushort? ReadOptionalUInt16(IBinaryReader r) {
-    var v = r.ReadUInt16();
-    return v == 0xFFFF ? null : v;
-  }
-
   private static float? ReadOptionalFloat(IBinaryReader r) {
     var v = r.ReadSingle();
     return v < 0f ? null : v;
-  }
-
-  private static TEnum? ReadOptionalEnum<TEnum>(IBinaryReader r)
-      where TEnum : struct, Enum {
-    var b = r.ReadByte();
-    return b == 0xFF ? null : (TEnum) Enum.ToObject(typeof(TEnum), b);
   }
 
   private static AtrCompareFunction? MapGlCompareFunction(int glValue) =>

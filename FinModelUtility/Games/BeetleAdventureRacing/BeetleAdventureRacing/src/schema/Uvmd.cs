@@ -27,17 +27,14 @@ public sealed partial class Uvmd : IBinaryDeserializable {
   [WElementCountOf(nameof(Transforms))]
   private byte transformCount_;
 
-  public byte B3 { get; set; }
+  public byte B3 { get; private set; }
 
   [PadStart(1)]
   public ushort VertexCount { get; set; }
   public ushort MaterialCount { get; set; }
   public ushort CommandCount { get; set; }
 
-  [Ignore]
-  private bool HasUnk0 => (this.B3 & 0x80) != 0;
-
-  [RIf(nameof(HasUnk0))]
+  [RIfFlag(nameof(B3), (byte) 0x80)]
   public UvmdUnk0? Unk0 { get; set; }
 
   public float Float1 { get; set; }

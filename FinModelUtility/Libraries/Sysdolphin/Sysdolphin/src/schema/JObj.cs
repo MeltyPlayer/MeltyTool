@@ -1,7 +1,5 @@
 using System.Numerics;
 
-using fin.util.enums;
-
 using schema.binary;
 using schema.binary.attributes;
 
@@ -59,7 +57,7 @@ public enum JObjFlags : uint {
 [BinarySchema]
 public sealed partial class JObj : IDatTreeNode<JObj>, IBinaryDeserializable {
   public uint StringOffset { get; set; }
-  public JObjFlags Flags { get; set; }
+  public JObjFlags Flags { get; private set; }
   public uint FirstChildBoneOffset { get; set; }
   public uint NextSiblingBoneOffset { get; set; }
   public uint RenderObjOffset { get; set; }
@@ -73,22 +71,13 @@ public sealed partial class JObj : IDatTreeNode<JObj>, IBinaryDeserializable {
   [Ignore]
   public string? Name { get; set; }
 
-  [Ignore]
-  public bool HasSpline => this.Flags.CheckFlag(JObjFlags.SPLINE);
-
-  [Ignore]
-  public bool HasParticleJoint => this.Flags.CheckFlag(JObjFlags.PTCL);
-
-  [Ignore]
-  public bool HasDObj => !this.HasSpline && !this.HasParticleJoint;
-
   [RAtPointerOrNull(nameof(FirstChildBoneOffset))]
   public JObj? FirstChild { get; set; }
 
   [RAtPointerOrNull(nameof(NextSiblingBoneOffset))]
   public JObj? NextSibling { get; set; }
 
-  [RIf(nameof(HasDObj))]
+  [RIfNotFlag(nameof(Flags), JObjFlags.SPLINE | JObjFlags.PTCL)]
   [RAtPointerOrNull(nameof(RenderObjOffset))]
   public DObj? FirstDObj { get; set; }
 

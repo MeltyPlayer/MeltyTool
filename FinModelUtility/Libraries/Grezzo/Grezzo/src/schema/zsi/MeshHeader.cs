@@ -16,7 +16,7 @@ public sealed partial class MeshHeader : IBinaryConvertible {
   [WPointerTo(nameof(MeshEntries))]
   public uint EntryOffset { get; set; }
 
-  [WPointerTo(nameof(unkData_), BaseQueue = "zsiCmb")]
+  [WPointerTo(nameof(unkData_), BaseDeferred = "zsiCmb")]
   public uint UnkOffset { get; set; }
 
   [RAtPointer(nameof(EntryOffset))]

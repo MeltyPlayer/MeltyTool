@@ -22,13 +22,13 @@ namespace nitro.schema.nsbmd {
   /// </summary>
   [BinarySchema]
   public sealed partial class Object : IBinaryDeserializable {
-    public ObjectFlags Flags { get; set; }
+    public ObjectFlags Flags { get; private set; }
 
     [NumberFormat(NumberType.UNorm16)]
     public float M0 { get; set; }
 
 
-    [RIf(nameof(HasTranslation))]
+    [RIfNotFlag(nameof(Flags), ObjectFlags.NO_TRANSLATION)]
     public Vector3? Translation { get; set; }
 
     [RLogic]
@@ -50,20 +50,11 @@ namespace nitro.schema.nsbmd {
       }
     }
 
-    [RIf(nameof(HasScale))]
+    [RIfNotFlag(nameof(Flags), ObjectFlags.NO_SCALE)]
     public Vector3? Scale { get; set; }
 
 
     [Ignore]
     public Matrix3x3f? Rotation { get; set; }
-
-
-    [Ignore]
-    public bool HasTranslation
-      => !this.Flags.CheckFlag(ObjectFlags.NO_TRANSLATION);
-
-    [Ignore]
-    public bool HasScale
-      => !this.Flags.CheckFlag(ObjectFlags.NO_SCALE);
   }
 }

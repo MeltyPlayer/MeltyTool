@@ -62,10 +62,7 @@ public sealed partial class GeoHeader : IBinaryDeserializable {
 
   private int firstLayoutRelOffset_;
 
-  [Ignore]
-  private bool HasLayout_ => this.layoutCount_ > 0;
-
-  [RIf(nameof(HasLayout_))]
+  [RIf(nameof(layoutCount_), IfCompare.Greater, 0)]
   [RAtPointer(nameof(firstLayoutRelOffset_), SelfRelative = true)]
   private GeoLayoutHeader_? firstLayout_;
 

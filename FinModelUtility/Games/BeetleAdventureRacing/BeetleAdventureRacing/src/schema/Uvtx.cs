@@ -40,27 +40,17 @@ public sealed partial class Uvtx : IBinaryDeserializable {
   public ushort OtherUvtxIndex { get; set; }
 
   public ushort Unk6 { get; set; }
-  public byte Unk1 { get; set; }
+  public byte Unk1 { get; private set; }
   public byte Unk8 { get; set; }
   public byte Unk9 { get; set; }
   public byte Unk10 { get; set; }
   public byte Unk11 { get; set; }
   public uint Unk12 { get; set; }
   public byte BlendAlpha { get; set; }
-  public byte LevelCount { get; set; }
+  public byte LevelCount { get; private set; }
 
-  [Ignore]
+  [RIf(nameof(Unk1), IfCompare.Equal, (byte) 0)]
+  [RElementCount(nameof(LevelCount))]
+  [InnerElementCount(32)]
   public byte[][]? PalettesData { get; set; }
-
-  [RLogic]
-  private void ReadPalettes_(IBinaryReader br) {
-    if (this.Unk1 != 0) {
-      this.PalettesData = null;
-    } else {
-      this.PalettesData = new byte[this.LevelCount][];
-      for (var i = 0; i < this.LevelCount; ++i) {
-        this.PalettesData[i] = br.ReadBytes(32);
-      }
-    }
-  }
 }

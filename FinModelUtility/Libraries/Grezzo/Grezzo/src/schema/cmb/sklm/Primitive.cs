@@ -30,7 +30,7 @@ public sealed partial class Primitive : IBinaryConvertible {
   [WElementCountOf(nameof(indices))]
   private ushort indicesCount_;
 
-  [WPointerTo(nameof(indices), BaseQueue = "faceIndices", BytesPerUnit = 2)]
+  [WPointerTo(nameof(indices), BaseDeferred = "faceIndices", BytesPerUnit = 2)]
   private ushort offset_;
 
   [RAtPointer(nameof(offset_), Base = nameof(header_.faceIndicesOffset), BytesPerUnit = 2)]

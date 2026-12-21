@@ -22,25 +22,12 @@ namespace grezzo.schema.cmb;
 [ProvideToContext]
 public sealed partial class Cmb : IBinaryConvertible {
   [Ignore]
-  internal WriterLabel QtrsLabel { get; private set; }
-
-  [Ignore]
-  internal WriterLabel FaceIndicesLabel { get; private set; }
-
-  [Ignore]
-  internal WriterLabel TextureDataLabel { get; private set; }
-
-  [Ignore]
   internal bool HasTextureData
     => this.header.textureDataOffset != 0 &&
        this.tex.textures.Any(t => t.RawData != null);
 
   [WLogic]
-  private void InitWriteLabels_(IBinaryWriter bw) {
-    this.QtrsLabel = bw.CreateLabel();
-    this.FaceIndicesLabel = bw.CreateLabel();
-    this.TextureDataLabel = bw.CreateLabel();
-
+  private void InitTextureDataOffsets_(IBinaryWriter bw) {
     if (this.HasTextureData) {
       var nextOffset = 0u;
       foreach (var t in this.tex.textures) {
@@ -80,7 +67,7 @@ public sealed partial class Cmb : IBinaryConvertible {
   private void WriteQtrs_(IBinaryWriter bw) {
     if (this.SupportsQtrs_) {
       bw.Align(4);
-      bw.MarkLabel(this.QtrsLabel);
+      bw.MarkLabel(CmbLabel.Qtrs);
       this.qtrs.Write(bw);
     }
   }
@@ -131,7 +118,7 @@ public sealed partial class Cmb : IBinaryConvertible {
   [WLogic]
   private void MarkFaceIndicesStart_(IBinaryWriter bw) {
     bw.Align(4);
-    bw.MarkLabel(this.FaceIndicesLabel);
+    bw.MarkLabel(CmbLabel.FaceIndices);
   }
 
   [WEmitDeferredAt("faceIndices")]
@@ -142,7 +129,7 @@ public sealed partial class Cmb : IBinaryConvertible {
     }
 
     bw.Align(0x80);
-    bw.MarkLabel(this.TextureDataLabel);
+    bw.MarkLabel(CmbLabel.TextureData);
     var startPos = bw.GetLocalPosition();
     foreach (var t in this.tex.textures) {
       if (t.RawData != null) {
