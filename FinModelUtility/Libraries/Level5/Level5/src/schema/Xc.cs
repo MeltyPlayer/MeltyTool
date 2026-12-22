@@ -36,7 +36,7 @@ public sealed partial class Xc : IBinaryDeserializable {
 
   [RAtPointer(nameof(rawFileTableOffset_), BytesPerUnit = 4)]
   [RScopedSize(nameof(rawFilenameTableSize_), BytesPerUnit = 4)]
-  [Transform<XcNameTableTransform>]
+  [StreamTransform<XcNameTableTransform>]
   [RElementCount(nameof(fileCountField_.FileCount))]
   [NullTerminated]
   private string[] fileNames_;

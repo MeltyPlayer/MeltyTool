@@ -1,17 +1,17 @@
-using System;
 using System.IO;
 using System.Numerics;
 using fin.io;
 using fin.schema;
 using level5.decompression;
 using schema.binary;
+using schema.binary.attributes;
 
 namespace level5.schema;
 
 /// <summary>
 ///   Level-5 3DS material parameters (<c>.mtr</c> / <c>MTRC00</c>).
 /// </summary>
-public sealed class Mtr {
+public sealed partial class Mtr {
   public ushort DataOffset { get; }
   public ushort[] EmbeddedLutOffsets { get; }
 
@@ -49,39 +49,76 @@ public sealed class Mtr {
   public Mtr(byte[] rawData) {
     using var er = new SchemaBinaryReader(new MemoryStream(rawData),
                                           Endianness.LittleEndian);
-    er.AssertString("MTRC00");
-    er.Position = 8;
-    this.DataOffset = er.ReadUInt16();
-    this.EmbeddedLutOffsets = er.ReadUInt16s(7);
+    var parsed = er.ReadNew<MtrFile_>();
+    this.DataOffset = parsed.DataOffset;
+    this.EmbeddedLutOffsets = parsed.EmbeddedLutOffsets;
 
-    var compressed = rawData.AsSpan(this.DataOffset).ToArray();
-    var decompressed = new Level5Decompressor().Decompress(compressed);
-
-    using var pr = new SchemaBinaryReader(new MemoryStream(decompressed),
-                                          Endianness.LittleEndian);
-    this.LutAbsFlags = pr.ReadInt32s(7);
-    this.Unknown1C = pr.ReadInt32s(3);
-    this.LutSelects = pr.ReadInt32s(7);
-    this.Unknown44 = pr.ReadInt32s(7);
-    this.Unknown60 = pr.ReadInt32s(8);
-
-    this.Ambient = ReadVec3(pr);
-    this.Emission = ReadVec3(pr);
-    this.Diffuse = ReadVec3(pr);
-    this.Specular0 = ReadVec3(pr);
-    this.Specular1 = ReadVec3(pr);
-
-    this.UnknownBC = pr.ReadUInt32();
-    this.LightingConfigFlag = decompressed.Length >= 0xC4 &&
-                              pr.ReadInt32() != 0;
-    this.UnknownC4 = decompressed.Length >= 0xE4
-        ? pr.ReadUInt32s(8)
-        : [];
-    this.MaterialHash = decompressed.Length >= 0xE8
-        ? pr.ReadUInt32()
-        : 0;
+    var body = parsed.Body;
+    this.LutAbsFlags = body.LutAbsFlags;
+    this.Unknown1C = body.Unknown1C;
+    this.LutSelects = body.LutSelects;
+    this.Unknown44 = body.Unknown44;
+    this.Unknown60 = body.Unknown60;
+    this.Ambient = body.Ambient;
+    this.Emission = body.Emission;
+    this.Diffuse = body.Diffuse;
+    this.Specular0 = body.Specular0;
+    this.Specular1 = body.Specular1;
+    this.UnknownBC = body.UnknownBC;
+    this.LightingConfigFlag = body.LightingConfigFlag ?? false;
+    this.UnknownC4 = body.UnknownC4 ?? [];
+    this.MaterialHash = body.MaterialHash ?? 0;
   }
 
-  private static Vector3 ReadVec3(IBinaryReader r)
-    => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+  [BinarySchema]
+  private sealed partial class MtrFile_ : IBinaryDeserializable {
+    private readonly string magic_ = "MTRC00";
+
+    [SkipToPosition(8)]
+    public ushort DataOffset { get; private set; }
+
+    [ElementCount(7)]
+    public ushort[] EmbeddedLutOffsets { get; private set; } = [];
+
+    [RAtPointer(nameof(DataOffset))]
+    [StreamTransform<Level5DecompressTransform>]
+    public MtrBody_ Body { get; } = new();
+  }
+
+  [BinarySchema]
+  private sealed partial class MtrBody_ : IBinaryDeserializable {
+    [ElementCount(7)]
+    public int[] LutAbsFlags { get; private set; } = [];
+
+    [ElementCount(3)]
+    public int[] Unknown1C { get; private set; } = [];
+
+    [ElementCount(7)]
+    public int[] LutSelects { get; private set; } = [];
+
+    [ElementCount(7)]
+    public int[] Unknown44 { get; private set; } = [];
+
+    [ElementCount(8)]
+    public int[] Unknown60 { get; private set; } = [];
+
+    public Vector3 Ambient { get; private set; }
+    public Vector3 Emission { get; private set; }
+    public Vector3 Diffuse { get; private set; }
+    public Vector3 Specular0 { get; private set; }
+    public Vector3 Specular1 { get; private set; }
+
+    public uint UnknownBC { get; private set; }
+
+    [RIfRemainingBytesAtLeast(4)]
+    [IntegerFormat(IntegerType.Int32)]
+    public bool? LightingConfigFlag { get; private set; }
+
+    [RIfRemainingBytesAtLeast(32)]
+    [ElementCount(8)]
+    public uint[]? UnknownC4 { get; private set; }
+
+    [RIfRemainingBytesAtLeast(4)]
+    public uint? MaterialHash { get; private set; }
+  }
 }

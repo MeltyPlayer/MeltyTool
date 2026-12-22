@@ -7,7 +7,7 @@ using schema.binary;
 
 namespace level5.decompression;
 
-public sealed class XcNameTableTransform : IBinaryTransform {
+public sealed class XcNameTableTransform : IStreamTransform {
   public void Decode(ReadOnlySpan<byte> encoded, IBufferWriter<byte> decoded) {
     if (new ZlibArrayToArrayDecompressor().TryDecompress(encoded.ToArray(),
                                                          out var nameTable)) {

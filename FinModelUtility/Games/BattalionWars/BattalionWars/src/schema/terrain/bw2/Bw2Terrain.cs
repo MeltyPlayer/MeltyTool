@@ -7,7 +7,7 @@ using schema.binary.attributes;
 namespace modl.schema.terrain.bw1;
 
 [BinarySchema]
-[Transform<GZipBinaryTransform>]
+[StreamTransform<GZipBinaryTransform>]
 [Chunks]
 [Assert(nameof(AreMaterialCountsValid_))]
 public sealed partial class Bw2Terrain : IBwTerrain, IBinaryConvertible {

@@ -65,12 +65,9 @@ public sealed partial class Atr {
   public Atr(byte[] rawData) {
     using var er = new SchemaBinaryReader(new MemoryStream(rawData),
                                           Endianness.LittleEndian);
-    var magic = er.ReadString(6);
-    er.Position = 8;
-    var dataOffset = er.ReadUInt16();
-
-    var compressed = rawData.AsSpan((int) dataOffset).ToArray();
-    var decompressed = new Level5Decompressor().Decompress(compressed);
+    var header = er.ReadNew<AtrFile_>();
+    var magic = header.Magic;
+    var decompressed = header.DecompressedPayload;
 
     using var pr = new SchemaBinaryReader(new MemoryStream(decompressed),
                                           Endianness.LittleEndian);
@@ -141,6 +138,20 @@ public sealed partial class Atr {
       default:
         throw new InvalidDataException($"Unsupported ATR magic: '{magic}'.");
     }
+  }
+
+  [BinarySchema]
+  private sealed partial class AtrFile_ : IBinaryDeserializable {
+    [CharCount(6)]
+    public string Magic { get; private set; } = "";
+
+    [SkipToPosition(8)]
+    private ushort dataOffset_;
+
+    [RAtPointer(nameof(dataOffset_))]
+    [StreamTransform<Level5DecompressTransform>]
+    [RUntilEof]
+    public byte[] DecompressedPayload { get; private set; } = [];
   }
 
   [BinarySchema]

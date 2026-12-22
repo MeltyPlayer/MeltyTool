@@ -1,3 +1,5 @@
+using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 
@@ -8,28 +10,18 @@ using schema.binary.attributes;
 
 namespace grezzo.schema.zsi;
 
-public sealed class Zsi : IBinaryConvertible {
-  private readonly ZsiBody body_ = new();
-
-  public byte Version => this.body_.Version;
-  public string Name => this.body_.Name;
-
-  public List<MeshHeader> MeshHeaders => this.body_.MeshHeaders;
-  public List<IEnvironmentSettings> EnvironmentSettings
-    => this.body_.EnvironmentSettings;
-  public List<string> RoomFileNames => this.body_.RoomFileNames;
-
-  public void Read(IBinaryReader br) {
+public sealed class ZsiLzssOrRawTransform : IStreamTransform {
+  public void Decode(ReadOnlySpan<byte> encoded, IBufferWriter<byte> decoded) {
+    using var br = new SchemaBinaryReader(new MemoryStream(encoded.ToArray()));
     if (new LzssDecompressor().TryToDecompress(br, out var decompressed)) {
-      using var decompressedBr =
-          new SchemaBinaryReader(new MemoryStream(decompressed!), br.Endianness);
-      this.body_.Read(decompressedBr);
+      decoded.Write(decompressed!);
     } else {
-      this.body_.Read(br);
+      decoded.Write(encoded);
     }
   }
 
-  public void Write(IBinaryWriter bw) => this.body_.Write(bw);
+  public void Encode(ReadOnlySpan<byte> decoded, IBufferWriter<byte> encoded)
+    => encoded.Write(decoded);
 }
 
 [BinarySchema]
@@ -42,10 +34,11 @@ public partial struct ZsiCommand : IBinaryConvertible {
 }
 
 [BinarySchema]
+[StreamTransform<ZsiLzssOrRawTransform>]
 [Magic("ZSI")]
 [BasePositionScope]
 [ProvideToContext]
-public sealed partial class ZsiBody : IBinaryConvertible {
+public sealed partial class Zsi : IBinaryConvertible {
   public byte Version { get; set; }
 
   [CharCount(12)]

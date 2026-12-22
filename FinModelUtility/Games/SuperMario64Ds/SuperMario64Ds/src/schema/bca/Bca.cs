@@ -11,7 +11,7 @@ namespace sm64ds.schema.bca;
 ///   https://github.com/Arisotura/SM64DSe/blob/master/SM64DSFormats/BCA.cs
 /// </summary>
 [BinarySchema]
-[Transform<Lz77BinaryTransform>]
+[StreamTransform<Lz77BinaryTransform>]
 public sealed partial class Bca : IBinaryDeserializable {
   private ushort NumBones { get; set; }
   public ushort NumFrames { get; set; }

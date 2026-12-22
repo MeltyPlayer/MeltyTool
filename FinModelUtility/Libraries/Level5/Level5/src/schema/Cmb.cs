@@ -19,54 +19,66 @@ public sealed partial class Cmb {
   public Cmb(byte[] rawData) {
     using var er = new SchemaBinaryReader(new MemoryStream(rawData),
                                           Endianness.LittleEndian);
-    var header = er.ReadNew<CmbHeader_>();
-    var dataOffset = header.DataOffset;
-    var stageCount = header.StageCount;
-
-    var compressed = rawData.AsSpan(dataOffset).ToArray();
-    var decompressed = new Level5Decompressor().Decompress(compressed);
-
-    this.Stages = new CmbStage[stageCount];
-    for (var i = 0; i < stageCount; i++) {
-      var o = i * 0x20;
-      this.Stages[i] = new CmbStage(
-          RgbSources: [
-              (CmbSource) decompressed[o + 0],
-              (CmbSource) decompressed[o + 1],
-              (CmbSource) decompressed[o + 2],
-          ],
-          RgbOperands: [
-              (CmbRgbOperand) decompressed[o + 3],
-              (CmbRgbOperand) decompressed[o + 4],
-              (CmbRgbOperand) decompressed[o + 5],
-          ],
-          RgbOp: (CmbCombineOp) decompressed[o + 6],
-          RgbScale: (byte) (1 << decompressed[o + 7]),
-          RgbBufferUpdate: decompressed[o + 8] != 0,
-          AlphaSources: [
-              (CmbSource) decompressed[o + 12],
-              (CmbSource) decompressed[o + 13],
-              (CmbSource) decompressed[o + 14],
-          ],
-          AlphaOperands: [
-              (CmbAlphaOperand) decompressed[o + 15],
-              (CmbAlphaOperand) decompressed[o + 16],
-              (CmbAlphaOperand) decompressed[o + 17],
-          ],
-          AlphaOp: (CmbCombineOp) decompressed[o + 18],
-          AlphaScale: (byte) (1 << decompressed[o + 19]),
-          AlphaBufferUpdate: decompressed[o + 20] != 0,
-          ConstRgba: BitConverter.ToUInt32(decompressed, o + 24));
-    }
+    var file = er.ReadNew<CmbFile_>();
+    this.Stages = file.Stages.Select(s => s.ToStage()).ToArray();
   }
 
   [BinarySchema]
-  private sealed partial class CmbHeader_ : IBinaryDeserializable {
-    [Magic("CMBC00")]
-    [SkipToPosition(8)]
-    public ushort DataOffset { get; private set; }
+  private sealed partial class CmbFile_ : IBinaryDeserializable {
+    private readonly string magic_ = "CMBC00";
 
-    public ushort StageCount { get; private set; }
+    [SkipToPosition(8)]
+    private ushort dataOffset_;
+
+    private ushort stageCount_;
+
+    [RAtPointer(nameof(dataOffset_))]
+    [StreamTransform<Level5DecompressTransform>]
+    [RElementCount(nameof(stageCount_))]
+    public CmbStageSchema_[] Stages { get; private set; } = [];
+  }
+
+  [BinarySchema]
+  [FixedSize(32)]
+  private sealed partial class CmbStageSchema_ : IBinaryDeserializable {
+    public CmbSource RgbSrc0 { get; private set; }
+    public CmbSource RgbSrc1 { get; private set; }
+    public CmbSource RgbSrc2 { get; private set; }
+    public CmbRgbOperand RgbOp0 { get; private set; }
+    public CmbRgbOperand RgbOp1 { get; private set; }
+    public CmbRgbOperand RgbOp2 { get; private set; }
+    public CmbCombineOp RgbCombineOp { get; private set; }
+    public byte RgbScaleShift { get; private set; }
+    [IntegerFormat(IntegerType.Byte)]
+    public bool RgbBufferUpdate { get; private set; }
+
+    [SkipToPosition(12)]
+    public CmbSource AlphaSrc0 { get; private set; }
+    public CmbSource AlphaSrc1 { get; private set; }
+    public CmbSource AlphaSrc2 { get; private set; }
+    public CmbAlphaOperand AlphaOp0 { get; private set; }
+    public CmbAlphaOperand AlphaOp1 { get; private set; }
+    public CmbAlphaOperand AlphaOp2 { get; private set; }
+    public CmbCombineOp AlphaCombineOp { get; private set; }
+    public byte AlphaScaleShift { get; private set; }
+    [IntegerFormat(IntegerType.Byte)]
+    public bool AlphaBufferUpdate { get; private set; }
+
+    [SkipToPosition(24)]
+    public uint ConstRgba { get; private set; }
+
+    public CmbStage ToStage() => new(
+        RgbSources: [this.RgbSrc0, this.RgbSrc1, this.RgbSrc2],
+        RgbOperands: [this.RgbOp0, this.RgbOp1, this.RgbOp2],
+        RgbOp: this.RgbCombineOp,
+        RgbScale: (byte) (1 << this.RgbScaleShift),
+        RgbBufferUpdate: this.RgbBufferUpdate,
+        AlphaSources: [this.AlphaSrc0, this.AlphaSrc1, this.AlphaSrc2],
+        AlphaOperands: [this.AlphaOp0, this.AlphaOp1, this.AlphaOp2],
+        AlphaOp: this.AlphaCombineOp,
+        AlphaScale: (byte) (1 << this.AlphaScaleShift),
+        AlphaBufferUpdate: this.AlphaBufferUpdate,
+        ConstRgba: this.ConstRgba);
   }
 }
 

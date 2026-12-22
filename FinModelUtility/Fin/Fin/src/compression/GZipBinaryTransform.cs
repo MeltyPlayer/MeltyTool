@@ -7,7 +7,7 @@ using schema.binary;
 
 namespace fin.compression;
 
-public sealed class GZipBinaryTransform : IBinaryTransform {
+public sealed class GZipBinaryTransform : IStreamTransform {
   public void Decode(ReadOnlySpan<byte> encoded, IBufferWriter<byte> decoded) {
     using var input = new MemoryStream(encoded.ToArray());
     using var gz = new GZipStream(input, CompressionMode.Decompress);

@@ -29,7 +29,7 @@ public sealed class NsbmdModelImporter
 }
 
 [BinarySchema]
-[Transform<Lz77BinaryTransform>]
+[StreamTransform<Lz77BinaryTransform>]
 public sealed partial class Nsbmd : IBinaryDeserializable {
   public uint SectionSize { get; set; }
   public uint RenderCommandsOffset { get; set; }

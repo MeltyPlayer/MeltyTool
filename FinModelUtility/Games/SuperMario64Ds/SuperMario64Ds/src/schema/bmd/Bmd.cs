@@ -10,7 +10,7 @@ namespace sm64ds.schema.bmd;
 ///   https://kuribo64.net/get.php?id=KBNyhM0kmNiuUBb3
 /// </summary>
 [BinarySchema]
-[Transform<Lz77BinaryTransform>]
+[StreamTransform<Lz77BinaryTransform>]
 public sealed partial class Bmd : IBinaryDeserializable {
   public int ScaleFactor { get; set; }
 

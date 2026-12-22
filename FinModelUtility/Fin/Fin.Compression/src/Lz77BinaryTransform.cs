@@ -5,7 +5,7 @@ using schema.binary;
 
 namespace fin.compression;
 
-public sealed class Lz77BinaryTransform : IBinaryTransform {
+public sealed class Lz77BinaryTransform : IStreamTransform {
   public void Decode(ReadOnlySpan<byte> encoded, IBufferWriter<byte> decoded) {
     using var br = new SchemaBinaryReader(encoded.ToArray());
     decoded.Write(new Lz77Decompressor().Decompress(br));

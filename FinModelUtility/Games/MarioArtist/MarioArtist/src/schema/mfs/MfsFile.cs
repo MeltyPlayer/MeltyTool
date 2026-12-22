@@ -12,33 +12,21 @@ public sealed partial class MfsFile : IBinaryDeserializable, IMfsEntry {
   public MfsEntryFlags Flags { get; set; }
   public ushort ParentDirectoryIndex { get; set; }
 
-  [Ignore]
+  [BinaryConverter<SjisUtil.Sjis2Converter>]
   public string CompanyCode { get; set; }
 
-  [Ignore]
+  [BinaryConverter<SjisUtil.Sjis4Converter>]
   public string GameCode { get; set; }
-
-  [RLogic]
-  private void ReadCompanyCodeAndGameCode_(IBinaryReader br) {
-    this.CompanyCode = SjisUtil.ReadString(br, 2);
-    this.GameCode = SjisUtil.ReadString(br, 4);
-  }
 
   public ushort FatEntry { get; set; }
 
   public uint Size { get; set; }
 
-  [Ignore]
+  [BinaryConverter<SjisUtil.Sjis20Converter>]
   public string Name { get; set; }
 
-  [Ignore]
+  [BinaryConverter<SjisUtil.Sjis5Converter>]
   public string Ext { get; set; }
-
-  [RLogic]
-  private void ReadNameAndExt_(IBinaryReader br) {
-    this.Name = SjisUtil.ReadString(br, 20);
-    this.Ext = SjisUtil.ReadString(br, 5);
-  }
 
   public byte CopyNb { get; set; }
 

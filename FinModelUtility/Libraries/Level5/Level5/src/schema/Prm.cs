@@ -116,23 +116,15 @@ public sealed partial class Prm {
 
 
   private List<uint> ParseIndexBuffer_(byte[] buffer) {
+    using var headerBr = new SchemaBinaryReader(new MemoryStream(buffer),
+                                                Endianness.LittleEndian);
+    var header = headerBr.ReadNew<PrmIndexSection_>();
+    var primitiveType = header.PrimitiveType;
+    var faceCount = header.FaceCount;
+    buffer = header.DecompressedIndices;
+
     List<uint> indices = [];
-    int primitiveType = 0;
-    int faceCount = 0;
-
     var endianness = Endianness.LittleEndian;
-
-    using (var br = new SchemaBinaryReader(new MemoryStream(buffer),
-                                           endianness)) {
-      br.Position = 0x04;
-      primitiveType = br.ReadInt16();
-      uint faceOffset = br.ReadUInt16();
-      faceCount = br.ReadInt32();
-
-      buffer = new Level5Decompressor().Decompress(
-          br.ScopedReadAt(faceOffset,
-                       () => br.ReadBytes((int) (br.Length - faceOffset))));
-    }
 
     if (primitiveType != 2 && primitiveType != 0)
       throw new NotSupportedException("Primitve Type no implemented");
@@ -194,60 +186,43 @@ public sealed partial class Prm {
 
   private List<GenericVertex> ParseBuffer_(byte[] buffer) {
     List<GenericVertex> vertices = [];
-    byte[] attributeBuffer = [];
-    int stride = 0;
-    int vertexCount = 0;
-
     var endianness = Endianness.LittleEndian;
 
-    using (var br = new SchemaBinaryReader(new MemoryStream(buffer),
-                                           endianness)) {
-      br.Position = 0x4;
-      uint attOffset = br.ReadUInt16();
-      int attSomething = br.ReadInt16();
-      uint verOffset = br.ReadUInt16();
-      stride = br.ReadInt16();
-      vertexCount = br.ReadInt32();
-
-      var level5Decompressor = new Level5Decompressor();
-      attributeBuffer =
-          level5Decompressor.Decompress(
-              br.ScopedReadAt(attOffset, () => br.ReadBytes(attSomething)));
-      buffer = level5Decompressor.Decompress(
-          br.ScopedReadAt(verOffset,
-                       () => br.ReadBytes((int) (br.Length - verOffset))));
-    }
+    using var sectionBr = new SchemaBinaryReader(new MemoryStream(buffer),
+                                                 endianness);
+    var section = sectionBr.ReadNew<PrmBufferSection_>();
+    var stride = section.Stride;
+    var vertexCount = section.VertexCount;
+    buffer = section.VertexBytes;
 
     int[] aCount = new int[10];
     int[] aOffset = new int[10];
     int[] aSize = new int[10];
     int[] aType = new int[10];
-    using (var br = new SchemaBinaryReader(new MemoryStream(attributeBuffer),
-                                           endianness)) {
-      for (int i = 0; i < 10; i++) {
-        aCount[i] = br.ReadByte();
-        aOffset[i] = br.ReadByte();
-        aSize[i] = br.ReadByte();
-        aType[i] = br.ReadByte();
+    for (int i = 0; i < 10; i++) {
+      var attr = section.Attributes[i];
+      aCount[i] = attr.Count;
+      aOffset[i] = attr.Offset;
+      aSize[i] = attr.Size;
+      aType[i] = attr.Type;
 
-        if (aCount[i] > 0 &&
-            i != 0 &&
-            i != 1 &&
-            i != 2 &&
-            i != 4 &&
-            i != 7 &&
-            i != 8 &&
-            i != 9) {
-          Console.WriteLine(i +
-                            " " +
-                            aCount[i] +
-                            " " +
-                            aOffset[i] +
-                            " " +
-                            aSize[i] +
-                            " " +
-                            aType[i]);
-        }
+      if (aCount[i] > 0 &&
+          i != 0 &&
+          i != 1 &&
+          i != 2 &&
+          i != 4 &&
+          i != 7 &&
+          i != 8 &&
+          i != 9) {
+        Console.WriteLine(i +
+                          " " +
+                          aCount[i] +
+                          " " +
+                          aOffset[i] +
+                          " " +
+                          aSize[i] +
+                          " " +
+                          aType[i]);
       }
     }
 
@@ -325,6 +300,49 @@ public sealed partial class Prm {
     }
 
     return o;
+  }
+
+  [BinarySchema]
+  private sealed partial class PrmIndexSection_ : IBinaryDeserializable {
+    [SkipToPosition(4)]
+    public short PrimitiveType { get; private set; }
+
+    public ushort FaceOffset { get; private set; }
+    public int FaceCount { get; private set; }
+
+    [RAtPointer(nameof(FaceOffset))]
+    [StreamTransform<Level5DecompressTransform>]
+    [RUntilEof]
+    public byte[] DecompressedIndices { get; private set; } = [];
+  }
+
+  [BinarySchema]
+  private sealed partial class PrmAttribute_ : IBinaryDeserializable {
+    public byte Count { get; private set; }
+    public byte Offset { get; private set; }
+    public byte Size { get; private set; }
+    public byte Type { get; private set; }
+  }
+
+  [BinarySchema]
+  private sealed partial class PrmBufferSection_ : IBinaryDeserializable {
+    [SkipToPosition(4)]
+    private ushort attOffset_;
+    private short attSomething_;
+    private ushort verOffset_;
+    public short Stride { get; private set; }
+    public int VertexCount { get; private set; }
+
+    [RAtPointer(nameof(attOffset_))]
+    [RScopedSize(nameof(attSomething_))]
+    [StreamTransform<Level5DecompressTransform>]
+    [ElementCount(10)]
+    public PrmAttribute_[] Attributes { get; private set; } = [];
+
+    [RAtPointer(nameof(verOffset_))]
+    [StreamTransform<Level5DecompressTransform>]
+    [RUntilEof]
+    public byte[] VertexBytes { get; private set; } = [];
   }
 }
 

@@ -43,6 +43,26 @@ public static class SjisUtil {
            .SubstringUpTo('\x00');
   }
 
+  public readonly struct Sjis2Converter : IBinaryConverter<string> {
+    public string Read(IBinaryReader br) => ReadString(br, 2);
+    public void Write(IBinaryWriter bw, string value) => throw new NotSupportedException();
+  }
+
+  public readonly struct Sjis4Converter : IBinaryConverter<string> {
+    public string Read(IBinaryReader br) => ReadString(br, 4);
+    public void Write(IBinaryWriter bw, string value) => throw new NotSupportedException();
+  }
+
+  public readonly struct Sjis5Converter : IBinaryConverter<string> {
+    public string Read(IBinaryReader br) => ReadString(br, 5);
+    public void Write(IBinaryWriter bw, string value) => throw new NotSupportedException();
+  }
+
+  public readonly struct Sjis20Converter : IBinaryConverter<string> {
+    public string Read(IBinaryReader br) => ReadString(br, 20);
+    public void Write(IBinaryWriter bw, string value) => throw new NotSupportedException();
+  }
+
   //Decoder
   public sealed class CustomDecoder : DecoderFallback {
     public string DefaultString;
