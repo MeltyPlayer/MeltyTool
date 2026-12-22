@@ -7,7 +7,7 @@ namespace marioartist.schema.polygon_studio;
 public sealed partial class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
   public Ma3d1 Parent { get; set; }
 
-  [RAtPointer("Parent.Header.MeshDataOffset")]
+  [RAtPointer(nameof(Parent.Header.MeshDataOffset))]
   private MeshList_ meshes_ { get; } = new();
 
   [Ignore]
@@ -40,7 +40,7 @@ public sealed partial class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
       : IBinaryDeserializable, IChildOf<MeshData> {
     public MeshData Parent { get; set; }
 
-    [RElementCount("Parent.Parent.Header.MeshCount")]
+    [RElementCount(nameof(Parent.Parent.Header.MeshCount))]
     [RNextOffset(nameof(Mesh.NextMeshOffset))]
     public Mesh[] Meshes { get; private set; } = [];
   }

@@ -69,7 +69,7 @@ public sealed partial class CmbHeader : IBinaryConvertible, IChildOf<Cmb> {
   [WPointerToLabel(CmbLabel.FaceIndices)]
   public uint faceIndicesOffset { get; private set; }
 
-  [WPointerToLabelOrNull(CmbLabel.TextureData, NullIfNot = "Parent.HasTextureData")]
+  [WPointerToLabelOrNull(CmbLabel.TextureData, NullIfNot = nameof(Parent.HasTextureData))]
   public uint textureDataOffset { get; private set; }
 
   [RIf(nameof(version), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]

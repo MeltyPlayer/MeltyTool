@@ -12,7 +12,7 @@ namespace hpcos.schema.geo;
 public sealed partial class Geo : IBinaryDeserializable {
   public GeoHeader Header { get; } = new();
 
-  [RAtPointer("Header.TexturesOffset")]
-  [RElementCount("Header.TextureCount")]
+  [RAtPointer(nameof(Header.TexturesOffset))]
+  [RElementCount(nameof(Header.TextureCount))]
   public GeoTexture[] Textures { get; private set; }
 }

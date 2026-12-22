@@ -47,7 +47,7 @@ public sealed partial class ShadingDescriptionData : IBinaryConvertible {
   [StringEncoding(TextEncoding.Ascii)]
   public string MaterialName { get; set; } = string.Empty;
 
-  [RElementCount("parent_.ShaderCount")]
+  [RElementCount(nameof(parent_.ShaderCount))]
   [StringByteCount<ushort>]
   [StringEncoding(TextEncoding.Ascii)]
   public string[] ShaderNames { get; set; } = [];

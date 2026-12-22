@@ -14,7 +14,7 @@ public enum EsSigType : uint {
 };
 
 [BinarySchema]
-[FixedSize("Parent.Header.CertificateSize")]
+[FixedSize(nameof(Parent.Header.CertificateSize))]
 public sealed partial class CiaCertificates
     : IChildOf<Cia>, IBinaryDeserializable {
   public Cia Parent { get; set; }
