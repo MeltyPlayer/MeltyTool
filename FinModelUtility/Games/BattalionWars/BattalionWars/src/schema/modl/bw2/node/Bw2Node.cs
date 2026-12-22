@@ -10,6 +10,7 @@ using gx.displayList;
 using modl.schema.modl.common;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace modl.schema.modl.bw2.node;
 
@@ -21,7 +22,36 @@ public enum WeirdFlag {
   VALUE_4, 
 }
 
-public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeserializable {
+public sealed partial class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeserializable {
+  private interface IBwPreMatlSection_;
+
+  [BinarySchema]
+  [FixedSize(4)]
+  private sealed partial class BwVsclSection_
+      : IBwPreMatlSection_, IBinaryDeserializable {
+    public float Scale { get; set; }
+  }
+
+  [BinarySchema]
+  private sealed partial class BwRnodSection_
+      : IBwPreMatlSection_, IBinaryDeserializable {
+    [ElementCount<uint>]
+    public Matrix4x4[] Matrices { get; set; } = [];
+  }
+
+  [BinarySchema]
+  [Endianness(Endianness.LittleEndian)]
+  private sealed partial class Bw2PreMatlSections_ : IBinaryDeserializable {
+    [SwitchOnElements<string>(
+        TagCharCount = 4,
+        SizeType = IntegerType.UInt32,
+        EndTag = "MATL",
+        PeekEndTag = true,
+        ReverseBytes = true)]
+    [SwitchCase("VSCL", typeof(BwVsclSection_))]
+    [SwitchCase("RNOD", typeof(BwRnodSection_))]
+    public List<IBwPreMatlSection_> PreMatl { get; } = [];
+  }
   public string GetIdentifier() => this.Name;
   public string Name { get; set; }
 
@@ -83,26 +113,18 @@ public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
     SectionHeaderUtil.AssertNameAndSize(br, "BBOX", 4 * 6);
     this.BoundingBox = br.ReadNew<BwBoundingBox>();
 
-    string sectionName;
-    uint sectionSize;
-    SectionHeaderUtil.ReadNameAndSize(br, out sectionName, out sectionSize);
-
-    while (sectionName != "MATL") {
-      if (sectionName == "VSCL") {
-        Asserts.Equal(4, (int) sectionSize);
-        br.PushMemberEndianness(Endianness.LittleEndian);
-        this.Scale = br.ReadSingle();
-        br.PopEndianness();
-      } else if (sectionName == "RNOD") {
-        this.ReadRnod_(br);
-      } else {
-        throw new NotImplementedException();
+    foreach (var section in br.ReadNew<Bw2PreMatlSections_>().PreMatl) {
+      switch (section) {
+        case BwVsclSection_ vscl:
+          this.Scale = vscl.Scale;
+          break;
+        case BwRnodSection_ rnod:
+          this.RnodMatrices = rnod.Matrices;
+          break;
       }
-
-      SectionHeaderUtil.ReadNameAndSize(br, out sectionName, out sectionSize);
     }
 
-    Asserts.SequenceEqual("MATL", sectionName);
+    SectionHeaderUtil.AssertNameAndReadSize(br, "MATL", out var sectionSize);
 
     var materialSize = 0xA4;
     Asserts.Equal(0, sectionSize % materialSize);
@@ -111,6 +133,8 @@ public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
     for (var i = 0; i < sectionSize / materialSize; ++i) {
       this.Materials.Add(br.ReadNew<Bw2Material>());
     }
+
+    string sectionName;
 
     var vertexDescriptor = new BattalionWarsVertexDescriptor(0);
     while (br.Position < expectedNodeEnd) {
@@ -191,19 +215,6 @@ public sealed class Bw2Node(int additionalDataCount) : IBwNode, IBinaryDeseriali
 
 
   public Matrix4x4[] RnodMatrices { get; set; }
-
-  private void ReadRnod_(IBinaryReader br) {
-    br.PushMemberEndianness(Endianness.LittleEndian);
-
-    var size = br.ReadUInt32();
-    this.RnodMatrices = new Matrix4x4[size];
-
-    for (var i = 0; i < this.RnodMatrices.Length; ++i) {
-      this.RnodMatrices[i] = br.ReadMatrix4x4();
-    }
-
-    br.PopEndianness();
-  }
 
 
   public VertexUv[][] UvMaps { get; } = new VertexUv[4][];

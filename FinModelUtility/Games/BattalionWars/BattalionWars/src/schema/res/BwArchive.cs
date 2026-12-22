@@ -27,7 +27,7 @@ public sealed class BwArchive : IBinaryDeserializable {
 }
 
 [BinarySchema]
-[Magic("DNOS")] // SOND backwards
+[Magic("SOND", ReverseBytes = true)]
 public sealed partial class Sond : IBinaryConvertible {
   [ElementCount<uint>]
   public byte[] Data { get; private set; }

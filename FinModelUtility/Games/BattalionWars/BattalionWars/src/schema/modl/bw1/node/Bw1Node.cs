@@ -2,9 +2,7 @@
 
 using fin.color;
 using fin.schema;
-using fin.schema.data;
 using fin.util.asserts;
-using fin.util.strings;
 
 using gx;
 using gx.displayList;
@@ -126,14 +124,54 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
   public byte[]? ShadowVolumeFacesData { get; private set; }
   public byte[]? ShadowVolumeEdgesData { get; private set; }
 
-  public AutoStringMagicUInt32SizedSection<BwBoundingBox> BoundingBox { get; } =
-    new("BBOX".Reverse());
-
-  BwBoundingBox IBwNode.BoundingBox => this.BoundingBox.Data;
+  public BwBoundingBox BoundingBox { get; private set; } = new();
 
   public float Scale { get; set; }
 
   public List<IBwMaterial> Materials { get; } = [];
+
+  private interface IBwPreMatlSection_;
+
+  [BinarySchema]
+  [FixedSize(4)]
+  private sealed partial class BwVsclSection_
+      : IBwPreMatlSection_, IBinaryDeserializable {
+    public float Scale { get; set; }
+  }
+
+  [BinarySchema]
+  private sealed partial class BwRnodSection_
+      : IBwPreMatlSection_, IBinaryDeserializable {
+    [ElementCount<int>]
+    public Matrix4x4[] Matrices { get; set; } = [];
+  }
+
+  [BinarySchema]
+  [Endianness(Endianness.LittleEndian)]
+  private sealed partial class Bw1PreMatlAndMatl_ : IBinaryDeserializable {
+    [Magic("BBOX", ReverseBytes = true)]
+    private uint bboxSize_;
+
+    [RScopedSize(nameof(bboxSize_))]
+    public BwBoundingBox BoundingBox { get; set; } = new();
+
+    [SwitchOnElements<string>(
+        TagCharCount = 4,
+        SizeType = IntegerType.UInt32,
+        EndTag = "MATL",
+        PeekEndTag = true,
+        ReverseBytes = true)]
+    [SwitchCase("VSCL", typeof(BwVsclSection_))]
+    [SwitchCase("RNOD", typeof(BwRnodSection_))]
+    public List<IBwPreMatlSection_> PreMatl { get; } = [];
+
+    [Magic("MATL", ReverseBytes = true)]
+    private uint matlSize_;
+
+    [RScopedSize(nameof(matlSize_))]
+    [RUntilEof]
+    public Bw1Material[] Materials { get; private set; } = [];
+  }
 
   public static string GetIdentifier(uint nodeId) => $"Node {nodeId}";
 
@@ -179,36 +217,21 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
                                 .Select(v => (byte) (v & 0xFF))
                                 .ToArray();
 
-    this.BoundingBox.Read(br);
-
-    SectionHeaderUtil.ReadNameAndSize(br,
-                                      out var sectionName,
-                                      out var sectionSize);
-
-    while (sectionName != "MATL") {
-      if (sectionName == "VSCL") {
-        Asserts.Equal(4, (int) sectionSize);
-        this.Scale = br.ReadSingle();
-      } else if (sectionName == "RNOD") {
-        this.ReadRnod_(br);
-      } else {
-        throw new NotImplementedException();
+    var preMatlAndMatl = br.ReadNew<Bw1PreMatlAndMatl_>();
+    this.BoundingBox = preMatlAndMatl.BoundingBox;
+    foreach (var section in preMatlAndMatl.PreMatl) {
+      switch (section) {
+        case BwVsclSection_ vscl:
+          this.Scale = vscl.Scale;
+          break;
+        case BwRnodSection_ rnod:
+          this.RnodMatrices = rnod.Matrices;
+          break;
       }
-
-      SectionHeaderUtil.ReadNameAndSize(br,
-                                        out sectionName,
-                                        out sectionSize);
     }
-
-    Asserts.SequenceEqual("MATL", sectionName);
-
-    var materialSize = 0x48;
-    Asserts.Equal(0, sectionSize % materialSize);
 
     this.Materials.Clear();
-    for (var i = 0; i < sectionSize / materialSize; ++i) {
-      this.Materials.Add(br.ReadNew<Bw1Material>());
-    }
+    this.Materials.AddRange(preMatlAndMatl.Materials);
 
     br.PopEndianness();
 
@@ -217,6 +240,8 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
     this.ShadowVolumeFacesData = null;
     this.ShadowVolumeEdgesData = null;
 
+    string sectionName;
+    uint sectionSize;
     var vertexDescriptor = new BattalionWarsVertexDescriptor(0);
     while (br.Position < expectedNodeEnd) {
       SectionHeaderUtil.ReadNameAndSize(br,
@@ -330,11 +355,6 @@ public sealed partial class Bw1Node(int extraLodCount) : IBwNode, IBinaryDeseria
 
 
   public Matrix4x4[] RnodMatrices { get; set; }
-
-  private void ReadRnod_(IBinaryReader br) {
-    var size = br.ReadInt32();
-    this.RnodMatrices = br.ReadMatrix4x4s(size);
-  }
 
 
   public VertexUv[][] UvMaps { get; } = new VertexUv[4][];

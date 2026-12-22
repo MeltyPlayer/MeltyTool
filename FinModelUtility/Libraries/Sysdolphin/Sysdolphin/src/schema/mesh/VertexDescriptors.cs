@@ -4,6 +4,7 @@ using gx;
 using gx.displayList;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace sysdolphin.schema.mesh;
 
@@ -23,25 +24,17 @@ public sealed partial class VertexDescriptors
     => this.cachedEnumerable_.GetEnumerator();
 
   public void Read(IBinaryReader br) {
-    var impl = new LinkedList<VertexDescriptor>();
+    var descriptors = br.ReadNew<VertexDescriptorList_>().Items;
     this.map_.Clear();
-
-    while (true) {
-      var vertexDescriptor = br.ReadNew<VertexDescriptor>();
-      if (vertexDescriptor.Attribute == GxVertexAttribute.NULL) {
-        break;
-      }
-
-      impl.AddLast(vertexDescriptor);
+    foreach (var vertexDescriptor in descriptors) {
       this.map_[vertexDescriptor.Attribute] = vertexDescriptor;
     }
 
     this.cachedEnumerable_
-        = impl.Select(v => (
-                          v.Attribute,
-                          (GxAttributeType?) v.AttributeType,
-                          (GxColorComponentType?) v.ColorComponentType)
-              );
+        = descriptors.Select(v => (
+                                 v.Attribute,
+                                 (GxAttributeType?) v.AttributeType,
+                                 (GxColorComponentType?) v.ColorComponentType));
   }
 
   public VertexDescriptor? this[GxVertexAttribute attribute] {
@@ -49,5 +42,14 @@ public sealed partial class VertexDescriptors
       this.map_.TryGetValue(attribute, out var vertexDescriptor);
       return vertexDescriptor;
     }
+  }
+
+  [BinarySchema]
+  private sealed partial class VertexDescriptorList_ : IBinaryDeserializable {
+    private static bool IsNullDescriptor_(VertexDescriptor descriptor)
+      => descriptor.Attribute == GxVertexAttribute.NULL;
+
+    [UntilPredicate(nameof(IsNullDescriptor_))]
+    public List<VertexDescriptor> Items { get; } = [];
   }
 }

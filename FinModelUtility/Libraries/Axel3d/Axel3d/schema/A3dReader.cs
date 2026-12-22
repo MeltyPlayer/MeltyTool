@@ -4,11 +4,26 @@ using System.Numerics;
 using System.Text;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace axel3d.schema;
 
-public sealed class A3dReader {
+public sealed partial class A3dReader {
   private const int ARCHIVE_MAGIC_ = 1095127040; // "AFP\0" (0x41465000)
+
+  [BinarySchema]
+  [Endianness(Endianness.BigEndian)]
+  private sealed partial record A3dArchiveEntry_(
+      [property: NullTerminated] string Name,
+      int Size) : IBinaryDeserializable;
+
+  [BinarySchema]
+  [Endianness(Endianness.BigEndian)]
+  private sealed partial class A3dArchiveHeader_ : IBinaryDeserializable {
+    [Magic("AFP", NullTerminated = true)]
+    [ElementCount<int>]
+    public A3dArchiveEntry_[] Entries { get; private set; } = [];
+  }
 
   private static readonly (int Components, int ByteWidth)[] QUANTIZATION_MODES_
       = {
@@ -54,21 +69,15 @@ public sealed class A3dReader {
     int magic = br.ReadInt32();
 
     if (magic == ARCHIVE_MAGIC_) {
-      int entryCount = br.ReadInt32();
-      var entries = new (string Name, int Size)[entryCount];
+      br.Position = 0;
+      var archive = br.ReadNew<A3dArchiveHeader_>();
 
-      for (int i = 0; i < entryCount; i++) {
-        string name = br.ReadNullTerminatedString();
-        int size = br.ReadInt32();
-        entries[i] = (name, size);
-      }
-
-      byte[] sceneBytes = br.ReadBytes(entries[0].Size);
+      byte[] sceneBytes = br.ReadBytes(archive.Entries[0].Size);
       var scene = this.ParseScene(sceneBytes);
 
-      for (int i = 1; i < entryCount; i++) {
-        scene.EmbeddedFiles[entries[i].Name]
-            = br.ReadBytes(entries[i].Size);
+      for (int i = 1; i < archive.Entries.Length; i++) {
+        var entry = archive.Entries[i];
+        scene.EmbeddedFiles[entry.Name] = br.ReadBytes(entry.Size);
       }
 
       return scene;

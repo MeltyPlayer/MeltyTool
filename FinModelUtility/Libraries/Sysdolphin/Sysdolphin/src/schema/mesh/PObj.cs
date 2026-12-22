@@ -10,6 +10,7 @@ using gx;
 using gx.displayList;
 
 using schema.binary;
+using schema.binary.attributes;
 
 using Vector2 = System.Numerics.Vector2;
 using Vector3 = System.Numerics.Vector3;
@@ -103,24 +104,8 @@ public partial class PObj : IDatLinkedListNode<PObj>, IBinaryDeserializable {
 
       var pObjWeights = this.Weights = [];
       if (hasEnvelope) {
-        int offset = 0;
-        while ((offset = br.ReadInt32()) != 0) {
-          br.ScopedReadAt(
-              offset,
-              () => {
-                var weights = new List<PObjWeight>();
-
-                uint jObjOffset;
-                while ((jObjOffset = br.ReadUInt32()) != 0) {
-                  var weight = br.ReadSingle();
-                  weights.Add(new PObjWeight {
-                      JObjOffset = jObjOffset,
-                      Weight = weight,
-                  });
-                }
-
-                pObjWeights.Add(weights);
-              });
+        foreach (var entry in br.ReadNew<PObjWeightTable_>().Entries) {
+          pObjWeights.Add(entry.Weights);
         }
       } else if (hasShapeAnim) {
         // TODO: Support this
@@ -294,7 +279,23 @@ public sealed class DatVertex {
   public IColor? Color { get; set; }
 }
 
-public sealed class PObjWeight {
+[BinarySchema]
+public sealed partial class PObjWeight : IBinaryConvertible {
   public required uint JObjOffset { get; init; }
   public required float Weight { get; init; }
+}
+
+partial class PObj {
+  [BinarySchema]
+  private sealed partial class PObjWeightList_ : IBinaryDeserializable {
+    [UntilSentinel(0u, FirstMemberOnly = true)]
+    public List<PObjWeight> Weights { get; } = [];
+  }
+
+  [BinarySchema]
+  private sealed partial class PObjWeightTable_ : IBinaryDeserializable {
+    [RPointersToElements<int>]
+    [UntilSentinel(0)]
+    public List<PObjWeightList_> Entries { get; } = [];
+  }
 }
