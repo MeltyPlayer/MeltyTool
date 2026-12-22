@@ -12,16 +12,19 @@ namespace fin.ui.rendering.gl;
 
 public sealed class AotWaveformRenderer : IRenderable {
   private const int MAX_POINT_COUNT = 1000;
-  private const float TIME_WINDOW_SECONDS = 0.016f;
-  private const float TRIGGER_SEARCH_SECONDS = 0.035f;
+  private const float TIME_WINDOW_SECONDS = 0.028f;
+  private const float TRIGGER_SEARCH_SECONDS = 0.04f;
+  private const float TRIGGER_LOWPASS_HZ = 350f;
   private const float EDGE_TAPER_FRACTION = 0.12f;
   private const float PCM_TO_UNIT = 1f / 32768f;
   private const float MIN_GAIN_PEAK = 0.15f;
-  private const float AGC_ATTACK_TAU_SECONDS = 0.02f;
-  private const float AGC_DECAY_TAU_SECONDS = 0.45f;
+  private const float TRACE_SMOOTH_TAU_SECONDS = 0.055f;
+  private const float AGC_ATTACK_TAU_SECONDS = 0.08f;
+  private const float AGC_DECAY_TAU_SECONDS = 0.8f;
 
   private IReadOnlyList<IVertex>? vertices_;
   private IDynamicModelRenderer? renderer_;
+  private readonly float[] smoothedSamples_ = new float[MAX_POINT_COUNT];
   private readonly Stopwatch frameStopwatch_ = new();
   private float peakEnvelope_ = MIN_GAIN_PEAK;
 
@@ -33,6 +36,7 @@ public sealed class AotWaveformRenderer : IRenderable {
       }
 
       field = value;
+      Array.Clear(this.smoothedSamples_);
       this.peakEnvelope_ = MIN_GAIN_PEAK;
       this.frameStopwatch_.Reset();
     }
@@ -95,13 +99,18 @@ public sealed class AotWaveformRenderer : IRenderable {
     var tau = targetPeak >= this.peakEnvelope_
         ? AGC_ATTACK_TAU_SECONDS
         : AGC_DECAY_TAU_SECONDS;
-    var alpha = 1f - MathF.Exp(-dt / tau);
-    this.peakEnvelope_ += (targetPeak - this.peakEnvelope_) * alpha;
+    var agcAlpha = 1f - MathF.Exp(-dt / tau);
+    this.peakEnvelope_ += (targetPeak - this.peakEnvelope_) * agcAlpha;
 
+    var traceAlpha = 1f - MathF.Exp(-dt / TRACE_SMOOTH_TAU_SECONDS);
     var invGain = 1f / this.peakEnvelope_;
     for (var i = 0; i <= pointCount; ++i) {
+      var prev = this.smoothedSamples_[i];
+      var smoothed = prev + (waveform[i] - prev) * traceAlpha;
+      this.smoothedSamples_[i] = smoothed;
+
       var taper = GetTukeyTaper_((float) i / pointCount);
-      var normalized = Math.Clamp(waveform[i] * invGain, -1f, 1f);
+      var normalized = Math.Clamp(smoothed * invGain, -1f, 1f);
 
       var x = (float) i * this.Width / pointCount;
       var y = this.MiddleY - this.Amplitude * taper * normalized;
@@ -167,25 +176,30 @@ public sealed class AotWaveformRenderer : IRenderable {
       bool isStereo,
       int maxSearchSamples,
       float hysteresisThreshold) {
-    var armed = false;
-    var prev = ReadSample_(source, startOffset, looping, isStereo);
-    if (prev < -hysteresisThreshold) {
-      armed = true;
+    var lpAlpha = 1f - MathF.Exp(-2f * MathF.PI * TRIGGER_LOWPASS_HZ / source.Frequency);
+    var lp = ReadSample_(source, startOffset - 32, looping, isStereo);
+    for (var i = -31; i <= 0; ++i) {
+      var s = ReadSample_(source, startOffset + i, looping, isStereo);
+      lp += (s - lp) * lpAlpha;
     }
+
+    var armed = lp < -hysteresisThreshold;
+    var prevLp = lp;
 
     for (var i = 1; i <= maxSearchSamples; ++i) {
       var offset = startOffset + i;
       var curr = ReadSample_(source, offset, looping, isStereo);
+      lp += (curr - lp) * lpAlpha;
 
-      if (curr < -hysteresisThreshold) {
+      if (lp < -hysteresisThreshold) {
         armed = true;
-      } else if (armed && prev <= 0f && curr > 0f) {
-        var denom = curr - prev;
-        var frac = denom > 1e-6f ? -prev / denom : 0f;
+      } else if (armed && prevLp <= 0f && lp > 0f) {
+        var denom = lp - prevLp;
+        var frac = denom > 1e-6f ? -prevLp / denom : 0f;
         return offset - 1f + frac;
       }
 
-      prev = curr;
+      prevLp = lp;
     }
 
     return startOffset;
