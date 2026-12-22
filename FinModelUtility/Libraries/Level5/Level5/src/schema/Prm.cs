@@ -32,7 +32,6 @@ public sealed partial class Prm {
     this.Open(r);
   }
 
-  [Unknown]
   public void Open(IBinaryReader r) {
     var header = r.ReadNew<PrmHeader_>();
 
@@ -55,7 +54,17 @@ public sealed partial class Prm {
     [Magic("XMPR")]
     public uint PrmOffset { get; private set; }
 
-    private uint unknownOffset_;
+    /// <summary>
+    ///   Byte size of the <c>XPRM</c> section starting at
+    ///   <see cref="PrmOffset"/>.
+    /// </summary>
+    private uint prmSectionSize_;
+
+    /// <summary>
+    ///   Offset to the 60-byte footer containing 4 CRC32 animation hashes at
+    ///   +0x00..+0x0F followed by flags/counts and 6 bounding AABB floats at
+    ///   +0x18..+0x2F.
+    /// </summary>
     public uint PrmHashesOffset { get; private set; }
 
     [RAtPointer(nameof(PrmOffset))]
@@ -328,13 +337,19 @@ public sealed partial class Prm {
   private sealed partial class PrmBufferSection_ : IBinaryDeserializable {
     [SkipToPosition(4)]
     private ushort attOffset_;
-    private short attSomething_;
+
+    /// <summary>
+    ///   Byte size of the compressed vertex attribute table at
+    ///   <see cref="attOffset_"/>.
+    /// </summary>
+    private short compressedAttributesLength_;
+
     private ushort verOffset_;
     public short Stride { get; private set; }
     public int VertexCount { get; private set; }
 
     [RAtPointer(nameof(attOffset_))]
-    [RScopedSize(nameof(attSomething_))]
+    [RScopedSize(nameof(compressedAttributesLength_))]
     [StreamTransform<Level5DecompressTransform>]
     [ElementCount(10)]
     public PrmAttribute_[] Attributes { get; private set; } = [];

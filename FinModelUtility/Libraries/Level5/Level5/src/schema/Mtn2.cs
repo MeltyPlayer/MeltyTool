@@ -29,8 +29,12 @@ public sealed partial class Mtn2 {
     public byte Type { get; set; }
     public byte DataType { get; set; }
 
-    [Unknown]
-    public byte Unk { get; set; }
+    /// <summary>
+    ///   Optional 3-bit override for bits 13..15 (0xE000) of each track
+    ///   keyframe-header ushort (ELF 0x001ca70c..0x001ca830; 0 preserves
+    ///   per-bone header mode bits).
+    /// </summary>
+    public byte InterpolationModeOverride { get; set; }
 
     public byte DataCount { get; set; }
     public ushort Start { get; set; }

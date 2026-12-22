@@ -76,12 +76,17 @@ public sealed partial class Lut {
   }
 
   [BinarySchema]
+  [Magic("LUTC")]
   private sealed partial class LutHeader_ : IBinaryDeserializable {
-    [Magic("LUTC")]
     [SkipToPosition(0x08)]
     public byte FormatFlags { get; private set; }
 
-    private byte unk_;
+    /// <summary>
+    ///   Unused header byte at +0x09 (ELF 0x0024880c loads the halfword at +0x08
+    ///   and stores only byte +0x08; always 0 in PLvsPW .lut assets).
+    /// </summary>
+    private byte padding_;
+
     public ushort DataOffset { get; private set; }
   }
 }

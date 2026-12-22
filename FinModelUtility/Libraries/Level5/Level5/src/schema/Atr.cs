@@ -15,13 +15,21 @@ namespace level5.schema;
 public sealed partial class Atr {
   public ushort PayloadSize { get; }
 
-  [Unknown]
-  public ushort Unknown02 { get; }
+  /// <summary>
+  ///   Reserved halfword at +0x02 (overwritten with 0 prior to decompression at
+  ///   ELF 0x00228a18, never read, and always 0 in PLvsPW .atr files).
+  /// </summary>
+  public ushort Reserved02 { get; }
 
   public AtrColorWriteMask? ColorWriteMask { get; }
   public bool? DepthWriteEnabled { get; }
   public bool? StencilWriteEnabled { get; }
 
+  /// <summary>
+  ///   Defaults to 0 (ELF 0x00307eec), packs into internal +0x02 bits 0..1, but
+  ///   is always unset (0xFF) in PLvsPW .atr files and unread by PICA emitter
+  ///   0x00300d64.
+  /// </summary>
   [Unknown]
   public byte? Unknown08 { get; }
 
@@ -29,11 +37,22 @@ public sealed partial class Atr {
   public bool? AlphaTestEnabled { get; }
   public bool? DepthTestEnabled { get; }
 
+  /// <summary>
+  ///   Depth-group enable flag defaulting to false (ELF 0x00307ef8); when unset
+  ///   and <see cref="Unknown20"/> &gt;= 0, ELF 0x00229098 sets it to
+  ///   <c>Unknown20 != 0.0f</c>. Always 0xFF in PLvsPW .atr files and unread by
+  ///   PICA emitter 0x00300d64.
+  /// </summary>
   [Unknown]
   public bool? Unknown0C { get; }
 
   public bool? StencilTestEnabled { get; }
 
+  /// <summary>
+  ///   Defaults to 1 (ELF 0x00307f20), packs into internal +0x03 bits 4..5
+  ///   beside <see cref="CullingEnabled"/>, always 0xFF in PLvsPW .atr files,
+  ///   and unread by PICA emitter 0x00300d64.
+  /// </summary>
   [Unknown]
   public byte? Unknown0E { get; }
 
@@ -47,6 +66,13 @@ public sealed partial class Atr {
   public AtrBlendFactor? BlendSrcAlpha { get; }
   public AtrBlendFactor? BlendDstAlpha { get; }
 
+  /// <summary>
+  ///   Depth-group float parameter defaulting to 0.0f (ELF 0x00307efc) and
+  ///   coupled with <see cref="Unknown0C"/> at ELF 0x00229098 (also present in
+  ///   ATRC00 between <see cref="DepthTestFunction"/> and
+  ///   <see cref="AlphaTestFunction"/>). Always null in PLvsPW .atr files and
+  ///   unread by PICA emitter 0x00300d64.
+  /// </summary>
   [Unknown]
   public float? Unknown20 { get; }
 
@@ -75,7 +101,7 @@ public sealed partial class Atr {
       case "ATRC01": {
         var body = pr.ReadNew<AtrC01Body_>();
         this.PayloadSize = body.PayloadSize;
-        this.Unknown02 = body.Unknown02;
+        this.Reserved02 = body.Reserved02;
         this.ColorWriteMask = body.ColorWriteMask;
         this.DepthWriteEnabled = body.DepthWriteEnabled;
         this.StencilWriteEnabled = body.StencilWriteEnabled;
@@ -157,7 +183,7 @@ public sealed partial class Atr {
   [BinarySchema]
   private sealed partial class AtrC01Body_ : IBinaryDeserializable {
     public ushort PayloadSize { get; private set; }
-    public ushort Unknown02 { get; private set; }
+    public ushort Reserved02 { get; private set; }
 
     [IntegerFormat(IntegerType.Byte)]
     [NullIf((byte) 0xFF)]

@@ -24,7 +24,14 @@ public sealed partial class Xc : IBinaryDeserializable {
   private ushort rawFileInfoOffset_;
   private ushort rawFileTableOffset_;
   private ushort rawDataOffset_;
-  private ushort unk_;
+
+  /// <summary>
+  ///   Size of the file info entry table in 4-byte units (always
+  ///   <c>FileCount * 3</c> across 378 PLvsPW XPCK archives, matching
+  ///   12-byte <see cref="XcFileInfoEntry"/> entries).
+  /// </summary>
+  private ushort rawFileInfoSize_;
+
   private ushort rawFilenameTableSize_;
 
   [Ignore]
@@ -70,7 +77,13 @@ public sealed partial class XcFileInfoEntry : IBinaryDeserializable {
   private Xc parent_ { get; set; }
 
   public uint NameCrc { get; set; }
-  private short unk_;
+
+  /// <summary>
+  ///   Byte offset of this entry's null-terminated name inside the
+  ///   decompressed filename table.
+  /// </summary>
+  private ushort nameOffset_;
+
   private ushort rawOffset_;
   private ushort rawSize_;
   private byte offsetExt_;
