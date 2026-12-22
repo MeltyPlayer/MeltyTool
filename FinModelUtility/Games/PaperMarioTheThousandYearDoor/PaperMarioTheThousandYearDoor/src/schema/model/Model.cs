@@ -3,111 +3,198 @@
 using fin.schema.color;
 
 using schema.binary;
+using schema.binary.attributes;
 
 using ttyd.schema.model.blocks;
 
 namespace ttyd.schema.model;
 
-public sealed class Model : IBinaryDeserializable {
+[BinarySchema]
+public sealed partial class Model : IBinaryDeserializable {
   public Header Header { get; } = new();
 
+  [Ignore]
+  private uint GroupOffset_ => this.Header.GetOffset(BlockType.GROUP);
+
+  [Ignore]
+  private int GroupCount_ => this.Header.GetCount(BlockType.GROUP);
+
+  [RAtPointer(nameof(GroupOffset_))]
+  [RElementCount(nameof(GroupCount_))]
   public Group[] Groups { get; private set; }
+
+  [Ignore]
+  private uint SceneGraphObjectOffset_
+    => this.Header.GetOffset(BlockType.SCENE_GRAPH_OBJECT);
+
+  [Ignore]
+  private int SceneGraphObjectCount_
+    => this.Header.GetCount(BlockType.SCENE_GRAPH_OBJECT);
+
+  [RAtPointer(nameof(SceneGraphObjectOffset_))]
+  [RElementCount(nameof(SceneGraphObjectCount_))]
   public SceneGraphObject[] SceneGraphObjects { get; private set; }
+
+  [Ignore]
+  private uint GroupTransformOffset_
+    => this.Header.GetOffset(BlockType.GROUP_TRANSFORM);
+
+  [Ignore]
+  private int GroupTransformCount_
+    => this.Header.GetCount(BlockType.GROUP_TRANSFORM);
+
+  [RAtPointer(nameof(GroupTransformOffset_))]
+  [RElementCount(nameof(GroupTransformCount_))]
   public float[] GroupTransforms { get; private set; }
 
+  [Ignore]
+  private uint MeshOffset_ => this.Header.GetOffset(BlockType.MESH);
+
+  [Ignore]
+  private int MeshCount_ => this.Header.GetCount(BlockType.MESH);
+
+  [RAtPointer(nameof(MeshOffset_))]
+  [RElementCount(nameof(MeshCount_))]
   public Mesh[] Meshes { get; private set; }
+
+  [Ignore]
+  private uint PolygonOffset_ => this.Header.GetOffset(BlockType.POLYGON);
+
+  [Ignore]
+  private int PolygonCount_ => this.Header.GetCount(BlockType.POLYGON);
+
+  [RAtPointer(nameof(PolygonOffset_))]
+  [RElementCount(nameof(PolygonCount_))]
   public Polygon[] Polygons { get; private set; }
+
+  [Ignore]
+  private uint TextureOffset_ => this.Header.GetOffset(BlockType.TEXTURE);
+
+  [Ignore]
+  private int TextureCount_ => this.Header.GetCount(BlockType.TEXTURE);
+
+  [RAtPointer(nameof(TextureOffset_))]
+  [RElementCount(nameof(TextureCount_))]
   public Texture[] Textures { get; private set; }
+
+  [Ignore]
+  private uint SamplerOffset_ => this.Header.GetOffset(BlockType.SAMPLER);
+
+  [Ignore]
+  private int SamplerCount_ => this.Header.GetCount(BlockType.SAMPLER);
+
+  [RAtPointer(nameof(SamplerOffset_))]
+  [RElementCount(nameof(SamplerCount_))]
   public Sampler[] TextureMaps { get; private set; }
 
+  [Ignore]
+  private uint VertexOffset_ => this.Header.GetOffset(BlockType.VERTEX_POSITION);
+
+  [Ignore]
+  private int VertexCount_ => this.Header.GetCount(BlockType.VERTEX_POSITION);
+
+  [RAtPointer(nameof(VertexOffset_))]
+  [RElementCount(nameof(VertexCount_))]
   public Vector3[] Vertices { get; private set; }
+
+  [Ignore]
+  private uint VertexIndexOffset_
+    => this.Header.GetOffset(BlockType.VERTEX_POSITION_INDEX);
+
+  [Ignore]
+  private int VertexIndexCount_
+    => this.Header.GetCount(BlockType.VERTEX_POSITION_INDEX);
+
+  [RAtPointer(nameof(VertexIndexOffset_))]
+  [RElementCount(nameof(VertexIndexCount_))]
   public int[] VertexIndices { get; private set; }
 
+  [Ignore]
+  private uint NormalOffset_ => this.Header.GetOffset(BlockType.NORMAL);
+
+  [Ignore]
+  private int NormalCount_ => this.Header.GetCount(BlockType.NORMAL);
+
+  [RAtPointer(nameof(NormalOffset_))]
+  [RElementCount(nameof(NormalCount_))]
   public Vector3[] Normals { get; private set; }
+
+  [Ignore]
+  private uint NormalIndexOffset_
+    => this.Header.GetOffset(BlockType.POLYGON_NORMAL_MAP);
+
+  [Ignore]
+  private int NormalIndexCount_
+    => this.Header.GetCount(BlockType.POLYGON_NORMAL_MAP);
+
+  [RAtPointer(nameof(NormalIndexOffset_))]
+  [RElementCount(nameof(NormalIndexCount_))]
   public int[] NormalIndices { get; private set; }
 
+  [Ignore]
+  private uint ColorOffset_ => this.Header.GetOffset(BlockType.COLOR);
+
+  [Ignore]
+  private int ColorCount_ => this.Header.GetCount(BlockType.COLOR);
+
+  [RAtPointer(nameof(ColorOffset_))]
+  [RElementCount(nameof(ColorCount_))]
   public Rgba32[] Colors { get; private set; }
+
+  [Ignore]
+  private uint ColorIndexOffset_
+    => this.Header.GetOffset(BlockType.POLYGON_COLOR_MAP);
+
+  [Ignore]
+  private int ColorIndexCount_
+    => this.Header.GetCount(BlockType.POLYGON_COLOR_MAP);
+
+  [RAtPointer(nameof(ColorIndexOffset_))]
+  [RElementCount(nameof(ColorIndexCount_))]
   public int[] ColorIndices { get; private set; }
 
+  [Ignore]
+  private uint TexCoordOffset_ => this.Header.GetOffset(BlockType.TEX_COORD);
+
+  [Ignore]
+  private int TexCoordCount_ => this.Header.GetCount(BlockType.TEX_COORD);
+
+  [RAtPointer(nameof(TexCoordOffset_))]
+  [RElementCount(nameof(TexCoordCount_))]
   public Vector2[] TexCoords { get; private set; }
+
+  [Ignore]
+  private uint TexCoordIndexOffset_
+    => this.Header.GetOffset(BlockType.POLYGON_TEX_COORD_0_MAP);
+
+  [Ignore]
+  private int TexCoordIndexCount_
+    => this.Header.GetCount(BlockType.POLYGON_TEX_COORD_0_MAP);
+
+  [RAtPointer(nameof(TexCoordIndexOffset_))]
+  [RElementCount(nameof(TexCoordIndexCount_))]
   public int[] TexCoordIndices { get; private set; }
 
+  [Ignore]
+  private uint GroupVisibilityOffset_
+    => this.Header.GetOffset(BlockType.GROUP_VISIBILITY);
+
+  [Ignore]
+  private int GroupVisibilityCount_
+    => this.Header.GetCount(BlockType.GROUP_VISIBILITY);
+
+  [RAtPointer(nameof(GroupVisibilityOffset_))]
+  [RElementCount(nameof(GroupVisibilityCount_))]
+  [IntegerFormat<sbyte>]
   public bool[] GroupVisibilities { get; set; }
 
+  [Ignore]
+  private uint AnimationOffset_ => this.Header.GetOffset(BlockType.ANIMATION);
+
+  [Ignore]
+  private int AnimationCount_ => this.Header.GetCount(BlockType.ANIMATION);
+
+  [RAtPointer(nameof(AnimationOffset_))]
+  [RElementCount(nameof(AnimationCount_))]
   public Animation[] Animations { get; private set; }
-
-  public void Read(IBinaryReader br) {
-    this.Header.Read(br);
-
-    this.Groups = this.ReadNews_<Group>(br, BlockType.GROUP);
-    this.SceneGraphObjects
-        = this.ReadNews_<SceneGraphObject>(br, BlockType.SCENE_GRAPH_OBJECT);
-    this.GroupTransforms = this.ReadNews_(br,
-                                          BlockType.GROUP_TRANSFORM,
-                                          br.ReadSingles);
-
-    this.Meshes = this.ReadNews_<Mesh>(br, BlockType.MESH);
-    this.Polygons = this.ReadNews_<Polygon>(br, BlockType.POLYGON);
-    this.Textures = this.ReadNews_<Texture>(br, BlockType.TEXTURE);
-    this.TextureMaps = this.ReadNews_<Sampler>(br, BlockType.SAMPLER);
-
-    this.Vertices = this.ReadVector3s_(br, BlockType.VERTEX_POSITION);
-    this.VertexIndices = this.ReadNews_(
-        br,
-        BlockType.VERTEX_POSITION_INDEX,
-        br.ReadInt32s);
-
-    this.Normals = this.ReadVector3s_(br, BlockType.NORMAL);
-    this.NormalIndices = this.ReadNews_(
-        br,
-        BlockType.POLYGON_NORMAL_MAP,
-        br.ReadInt32s);
-
-    this.Colors
-        = this.ReadNews_<Rgba32>(br, BlockType.COLOR);
-    this.ColorIndices = this.ReadNews_(
-        br,
-        BlockType.POLYGON_COLOR_MAP,
-        br.ReadInt32s);
-
-    this.TexCoords = this.ReadVector2s_(br, BlockType.TEX_COORD);
-    this.TexCoordIndices = this.ReadNews_(
-        br,
-        BlockType.POLYGON_TEX_COORD_0_MAP,
-        br.ReadInt32s);
-
-    this.GroupVisibilities
-        = this.ReadNews_(br,
-                         BlockType.GROUP_VISIBILITY,
-                         br.ReadSBytes)
-              .Select(b => b != 0)
-              .ToArray();
-
-    this.Animations = this.ReadNews_<Animation>(
-        br,
-        BlockType.ANIMATION);
-  }
-
-  private T[] ReadNews_<T>(IBinaryReader br, BlockType blockType)
-      where T : IBinaryDeserializable, new() {
-    br.Position = this.Header.GetOffset(blockType);
-    return br.ReadNews<T>(this.Header.GetCount(blockType));
-  }
-
-  private T[] ReadNews_<T>(IBinaryReader br,
-                           BlockType blockType,
-                           Func<long, T[]> readNew) {
-    br.Position = this.Header.GetOffset(blockType);
-    return readNew(this.Header.GetCount(blockType));
-  }
-
-  private Vector2[] ReadVector2s_(IBinaryReader br, BlockType blockType) {
-    br.Position = this.Header.GetOffset(blockType);
-    return br.ReadVector2s(this.Header.GetCount(blockType));
-  }
-
-  private Vector3[] ReadVector3s_(IBinaryReader br, BlockType blockType) {
-    br.Position = this.Header.GetOffset(blockType);
-    return br.ReadVector3s(this.Header.GetCount(blockType));
-  }
 }

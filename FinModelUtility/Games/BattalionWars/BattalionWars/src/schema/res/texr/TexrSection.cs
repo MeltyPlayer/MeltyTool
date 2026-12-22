@@ -1,69 +1,91 @@
-﻿using fin.util.asserts;
-
-using schema.binary;
+﻿using schema.binary;
+using schema.binary.attributes;
 
 namespace modl.schema.res.texr;
 
-public sealed class TexrSection : IBinaryConvertible {
-  private enum TexrMode {
-    BW1,
-    BW2
+[BinarySchema]
+[Magic("TEXR", ReverseBytes = true)]
+public sealed partial class TexrSection : IBinaryDeserializable {
+  [ScopedSize<uint>]
+  private TexrBody_ body_ { get; } = new();
+
+  [Ignore]
+  public string FileName => this.body_.FileName;
+
+  [Ignore]
+  private List<BwTexrFile>? textures_;
+
+  [Ignore]
+  public List<BwTexrFile> Textures
+    => this.textures_ ??=
+        this.body_.Btf.Bw1?.Entries.Select(e => e.ToFile()).ToList() ??
+        this.body_.Btf.Bw2?.Entries.Select(e => e.ToFile()).ToList() ??
+        [];
+
+  [BinarySchema]
+  private sealed partial class TexrBody_ : IBinaryDeserializable {
+    [StringByteCount<int>]
+    public string FileName { get; set; } = "";
+
+    public BtfContainer_ Btf { get; } = new();
   }
 
-  public string FileName { get; private set; }
+  [BinarySchema]
+  [Chunks(typeof(string), SizeType = IntegerType.UInt32, TagCharCount = 4, ReverseBytes = true)]
+  private sealed partial class BtfContainer_ : IBinaryDeserializable {
+    [ChunkCase("XBTF")]
+    public Bw1BtfSection_? Bw1 { get; set; }
 
-  public List<BwTexrFile> Textures { get; } = [];
-
-  public void Read(IBinaryReader br) {
-    SectionHeaderUtil.AssertNameAndReadSize(
-        br, "TEXR", out var texrLength);
-    var expectedTexrSectionEnd = br.Position + texrLength;
-
-    this.FileName = br.ReadString(br.ReadInt32());
-
-    SectionHeaderUtil.ReadNameAndSize(
-        br, out var textureSectionName, out var btfLength);
-    var mode = textureSectionName switch {
-        "XBTF" => TexrMode.BW1,
-        "GBTF" => TexrMode.BW2,
-        _      => throw new NotSupportedException(),
-    };
-
-    var expectedBtfEnd = br.Position + btfLength;
-
-    Asserts.Equal(expectedTexrSectionEnd, expectedBtfEnd);
-
-    this.Textures.Clear();
-    var textureCount = br.ReadUInt32();
-
-    var sectionName = mode switch {
-        TexrMode.BW1 => "TEXT",
-        TexrMode.BW2 => "GTXD",
-        _            => throw new ArgumentOutOfRangeException()
-    };
-    var textureNameLength = mode switch {
-        TexrMode.BW1 => 0x10,
-        TexrMode.BW2 => 0x20,
-        _            => throw new ArgumentOutOfRangeException()
-    };
-
-    for (var i = 0; i < textureCount; ++i) {
-      var baseOffset = br.Position;
-      SectionHeaderUtil.AssertNameAndReadSize(
-          br, sectionName, out var textureLength);
-      var endOffset = br.Position + textureLength;
-      var textureName = br.ReadString(textureNameLength);
-      this.Textures.Add(
-          new BwTexrFile(textureName, baseOffset, endOffset - baseOffset));
-
-      br.Position = endOffset;
-    }
-
-    Asserts.Equal(expectedTexrSectionEnd, br.Position);
+    [ChunkCase("GBTF")]
+    public Bw2BtfSection_? Bw2 { get; set; }
   }
 
-  public void Write(IBinaryWriter bw) {
-    throw new NotImplementedException();
+  [BinarySchema]
+  private sealed partial class Bw1BtfSection_ : IBinaryDeserializable {
+    private uint textureCount_;
+
+    [RElementCount(nameof(textureCount_))]
+    public Bw1TexrEntry_[] Entries { get; set; } = [];
+  }
+
+  [BinarySchema]
+  private sealed partial class Bw2BtfSection_ : IBinaryDeserializable {
+    private uint textureCount_;
+
+    [RElementCount(nameof(textureCount_))]
+    public Bw2TexrEntry_[] Entries { get; set; } = [];
+  }
+
+  [BinarySchema]
+  private sealed partial class Bw1TexrEntry_ : IBinaryDeserializable {
+    [RPosition]
+    private long baseOffset_;
+
+    [Magic("TEXT", ReverseBytes = true)]
+    private uint textureLength_;
+
+    [RScopedSize(nameof(textureLength_))]
+    [CharCount(0x10)]
+    private string textureName_ = "";
+
+    public BwTexrFile ToFile()
+      => new(this.textureName_, this.baseOffset_, 8 + this.textureLength_);
+  }
+
+  [BinarySchema]
+  private sealed partial class Bw2TexrEntry_ : IBinaryDeserializable {
+    [RPosition]
+    private long baseOffset_;
+
+    [Magic("GTXD", ReverseBytes = true)]
+    private uint textureLength_;
+
+    [RScopedSize(nameof(textureLength_))]
+    [CharCount(0x20)]
+    private string textureName_ = "";
+
+    public BwTexrFile ToFile()
+      => new(this.textureName_, this.baseOffset_, 8 + this.textureLength_);
   }
 }
 

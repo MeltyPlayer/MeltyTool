@@ -1,9 +1,9 @@
 using System.Numerics;
 
 using fin.schema.vector;
-using fin.util.asserts;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace visceral.schema.mtlb;
 
@@ -12,183 +12,255 @@ public enum MtlbVersion : uint {
   DEAD_SPACE_3 = 0x13,
 }
 
-public sealed class Mtlb : IBinaryDeserializable {
+[BinarySchema]
+[Endianness(Endianness.LittleEndian)]
+public sealed partial class Mtlb : IBinaryDeserializable {
+  private readonly uint magic_ = 0x0aa0deed;
   public MtlbVersion Version { get; private set; }
   public uint Id { get; private set; }
-  public string Name { get; private set; }
 
-  public IReadOnlyList<MtlbChannel> HighLodMaterialChannels {
-    get;
-    private set;
+  [SwitchOn(nameof(Version))]
+  [SwitchCase(MtlbVersion.DEAD_SPACE_1, typeof(Ds1Body_))]
+  [SwitchCase(MtlbVersion.DEAD_SPACE_3, typeof(Ds3Body_))]
+  private IMtlbBody_ body_ = null!;
+
+  [Ignore]
+  public string Name => this.body_.Name;
+
+  [Ignore]
+  public IReadOnlyList<MtlbChannel> HighLodMaterialChannels
+    => this.body_.HighLodMaterialChannels;
+
+  [Ignore]
+  public IReadOnlyList<MtlbChannel> LowLodMaterialChannels
+    => this.body_.LowLodMaterialChannels;
+
+  private interface IMtlbBody_ : IBinaryDeserializable {
+    string Name { get; }
+    IReadOnlyList<MtlbChannel> HighLodMaterialChannels { get; }
+    IReadOnlyList<MtlbChannel> LowLodMaterialChannels { get; }
   }
 
-  public IReadOnlyList<MtlbChannel> LowLodMaterialChannels {
-    get;
-    private set;
+  [BinarySchema]
+  [ProvideToContext]
+  private sealed partial class Ds1Body_ : IMtlbBody_ {
+    private const int HEADER_SIZE_ = 0x0c;
+
+    [SkipToPosition(0x10 - HEADER_SIZE_)]
+    private uint stringsLength_;
+
+    [SkipToPosition(0x40 - HEADER_SIZE_)]
+    private ushort highLodChannelCount_;
+    private ushort lowLodChannelCount_;
+
+    public uint ValuesOffset { get; private set; }
+    public uint StringsOffset { get; private set; }
+
+    [RAtPointer(nameof(StringsOffset),
+                Base = nameof(stringsLength_))]
+    [NullTerminated]
+    public string Name { get; private set; } = "";
+
+    [SkipToPosition(0x50 - HEADER_SIZE_)]
+    [RElementCount(nameof(highLodChannelCount_))]
+    private Ds1Channel_[] highLodChannels_ = [];
+
+    [RElementCount(nameof(lowLodChannelCount_))]
+    private Ds1Channel_[] lowLodChannels_ = [];
+
+    [Ignore]
+    public IReadOnlyList<MtlbChannel> HighLodMaterialChannels
+      => this.highLodChannels_.Select(c => c.ToChannel()).ToArray();
+
+    [Ignore]
+    public IReadOnlyList<MtlbChannel> LowLodMaterialChannels
+      => this.lowLodChannels_.Select(c => c.ToChannel()).ToArray();
   }
 
-  public void Read(IBinaryReader br) {
-    br.AssertUInt32(0x0aa0deed);
-    this.Version = (MtlbVersion) br.ReadUInt32();
-    Asserts.True(this.Version is MtlbVersion.DEAD_SPACE_1
-                                 or MtlbVersion.DEAD_SPACE_3,
-                 $"Unsupported MTLB version: 0x{(uint) this.Version:X}");
-    this.Id = br.ReadUInt32();
+  [BinarySchema]
+  private sealed partial class Ds1Channel_ : IBinaryDeserializable {
+    [InjectFromContext]
+    private Ds1Body_ body_ = null!;
 
-    if (this.Version == MtlbVersion.DEAD_SPACE_1) {
-      this.ReadDeadSpace1_(br);
-    } else {
-      this.ReadDeadSpace3_(br);
-    }
-  }
+    [Ignore]
+    private uint ValuesOffset_ => this.body_.ValuesOffset;
 
-  private void ReadDeadSpace1_(IBinaryReader br) {
-    br.Position = 0x10;
-    var stringsLength = br.ReadUInt32();
+    [Ignore]
+    private uint StringsOffset_ => this.body_.StringsOffset;
 
-    br.Position = 0x40;
+    private uint id_;
+    public MtlbChannelCategory Category { get; private set; }
+    private uint typeRelOffset_;
+    private uint unk0_;
+    private uint unk1_;
+    private uint valRelOffset_;
+    private uint pathRelOffset_;
 
-    // TODO: These might be wrong
-    var highLodChannelCount = br.ReadUInt16();
-    var lowLodChannelCount = br.ReadUInt16();
+    [RAtPointer(nameof(typeRelOffset_),
+                Base = nameof(StringsOffset_))]
+    [NullTerminated]
+    private string typeString_ = "";
 
-    var valuesOffset = br.ReadUInt32();
-    var stringsOffset = br.ReadUInt32();
+    [RAtPointer(nameof(pathRelOffset_),
+                Base = nameof(StringsOffset_))]
+    [NullTerminated]
+    public string Path { get; private set; } = "";
 
-    this.Name = br.ScopedReadNullTerminatedStringAt(
-        stringsOffset + stringsLength);
+    [Ignore]
+    public MtlbChannelType Type => this.typeString_.ToMtlbChannelType();
 
-    br.Position = 0x50;
+    [Ignore]
+    private bool IsSampler_
+      => this.Category == MtlbChannelCategory.Sampler ||
+         this.Type.IsSampler();
 
-    var highLodMaterialChannels = new MtlbChannel[highLodChannelCount];
-    this.HighLodMaterialChannels = highLodMaterialChannels;
-    for (var i = 0; i < highLodChannelCount; i++) {
-      highLodMaterialChannels[i]
-          = ReadDeadSpace1Channel_(br, valuesOffset, stringsOffset);
-    }
+    [Ignore]
+    private bool IsColor_ => !this.IsSampler_;
 
-    var lowLodMaterialChannels = new MtlbChannel[lowLodChannelCount];
-    this.LowLodMaterialChannels = lowLodMaterialChannels;
-    for (var i = 0; i < lowLodChannelCount; i++) {
-      lowLodMaterialChannels[i]
-          = ReadDeadSpace1Channel_(br, valuesOffset, stringsOffset);
-    }
-  }
+    [RIf(nameof(IsSampler_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    public Vector2i? IdValues { get; private set; }
 
-  private void ReadDeadSpace3_(IBinaryReader br) {
-    br.Position = 0x56;
-    var channelCount = br.ReadUInt16();
-    var tableOffset = br.ReadUInt16();
-    br.Position += 2;
-    var valuesOffset = br.ReadUInt16();
-    br.Position += 2;
-    var stringsOffset = br.ReadUInt16();
-    br.Position += 2;
+    [RIf(nameof(IsColor_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    public Vector4? ColorValues { get; private set; }
 
-    this.Name = br.ScopedReadNullTerminatedStringAt(stringsOffset);
-
-    var channels = new MtlbChannel[channelCount];
-    for (var i = 0; i < channelCount; i++) {
-      br.Position = tableOffset + 12 * i;
-      channels[i] = ReadDeadSpace3Channel_(br, valuesOffset, stringsOffset);
-    }
-
-    this.HighLodMaterialChannels = channels;
-    this.LowLodMaterialChannels = [];
-  }
-
-  private static MtlbChannel ReadDeadSpace1Channel_(
-      IBinaryReader br,
-      uint valuesOffset,
-      uint stringsOffset) {
-    var id = br.ReadUInt32();
-    var category = (MtlbChannelCategory) br.ReadUInt32();
-
-    var typeString
-        = br.ScopedReadNullTerminatedStringAt(stringsOffset + br.ReadUInt32());
-    var type = typeString.ToMtlbChannelType();
-
-    var unk0 = br.ReadUInt32();
-    var unk1 = br.ReadUInt32();
-
-    var valueOffset = valuesOffset + br.ReadUInt32();
-    var path
-        = br.ScopedReadNullTerminatedStringAt(stringsOffset + br.ReadUInt32());
-
-    return CreateChannel_(br,
-                          category,
-                          type,
-                          valueOffset,
-                          path,
-                          isDs3: false);
-  }
-
-  private static MtlbChannel ReadDeadSpace3Channel_(
-      IBinaryReader br,
-      ushort valuesOffset,
-      ushort stringsOffset) {
-    var id = br.ReadUInt32();
-    var category = (MtlbChannelCategory) br.ReadUInt16();
-    var valueOffset = (uint) (valuesOffset + br.ReadUInt16());
-
-    var typeString = br.ScopedReadNullTerminatedStringAt(
-        (uint) (stringsOffset + br.ReadUInt16()));
-    var type = typeString.ToMtlbChannelType();
-
-    var path = br.ScopedReadNullTerminatedStringAt(
-        (uint) (stringsOffset + br.ReadUInt16()));
-
-    return CreateChannel_(br,
-                          category,
-                          type,
-                          valueOffset,
-                          path,
-                          isDs3: true);
-  }
-
-  private static MtlbChannel CreateChannel_(
-      IBinaryReader br,
-      MtlbChannelCategory category,
-      MtlbChannelType type,
-      uint valueOffset,
-      string path,
-      bool isDs3) {
-    Vector4? colorValues = null;
-    Vector2i? idValues = null;
-    uint? textureId = null;
-
-    if (category == MtlbChannelCategory.Sampler || type.IsSampler()) {
-      if (isDs3) {
-        textureId = br.ScopedReadAt(valueOffset, br.ReadUInt32);
-      } else {
-        idValues = br.ScopedReadAt(valueOffset, () => br.ReadNew<Vector2i>());
-        textureId = (uint) idValues[1];
-      }
-    } else {
-      colorValues = br.ScopedReadAt(
-          valueOffset,
-          () => isDs3
-              ? ReadDs3Vector_(br, (int) category)
-              : br.ReadVector4());
-    }
-
-    return new MtlbChannel {
-        MtlbChannelCategory = category,
-        Type = type,
-        ColorValues = colorValues,
-        IdValues = idValues,
-        TextureId = textureId,
-        Path = path,
+    public MtlbChannel ToChannel() => new() {
+        MtlbChannelCategory = this.Category,
+        Type = this.Type,
+        ColorValues = this.ColorValues,
+        IdValues = this.IdValues,
+        TextureId = this.IdValues != null ? (uint) this.IdValues[1] : null,
+        Path = this.Path,
     };
   }
 
-  private static Vector4 ReadDs3Vector_(IBinaryReader br, int category)
-    => category switch {
-        0 => new Vector4(br.ReadSingle(), 0, 0, 0),
-        1 => new Vector4(br.ReadSingle(), br.ReadSingle(), 0, 0),
-        2 => new Vector4(br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), 0),
-        _ => br.ReadVector4(),
+  [BinarySchema]
+  [ProvideToContext]
+  private sealed partial class Ds3Body_ : IMtlbBody_ {
+    private const int HEADER_SIZE_ = 0x0c;
+
+    [SkipToPosition(0x56 - HEADER_SIZE_)]
+    private ushort channelCount_;
+
+    private ushort tableOffset_;
+
+    [PadStart(2)]
+    public ushort ValuesOffset { get; private set; }
+
+    [PadStart(2)]
+    public ushort StringsOffset { get; private set; }
+
+    [RAtPointer(nameof(StringsOffset))]
+    [NullTerminated]
+    public string Name { get; private set; } = "";
+
+    [RAtPointer(nameof(tableOffset_))]
+    [RElementCount(nameof(channelCount_))]
+    private Ds3Channel_[] channels_ = [];
+
+    [Ignore]
+    public IReadOnlyList<MtlbChannel> HighLodMaterialChannels
+      => this.channels_.Select(c => c.ToChannel()).ToArray();
+
+    [Ignore]
+    public IReadOnlyList<MtlbChannel> LowLodMaterialChannels => [];
+  }
+
+  [BinarySchema]
+  private sealed partial class Ds3Channel_ : IBinaryDeserializable {
+    [InjectFromContext]
+    private Ds3Body_ body_ = null!;
+
+    [Ignore]
+    private uint ValuesOffset_ => this.body_.ValuesOffset;
+
+    [Ignore]
+    private uint StringsOffset_ => this.body_.StringsOffset;
+
+    private uint id_;
+    private ushort rawCategory_;
+    private ushort valRelOffset_;
+    private ushort typeRelOffset_;
+    private ushort pathRelOffset_;
+
+    [RAtPointer(nameof(typeRelOffset_),
+                Base = nameof(StringsOffset_))]
+    [NullTerminated]
+    private string typeString_ = "";
+
+    [RAtPointer(nameof(pathRelOffset_),
+                Base = nameof(StringsOffset_))]
+    [NullTerminated]
+    public string Path { get; private set; } = "";
+
+    [Ignore]
+    public MtlbChannelCategory Category => (MtlbChannelCategory) this.rawCategory_;
+
+    [Ignore]
+    public MtlbChannelType Type => this.typeString_.ToMtlbChannelType();
+
+    [Ignore]
+    private bool IsSampler_
+      => this.Category == MtlbChannelCategory.Sampler ||
+         this.Type.IsSampler();
+
+    [Ignore]
+    private bool IsColor0_ => !this.IsSampler_ && this.rawCategory_ == 0;
+
+    [Ignore]
+    private bool IsColor1_ => !this.IsSampler_ && this.rawCategory_ == 1;
+
+    [Ignore]
+    private bool IsColor2_ => !this.IsSampler_ && this.rawCategory_ == 2;
+
+    [Ignore]
+    private bool IsColorOther_
+      => !this.IsSampler_ && this.rawCategory_ is not (0 or 1 or 2);
+
+    [RIf(nameof(IsSampler_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    public uint? TextureId { get; private set; }
+
+    [RIf(nameof(IsColor0_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    private float? color0_;
+
+    [RIf(nameof(IsColor1_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    private Vector2? color1_;
+
+    [RIf(nameof(IsColor2_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    private Vector3? color2_;
+
+    [RIf(nameof(IsColorOther_))]
+    [RAtPointer(nameof(valRelOffset_),
+                Base = nameof(ValuesOffset_))]
+    private Vector4? colorOther_;
+
+    public MtlbChannel ToChannel() => new() {
+        MtlbChannelCategory = this.Category,
+        Type = this.Type,
+        ColorValues = this.IsSampler_
+            ? null
+            : this.rawCategory_ switch {
+                0 => new Vector4(this.color0_!.Value, 0, 0, 0),
+                1 => new Vector4(this.color1_!.Value, 0, 0),
+                2 => new Vector4(this.color2_!.Value, 0),
+                _ => this.colorOther_!.Value,
+            },
+        IdValues = null,
+        TextureId = this.TextureId,
+        Path = this.Path,
     };
+  }
 }
 
 public enum MtlbChannelCategory {

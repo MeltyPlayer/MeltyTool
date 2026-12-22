@@ -5,6 +5,10 @@ using fin.testing;
 using fin.testing.model;
 
 using gdl.api;
+using gdl.schema.anim;
+using gdl.schema.objects;
+
+using schema.binary;
 
 using Assert = NUnit.Framework.Assert;
 
@@ -18,6 +22,32 @@ public sealed class GauntletDarkLegacyModelGoldenTests
   public async Task TestExportsGoldenAsExpected(
       IFileHierarchyDirectory goldenDirectory)
     => await this.AssertGolden(goldenDirectory);
+
+  [Test]
+  [TestCaseSource(nameof(GetGoldenDirectories_))]
+  public async Task TestGdlSubSchemasRoundTrip(
+      IFileHierarchyDirectory goldenDirectory) {
+    var bundle = this.GetFileBundleFromDirectory(
+        goldenDirectory.AssertGetExistingSubdir("input"));
+    var objects = bundle.ObjectsFile.ReadNew<Objects>();
+    var anim = bundle.AnimFile.ReadNew<Anim>();
+
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.LittleEndian,
+        objects.Textures);
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.LittleEndian,
+        objects.ObjectDefinitions);
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.LittleEndian,
+        objects.TextureDefinitions);
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.LittleEndian,
+        objects.RootObjects.SelectMany(o => o.SubObjects).ToArray());
+    await SchemaTesting.WritesAllAndReadsIdentically(
+        Endianness.LittleEndian,
+        anim.Atrees.SelectMany(a => a.Data.ANodeInfos).ToArray());
+  }
 
   [Test]
   [TestCaseSource(nameof(GetGoldenDirectories_))]

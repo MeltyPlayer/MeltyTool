@@ -1,10 +1,13 @@
 ﻿using System.Reflection;
 
 using fin.io;
-using fin.testing.model;
 using fin.testing;
+using fin.testing.model;
 
 using rollingMadness.api;
+using rollingMadness.schema;
+
+using schema.binary;
 
 namespace rollingMadness;
 
@@ -15,6 +18,16 @@ public sealed class AseMeshModelGoldenTests
   public async Task TestExportsGoldenAsExpected(
       IFileHierarchyDirectory goldenDirectory)
     => await this.AssertGolden(goldenDirectory);
+
+  [Test]
+  [TestCaseSource(nameof(GetGoldenDirectories_))]
+  public async Task TestAseMeshSchemaRoundTrip(
+      IFileHierarchyDirectory goldenDirectory) {
+    var bundle = this.GetFileBundleFromDirectory(
+        goldenDirectory.AssertGetExistingSubdir("input"));
+    var aseMesh = bundle.AseMeshFile.ReadNew<AseMesh>();
+    await SchemaTesting.WritesAndReadsIdentically(aseMesh);
+  }
 
   public override AseMeshModelFileBundle GetFileBundleFromDirectory(
       IFileHierarchyDirectory directory)
