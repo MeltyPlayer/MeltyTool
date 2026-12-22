@@ -3,6 +3,8 @@ using System.Numerics;
 using f3dzex2.io;
 
 using fin.animation.keyframes;
+using fin.animation.types.quaternion;
+using fin.animation.types.vector3;
 using fin.io;
 using fin.math.matrix.four;
 using fin.math.rotations;
@@ -77,30 +79,23 @@ public static class PoseAnimationsUtil {
 
     var bones = new IReadOnlyBone[15];
     var isFlipped = new bool[15];
+    var slotByBone = new Dictionary<IReadOnlyBone, int>(15);
     for (var s = 0; s < 15; ++s) {
       var (bone, joint, _) = finBonesAndJoints[(int) slotJointIndices_[s]];
       bones[s] = bone;
       isFlipped[s] = joint.isFlipped;
+      slotByBone[bone] = s;
+    }
+
+    var parentInfos = new BoneParentChainInfo[15];
+    for (var s = 0; s < 15; ++s) {
+      parentInfos[s] = BoneParentChainInfo.Resolve(bones[s].Parent, slotByBone);
     }
 
     var hipRestY = bones[2].Transform.WorldMatrix.Translation.Y;
     var hipScale = hipRestY / 400f;
 
-    var p1 = new float[11];
-    var p2 = new Vector3[14];
-    var partMatrices = new Matrix4x4[15];
-    var poseSlots = new Matrix4x4[15];
-    var globalMatrixByBone = new Dictionary<IReadOnlyBone, Matrix4x4>();
-
-    Matrix4x4 GetAnimatedWorldMatrix(IReadOnlyBone? bone) {
-      if (bone == null) {
-        return Matrix4x4.Identity;
-      }
-      if (globalMatrixByBone.TryGetValue(bone, out var animated)) {
-        return animated;
-      }
-      return bone.Transform.LocalMatrix * GetAnimatedWorldMatrix(bone.Parent);
-    }
+    var parsedClips = new List<ParsedPoseClip>(POSE_COUNT_);
 
     for (var i = 0; i < POSE_COUNT_; ++i) {
       var keyframeCount = br.ReadUInt16();
@@ -109,7 +104,7 @@ public static class PoseAnimationsUtil {
       var segmentedAddress0 = br.ReadUInt32();
       var segmentedAddress1 = br.ReadUInt32();
       var segmentedAddress2 = br.ReadUInt32();
-      var segmentedAddress3 = br.ReadUInt32();
+      _ = br.ReadUInt32();
 
       if (keyframeCount == 0 || frameCount == 0) {
         continue;
@@ -124,14 +119,18 @@ public static class PoseAnimationsUtil {
           bones,
           b => finAnimation.GetOrCreateBoneTracks(b));
       var hipTranslations = boneTracks[2].UseCombinedTranslationKeyframes();
+      hipTranslations.EnsureCapacity(frameCount);
       var rotationTracks = Array.ConvertAll(
           boneTracks,
-          bt => bt.UseCombinedQuaternionKeyframes());
+          bt => {
+            var track = bt.UseCombinedQuaternionKeyframes();
+            track.EnsureCapacity(frameCount);
+            return track;
+          });
 
       IoUtils.SplitSegmentedAddress(segmentedAddress0, out _, out var offset0);
       IoUtils.SplitSegmentedAddress(segmentedAddress1, out _, out var offset1);
       IoUtils.SplitSegmentedAddress(segmentedAddress2, out _, out var offset2);
-      IoUtils.SplitSegmentedAddress(segmentedAddress3, out _, out var offset3);
 
       var keyframeTimes = br.ScopedReadAt(SEGMENT_4_OFFSET_ + offset0,
                                        () => br.ReadUInt16s(keyframeCount));
@@ -160,80 +159,110 @@ public static class PoseAnimationsUtil {
         return arr;
       });
 
-      // Read 3 Vector3s per keyframe (0x12 bytes) matching ROM table layout.
-      var p3Keyframes = br.ScopedReadAt(SEGMENT_4_OFFSET_ + offset3, () => {
-        var arr = new Vector3[keyframeCount][];
-        for (var k = 0; k < keyframeCount; ++k) {
-          var kf = new Vector3[3];
-          for (var c = 0; c < 3; ++c) {
-            kf[c] = new Vector3(br.ReadInt16(), br.ReadInt16(), br.ReadInt16());
-          }
-          arr[k] = kf;
-        }
-        return arr;
-      });
-
-      for (var f = 0; f < frameCount; ++f) {
-        InterpolatePoseFrame_(
-            f,
-            frameCount,
-            keyframeTimes,
-            p1Keyframes,
-            p2Keyframes,
-            p1,
-            p2);
-
-        SolvePoseFrameMatrices_(p1, p2, partMatrices);
-
-        for (var p = 0; p < 15; ++p) {
-          var m = partMatrices[p];
-          if (p == 0) {
-            m = TranslateRow0_(RotZ_(m, 90f), -134f);
-          } else if (p == 1) {
-            m = RotX_(RotZ_(RotY_(m, p1[0]), 90f), 90f);
-          } else if (p == 14) {
-            m = TranslateRow0_(RotZ_(m, -90f), -34f);
-          } else if (p == 4) {
-            // 0x801C5534 (ROM 0x0C661C) -> 0x80145060 (ROM 0x046148): left hand (p == 4) has no 180-deg X roll.
-            m = RotZ_(m, -90f);
-          } else if (p == 7) {
-            // 0x801C5534 (ROM 0x0C661C) -> 0x80145074 (ROM 0x04615C): right hand (p == 7) applies 180-deg X roll.
-            m = RotX_(RotZ_(m, -90f), 180f);
-          } else if (p == 10 || p == 13) {
-            m = RotY_(RotZ_(m, 180f), -90f);
-          } else {
-            m = RotX_(RotZ_(m, -90f), -90f);
-          }
-
-          poseSlots[slotRemap_[p]] = m;
-        }
-
-        globalMatrixByBone.Clear();
-        for (var s = 0; s < 15; ++s) {
-          var m = poseSlots[s];
-          if (isFlipped[s]) {
-            // 0x8011013C (ROM 0x011224): mirrored limb X/Z flip in FinModel space.
-            m = Matrix4x4.CreateScale(-1, 1, -1) * m;
-          }
-          globalMatrixByBone[bones[s]] = m;
-        }
-
-        for (var s = 0; s < 15; ++s) {
-          var bone = bones[s];
-          var matrix = globalMatrixByBone[bone];
-          if (bone.Parent != null) {
-            matrix *= GetAnimatedWorldMatrix(bone.Parent).AssertInvert();
-          }
-
-          matrix.AssertDecompose(out var translation, out var rotation, out _);
-
-          if (s == 2) {
-            hipTranslations.SetKeyframe(f, translation * hipScale);
-          }
-          rotationTracks[s].SetKeyframe(f, rotation);
-        }
-      }
+      parsedClips.Add(new ParsedPoseClip(
+                          frameCount,
+                          keyframeTimes,
+                          p1Keyframes,
+                          p2Keyframes,
+                          hipTranslations,
+                          rotationTracks));
     }
+
+    var flipMatrix = Matrix4x4.CreateScale(-1, 1, -1);
+
+    Parallel.For(
+        0,
+        parsedClips.Count,
+        () => new PoseScratch(),
+        (c, loopState, scratch) => {
+          var clip = parsedClips[c];
+          var frameCount = clip.FrameCount;
+          var p1 = scratch.P1;
+          var p2 = scratch.P2;
+          var partMatrices = scratch.PartMatrices;
+          var globalMatrices = scratch.GlobalMatrices;
+          var invParentMatrices = scratch.InvParentMatrices;
+          var invParentFrameStamp = scratch.InvParentFrameStamp;
+
+          for (var f = 0; f < frameCount; ++f) {
+            var frameStamp = f + 1;
+
+            InterpolatePoseFrame_(
+                f,
+                frameCount,
+                clip.KeyframeTimes,
+                clip.P1Keyframes,
+                clip.P2Keyframes,
+                p1,
+                p2);
+
+            SolvePoseFrameMatrices_(p1, p2, partMatrices);
+
+            for (var p = 0; p < 15; ++p) {
+              var m = partMatrices[p];
+              if (p == 0) {
+                m = TranslateRow0_(RotZ_(m, 90f), -134f);
+              } else if (p == 1) {
+                m = RotX_(RotZ_(RotY_(m, p1[0]), 90f), 90f);
+              } else if (p == 14) {
+                m = TranslateRow0_(RotZ_(m, -90f), -34f);
+              } else if (p == 4) {
+                // 0x801C5534 (ROM 0x0C661C) -> 0x80145060 (ROM 0x046148): left hand (p == 4) has no 180-deg X roll.
+                m = RotZ_(m, -90f);
+              } else if (p == 7) {
+                // 0x801C5534 (ROM 0x0C661C) -> 0x80145074 (ROM 0x04615C): right hand (p == 7) applies 180-deg X roll.
+                m = RotX_(RotZ_(m, -90f), 180f);
+              } else if (p == 10 || p == 13) {
+                m = RotY_(RotZ_(m, 180f), -90f);
+              } else {
+                m = RotX_(RotZ_(m, -90f), -90f);
+              }
+
+              var s = slotRemap_[p];
+              if (isFlipped[s]) {
+                // 0x8011013C (ROM 0x011224): mirrored limb X/Z flip in FinModel space.
+                m = flipMatrix * m;
+              }
+              globalMatrices[s] = m;
+            }
+
+            for (var s = 0; s < 15; ++s) {
+              var matrix = parentInfos[s].ToLocalMatrix(
+                  globalMatrices[s],
+                  globalMatrices,
+                  invParentMatrices,
+                  invParentFrameStamp,
+                  frameStamp);
+
+              matrix.AssertDecompose(out var translation, out var rotation, out _);
+
+              if (s == 2) {
+                clip.HipTranslations.SetKeyframe(f, translation * hipScale);
+              }
+              clip.RotationTracks[s].SetKeyframe(f, rotation);
+            }
+          }
+
+          return scratch;
+        },
+        _ => { });
+  }
+
+  private sealed record ParsedPoseClip(
+      int FrameCount,
+      ushort[] KeyframeTimes,
+      float[][] P1Keyframes,
+      Vector3[][] P2Keyframes,
+      ICombinedVector3Keyframes<Keyframe<Vector3>> HipTranslations,
+      ICombinedQuaternionKeyframes<Keyframe<Quaternion>>[] RotationTracks);
+
+  private sealed class PoseScratch {
+    public readonly float[] P1 = new float[11];
+    public readonly Vector3[] P2 = new Vector3[14];
+    public readonly Matrix4x4[] PartMatrices = new Matrix4x4[15];
+    public readonly Matrix4x4[] GlobalMatrices = new Matrix4x4[15];
+    public readonly Matrix4x4[] InvParentMatrices = new Matrix4x4[15];
+    public readonly int[] InvParentFrameStamp = new int[15];
   }
 
   private static void InterpolatePoseFrame_(
