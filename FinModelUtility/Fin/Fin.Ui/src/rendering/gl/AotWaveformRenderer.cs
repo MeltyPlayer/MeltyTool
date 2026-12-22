@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System.Diagnostics;
+using System.Drawing;
 
 using fin.audio;
 using fin.math;
@@ -10,10 +11,32 @@ using fin.ui.rendering.gl.model;
 namespace fin.ui.rendering.gl;
 
 public sealed class AotWaveformRenderer : IRenderable {
-  private IReadOnlyList<IVertex> vertices_;
-  private IDynamicModelRenderer renderer_;
+  private const int MAX_POINT_COUNT = 1000;
+  private const float TIME_WINDOW_SECONDS = 0.016f;
+  private const float TRIGGER_SEARCH_SECONDS = 0.035f;
+  private const float EDGE_TAPER_FRACTION = 0.12f;
+  private const float PCM_TO_UNIT = 1f / 32768f;
+  private const float MIN_GAIN_PEAK = 0.15f;
+  private const float AGC_ATTACK_TAU_SECONDS = 0.02f;
+  private const float AGC_DECAY_TAU_SECONDS = 0.45f;
 
-  public IAotAudioPlayback<short>? ActivePlayback { get; set; }
+  private IReadOnlyList<IVertex>? vertices_;
+  private IDynamicModelRenderer? renderer_;
+  private readonly Stopwatch frameStopwatch_ = new();
+  private float peakEnvelope_ = MIN_GAIN_PEAK;
+
+  public IAotAudioPlayback<short>? ActivePlayback {
+    get;
+    set {
+      if (ReferenceEquals(field, value)) {
+        return;
+      }
+
+      field = value;
+      this.peakEnvelope_ = MIN_GAIN_PEAK;
+      this.frameStopwatch_.Reset();
+    }
+  }
 
   public int Width { get; set; }
   public float MiddleY { get; set; }
@@ -29,78 +52,59 @@ public sealed class AotWaveformRenderer : IRenderable {
   private void ReleaseUnmanagedResources_() => this.renderer_?.Dispose();
 
   public void Render() {
-    if (this.ActivePlayback?.IsDisposed ?? true) {
+    if ((this.ActivePlayback?.IsDisposed ?? true) || this.Width <= 0) {
+      return;
+    }
+
+    var source = this.ActivePlayback.TypedSource;
+    if (source.LengthInSamples <= 0 || source.Frequency <= 0) {
       return;
     }
 
     if (this.vertices_ == null) {
       var model = ModelImpl.CreateForViewer(
-          new ModelOptions { VertexCount = 1000 });
+          new ModelOptions { VertexCount = MAX_POINT_COUNT });
 
       var material = model.MaterialManager.AddColorMaterial(Color.Red);
       var skin = model.Skin;
 
       this.vertices_ = skin.Vertices;
       var lineStrip = skin.AddMesh().AddLineStrip(this.vertices_);
-          lineStrip.SetMaterial(material);
-          lineStrip.SetLineWidth(1f);
+      lineStrip.SetMaterial(material);
+      lineStrip.SetLineWidth(1f);
 
       this.renderer_ = ModelRenderer.CreateDynamic(model);
     }
 
-    var source = this.ActivePlayback.TypedSource;
+    var pointCount = Math.Clamp(this.Width, 1, this.vertices_.Count - 1);
+    Span<float> waveform = stackalloc float[pointCount + 1];
 
-    var samplesPerPoint = 10;
-    var xPerPoint = 1;
-    var pointCount = Math.Min(this.Width / xPerPoint, this.vertices_.Count - 1);
+    ComputeWaveform(source,
+                    this.ActivePlayback.SampleOffset,
+                    this.ActivePlayback.Looping,
+                    this.peakEnvelope_,
+                    waveform,
+                    out var windowPeak);
 
-    var samplesAcrossWidth = samplesPerPoint * pointCount;
-    var baseSampleOffset
-        = this.ActivePlayback.SampleOffset - samplesAcrossWidth / 2;
+    var dt = this.frameStopwatch_.IsRunning
+        ? Math.Clamp((float) this.frameStopwatch_.Elapsed.TotalSeconds, 0f, 0.1f)
+        : 0.1f;
+    this.frameStopwatch_.Restart();
 
-    var channelCount = source.AudioChannelsType == AudioChannelsType.STEREO
-        ? 2
-        : 1;
+    var targetPeak = MathF.Max(windowPeak, MIN_GAIN_PEAK);
+    var tau = targetPeak >= this.peakEnvelope_
+        ? AGC_ATTACK_TAU_SECONDS
+        : AGC_DECAY_TAU_SECONDS;
+    var alpha = 1f - MathF.Exp(-dt / tau);
+    this.peakEnvelope_ += (targetPeak - this.peakEnvelope_) * alpha;
 
+    var invGain = 1f / this.peakEnvelope_;
     for (var i = 0; i <= pointCount; ++i) {
-      var fraction = MathF.Sin(MathF.PI * (1f * i / pointCount));
+      var taper = GetTukeyTaper_((float) i / pointCount);
+      var normalized = Math.Clamp(waveform[i] * invGain, -1f, 1f);
 
-      float totalSample = 0;
-      for (var s = 0; s < samplesPerPoint; ++s) {
-        var sampleOffset = baseSampleOffset + i * samplesPerPoint + s;
-        sampleOffset = sampleOffset.ModRange(0, source.LengthInSamples);
-
-        while (sampleOffset >= source.LengthInSamples) {
-          sampleOffset -= source.LengthInSamples;
-        }
-
-        for (var c = 0; c < channelCount; ++c) {
-          var sample = source.GetPcm(AudioChannelType.STEREO_LEFT + c,
-                                     sampleOffset);
-          totalSample += sample;
-        }
-      }
-
-      var meanSample = totalSample / (samplesPerPoint * channelCount);
-
-      float shortMin = short.MinValue;
-      float shortMax = short.MaxValue;
-
-      var normalizedShortSample =
-          (meanSample - shortMin) / (shortMax - shortMin);
-
-      var floatMin = -1f;
-      var floatMax = 1f;
-
-      var floatSample =
-          floatMin + normalizedShortSample * (floatMax - floatMin);
-
-      var x = i * xPerPoint;
-      var y = this.MiddleY +
-              this.Amplitude *
-              fraction *
-              MathF.Sign(floatSample) *
-              MathF.Pow(MathF.Abs(floatSample), .8f);
+      var x = (float) i * this.Width / pointCount;
+      var y = this.MiddleY - this.Amplitude * taper * normalized;
       this.vertices_[i].SetLocalPosition(x, y, 0);
     }
 
@@ -112,7 +116,110 @@ public sealed class AotWaveformRenderer : IRenderable {
       }
     }
 
-    this.renderer_.UpdateBuffer();
+    this.renderer_!.UpdateBuffer();
     this.renderer_.Render();
+  }
+
+  internal static void ComputeWaveform(
+      IAotAudioDataSource<short> source,
+      int sampleOffset,
+      bool looping,
+      float currentGainPeak,
+      Span<float> destinationSamples,
+      out float windowPeak) {
+    var isStereo = source.AudioChannelsType == AudioChannelsType.STEREO;
+    var windowSamples = Math.Max(1f, source.Frequency * TIME_WINDOW_SECONDS);
+    var idealStart = sampleOffset - (int) (windowSamples * 0.5f);
+
+    var triggerStart = FindRisingZeroCrossing_(
+        source,
+        idealStart,
+        looping,
+        isStereo,
+        Math.Max(1, (int) (source.Frequency * TRIGGER_SEARCH_SECONDS)),
+        0.02f * MathF.Max(currentGainPeak, MIN_GAIN_PEAK));
+
+    windowPeak = 0f;
+    var pointCount = Math.Max(1, destinationSamples.Length - 1);
+    var sampleStep = windowSamples / pointCount;
+
+    for (var i = 0; i < destinationSamples.Length; ++i) {
+      var exactOffset = triggerStart + i * sampleStep;
+      var i0 = (int) MathF.Floor(exactOffset);
+      var t = exactOffset - i0;
+
+      var s0 = ReadSample_(source, i0, looping, isStereo);
+      var s1 = ReadSample_(source, i0 + 1, looping, isStereo);
+      var sample = s0 + (s1 - s0) * t;
+
+      destinationSamples[i] = sample;
+      var abs = MathF.Abs(sample);
+      if (abs > windowPeak) {
+        windowPeak = abs;
+      }
+    }
+  }
+
+  private static float FindRisingZeroCrossing_(
+      IAotAudioDataSource<short> source,
+      int startOffset,
+      bool looping,
+      bool isStereo,
+      int maxSearchSamples,
+      float hysteresisThreshold) {
+    var armed = false;
+    var prev = ReadSample_(source, startOffset, looping, isStereo);
+    if (prev < -hysteresisThreshold) {
+      armed = true;
+    }
+
+    for (var i = 1; i <= maxSearchSamples; ++i) {
+      var offset = startOffset + i;
+      var curr = ReadSample_(source, offset, looping, isStereo);
+
+      if (curr < -hysteresisThreshold) {
+        armed = true;
+      } else if (armed && prev <= 0f && curr > 0f) {
+        var denom = curr - prev;
+        var frac = denom > 1e-6f ? -prev / denom : 0f;
+        return offset - 1f + frac;
+      }
+
+      prev = curr;
+    }
+
+    return startOffset;
+  }
+
+  private static float ReadSample_(
+      IAotAudioDataSource<short> source,
+      int offset,
+      bool looping,
+      bool isStereo) {
+    if (offset < 0 || offset >= source.LengthInSamples) {
+      if (!looping) {
+        return 0f;
+      }
+
+      offset = offset.Mod0ToMax(source.LengthInSamples);
+    }
+
+    return isStereo
+        ? (source.GetPcm(AudioChannelType.STEREO_LEFT, offset) +
+           source.GetPcm(AudioChannelType.STEREO_RIGHT, offset)) *
+          (0.5f * PCM_TO_UNIT)
+        : source.GetPcm(AudioChannelType.MONO, offset) * PCM_TO_UNIT;
+  }
+
+  private static float GetTukeyTaper_(float u) {
+    if (u < EDGE_TAPER_FRACTION) {
+      return 0.5f * (1f - MathF.Cos(MathF.PI * u / EDGE_TAPER_FRACTION));
+    }
+
+    if (u > 1f - EDGE_TAPER_FRACTION) {
+      return 0.5f * (1f - MathF.Cos(MathF.PI * (1f - u) / EDGE_TAPER_FRACTION));
+    }
+
+    return 1f;
   }
 }
