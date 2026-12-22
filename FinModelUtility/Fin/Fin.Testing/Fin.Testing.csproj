@@ -13,6 +13,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Fin.Ui\Fin.Ui.csproj" />
     <ProjectReference Include="..\Fin\Fin.csproj" />
+    <ProjectReference Include="..\..\..\..\Schema\Schema.Abstractions\Schema.Abstractions.csproj"
+                      AdditionalProperties="Platform=AnyCPU" />
+    <ProjectReference Include="..\..\..\..\Schema\Schema.Types\Schema.Types.csproj"
+                      AdditionalProperties="Platform=AnyCPU" />
     <ProjectReference Include="..\..\..\..\Schema\Schema.Testing\Schema.Testing.csproj"
                       AdditionalProperties="Platform=AnyCPU" />
   </ItemGroup>

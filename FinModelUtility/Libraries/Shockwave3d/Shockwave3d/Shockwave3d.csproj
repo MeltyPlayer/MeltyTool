@@ -6,12 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\..\Schema\Schema\Schema.csproj"
-                      AdditionalProperties="Platform=AnyCPU" />
-    <ProjectReference Include="..\..\..\..\..\Schema\Schema.Abstractions\Schema.Abstractions.csproj"
-                      AdditionalProperties="Platform=AnyCPU" />
-    <ProjectReference Include="..\..\..\..\..\Schema\Schema.Types\Schema.Types.csproj"
-                      AdditionalProperties="Platform=AnyCPU" />
+    <PackageReference Include="schema" Version="0.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\Fin\Fin\Fin.csproj" />
   </ItemGroup>
 </Project>
