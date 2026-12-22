@@ -2,10 +2,10 @@
 
 using fin.archives;
 using fin.io;
-using fin.schema.data;
 using fin.util.streams;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace bar.api;
 
@@ -16,8 +16,14 @@ public sealed record BarRomFileBundle(IReadOnlyTreeFile MainFile)
 ///   Shamelessly stolen from:
 ///   https://github.com/magcius/noclip.website/blob/main/src/BeetleAdventureRacing/Filesystem.ts
 /// </summary>
-public sealed class BarFileTableImporter
+public sealed partial class BarFileTableImporter
     : BSimpleArchiveImporter<BarRomFileBundle> {
+  [BinarySchema]
+  [Magic("FORM")]
+  private sealed partial class FormSection_ : IBinaryDeserializable {
+    [ScopedSize<uint>]
+    public Uvft Data { get; } = new();
+  }
   protected override void BuildHierarchyAndGetFileStream(
       BarRomFileBundle bundle,
       ISet<IReadOnlyStandaloneFile> fileSet,
@@ -38,13 +44,10 @@ public sealed class BarFileTableImporter
 
     var romBr = new SchemaBinaryReader(readStream, Endianness.BigEndian);
 
-    var section = new AutoStringMagicUInt32SizedSection<Uvft>("FORM");
-    section.Read(romBr);
+    var uvft = romBr.ReadNew<FormSection_>().Data;
 
     romBr.Align(0x10);
     var fileDataOffset = romBr.Position;
-
-    var uvft = section.Data;
     foreach (var uvftFileType in uvft.FileTypes) {
       for (var i = 0; i < uvftFileType.Offsets.Length; ++i) {
         var entryOffset = uvftFileType.Offsets[i];

@@ -1,4 +1,5 @@
 using schema.binary;
+using schema.binary.attributes;
 
 namespace hpcos.schema.geo;
 
@@ -7,13 +8,11 @@ namespace hpcos.schema.geo;
 ///   separately, since some of them are stored in the GEO's GDT, and texture
 ///   data is read on demand (see GeoTexture.ToImage()).
 /// </summary>
-public sealed class Geo : IBinaryDeserializable {
-  public GeoHeader Header { get; private set; }
-  public GeoTexture[] Textures { get; private set; }
+[BinarySchema]
+public sealed partial class Geo : IBinaryDeserializable {
+  public GeoHeader Header { get; } = new();
 
-  public void Read(IBinaryReader br) {
-    this.Header = br.ReadNew<GeoHeader>();
-    this.Textures = br.ReadNewsAt<GeoTexture>(this.Header.TexturesOffset,
-                                              this.Header.TextureCount);
-  }
+  [RAtPointer("Header.TexturesOffset")]
+  [RElementCount("Header.TextureCount")]
+  public GeoTexture[] Textures { get; private set; }
 }

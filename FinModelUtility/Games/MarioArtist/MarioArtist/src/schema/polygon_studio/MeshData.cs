@@ -3,47 +3,45 @@ using schema.binary.attributes;
 
 namespace marioartist.schema.polygon_studio;
 
-public sealed class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
+[BinarySchema]
+public sealed partial class MeshData : IBinaryDeserializable, IChildOf<Ma3d1> {
   public Ma3d1 Parent { get; set; }
-  public IReadOnlyList<Mesh> Meshes { get; private set; }
 
-  public void Read(IBinaryReader br) {
-    var header = this.Parent.Header;
+  [RAtPointer("Parent.Header.MeshDataOffset")]
+  private MeshList_ meshes_ { get; } = new();
 
-    br.Position = header.MeshDataOffset;
-    {
-      br.PushBasePositionScope();
+  [Ignore]
+  public IReadOnlyList<Mesh> Meshes => this.meshes_.Meshes;
 
-      var meshes = new Mesh[header.MeshCount];
+  [RLogic]
+  private void ReadTextures_(IBinaryReader br) {
+    br.ScopedReadAt(
+        this.Parent.Header.TextureOffset,
+        () => {
+          br.PushBasePositionScope();
 
-      uint meshOffset = 0;
-      for (var i = 0; i < header.MeshCount; ++i) {
-        br.Position = meshOffset;
-        var mesh = br.ReadNew<Mesh>();
-        meshes[i] = mesh;
-        meshOffset = mesh.NextMeshOffset;
-      }
+          foreach (var mesh in this.Meshes) {
+            br.Position = mesh.TextureOffset;
 
-      this.Meshes = meshes;
+            var textureWidth = 32;
+            var textureHeight = 32 * (int) (mesh.TextureSize / 2048);
 
-      br.PopBasePositionScope();
-    }
+            mesh.Texture = new Argb1555Image(textureWidth, textureHeight);
+            mesh.Texture.Read(br);
+          }
 
-    br.Position = header.TextureOffset;
-    {
-      br.PushBasePositionScope();
+          br.PopBasePositionScope();
+        });
+  }
 
-      foreach (var mesh in this.Meshes) {
-        br.Position = mesh.TextureOffset;
+  [BinarySchema]
+  [BasePositionScope]
+  private sealed partial class MeshList_
+      : IBinaryDeserializable, IChildOf<MeshData> {
+    public MeshData Parent { get; set; }
 
-        var textureWidth = 32;
-        var textureHeight = 32 * (int) (mesh.TextureSize / 2048);
-
-        mesh.Texture = new Argb1555Image(textureWidth, textureHeight);
-        mesh.Texture.Read(br);
-      }
-
-      br.PopBasePositionScope();
-    }
+    [RElementCount("Parent.Parent.Header.MeshCount")]
+    [RNextOffset(nameof(Mesh.NextMeshOffset))]
+    public Mesh[] Meshes { get; private set; } = [];
   }
 }

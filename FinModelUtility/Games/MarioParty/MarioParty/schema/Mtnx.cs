@@ -20,35 +20,30 @@ public sealed partial class Mtnx : IBinaryDeserializable {
   private ushort trackCount_;
   public ushort FrameCount { get; private set; }
 
-  [Ignore]
-  public uint DsOffset { get; private set; }
+  [RIf(nameof(trackCount_), IfCompare.NotEqual, (ushort) 0)]
+  private uint? dsOffset_;
+
+  [RIf(nameof(trackCount_), IfCompare.NotEqual, (ushort) 0)]
+  private uint? keyframesOffset_;
+
+  [RIf(nameof(trackCount_), IfCompare.NotEqual, (ushort) 0)]
+  private uint? dataOffset_;
+
+  [RIf(nameof(trackCount_), IfCompare.NotEqual, (ushort) 0)]
+  [RElementCount(nameof(trackCount_))]
+  private MtnxTrack[]? tracks_;
 
   [Ignore]
-  public uint KeyframesOffset { get; private set; }
+  public uint DsOffset => this.dsOffset_ ?? 0;
 
   [Ignore]
-  public uint DataOffset { get; private set; }
+  public uint KeyframesOffset => this.keyframesOffset_ ?? 0;
 
   [Ignore]
-  public MtnxTrack[] Tracks { get; private set; } = [];
+  public uint DataOffset => this.dataOffset_ ?? 0;
 
-  [RLogic]
-  private void ReadBody_(IBinaryReader br) {
-    if (this.trackCount_ == 0) {
-      return;
-    }
-
-    this.DsOffset = br.ReadUInt32();
-    this.KeyframesOffset = br.ReadUInt32();
-    this.DataOffset = br.ReadUInt32();
-
-    this.Tracks = new MtnxTrack[this.trackCount_];
-    for (var i = 0; i < this.trackCount_; ++i) {
-      var track = new MtnxTrack { Parent = this };
-      track.Read(br);
-      this.Tracks[i] = track;
-    }
-  }
+  [Ignore]
+  public MtnxTrack[] Tracks => this.tracks_ ?? [];
 }
 
 [BinarySchema]
