@@ -30,7 +30,7 @@ internal partial class SizedSectionTests {
 
       var bw = new SchemaBinaryWriter(Endianness.LittleEndian);
       sizedSection.Write(bw);
-      var bytes = await BinarySchemaAssert.GetEndianBinaryWriterBytes(bw);
+      var bytes = await BinarySchemaAssert.GetWriterBytes(bw);
       CollectionAssert.AreEqual(new byte[] { 3, 0, 0, 0, 12, 23, 34 }, bytes);
 
       await BinarySchemaAssert.WritesAndReadsIdentically(sizedSection);
@@ -55,7 +55,7 @@ internal partial class SizedSectionTests {
 
       var bw = new SchemaBinaryWriter(Endianness.LittleEndian);
       sizedSection.Write(bw);
-      var bytes = await BinarySchemaAssert.GetEndianBinaryWriterBytes(bw);
+      var bytes = await BinarySchemaAssert.GetWriterBytes(bw);
       CollectionAssert.AreEqual(new byte[] { 7, 0, 0, 0, 12, 23, 34 }, bytes);
 
       await BinarySchemaAssert.WritesAndReadsIdentically(sizedSection);

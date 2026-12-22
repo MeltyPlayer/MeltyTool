@@ -8,16 +8,16 @@ namespace fin.testing;
 public static class SchemaTesting {
   public static Task<byte[]> GetSchemaBinaryWriterBytes(
       SchemaBinaryWriter bw)
-    => BinarySchemaAssert.GetEndianBinaryWriterBytes(bw);
+    => BinarySchemaAssert.GetWriterBytes(bw);
 
   public static Task WritesAndReadsIdentically<T>(
       T value,
-      Endianness endianess = Endianness.LittleEndian,
+      Endianness endianness = Endianness.LittleEndian,
       bool assertExactEndPositions = true)
       where T : IBinaryConvertible, new()
     => BinarySchemaAssert.WritesAndReadsIdentically(
         value,
-        endianess,
+        endianness,
         assertExactEndPositions);
 
   public static Task WritesAllAndReadsIdentically(
