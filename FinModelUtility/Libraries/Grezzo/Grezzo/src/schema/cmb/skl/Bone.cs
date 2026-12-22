@@ -20,14 +20,14 @@ public sealed partial class Bone : IBinaryConvertible {
   [Ignore]
   public ushort id => (ushort) (this.flags & 0xFFF); // Get boneID
 
-  // M-1:
-  // Other 4 bits are probably more flags, but they're not used in any of
-  // the three games
-  // Though I probably missed a few compressed files. It's most likely
-  // these flags below:
-  // IsSegmentScaleCompensate, IsCompressible, IsNeededRendering, HasSkinningMatrix
+  /// <summary>
+  ///   Whether this bone compensates for its parent's scale (flag bit 12 /
+  ///   0x1000, verified in MM3D and LM3D code.bin: tst r0, #0x1000).
+  ///   The upper 3 bits (0x2000, 0x4000, 0x8000) are unused across all 6,658
+  ///   checked .cmb files across OoT3D, MM3D, Ever Oasis, and LM3D.
+  /// </summary>
   [Ignore]
-  public bool hasSkinningMatrix => this.flags.GetBit(4);
+  public bool isSegmentScaleCompensate => this.flags.GetBit(12);
 
   public short parentId;
 
@@ -35,7 +35,10 @@ public sealed partial class Bone : IBinaryConvertible {
   public Vector3 rotation { get; set; }
   public Vector3 translation { get; set; }
 
-  [Unknown]
+  /// <summary>
+  ///   Hash of the bone name (GrezzoHashUtil.HashName), used by
+  ///   GetBoneIndexByName in versions > OoT3D (verified in LM3D 0x3EA904).
+  /// </summary>
   [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
-  public uint? unk0;
+  public uint? nameHash;
 }

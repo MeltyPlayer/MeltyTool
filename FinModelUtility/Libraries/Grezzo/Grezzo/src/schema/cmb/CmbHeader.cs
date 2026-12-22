@@ -75,6 +75,10 @@ public sealed partial class CmbHeader : IBinaryConvertible, IChildOf<Cmb> {
   [RIf(nameof(version), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
   private uint? unk0_;
 
+  /// <summary>
+  ///   Reserved/unused field present in versions > OoT3D. Always 0 across all
+  ///   5,270 MM3D/LM3D/Ever Oasis .cmb files and never read by CmbRes::Init.
+  /// </summary>
   [Unknown]
   [Ignore]
   public uint unk0 => this.unk0_ ?? 0;

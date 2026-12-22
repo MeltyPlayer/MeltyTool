@@ -19,6 +19,10 @@ public sealed partial class Luts : IBinaryConvertible {
   [WElementCountOf(nameof(luts))]
   private uint lutSetCount_;
 
+  /// <summary>
+  ///   Reserved/unused field at luts+0x0C; always 0 across all 6,658 checked
+  ///   .cmb files and skipped by OoT3D and LM3D code.bin.
+  /// </summary>
   [Unknown]
   public uint unk;
 

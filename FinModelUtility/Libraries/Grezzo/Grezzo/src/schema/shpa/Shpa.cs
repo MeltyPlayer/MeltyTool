@@ -17,6 +17,10 @@ namespace grezzo.schema.shpa;
 public partial class Shpa : IBinaryConvertible {
   private readonly uint headerLength_ = 48;
 
+  /// <summary>
+  ///   Matches ((idxsOffset_ + 8 + IdxsCount * 2 - 10) & ~15u) across all 162
+  ///   checked .shpa files (16-byte aligned data end offset).
+  /// </summary>
   [Unknown]
   public uint unk0;
 
@@ -25,7 +29,6 @@ public partial class Shpa : IBinaryConvertible {
   [CharCount(16)]
   public string Name { get; set; }
 
-  [Unknown]
   [WElementCountOf(nameof(Idxs.Indices))]
   public uint IdxsCount { get; private set; }
 

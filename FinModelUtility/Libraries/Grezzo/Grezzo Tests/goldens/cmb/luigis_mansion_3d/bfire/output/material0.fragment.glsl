@@ -139,7 +139,7 @@ void main() {
   vec4 mergedLightSpecularColor = vec4(0);
   getMergedLightColors(vertexPosition, fragNormal, shininess, mergedLightDiffuseColor, mergedLightSpecularColor);
 
-  vec3 colorComponent = clamp(texture(texture1, uv0).rgb*((ambientLightColor.rgb + mergedLightDiffuseColor.rgb)*vec3(0.4980392)*(cosNormalView > 0.172549 ? (cosNormalView > 0.7098039 ? vec3(cosNormalView*0.2581189 + -0.1332138) : vec3(0.3142336 + -1.0*cosNormalView*0.3722627)) : vec3(1.0 + -1.0*cosNormalView*4.346591)) + (ambientLightColor.rgb + mergedLightDiffuseColor.rgb)*(cosNormalView > 0.7098039 ? vec3(cosNormalView*0.688825 + -0.2889307) : vec3(1.0 + -1.0*cosNormalView*1.127072))) + clamp((ambientLightColor.rgb*vec3(0.8) + mergedLightDiffuseColor.rgb)*texture(texture1, uv0).rgb, 0.0, 1.0), 0.0, 1.0);
+  vec3 colorComponent = clamp(texture(texture1, uv0).rgb*((ambientLightColor.rgb + mergedLightDiffuseColor.rgb)*vec3(0.4980392)*(cosNormalView > 0.172549 ? (cosNormalView > 0.7098039 ? vec3(cosNormalView*0.2583093 + -0.133349) : vec3(0.3142336 + -1.0*cosNormalView*0.3722627)) : vec3(1.0 + -1.0*cosNormalView*4.346591)) + (ambientLightColor.rgb + mergedLightDiffuseColor.rgb)*(cosNormalView > 0.7098039 ? vec3(cosNormalView*0.688825 + -0.2889307) : vec3(1.0 + -1.0*cosNormalView*1.127072))) + clamp((ambientLightColor.rgb*vec3(0.8) + mergedLightDiffuseColor.rgb)*texture(texture1, uv0).rgb, 0.0, 1.0), 0.0, 1.0);
 
   float alphaComponent = (texture(texture2, sphericalReflectionUv).a + scalar_3dsAlpha0)*scalar_3dsAlpha1;
 

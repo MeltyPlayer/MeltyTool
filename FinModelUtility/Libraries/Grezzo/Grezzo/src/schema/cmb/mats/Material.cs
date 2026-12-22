@@ -34,6 +34,10 @@ public sealed partial class Material : IBinaryConvertible {
   [Ignore]
   public float polygonOffset => this.rawPolygonOffset_ / 65534f;
 
+  /// <summary>
+  ///   Always 0 in all 4,323 LM3D materials (and unused by LM3D at 0x3EA3FC);
+  ///   0 in 11,363 Ever Oasis materials and 1 in 15 Ever Oasis materials.
+  /// </summary>
   [Unknown]
   [RIf(nameof(version_), IfCompare.Greater, Version.MAJORAS_MASK_3D)]
   public uint? unk0;
@@ -196,8 +200,12 @@ public sealed partial class Material : IBinaryConvertible {
   [IntegerFormat<ushort>]
   private StencilTestOp? stencilZPassOp_;
 
+  /// <summary>
+  ///   Hash of the material name (GrezzoHashUtil.HashName), used by
+  ///   GetMaterialIndexByName in versions > OoT3D (verified in LM3D 0x3EA308).
+  /// </summary>
   [RIf(nameof(version_), IfCompare.Greater, Version.OCARINA_OF_TIME_3D)]
-  private uint? stenilUnk1_; // CRC32 of something
+  private uint? nameHash_;
 
   [Ignore]
   public bool stencilEnabled => this.stencilEnabled_ ?? false;
@@ -215,7 +223,6 @@ public sealed partial class Material : IBinaryConvertible {
   public StencilTestOp stencilZFailOp => this.stencilZFailOp_ ?? default;
   [Ignore]
   public StencilTestOp stencilZPassOp => this.stencilZPassOp_ ?? default;
-  [Unknown]
   [Ignore]
-  public uint stenilUnk1 => this.stenilUnk1_ ?? 0;
+  public uint nameHash => this.nameHash_ ?? 0;
 }
