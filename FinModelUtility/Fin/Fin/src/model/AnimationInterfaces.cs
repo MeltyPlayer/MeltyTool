@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 using fin.animation.keyframes;
@@ -115,6 +116,10 @@ public partial interface IBoneTracks : IAnimationData {
   ICombinedVector3Keyframes<KeyframeWithTangents<Vector3>>
       UseCombinedTranslationKeyframesWithTangents(int initialCapacity = 0);
 
+  IVector3Interpolatable UseDenseTranslationKeyframes(
+      ReadOnlyMemory<Vector3> frames,
+      float scale = 1f);
+
   // Rotation
   ISeparateQuaternionKeyframes<Keyframe<float>>
       UseSeparateQuaternionKeyframes(int initialCapacity = 0)
@@ -144,6 +149,9 @@ public partial interface IBoneTracks : IAnimationData {
 
   ICombinedQuaternionKeyframes<Keyframe<Quaternion>>
       UseCombinedQuaternionKeyframes(int initialCapacity = 0);
+
+  IQuaternionInterpolatable UseDenseQuaternionKeyframes(
+      ReadOnlyMemory<Quaternion> frames);
 
   ISeparateEulerRadiansKeyframes<Keyframe<float>>
       UseSeparateEulerRadiansKeyframes(int initialCapacity = 0)

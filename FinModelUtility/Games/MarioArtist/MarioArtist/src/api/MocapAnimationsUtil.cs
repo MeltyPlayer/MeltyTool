@@ -4,9 +4,6 @@ using CommunityToolkit.Diagnostics;
 
 using f3dzex2.io;
 
-using fin.animation.keyframes;
-using fin.animation.types.quaternion;
-using fin.animation.types.vector3;
 using fin.io;
 using fin.math.matrix.four;
 using fin.model;
@@ -210,6 +207,55 @@ public static class MocapAnimationsUtil {
             : 458f) /
           458f;
 
+    var rigKey = TstltRigKey.Create(
+        mappedJointIndices_,
+        bones,
+        isFlipped,
+        parentInfos);
+    var cachedClips = cache_.GetOrCreate(
+        animationsDirectory.FullPath,
+        rigKey,
+        () => SolveClips_(
+            animationsDirectory,
+            bones,
+            isFlipped,
+            parentInfos));
+
+    var finAnimationManager = finModel.AnimationManager;
+    foreach (var clip in cachedClips) {
+      var finAnimation = finAnimationManager.AddAnimation();
+      finAnimation.Name = clip.Name;
+      finAnimation.FrameCount = clip.FrameCount;
+      finAnimation.FrameRate = 30;
+
+      foreach (var jointIndex in mappedJointIndices_) {
+        var bone = bones[jointIndex];
+        if (bone == null) {
+          continue;
+        }
+
+        var boneTracks = finAnimation.GetOrCreateBoneTracks(bone);
+        if (jointIndex == (int) JointIndex.HIP && clip.HipTranslations != null) {
+          boneTracks.UseDenseTranslationKeyframes(clip.HipTranslations, hipScale);
+        }
+
+        var rotFrames = clip.RotationsByJoint[jointIndex];
+        if (rotFrames != null) {
+          boneTracks.UseDenseQuaternionKeyframes(rotFrames);
+        }
+      }
+    }
+  }
+
+  private static CachedMocapClip[] SolveClips_(
+      IReadOnlyTreeDirectory animationsDirectory,
+      IReadOnlyBone?[] bones,
+      bool[] isFlipped,
+      BoneParentChainInfo[] parentInfos) {
+    var mocapAnimationFiles = animationsDirectory
+                              .AssertGetExistingSubdir("mocap")
+                              .GetExistingFiles();
+
     var parsedClips = new List<ParsedMocapClip>(36);
 
     foreach (var mocapAnimationFile in mocapAnimationFiles) {
@@ -348,14 +394,8 @@ public static class MocapAnimationsUtil {
           var jointMocapTranslations
               = br.ReadNews<JointMocapData>((int) actualJointMocapTranslationCount);
 
-          var finAnimation = finModel.AnimationManager.AddAnimation();
-          finAnimation.Name
-              = $"{mocapAnimationFile.NameWithoutExtension}_{name}";
-          finAnimation.FrameCount = (int) frameCount;
-          finAnimation.FrameRate = 30;
-
           parsedClips.Add(new ParsedMocapClip(
-                              finAnimation,
+                              $"{mocapAnimationFile.NameWithoutExtension}_{name}",
                               (int) frameCount,
                               scaleValues,
                               rotationValues,
@@ -371,30 +411,28 @@ public static class MocapAnimationsUtil {
     }
 
     if (parsedClips.Count == 0) {
-      return;
+      return [];
     }
 
-    var trackDataByClip = new MocapClipTargets[parsedClips.Count];
+    var hasHip = bones[(int) JointIndex.HIP] != null;
+    var cachedClips = new CachedMocapClip[parsedClips.Count];
     for (var c = 0; c < parsedClips.Count; ++c) {
       var clip = parsedClips[c];
       var frameCount = clip.FrameCount;
-      var finAnimation = clip.FinAnimation;
 
-      ICombinedVector3Keyframes<Keyframe<Vector3>>? hipTranslations = null;
-      var rotationTracks = new ICombinedQuaternionKeyframes<Keyframe<Quaternion>>?[30];
+      var hipTranslations = hasHip ? new Vector3[frameCount] : null;
+      var rotationsByJoint = new Quaternion[30][];
       foreach (var jointIndex in mappedJointIndices_) {
-        var boneTracks = finAnimation.GetOrCreateBoneTracks(bones[jointIndex]!);
-        if (jointIndex == (int) JointIndex.HIP) {
-          hipTranslations = boneTracks.UseCombinedTranslationKeyframes();
-          hipTranslations.EnsureCapacity(frameCount);
+        if (bones[jointIndex] != null) {
+          rotationsByJoint[jointIndex] = new Quaternion[frameCount];
         }
-
-        var rotTrack = boneTracks.UseCombinedQuaternionKeyframes();
-        rotTrack.EnsureCapacity(frameCount);
-        rotationTracks[jointIndex] = rotTrack;
       }
 
-      trackDataByClip[c] = new MocapClipTargets(hipTranslations, rotationTracks);
+      cachedClips[c] = new CachedMocapClip(
+          clip.Name,
+          frameCount,
+          hipTranslations,
+          rotationsByJoint);
     }
 
     var flipMatrix = Matrix4x4.CreateScale(-1, 1, -1);
@@ -405,7 +443,7 @@ public static class MocapAnimationsUtil {
         () => new MocapScratch(),
         (c, loopState, scratch) => {
           var clip = parsedClips[c];
-          var targets = trackDataByClip[c];
+          var cached = cachedClips[c];
           var frameCount = clip.FrameCount;
 
           var stepNodeMatrices = scratch.StepNodeMatrices;
@@ -499,6 +537,11 @@ public static class MocapAnimationsUtil {
             }
 
             foreach (var jointIndex in mappedJointIndices_) {
+              var rotFrames = cached.RotationsByJoint[jointIndex];
+              if (rotFrames == null) {
+                continue;
+              }
+
               var localBoneMatrix = parentInfos[jointIndex].ToLocalMatrix(
                   globalMatrices[jointIndex],
                   globalMatrices,
@@ -511,17 +554,20 @@ public static class MocapAnimationsUtil {
                   out var rotation,
                   out _);
 
-              if (jointIndex == (int) JointIndex.HIP) {
-                targets.HipTranslations!.SetKeyframe(f, translation * hipScale);
+              if (jointIndex == (int) JointIndex.HIP &&
+                  cached.HipTranslations != null) {
+                cached.HipTranslations[f] = translation;
               }
 
-              targets.RotationTracks[jointIndex]!.SetKeyframe(f, rotation);
+              rotFrames[f] = rotation;
             }
           }
 
           return scratch;
         },
         _ => { });
+
+    return cachedClips;
   }
 
   private static T GetFrameValue_<T>(
@@ -538,7 +584,7 @@ public static class MocapAnimationsUtil {
       int FinJointIndex);
 
   private sealed record ParsedMocapClip(
-      IModelAnimation FinAnimation,
+      string Name,
       int FrameCount,
       float[] ScaleValues,
       short[] RotationValues,
@@ -547,9 +593,13 @@ public static class MocapAnimationsUtil {
       JointMocapData[] JointMocapRotations,
       JointMocapData[] JointMocapTranslations);
 
-  private sealed record MocapClipTargets(
-      ICombinedVector3Keyframes<Keyframe<Vector3>>? HipTranslations,
-      ICombinedQuaternionKeyframes<Keyframe<Quaternion>>?[] RotationTracks);
+  private sealed record CachedMocapClip(
+      string Name,
+      int FrameCount,
+      Vector3[]? HipTranslations,
+      Quaternion[]?[] RotationsByJoint);
+
+  private static readonly TstltAnimationCache<CachedMocapClip[]> cache_ = new();
 
   private sealed class MocapScratch {
     public readonly Matrix4x4[] StepNodeMatrices = new Matrix4x4[61];

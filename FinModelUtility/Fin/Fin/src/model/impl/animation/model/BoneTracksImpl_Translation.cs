@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System;
+using System.Numerics;
 
 using fin.animation.interpolation;
 using fin.animation.keyframes;
@@ -96,6 +97,20 @@ public partial class ModelImpl {
                   DefaultValue
                       = Optional.Of(bone.Transform.LocalTranslation),
               });
+
+      this.Translations = keyframes;
+
+      return keyframes;
+    }
+
+    public IVector3Interpolatable UseDenseTranslationKeyframes(
+        ReadOnlyMemory<Vector3> frames,
+        float scale = 1f) {
+      var keyframes = new DenseVector3Keyframes(
+          sharedConfig,
+          frames,
+          scale,
+          Optional.Of(bone.Transform.LocalTranslation));
 
       this.Translations = keyframes;
 

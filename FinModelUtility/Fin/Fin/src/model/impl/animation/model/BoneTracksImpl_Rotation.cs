@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System;
+using System.Numerics;
 
 using fin.animation.interpolation;
 using fin.animation.keyframes;
@@ -152,6 +153,18 @@ public partial class ModelImpl {
                   DefaultValue = Optional.Of(
                       bone.Transform.LocalEulerRadians.Z),
               });
+
+      this.Rotations = keyframes;
+
+      return keyframes;
+    }
+
+    public IQuaternionInterpolatable UseDenseQuaternionKeyframes(
+        ReadOnlyMemory<Quaternion> frames) {
+      var keyframes = new DenseQuaternionKeyframes(
+          sharedConfig,
+          frames,
+          Optional.Of(bone.Transform.LocalRotation));
 
       this.Rotations = keyframes;
 

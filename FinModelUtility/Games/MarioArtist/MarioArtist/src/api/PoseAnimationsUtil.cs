@@ -2,9 +2,6 @@ using System.Numerics;
 
 using f3dzex2.io;
 
-using fin.animation.keyframes;
-using fin.animation.types.quaternion;
-using fin.animation.types.vector3;
 using fin.io;
 using fin.math.matrix.four;
 using fin.math.rotations;
@@ -72,11 +69,6 @@ public static class PoseAnimationsUtil {
       return;
     }
 
-    using var br = romFile.OpenReadAsBinary(Endianness.BigEndian);
-    br.Position = POSE_TABLE_OFFSET_;
-
-    var finAnimationManager = finModel.AnimationManager;
-
     var bones = new IReadOnlyBone[15];
     var isFlipped = new bool[15];
     var slotByBone = new Dictionary<IReadOnlyBone, int>(15);
@@ -95,7 +87,43 @@ public static class PoseAnimationsUtil {
     var hipRestY = bones[2].Transform.WorldMatrix.Translation.Y;
     var hipScale = hipRestY / 400f;
 
+    var rigKey = TstltRigKey.Create(
+        Enumerable.Range(0, 15),
+        bones,
+        isFlipped,
+        parentInfos);
+    var cachedClips = cache_.GetOrCreate(
+        romFile.FullPath,
+        rigKey,
+        () => SolveClips_(romFile, isFlipped, parentInfos));
+
+    var finAnimationManager = finModel.AnimationManager;
+    foreach (var clip in cachedClips) {
+      var finAnimation = finAnimationManager.AddAnimation();
+      finAnimation.Name = clip.Name;
+      finAnimation.FrameCount = clip.FrameCount;
+      finAnimation.FrameRate = 30;
+
+      for (var s = 0; s < 15; ++s) {
+        var boneTracks = finAnimation.GetOrCreateBoneTracks(bones[s]);
+        if (s == 2) {
+          boneTracks.UseDenseTranslationKeyframes(clip.HipTranslations, hipScale);
+        }
+
+        boneTracks.UseDenseQuaternionKeyframes(clip.RotationsBySlot[s]);
+      }
+    }
+  }
+
+  private static CachedPoseClip[] SolveClips_(
+      IReadOnlyTreeFile romFile,
+      bool[] isFlipped,
+      BoneParentChainInfo[] parentInfos) {
+    using var br = romFile.OpenReadAsBinary(Endianness.BigEndian);
+    br.Position = POSE_TABLE_OFFSET_;
+
     var parsedClips = new List<ParsedPoseClip>(POSE_COUNT_);
+    var cachedClips = new List<CachedPoseClip>(POSE_COUNT_);
 
     for (var i = 0; i < POSE_COUNT_; ++i) {
       var keyframeCount = br.ReadUInt16();
@@ -110,23 +138,11 @@ public static class PoseAnimationsUtil {
         continue;
       }
 
-      var finAnimation = finAnimationManager.AddAnimation();
-      finAnimation.Name = $"pose_{i}";
-      finAnimation.FrameCount = frameCount;
-      finAnimation.FrameRate = 30;
-
-      var boneTracks = Array.ConvertAll(
-          bones,
-          b => finAnimation.GetOrCreateBoneTracks(b));
-      var hipTranslations = boneTracks[2].UseCombinedTranslationKeyframes();
-      hipTranslations.EnsureCapacity(frameCount);
-      var rotationTracks = Array.ConvertAll(
-          boneTracks,
-          bt => {
-            var track = bt.UseCombinedQuaternionKeyframes();
-            track.EnsureCapacity(frameCount);
-            return track;
-          });
+      var hipTranslations = new Vector3[frameCount];
+      var rotationTracks = new Quaternion[15][];
+      for (var s = 0; s < 15; ++s) {
+        rotationTracks[s] = new Quaternion[frameCount];
+      }
 
       IoUtils.SplitSegmentedAddress(segmentedAddress0, out _, out var offset0);
       IoUtils.SplitSegmentedAddress(segmentedAddress1, out _, out var offset1);
@@ -163,7 +179,10 @@ public static class PoseAnimationsUtil {
                           frameCount,
                           keyframeTimes,
                           p1Keyframes,
-                          p2Keyframes,
+                          p2Keyframes));
+      cachedClips.Add(new CachedPoseClip(
+                          $"pose_{i}",
+                          frameCount,
                           hipTranslations,
                           rotationTracks));
     }
@@ -176,6 +195,7 @@ public static class PoseAnimationsUtil {
         () => new PoseScratch(),
         (c, loopState, scratch) => {
           var clip = parsedClips[c];
+          var cached = cachedClips[c];
           var frameCount = clip.FrameCount;
           var p1 = scratch.P1;
           var p2 = scratch.P2;
@@ -237,24 +257,32 @@ public static class PoseAnimationsUtil {
               matrix.AssertDecompose(out var translation, out var rotation, out _);
 
               if (s == 2) {
-                clip.HipTranslations.SetKeyframe(f, translation * hipScale);
+                cached.HipTranslations[f] = translation;
               }
-              clip.RotationTracks[s].SetKeyframe(f, rotation);
+              cached.RotationsBySlot[s][f] = rotation;
             }
           }
 
           return scratch;
         },
         _ => { });
+
+    return [.. cachedClips];
   }
 
   private sealed record ParsedPoseClip(
       int FrameCount,
       ushort[] KeyframeTimes,
       float[][] P1Keyframes,
-      Vector3[][] P2Keyframes,
-      ICombinedVector3Keyframes<Keyframe<Vector3>> HipTranslations,
-      ICombinedQuaternionKeyframes<Keyframe<Quaternion>>[] RotationTracks);
+      Vector3[][] P2Keyframes);
+
+  private sealed record CachedPoseClip(
+      string Name,
+      int FrameCount,
+      Vector3[] HipTranslations,
+      Quaternion[][] RotationsBySlot);
+
+  private static readonly TstltAnimationCache<CachedPoseClip[]> cache_ = new();
 
   private sealed class PoseScratch {
     public readonly float[] P1 = new float[11];
