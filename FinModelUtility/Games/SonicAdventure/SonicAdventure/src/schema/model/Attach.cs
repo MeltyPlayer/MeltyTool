@@ -3,8 +3,6 @@ using System.Numerics;
 using schema.binary;
 using schema.binary.attributes;
 
-using sonicadventure.util;
-
 namespace sonicadventure.schema.model;
 
 /// <summary>
@@ -12,10 +10,12 @@ namespace sonicadventure.schema.model;
 ///   https://info.sonicretro.org/SCHG:Sonic_Adventure/Model_Format
 /// </summary>
 [BinarySchema]
-public sealed partial class Attach(uint keyedPointer, uint key)
-    : IKeyedInstance<Attach> {
-  public static Attach New(uint keyedPointer, uint key)
-    => new(keyedPointer, key);
+public sealed partial class Attach : IBinaryDeserializable {
+  [InjectFromContext]
+  private SaKeyContext? keyContext_;
+
+  [Ignore]
+  private uint Key_ => this.keyContext_?.Key ?? 0;
 
   private uint verticesPointer_;
   private uint normalsPointer_;
@@ -28,45 +28,36 @@ public sealed partial class Attach(uint keyedPointer, uint key)
   public float Radius { get; set; }
   private uint null_;
 
-  [Ignore]
-  public Vector3[] Vertices { get; set; }
+  [RAtPointerOrNull(nameof(verticesPointer_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RElementCount(nameof(vertexNormalTotal_))]
+  private Vector3[]? vertices_;
 
-  [Ignore]
+  [RAtPointerOrNull(nameof(normalsPointer_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RElementCount(nameof(vertexNormalTotal_))]
   public Vector3[]? Normals { get; set; }
 
-  [Ignore]
-  public Mesh[] Meshes { get; set; }
+  [RAtPointerOrNull(nameof(meshesPointer_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RElementCount(nameof(meshTotal_))]
+  private Mesh[]? meshes_;
+
+  [RAtPointerOrNull(nameof(materialsPointer_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RElementCount(nameof(materialTotal_))]
+  private Material[]? materials_;
 
   [Ignore]
-  public Material[] Materials { get; set; }
+  public Vector3[] Vertices => this.vertices_ ?? [];
 
-  [RLogic]
-  private void ReadObjects_(IBinaryReader br) {
-    this.Vertices = br.ReadAtPointerOrNull(
-        this.verticesPointer_,
-        key,
-        () => br.ReadVector3s(this.vertexNormalTotal_));
-    this.Normals = br.ReadAtPointerOrNull(
-        this.normalsPointer_,
-        key,
-        () => br.ReadVector3s(this.vertexNormalTotal_));
+  [Ignore]
+  public Mesh[] Meshes => this.meshes_ ?? [];
 
-    this.Meshes = br.ReadAtPointerOrNull(
-        this.meshesPointer_,
-        key,
-        () => {
-          var meshes = new Mesh[this.meshTotal_];
-          for (var i = 0; i < meshes.Length; ++i) {
-            var mesh = new Mesh((uint) (br.Position + key), key);
-            mesh.Read(br);
-            meshes[i] = mesh;
-          }
-
-          return meshes;
-        });
-    this.Materials = br.ReadAtPointerOrNull(
-        this.materialsPointer_,
-        key,
-        () => br.ReadNews<Material>(this.materialTotal_));
-  }
+  [Ignore]
+  public Material[] Materials => this.materials_ ?? [];
 }

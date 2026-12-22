@@ -2,40 +2,37 @@
 using gm.schema.dataWin.chunk.txtr;
 
 using schema.binary;
+using schema.binary.attributes;
 
 namespace gm.schema.dataWin;
 
-public sealed class DataWin : IBinaryDeserializable {
-  public Gen8 Gen8 { get; set; }
-  public Sprt Sprt { get; set; }
-  public Txtr Txtr { get; set; }
+[BinarySchema]
+[Magic("FORM")]
+public sealed partial class DataWin : IBinaryDeserializable {
+  private uint formSize_;
 
-  public void Read(IBinaryReader br) {
-    br.AssertString("FORM");
-    var formSize = br.ReadInt32();
+  [RScopedSize(nameof(formSize_))]
+  private DataWinBody_ Body { get; } = new();
 
-    while (!br.Eof) {
-      var chunkType = br.ReadString(4);
-      var chunkSize = br.ReadInt32();
+  [Ignore]
+  public Gen8 Gen8 => this.Body.Gen8!;
 
-      var baseOffset = br.Position;
+  [Ignore]
+  public Sprt Sprt => this.Body.Sprt!;
 
-      switch (chunkType) {
-        case "GEN8": {
-          this.Gen8 = br.ReadNew<Gen8>();
-            break;
-        }
-        case "SPRT": {
-          this.Sprt = br.ReadNew<Sprt>();
-          break;
-        }
-        case "TXTR": {
-          this.Txtr = br.ReadNew<Txtr>();
-          break;
-        }
-      }
+  [Ignore]
+  public Txtr Txtr => this.Body.Txtr!;
 
-      br.Position = baseOffset + chunkSize;
-    }
+  [BinarySchema]
+  [Chunks(typeof(string), SizeType = IntegerType.UInt32, TagCharCount = 4)]
+  private sealed partial class DataWinBody_ : IBinaryDeserializable {
+    [ChunkCase("GEN8")]
+    public Gen8? Gen8 { get; set; }
+
+    [ChunkCase("SPRT")]
+    public Sprt? Sprt { get; set; }
+
+    [ChunkCase("TXTR")]
+    public Txtr? Txtr { get; set; }
   }
 }

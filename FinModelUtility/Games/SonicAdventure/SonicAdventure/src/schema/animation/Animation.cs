@@ -1,35 +1,28 @@
 using schema.binary;
 using schema.binary.attributes;
 
-using sonicadventure.util;
+using sonicadventure.schema.model;
 
 namespace sonicadventure.schema.animation;
 
 [BinarySchema]
-public sealed partial class Animation(uint keyedPointer, uint key)
-    : IKeyedInstance<Animation> {
-  public static Animation New(uint keyedPointer, uint key)
-    => new(keyedPointer, key);
+public sealed partial class Animation : IBinaryDeserializable {
+  [InjectFromContext]
+  private SaKeyContext? keyContext_;
+
+  [Ignore]
+  private uint Key_ => this.keyContext_?.Key ?? 0;
 
   public uint ObjectKeyedPointer { get; set; }
 
   private uint dataOffset_;
 
-  [Ignore]
+  [RAtPointer(nameof(dataOffset_), PointerOriginMember = nameof(Key_))]
   public AnimationData Data { get; private set; }
-
-  [RLogic]
-  private void ReadData_(IBinaryReader br) {
-    this.Data = br.ReadAtPointer<AnimationData>(this.dataOffset_, key);
-  }
 }
 
 [BinarySchema]
-public sealed partial class AnimationData(uint keyedPointer, uint key)
-    : IKeyedInstance<AnimationData> {
-  public static AnimationData New(uint keyedPointer, uint key)
-    => new(keyedPointer, key);
-
+public sealed partial class AnimationData : IBinaryDeserializable {
   private uint frameDataOffset_ { get; set; }
   public uint FrameCount { get; set; }
   public ushort Flags { get; set; }

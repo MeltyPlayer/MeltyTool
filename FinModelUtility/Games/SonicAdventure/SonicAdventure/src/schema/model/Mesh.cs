@@ -5,8 +5,6 @@ using fin.schema.vector;
 using schema.binary;
 using schema.binary.attributes;
 
-using sonicadventure.util;
-
 namespace sonicadventure.schema.model;
 
 public enum PolyType {
@@ -21,8 +19,12 @@ public enum PolyType {
 ///   https://info.sonicretro.org/SCHG:Sonic_Adventure/Model_Format
 /// </summary>
 [BinarySchema]
-public sealed partial class Mesh(uint keyedPointer, uint key) : IKeyedInstance<Mesh> {
-  public static Mesh New(uint keyedPointer, uint key) => new(keyedPointer, key);
+public sealed partial class Mesh : IBinaryDeserializable {
+  [InjectFromContext]
+  private SaKeyContext? keyContext_;
+
+  [Ignore]
+  private uint Key_ => this.keyContext_?.Key ?? 0;
 
   public ushort PolyTypeAndMaterialId { get; set; }
 
@@ -34,7 +36,7 @@ public sealed partial class Mesh(uint keyedPointer, uint key) : IKeyedInstance<M
   public PolyType PolyType
     => (PolyType) this.PolyTypeAndMaterialId.ExtractFromRight(14, 2);
 
-  public ushort PolyCount { get; set; }
+  public ushort PolyCount { get; private set; }
 
   private uint polyOffset_;
   private uint pAttrOffset_;
@@ -44,42 +46,56 @@ public sealed partial class Mesh(uint keyedPointer, uint key) : IKeyedInstance<M
   private uint unused_;
 
   [Ignore]
-  public IPoly[] Polys { get; private set; }
+  private bool IsStrip_
+    => this.PolyType is PolyType.TRIANGLE_STRIP1 or PolyType.TRIANGLE_STRIP2;
+
+  [RAtPointerOrNull(nameof(polyOffset_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RIf(nameof(PolyType), IfCompare.Equal, PolyType.TRIANGLES)]
+  [RElementCount(nameof(PolyCount))]
+  private TrianglesPoly[]? trianglesPolys_;
+
+  [RAtPointerOrNull(nameof(polyOffset_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RIf(nameof(PolyType), IfCompare.Equal, PolyType.QUADS)]
+  [RElementCount(nameof(PolyCount))]
+  private QuadsPoly[]? quadsPolys_;
+
+  [RAtPointerOrNull(nameof(polyOffset_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RIf(nameof(IsStrip_))]
+  [RElementCount(nameof(PolyCount))]
+  private TriangleStripPoly[]? triangleStripPolys_;
 
   [Ignore]
-  public Argb32[]? VertexColors { get; private set; }
+  public IPoly[] Polys
+    => this.trianglesPolys_ ??
+       (IPoly[]?) this.quadsPolys_ ??
+       this.triangleStripPolys_ ??
+       [];
 
   [Ignore]
-  public Vector2s[]? Uvs { get; private set; }
-
-  [RLogic]
-  private void ReadPolys_(IBinaryReader br) {
-    this.Polys = br.ReadAtPointerOrNull(
-        this.polyOffset_,
-        key,
-        () => this.PolyType switch {
-            PolyType.TRIANGLES
-                => (IPoly[]) br.ReadNews<TrianglesPoly>(this.PolyCount),
-            PolyType.QUADS
-                => br.ReadNews<QuadsPoly>(this.PolyCount),
-            PolyType.TRIANGLE_STRIP1 or PolyType.TRIANGLE_STRIP2
-                => br.ReadNews<TriangleStripPoly>(this.PolyCount),
-        });
-
-    var vertexCount = this.Polys switch {
-        TrianglesPoly[] => 3 * this.PolyCount,
-        QuadsPoly[]     => 4 * this.PolyCount,
-        TriangleStripPoly[] triangleStripPolys => triangleStripPolys.Sum(
-            t => t.NumStrips),
+  private int VertexCount_
+    => this.PolyType switch {
+        PolyType.TRIANGLES => 3 * this.PolyCount,
+        PolyType.QUADS => 4 * this.PolyCount,
+        PolyType.TRIANGLE_STRIP1 or PolyType.TRIANGLE_STRIP2 =>
+            (this.triangleStripPolys_ ?? []).Sum(t => t.NumStrips),
+        _ => 0,
     };
 
-    this.VertexColors = br.ReadAtPointerOrNull(
-        this.vertexColorsOffset_,
-        key,
-        () => br.ReadNews<Argb32>(vertexCount));
-    this.Uvs = br.ReadAtPointerOrNull(
-        this.uvsOffset_,
-        key,
-        () => br.ReadNews<Vector2s>(vertexCount));
-  }
+  [RAtPointerOrNull(nameof(vertexColorsOffset_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RElementCount(nameof(VertexCount_))]
+  public Argb32[]? VertexColors { get; private set; }
+
+  [RAtPointerOrNull(nameof(uvsOffset_),
+                     PointerOriginMember = nameof(Key_),
+                     NullIfZeroResolved = true)]
+  [RElementCount(nameof(VertexCount_))]
+  public Vector2s[]? Uvs { get; private set; }
 }

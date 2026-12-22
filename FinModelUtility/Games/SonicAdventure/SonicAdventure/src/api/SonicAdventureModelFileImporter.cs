@@ -12,6 +12,7 @@ using fin.util.asserts;
 using fin.util.sets;
 
 using schema.binary;
+using schema.binary.attributes;
 
 using sonicadventure.schema.model;
 
@@ -19,7 +20,7 @@ using Object = sonicadventure.schema.model.Object;
 
 namespace sonicadventure.api;
 
-public sealed class SonicAdventureModelFileImporter
+public sealed partial class SonicAdventureModelFileImporter
     : IModelImporter<SonicAdventureModelFileImporter, SonicAdventureModelFileBundle> {
   public IModel Import(SonicAdventureModelFileBundle fileBundle) {
     using var fs = fileBundle.ModelFile.OpenRead();
@@ -27,9 +28,9 @@ public sealed class SonicAdventureModelFileImporter
 
     var br = new SchemaBinaryReader(fs, Endianness.LittleEndian);
 
-    var key = fileBundle.ModelFileKey;
-    var saRootObj = new Object(fileBundle.ModelFileOffset + key, key);
-    saRootObj.Read(br);
+    var saRootReader = new SaModelRoot_(fileBundle.ModelFileKey);
+    saRootReader.Read(br);
+    var saRootObj = saRootReader.Root;
 
     var files = fileBundle.ModelFile.AsFileSet();
     files.Add(fileBundle.TextureFile);
@@ -225,5 +226,14 @@ public sealed class SonicAdventureModelFileImporter
         default: throw new ArgumentOutOfRangeException();
       }
     }
+  }
+
+  [BinarySchema]
+  private sealed partial class SaModelRoot_(uint key) : IBinaryDeserializable {
+    [Ignore]
+    [ProvideToContext]
+    public SaKeyContext KeyContext { get; } = new(key);
+
+    public Object Root { get; } = new();
   }
 }

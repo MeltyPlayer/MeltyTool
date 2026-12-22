@@ -1,35 +1,54 @@
-﻿using schema.binary;
+﻿using fin.image;
+
+using schema.binary;
+using schema.binary.attributes;
 
 namespace ttyd.schema.tpl;
 
-public sealed class Tpl : IBinaryDeserializable {
-  public IReadOnlyList<TplTexture> Textures { get; private set; }
+[BinarySchema]
+public sealed partial class Tpl : IBinaryDeserializable {
+  private readonly TplHeader header_ = new();
 
-  public void Read(IBinaryReader br) {
-      var header = br.ReadNew<TplHeader>();
+  [SkipToPosition(nameof(header_.HeaderSize))]
+  [RElementCount(nameof(header_.NumTextures))]
+  private TplTextureEntry_[] entries_ = [];
 
-      br.Position = header.HeaderSize;
-      var textureOffsets = br.ReadNews<TplTextureOffsets>(header.NumTextures);
+  [Ignore]
+  public IReadOnlyList<TplTexture> Textures
+    => this.entries_
+           .Select(e => new TplTexture {
+               Header = e.Body.Header,
+               Palette = null,
+               Image = e.Body.Image,
+           })
+           .ToArray();
 
-      var textures = new List<TplTexture>();
-      foreach (var textureOffset in textureOffsets) {
-        br.Position = textureOffset.HeaderOffset;
-        var textureHeader = br.ReadNew<TplTextureHeader>();
+  [BinarySchema]
+  private sealed partial class TplTextureEntry_ : IBinaryDeserializable {
+    private uint headerOffset_;
+    private uint paletteOffset_;
 
-        br.Position = textureHeader.DataOffset;
-        var image = new TplImageReader(
-                textureHeader.Width,
-                textureHeader.Height,
-                textureHeader.Format)
-            .ReadImage(br);
+    [RAtPointer(nameof(headerOffset_))]
+    public TplTextureBody_ Body { get; } = new();
+  }
 
-        textures.Add(new TplTexture {
-            Header = textureHeader,
-            Palette = null,
-            Image = image,
-        });
-      }
+  [BinarySchema]
+  private sealed partial class TplTextureBody_ : IBinaryDeserializable {
+    [ProvideToContext]
+    public TplTextureHeader Header { get; } = new();
 
-      this.Textures = textures;
-    }
+    [RAtPointer(nameof(Header.DataOffset))]
+    [BinaryConverter<TplImageConverter_>]
+    public IImage Image { get; private set; } = null!;
+  }
+
+  private readonly struct TplImageConverter_(
+      [InjectFromContext] TplTextureHeader header) : IBinaryConverter<IImage> {
+    public IImage Read(IBinaryReader br)
+      => new TplImageReader(header.Width, header.Height, header.Format)
+          .ReadImage(br);
+
+    public void Write(IBinaryWriter bw, IImage value)
+      => throw new NotImplementedException();
+  }
 }

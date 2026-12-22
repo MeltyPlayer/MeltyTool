@@ -25,30 +25,32 @@ public sealed partial class Fac1Data : IBinaryDeserializable {
   public Face[] Faces { get; set; }
 }
 
-public sealed class Face : IBinaryConvertible {
-  public VtxEntry[] VtxEntries { get; set; }
+[BinarySchema]
+public sealed partial class Face : IBinaryDeserializable {
+  private byte faceType_;
+
+  [RIf(nameof(faceType_), IfCompare.Equal, (byte) 0x30)]
+  [FixedSize(6)]
+  private EmptySkip_? skip_;
+
+  [Ignore]
+  private int VtxEntryCount_ => this.faceType_ is 0x35 ? 4 : 3;
+
+  [RIf(nameof(faceType_), IfCompare.NotEqual, (byte) 0x30)]
+  [RElementCount(nameof(VtxEntryCount_))]
+  private VtxEntry[]? vtxEntries_;
+
+  [Ignore]
+  public VtxEntry[] VtxEntries => this.vtxEntries_ ?? [];
+
   public short MaterialIndex { get; set; }
   public short AtrIndex { get; set; }
 
   [Unknown]
   public byte Unk { get; set; }
 
-  public void Read(IBinaryReader br) {
-    var faceType = br.ReadByte();
-
-    if (faceType == 0x30) {
-      br.Position += 6;
-    } else {
-      var vtxEntryCount = faceType is 0x35 ? 4 : 3;
-      this.VtxEntries = br.ReadNews<VtxEntry>(vtxEntryCount);
-    }
-
-    this.MaterialIndex = br.ReadInt16();
-    this.AtrIndex = br.ReadInt16();
-    this.Unk = br.ReadByte();
-  }
-
-  public void Write(IBinaryWriter bw) => throw new NotImplementedException();
+  [BinarySchema]
+  private sealed partial class EmptySkip_ : IBinaryDeserializable { }
 }
 
 [BinarySchema]

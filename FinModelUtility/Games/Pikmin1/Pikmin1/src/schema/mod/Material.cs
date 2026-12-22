@@ -443,35 +443,42 @@ public enum MaterialFlags : uint {
   HIDDEN = 0x10000,
 }
 
-public record Material : IBinaryConvertible {
-  public MaterialFlags flags = 0;
+[BinarySchema]
+public sealed partial record Material : IBinaryDeserializable {
+  public MaterialFlags flags { get; private set; } = 0;
 
   [Unknown]
   public int unknown1 = 0;
 
-  public uint TevGroupId = 0;
-  public readonly PolygonColorInfo ColorInfo = new();
+  private Rgba32 initialDiffuseColour_;
+
+  [RIfFlag(nameof(flags), MaterialFlags.ENABLED)]
+  private uint? tevGroupId_;
+
+  [RIfFlag(nameof(flags), MaterialFlags.ENABLED)]
+  private PolygonColorInfo? colorInfo_;
+
+  [RIfFlag(nameof(flags), MaterialFlags.ENABLED)]
   public LightingInfo? LightingInfo { get; private set; }
-  public readonly PeInfo peInfo = new();
-  public readonly TextureInfo texInfo = new();
 
-  public void Read(IBinaryReader br) {
-    this.flags = (MaterialFlags) br.ReadUInt32();
-    this.unknown1 = br.ReadInt32();
-    this.ColorInfo.DiffuseColour.Read(br);
+  [RIfFlag(nameof(flags), MaterialFlags.ENABLED)]
+  private PeInfo? peInfo_;
 
-    if (this.flags.CheckFlag(MaterialFlags.ENABLED)) {
-      this.TevGroupId = br.ReadUInt32();
-      this.ColorInfo.Read(br);
-      this.LightingInfo = br.ReadNew<LightingInfo>();
-      this.peInfo.Read(br);
-      this.texInfo.Read(br);
-    }
-  }
+  [RIfFlag(nameof(flags), MaterialFlags.ENABLED)]
+  private TextureInfo? texInfo_;
 
-  public void Write(IBinaryWriter bw) {
-    throw new NotImplementedException();
-  }
+  [Ignore]
+  public uint TevGroupId => this.tevGroupId_ ?? 0;
+
+  [Ignore]
+  public PolygonColorInfo ColorInfo
+    => this.colorInfo_ ??= new() { DiffuseColour = this.initialDiffuseColour_ };
+
+  [Ignore]
+  public PeInfo peInfo => this.peInfo_ ??= new();
+
+  [Ignore]
+  public TextureInfo texInfo => this.texInfo_ ??= new();
 
   public override string ToString()
     => $"[{this.flags}] --> lightingFlags:{this.LightingInfo.Flags.RawValue}, peFlags:{this.peInfo.Flags}, writeDepth:{this.peInfo.WriteNewIntoBuffer}, priority:{this.unknown1}";
