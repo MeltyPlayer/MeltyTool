@@ -115,7 +115,7 @@ public sealed class SimpleModelRenderComponent : IModelRenderComponent {
     MeshVisibilityService.OnMeshVisibilityChanged
         -= this.OnMeshVisibilityChanged_;
     this.SkeletonRenderer?.Dispose();
-    this.modelRenderer_.Dispose();
+    this.modelRenderer_?.Dispose();
     this.TextureSwapManager.Dispose();
   }
 

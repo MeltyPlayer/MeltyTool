@@ -1,8 +1,11 @@
 ﻿namespace sm64.src {
   class AssemblyReader {
-    public List<JAL_CALL> findJALsInFunction(uint RAMFunc, uint RAMtoROM) {
+    public List<JAL_CALL> findJALsInFunction(
+        uint RAMFunc,
+        uint RAMtoROM,
+        byte[]? romBytes = null) {
       List<JAL_CALL> calls = [];
-      List<Instruction> inst = this.ReadFunction(RAMFunc, RAMtoROM);
+      List<Instruction> inst = this.ReadFunction(RAMFunc, RAMtoROM, romBytes);
       uint a0 = 0, a1 = 0, a2 = 0, a3 = 0;
       uint jal_addr = 0;
       bool addNextTime = false;
@@ -127,14 +130,21 @@
       return calls;
     }
 
-    public List<Instruction> ReadFunction(uint RAMAddr, uint RAMtoROM) {
+    public List<Instruction> ReadFunction(
+        uint RAMAddr,
+        uint RAMtoROM,
+        byte[]? romBytes = null) {
       List<Instruction> instructions = [];
-      ROM rom = ROM.Instance;
+      romBytes ??= ROM.Instance.Bytes;
       uint ROM_OFFSET = RAMAddr - RAMtoROM;
       uint offset = ROM_OFFSET;
       int end = 0x8000;
       while (end > 0) {
-        Instruction cur = this.parseInstruction(rom.readWordUnsigned(offset));
+        uint word = (uint) ((romBytes[offset] << 24) |
+                            (romBytes[offset + 1] << 16) |
+                            (romBytes[offset + 2] << 8) |
+                            romBytes[offset + 3]);
+        Instruction cur = this.parseInstruction(word);
         offset += 4;
         end--;
         if (cur.opCode == OPCODE.JR && cur.gp_1 == GP_REGISTER.RA)

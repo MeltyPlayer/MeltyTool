@@ -5,7 +5,7 @@ using fin.io;
 using fin.math.rotations;
 using fin.model;
 using fin.scene;
-using fin.util.sets;
+using fin.util.enumerables;
 
 using sm64.LevelInfo;
 using sm64.Scripts;
@@ -13,14 +13,17 @@ using sm64.Scripts;
 namespace sm64.api;
 
 public sealed class Sm64LevelSceneFileBundle(
-    IReadOnlyTreeFile sm64Rom,
-    IReadOnlyTreeFile levelFile,
-    LevelId levelId)
+    IReadOnlyTreeFile levelManifestFile,
+    IReadOnlyTreeDirectory extractedRoot,
+    LevelId levelId,
+    IReadOnlyList<IReadOnlyStandaloneFile> dependencyFiles)
     : ISceneFileBundle {
-  public IReadOnlyTreeFile MainFile => levelFile;
-
-  public IReadOnlyTreeFile Sm64Rom => sm64Rom;
+  public IReadOnlyTreeFile MainFile => levelManifestFile;
+  public IReadOnlyTreeDirectory ExtractedRoot => extractedRoot;
   public LevelId LevelId => levelId;
+
+  public IEnumerable<IReadOnlyStandaloneFile> Files
+    => levelManifestFile.Yield().Concat(dependencyFiles);
 }
 
 public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBundle> {
@@ -29,7 +32,7 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
 
     var finScene = new SceneImpl {
         FileBundle = levelModelFileBundle,
-        Files = levelModelFileBundle.Sm64Rom.AsFileSet()
+        Files = levelModelFileBundle.Files.ToHashSet(),
     };
 
     var lazyModelDictionary =
@@ -48,6 +51,7 @@ public sealed class Sm64LevelSceneImporter : ISceneImporter<Sm64LevelSceneFileBu
               }
 
               if (Sm64IdleAnimationReader.TryReadIdlePose(
+                      sm64Level.Memory,
                       animTable,
                       animIndex,
                       areaId ?? sm64Model.GeoAreaId,

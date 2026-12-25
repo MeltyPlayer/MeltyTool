@@ -30,10 +30,21 @@
     public ObjectComboEntry(string name,
                             byte modelId,
                             uint modelSegAddress,
-                            uint behavior) {
+                            uint behavior)
+        : this(name,
+               modelId,
+               modelSegAddress,
+               behavior,
+               Globals.getBehaviorNameEntryFromSegAddress(behavior).Name) {}
+
+    public ObjectComboEntry(string name,
+                            byte modelId,
+                            uint modelSegAddress,
+                            uint behavior,
+                            string behaviorName) {
       this.name = name;
       this.behavior = behavior;
-      this.behavior_name = Globals.getBehaviorNameEntryFromSegAddress(behavior).Name;
+      this.behavior_name = behaviorName;
       this.modelCombo = new ModelCombo(modelId, modelSegAddress);
     }
 

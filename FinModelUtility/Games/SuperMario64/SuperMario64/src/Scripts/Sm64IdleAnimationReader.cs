@@ -3,6 +3,7 @@ using System.Numerics;
 
 using f3dzex2.io;
 
+using sm64.memory;
 using sm64.Scripts;
 
 namespace sm64;
@@ -28,7 +29,7 @@ public static class Sm64IdleAnimationReader {
     }
 
     var foundAnimIndex = -1;
-    foreach (var cmd in sm64Object.ParseBehavior()) {
+    foreach (var cmd in sm64Object.ParseBehavior(sm64Object.level?.Memory)) {
       var data = cmd.data;
       if (data.Length < 8) {
         continue;
@@ -54,6 +55,7 @@ public static class Sm64IdleAnimationReader {
   }
 
   public static bool TryReadIdlePose(
+      IReadOnlySm64Memory memory,
       uint animTableSegmentedAddress,
       int animIndex,
       byte? areaId,
@@ -65,12 +67,12 @@ public static class Sm64IdleAnimationReader {
     }
 
     var tableEntryAddr = animTableSegmentedAddress + (uint) (animIndex * 4);
-    if (!TryGetSegmentSpan_(tableEntryAddr, areaId, 4, out var tableSpan)) {
+    if (!Sm64AnimationReader.TryGetSegmentSpan_(memory, tableEntryAddr, areaId, 4, out var tableSpan)) {
       return false;
     }
 
     var animSegAddr = BinaryPrimitives.ReadUInt32BigEndian(tableSpan);
-    if (!TryGetSegmentSpan_(animSegAddr, areaId, 24, out var headerSpan)) {
+    if (!Sm64AnimationReader.TryGetSegmentSpan_(memory, animSegAddr, areaId, 24, out var headerSpan)) {
       return false;
     }
 
@@ -83,8 +85,8 @@ public static class Sm64IdleAnimationReader {
     var indexSegAddr = BinaryPrimitives.ReadUInt32BigEndian(
         headerSpan.Slice(16, 4));
 
-    if (!TryGetSegmentSpan_(indexSegAddr, areaId, 12, out var indexSpan) ||
-        !TryGetSegmentSpan_(valuesSegAddr, areaId, 2, out var valuesSpan)) {
+    if (!Sm64AnimationReader.TryGetSegmentSpan_(memory, indexSegAddr, areaId, 12, out var indexSpan) ||
+        !Sm64AnimationReader.TryGetSegmentSpan_(memory, valuesSegAddr, areaId, 2, out var valuesSpan)) {
       return false;
     }
 
@@ -94,71 +96,24 @@ public static class Sm64IdleAnimationReader {
     }
 
     var rootTranslation = new Vector3(
-        ReadChannelValue_(indexSpan, valuesSpan, 0, frame),
-        ReadChannelValue_(indexSpan, valuesSpan, 1, frame),
-        ReadChannelValue_(indexSpan, valuesSpan, 2, frame));
+        Sm64AnimationReader.ReadChannelValue(indexSpan, valuesSpan, 0, frame),
+        Sm64AnimationReader.ReadChannelValue(indexSpan, valuesSpan, 1, frame),
+        Sm64AnimationReader.ReadChannelValue(indexSpan, valuesSpan, 2, frame));
 
     var boneRotations = new Vector3[boneEntryCount];
     const float shortToDegrees = 360f / 65536f;
     for (var b = 0; b < boneEntryCount; ++b) {
       var channelBase = 3 + b * 3;
       boneRotations[b] = new Vector3(
-          ReadChannelValue_(indexSpan, valuesSpan, channelBase + 0, frame) *
+          Sm64AnimationReader.ReadChannelValue(indexSpan, valuesSpan, channelBase + 0, frame) *
           shortToDegrees,
-          ReadChannelValue_(indexSpan, valuesSpan, channelBase + 1, frame) *
+          Sm64AnimationReader.ReadChannelValue(indexSpan, valuesSpan, channelBase + 1, frame) *
           shortToDegrees,
-          ReadChannelValue_(indexSpan, valuesSpan, channelBase + 2, frame) *
+          Sm64AnimationReader.ReadChannelValue(indexSpan, valuesSpan, channelBase + 2, frame) *
           shortToDegrees);
     }
 
     idlePose = new Sm64IdlePose(rootTranslation, boneRotations);
     return true;
-  }
-
-  private static bool TryGetSegmentSpan_(
-      uint segmentedAddress,
-      byte? areaId,
-      int minBytes,
-      out ReadOnlySpan<byte> span) {
-    span = default;
-    if (segmentedAddress == 0) {
-      return false;
-    }
-
-    IoUtils.SplitSegmentedAddress(
-        segmentedAddress,
-        out var segment,
-        out var offset);
-    var data = ROM.Instance.getSegment(segment, areaId);
-    if (data == null || offset + minBytes > data.Length) {
-      return false;
-    }
-
-    span = data.AsSpan((int) offset);
-    return true;
-  }
-
-  private static short ReadChannelValue_(
-      ReadOnlySpan<byte> indexSpan,
-      ReadOnlySpan<byte> valuesSpan,
-      int channel,
-      int frame) {
-    var baseOffset = channel * 4;
-    if (baseOffset + 4 > indexSpan.Length) {
-      return 0;
-    }
-
-    var maxFrames = BinaryPrimitives.ReadUInt16BigEndian(
-        indexSpan.Slice(baseOffset, 2));
-    var valueOffset = BinaryPrimitives.ReadUInt16BigEndian(
-        indexSpan.Slice(baseOffset + 2, 2));
-
-    var valueIndex = valueOffset + (frame < maxFrames ? frame : 0);
-    if (valueIndex * 2 + 2 > valuesSpan.Length) {
-      return 0;
-    }
-
-    return BinaryPrimitives.ReadInt16BigEndian(
-        valuesSpan.Slice(valueIndex * 2, 2));
   }
 }

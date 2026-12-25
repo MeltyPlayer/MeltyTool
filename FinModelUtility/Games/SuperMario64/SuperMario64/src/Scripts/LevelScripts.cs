@@ -27,15 +27,14 @@ namespace sm64.Scripts {
       var sm64Memory = sm64Hardware.Memory;
 
       if (seg == 0) return -1;
-      ROM rom = ROM.Instance;
-      byte[] data = rom.getSegment(seg, null);
+      byte[]? data = sm64Memory.TryGetSegmentData(seg, null);
+      if (data == null) return -1;
       bool end = false;
       int endCmd = 0;
-      while (!end) {
-        //Stopwatch stopWatch = new Stopwatch();
-        //stopWatch.Start();
+      while (!end && off + 2 <= data.Length) {
         byte cmdLen = data[off + 1];
-        byte[] cmd = rom.getSubArray_safe(data, off, cmdLen);
+        if (cmdLen == 0) break;
+        byte[] cmd = getSubArraySafe(data, off, cmdLen);
         //Console.WriteLine(rom.decodeSegmentAddress_safe(seg, off, null).ToString("X8"));
         //rom.printArray(cmd, cmdLen);
         string desc = "Unknown command";
@@ -83,7 +82,7 @@ namespace sm64.Scripts {
                 "Push next level command on script stack and param 0x00000000 onto stack";
             break;
           case 0x0B:
-            CMD_0B(ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
+            CMD_0B(sm64Memory, ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
             alreadyAdded = true;
             break;
           case 0x0C:
@@ -91,11 +90,11 @@ namespace sm64.Scripts {
             alreadyAdded = true;
             break;
           case 0x0D:
-            CMD_0D(ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
+            CMD_0D(sm64Memory, ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
             alreadyAdded = true;
             break;
           case 0x0E:
-            CMD_0E(ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
+            CMD_0E(sm64Memory, ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
             alreadyAdded = true;
             break;
           case 0x0F:
@@ -128,11 +127,11 @@ namespace sm64.Scripts {
                    ") to RAM address 0x" + bytesToInt(cmd, 4, 4).ToString("X8");
             break;
           case 0x17:
-            CMD_17(ref lvl, ref desc, cmd);
+            CMD_17(sm64Memory, ref lvl, ref desc, cmd);
             break;
           case 0x18:
           case 0x1A:
-            CMD_18(ref lvl, ref desc, cmd);
+            CMD_18(sm64Memory, ref lvl, ref desc, cmd);
             break;
           case 0x19:
             desc = "Create Mario head demo (";
@@ -185,13 +184,13 @@ namespace sm64.Scripts {
             desc = "Setup Mario object";
             break;
           case 0x26:
-            CMD_26(ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
+            CMD_26(sm64Memory, ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
             break;
           case 0x27:
-            CMD_27(ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
+            CMD_27(sm64Memory, ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
             break;
           case 0x28:
-            CMD_28(ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
+            CMD_28(sm64Memory, ref lvl, ref desc, cmd, seg, off, sm64Memory.AreaId);
             break;
           case 0x2B: {
             desc = "Mario's default pos = (" +
@@ -202,10 +201,10 @@ namespace sm64.Scripts {
           }
             break;
           case 0x2E:
-            CMD_2E(ref lvl, ref desc, cmd, sm64Memory.AreaId);
+            CMD_2E(sm64Memory, ref lvl, ref desc, cmd, sm64Memory.AreaId);
             break;
           case 0x2F:
-            CMD_2F(ref lvl, ref desc, cmd, sm64Memory.AreaId);
+            CMD_2F(sm64Memory, ref lvl, ref desc, cmd, sm64Memory.AreaId);
             break;
           case 0x30:
             desc = "Show dialog message when level starts; dialog ID = 0x" +
@@ -279,27 +278,37 @@ namespace sm64.Scripts {
             break;
         }
         if (!alreadyAdded)
-          addLSCommandToDump(ref lvl, cmd, seg, off, desc, sm64Memory.AreaId);
-        //stopWatch.Stop();
-        // if(stopWatch.Elapsed.Milliseconds > 1)
-        //    Console.WriteLine("RunTime (CMD "+cmd[0].ToString("X2")+"): " + stopWatch.Elapsed.Milliseconds + "ms");
+          addLSCommandToDump(sm64Memory, ref lvl, cmd, seg, off, desc, sm64Memory.AreaId);
         off += cmdLen;
       }
       return endCmd;
     }
 
-    private static void addLSCommandToDump(ref Level lvl,
-                                           byte[] cmd,
-                                           byte seg,
-                                           uint offset,
-                                           string description,
-                                           byte? areaID) {
+    private static byte[] getSubArraySafe(byte[]? arr, uint offset, int size) {
+      var newArr = new byte[size];
+      if (arr == null || offset >= arr.Length) {
+        return newArr;
+      }
+      var available = (int) Math.Min(size, arr.Length - offset);
+      if (available > 0) {
+        Array.Copy(arr, offset, newArr, 0, available);
+      }
+      return newArr;
+    }
+
+    private static void addLSCommandToDump(
+        IReadOnlySm64Memory memory,
+        ref Level lvl,
+        byte[] cmd,
+        byte seg,
+        uint offset,
+        string description,
+        byte? areaID) {
       ScriptDumpCommandInfo info = new ScriptDumpCommandInfo();
       info.data = cmd;
       info.description = description;
       info.segAddress = (uint) (seg << 24) | offset;
-      info.romAddress =
-          ROM.Instance.decodeSegmentAddress_safe(seg, offset, areaID);
+      info.romAddress = memory.DecodeSegmentAddressSafe(seg, offset, areaID);
       lvl.LevelScriptCommands_ForDump.Add(info);
     }
 
@@ -310,32 +319,35 @@ namespace sm64.Scripts {
         byte[] cmd,
         byte org_seg,
         uint org_off) {
-      ROM rom = ROM.Instance;
+      var memory = sm64Hardware.Memory;
       byte seg = cmd[3];
       uint start = bytesToInt(cmd, 4, 4);
       uint end = bytesToInt(cmd, 8, 4);
       uint off = bytesToInt(cmd, 13, 3);
       desc = "Load segment 0x" + seg.ToString("X2") + " and jump to 0x" +
              seg.ToString("X2") + off.ToString("X6");
-      rom.setSegment(seg, start, end, false, null);
+      memory.TryLoadSegmentFromSource(seg, start, end, false, null);
+
       if (seg == 0x14) {
         desc +=
             " (This gets skipped in Quad64, since it's just the star select screen data)";
-        addLSCommandToDump(ref lvl,
+        addLSCommandToDump(memory,
+                           ref lvl,
                            cmd,
                            org_seg,
                            org_off,
                            desc,
-                           sm64Hardware.Memory.AreaId);
+                           memory.AreaId);
         return;
       }
 
-      addLSCommandToDump(ref lvl,
+      addLSCommandToDump(memory,
+                         ref lvl,
                          cmd,
                          org_seg,
                          org_off,
                          desc,
-                         sm64Hardware.Memory.AreaId);
+                         memory.AreaId);
       parse(sm64Hardware, ref lvl, seg, off);
     }
 
@@ -349,7 +361,8 @@ namespace sm64.Scripts {
       uint off = bytesToInt(cmd, 5, 3);
       desc = "Jump to segment address 0x" + seg.ToString("X2") +
              off.ToString("X6");
-      addLSCommandToDump(ref lvl,
+      addLSCommandToDump(sm64Hardware.Memory,
+                         ref lvl,
                          cmd,
                          currentSeg,
                          currentOff,
@@ -374,7 +387,8 @@ namespace sm64.Scripts {
       uint off = bytesToInt(cmd, 5, 3);
       desc = "Push script stack and jump to address 0x" + seg.ToString("X2") +
              off.ToString("X6");
-      addLSCommandToDump(ref lvl,
+      addLSCommandToDump(sm64Hardware.Memory,
+                         ref lvl,
                          cmd,
                          org_seg,
                          org_off,
@@ -418,7 +432,8 @@ namespace sm64.Scripts {
     }
 
 
-    private static void CMD_0B(ref Level lvl,
+    private static void CMD_0B(IReadOnlySm64Memory sm64Memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte org_seg,
@@ -427,7 +442,7 @@ namespace sm64.Scripts {
       var lvlcheck = bytesToInt(cmd, 4, 4);
       byte operation = cmd[2];
       desc = "Pop stack " + " " + getCondition(operation, lvlcheck, false);
-      addLSCommandToDump(ref lvl, cmd, org_seg, org_off, desc, areaID);
+      addLSCommandToDump(sm64Memory, ref lvl, cmd, org_seg, org_off, desc, areaID);
     }
 
     private static void CMD_0C(IN64Hardware<ISm64Memory> sm64Hardware,
@@ -440,7 +455,8 @@ namespace sm64.Scripts {
       byte operation = cmd[2];
       desc = "Jump to address 0x" + bytesToInt(cmd, 8, 4).ToString("X8") + " " +
              getCondition(operation, lvlcheck, false);
-      addLSCommandToDump(ref lvl,
+      addLSCommandToDump(sm64Hardware.Memory,
+                         ref lvl,
                          cmd,
                          org_seg,
                          org_off,
@@ -456,7 +472,8 @@ namespace sm64.Scripts {
     }
 
 
-    private static void CMD_0D(ref Level lvl,
+    private static void CMD_0D(IReadOnlySm64Memory sm64Memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte org_seg,
@@ -466,10 +483,11 @@ namespace sm64.Scripts {
       byte operation = cmd[2];
       desc = "Push next command to stack and jump " + " " +
              getCondition(operation, lvlcheck, false);
-      addLSCommandToDump(ref lvl, cmd, org_seg, org_off, desc, areaID);
+      addLSCommandToDump(sm64Memory, ref lvl, cmd, org_seg, org_off, desc, areaID);
     }
 
-    private static void CMD_0E(ref Level lvl,
+    private static void CMD_0E(IReadOnlySm64Memory sm64Memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte org_seg,
@@ -479,37 +497,26 @@ namespace sm64.Scripts {
       byte operation = cmd[2];
       desc = "Skip following 0x10 and 0x0F levelscript commands if " + " " +
              getCondition(operation, lvlcheck, true);
-      addLSCommandToDump(ref lvl, cmd, org_seg, org_off, desc, areaID);
+      addLSCommandToDump(sm64Memory, ref lvl, cmd, org_seg, org_off, desc, areaID);
     }
 
-    private static void CMD_17(ref Level lvl, ref string desc, byte[] cmd) {
-      ROM rom = ROM.Instance;
+    private static void CMD_17(ISm64Memory sm64Memory, ref Level lvl, ref string desc, byte[] cmd) {
       byte seg = cmd[3];
       uint start = bytesToInt(cmd, 4, 4);
       uint end = bytesToInt(cmd, 8, 4);
       desc = "Load Segment 0x" + seg.ToString("X2") + " from ROM 0x" +
              start.ToString("X8") + " to 0x" + end.ToString("X8");
-      rom.setSegment(seg, start, end, false, null);
+      sm64Memory.TryLoadSegmentFromSource(seg, start, end, false, null);
     }
 
-    private static void CMD_18(ref Level lvl, ref string desc, byte[] cmd) {
-      ROM rom = ROM.Instance;
+    private static void CMD_18(ISm64Memory sm64Memory, ref Level lvl, ref string desc, byte[] cmd) {
       byte seg = cmd[3];
       uint start = bytesToInt(cmd, 4, 4);
       uint end = bytesToInt(cmd, 8, 4);
       desc = "Load Segment 0x" + seg.ToString("X2") +
              " from compressed MIO0 at ROM addr 0x" + start.ToString("X8") +
              " to 0x" + end.ToString("X8");
-      byte[] MIO0_header = rom.getSubArray_safe(rom.Bytes, start, 0x10);
-      if (bytesToInt(MIO0_header, 0, 4) == 0x4D494F30) // Check MIO0 signature
-      {
-        int compressedOffset = (int) bytesToInt(MIO0_header, 0x8, 4);
-        int uncompressedOffset = (int) bytesToInt(MIO0_header, 0xC, 4);
-        bool isFakeMIO0 =
-            rom.testIfMIO0IsFake(start, compressedOffset, uncompressedOffset);
-        rom.setSegment(seg, start, end, true, isFakeMIO0,
-                       (uint) uncompressedOffset, null);
-      }
+      sm64Memory.TryLoadSegmentFromSource(seg, start, end, true, null);
     }
 
     private static void CMD_1F(IN64Hardware<ISm64Memory> sm64Hardware,
@@ -523,7 +530,7 @@ namespace sm64.Scripts {
 
       sm64Hardware.Memory.AreaId = areaID;
 
-      setAreaSegmented0xE(areaID, data);
+      setAreaSegmented0xE(sm64Hardware.Memory, areaID, data);
 
       desc = "Start area " + areaID + "; Load area geo layout from 0x" +
              seg.ToString("X2") + off.ToString("X6");
@@ -558,18 +565,17 @@ namespace sm64.Scripts {
         ref Level lvl,
         ref string desc,
         byte[] cmd) {
-      ROM rom = ROM.Instance;
       byte modelID = cmd[3];
       var address = bytesToInt(cmd, 4, 4);
       byte seg = cmd[4];
-      uint off = bytesToInt(cmd, 5, 3);
 
       desc = "Define Model ID 0x" + modelID.ToString("X2") +
-             "; Load Fast3D from 0x" + seg.ToString("X2") + off.ToString("X6");
+             "; Load Fast3D from 0x" + seg.ToString("X2") +
+             bytesToInt(cmd, 5, 3).ToString("X6");
 
       Model3DLods newModel = new Model3DLods(sm64Hardware);
 
-      if (rom.getSegment(seg, sm64Hardware.Memory.AreaId) != null) {
+      if (sm64Hardware.Memory.TryGetSegmentData(seg, sm64Hardware.Memory.AreaId) != null) {
         newModel.AddDl(address);
       }
 
@@ -582,7 +588,6 @@ namespace sm64.Scripts {
                                ref Level lvl,
                                ref string desc,
                                byte[] cmd) {
-      ROM rom = ROM.Instance;
       byte modelID = cmd[3];
       byte seg = cmd[4];
       uint off = bytesToInt(cmd, 5, 3);
@@ -594,13 +599,12 @@ namespace sm64.Scripts {
              "; Load Geometry layout from 0x" + seg.ToString("X2") +
              off.ToString("X6");
 
-      //Console.WriteLine("Size of seg 0x"+seg.ToString("X2")+" = " + rom.getSegment(seg).Length);
       Model3DLods newModel = new Model3DLods(sm64Hardware) {
           GeoSegment = seg,
           GeoOffset = off,
           GeoAreaId = sm64Hardware.Memory.AreaId,
       };
-      if (rom.getSegment(seg, sm64Hardware.Memory.AreaId) != null) {
+      if (sm64Hardware.Memory.TryGetSegmentData(seg, sm64Hardware.Memory.AreaId) != null) {
         try {
           new GeoScriptsWrapper().parse(sm64Hardware.Memory,
                                         newModel,
@@ -631,14 +635,13 @@ namespace sm64.Scripts {
         byte[] cmd,
         byte seg,
         uint off) {
-      ROM rom = ROM.Instance;
       Object3D newObj = new Object3D();
-      if (rom.isSegmentMIO0(seg, n64Memory.AreaId)) {
+      if (n64Memory.IsSegmentMio0(seg, n64Memory.AreaId)) {
         newObj.MakeReadOnly();
         newObj.Address = "N/A";
       } else {
         newObj.Address =
-            "0x" + rom.decodeSegmentAddress(seg, off, n64Memory.AreaId).ToString("X");
+            "0x" + n64Memory.DecodeSegmentAddressSafe(seg, off, n64Memory.AreaId).ToString("X");
       }
 
       byte actMask = cmd[2];
@@ -673,20 +676,20 @@ namespace sm64.Scripts {
     }
 
 
-    private static void CMD_26(ref Level lvl,
+    private static void CMD_26(IReadOnlySm64Memory memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte seg,
                                uint off,
                                byte? areaID) {
-      ROM rom = ROM.Instance;
       Warp warp = new Warp(false);
-      if (rom.isSegmentMIO0(seg, areaID)) {
+      if (memory.IsSegmentMio0(seg, areaID)) {
         warp.MakeReadOnly();
         warp.Address = "N/A";
       } else {
         warp.Address =
-            "0x" + rom.decodeSegmentAddress(seg, off, areaID).ToString("X");
+            "0x" + memory.DecodeSegmentAddressSafe(seg, off, areaID).ToString("X");
       }
       warp.WarpFrom_ID = cmd[2];
       warp.WarpTo_LevelID = cmd[3];
@@ -707,20 +710,20 @@ namespace sm64.Scripts {
       }
     }
 
-    private static void CMD_27(ref Level lvl,
+    private static void CMD_27(IReadOnlySm64Memory memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte seg,
                                uint off,
                                byte? areaID) {
-      ROM rom = ROM.Instance;
       Warp warp = new Warp(true);
-      if (rom.isSegmentMIO0(seg, areaID)) {
+      if (memory.IsSegmentMio0(seg, areaID)) {
         warp.MakeReadOnly();
         warp.Address = "N/A";
       } else {
         warp.Address =
-            "0x" + rom.decodeSegmentAddress(seg, off, areaID).ToString("X");
+            "0x" + memory.DecodeSegmentAddressSafe(seg, off, areaID).ToString("X");
       }
       warp.WarpFrom_ID = cmd[2];
       warp.WarpTo_LevelID = cmd[3];
@@ -742,20 +745,20 @@ namespace sm64.Scripts {
       }
     }
 
-    private static void CMD_28(ref Level lvl,
+    private static void CMD_28(IReadOnlySm64Memory memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte seg,
                                uint off,
                                byte? areaID) {
-      ROM rom = ROM.Instance;
       WarpInstant warp = new WarpInstant();
-      if (rom.isSegmentMIO0(seg, areaID)) {
+      if (memory.IsSegmentMio0(seg, areaID)) {
         warp.MakeReadOnly();
         warp.Address = "N/A";
       } else {
         warp.Address =
-            "0x" + rom.decodeSegmentAddress(seg, off, areaID).ToString("X");
+            "0x" + memory.DecodeSegmentAddressSafe(seg, off, areaID).ToString("X");
       }
       warp.TriggerID = cmd[2];
       warp.AreaID = cmd[3];
@@ -773,18 +776,21 @@ namespace sm64.Scripts {
     }
 
     /* Process collision map, Special Objects, and waterboxes. */
-    private static void CMD_2E(ref Level lvl,
+    private static void CMD_2E(IReadOnlySm64Memory memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte? areaID) {
-      ROM rom = ROM.Instance;
       if (cmd.Length < 8)
         return;
       desc = "Load collision, and place special objects from address 0x" +
              bytesToInt(cmd, 4, 4).ToString("X8");
       byte segment = cmd[4];
       uint off = bytesToInt(cmd, 5, 3);
-      byte[] data = rom.getSegment(segment, areaID)!;
+      byte[]? data = memory.TryGetSegmentData(segment, areaID);
+      if (data == null || off + 4 > data.Length) {
+        return;
+      }
       var sub_cmd = (CollisionMapReader.CollisionSubCommand) bytesToInt(data, (int) off, 2);
 
       // Check if the data is actually collision data.
@@ -834,15 +840,15 @@ namespace sm64.Scripts {
             off += 4;
             for (int i = 0; i < num_obj; i++) {
               ushort obj_id = (ushort) bytesToInt(data, (int) off, 2);
-              byte[] entry = getSpecialObjectEntry((byte) obj_id);
+              byte[] entry = lvl.PresetTables.GetSpecialObjectEntry((byte) obj_id);
               uint obj_len = getSpecialObjectLength(obj_id);
               Object3D newObj = new Object3D();
-              if (rom.isSegmentMIO0(segment, areaID)) {
+              if (memory.IsSegmentMio0(segment, areaID)) {
                 newObj.MakeReadOnly();
                 newObj.Address = "N/A";
               } else {
-                newObj.Address = "0x" + rom
-                                        .decodeSegmentAddress(
+                newObj.Address = "0x" + memory
+                                        .DecodeSegmentAddressSafe(
                                             segment, off, areaID)
                                         .ToString("X");
               }
@@ -905,35 +911,11 @@ namespace sm64.Scripts {
       }
     }
 
-    private static void CMD_2F(ref Level lvl,
+    private static void CMD_2F(IReadOnlySm64Memory memory,
+                               ref Level lvl,
                                ref string desc,
                                byte[] cmd,
                                byte? areaID) {
-      ROM rom = ROM.Instance;
-      Console.WriteLine(bytesToInt(cmd, 4, 4).ToString("X8"));
-      byte seg = cmd[4];
-      uint off = bytesToInt(cmd, 5, 3);
-      uint len = lvl.getCurrentArea().collision.getTriangleCount();
-      //byte[] data = rom.getSubArray_safe(rom.getSegment(seg, areaID), off, len);
-      //Console.WriteLine("Num triangles = 0x" + len.ToString("X8") + ": ");
-      //rom.printArray(data);
-    }
-
-    private static byte[] getSpecialObjectEntry(byte presetID) {
-      ROM rom = ROM.Instance;
-      byte[] data = new byte[8];
-      uint offset = Globals.MemoryConstants.SpecialPresetTable;
-      byte got = rom.Bytes[offset];
-      while (got != 0xFF) {
-        if (got == presetID) {
-          Array.Copy(rom.Bytes, offset, data, 0, 8);
-          break;
-        }
-        offset += 8;
-        got = rom.Bytes[offset];
-      }
-
-      return data;
     }
 
     private static uint getSpecialObjectLength(int obj) {
@@ -962,30 +944,28 @@ namespace sm64.Scripts {
 
       desc = "Place macro objects loaded from address 0x" + pos.ToString("X8");
 
-      ROM rom = ROM.Instance;
-      using var br = sm64Memory.OpenAtSegmentedAddress(pos);
+      if (!sm64Memory.TryOpenReaderAt(pos, out var br) || br == null) {
+        return;
+      }
 
+      using var brGuard = br;
       lvl.getCurrentArea().MacroObjects.Clear();
       bool endList = false;
       while (!endList) {
-        //rom.printArray(data, 10);
         var firstAndSecond = br.ReadUInt16();
         uint id = (uint) (firstAndSecond & 0x1FF);
         if (id == 0 || id == 0x1E) break;
         Object3D newObj = new Object3D();
-        if (rom.isSegmentMIO0(cmd[4], sm64Memory.AreaId)) {
+        if (sm64Memory.IsSegmentMio0(cmd[4], sm64Memory.AreaId)) {
           newObj.MakeReadOnly();
           newObj.Address = "N/A";
         } else {
           newObj.Address =
-              "0x" + rom.decodeSegmentAddress(pos, sm64Memory.AreaId)
-                        .ToString("X");
+              "0x" + sm64Memory.DecodeSegmentAddress(pos, sm64Memory.AreaId)
+                               .ToString("X");
         }
 
-        uint table_off = (id - 0x1F) * 8;
-        byte[] entryData =
-            rom.getSubArray_safe(rom.Bytes,
-                                 Globals.MemoryConstants.MacroPresetTable + table_off, 8);
+        byte[] entryData = lvl.PresetTables.GetMacroObjectEntryBytes(id);
         newObj.level = lvl;
         newObj.createdFromLevelScriptCommand = Object3D.FROM_LS_CMD.CMD_39;
         newObj.setBehaviorFromAddress(bytesToInt(entryData, 0, 4));
@@ -1029,7 +1009,10 @@ namespace sm64.Scripts {
                segData[2 + offset] << 8 | segData[3 + offset]) == 0x4BC9189A);
     }
 
-    private static void setAreaSegmented0xE(byte areaID, byte[] segData) {
+    private static void setAreaSegmented0xE(
+        ISm64Memory memory,
+        byte areaID,
+        byte[] segData) {
       if (!isPerAreaBank0E(segData))
         return;
 
@@ -1043,7 +1026,7 @@ namespace sm64.Scripts {
       end = (uint) ((segData[offset] << 24) | (segData[offset + 1] << 16) |
                     (segData[offset + 2] << 8) | segData[offset + 3]);
 
-      ROM.Instance.setSegment(0xE, start, end, false, areaID);
+      memory.TryLoadSegmentFromSource(0xE, start, end, false, areaID);
     }
   }
 }

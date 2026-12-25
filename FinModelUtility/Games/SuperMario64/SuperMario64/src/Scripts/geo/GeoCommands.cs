@@ -80,7 +80,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.BRANCH_AND_STORE;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
 
     [Ignore]
     public bool StoreReturnAddress => true;
@@ -97,7 +97,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.TERMINATE;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
   }
 
   [BinarySchema]
@@ -122,7 +122,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.RETURN_FROM_BRANCH;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
   }
 
   [BinarySchema]
@@ -130,7 +130,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.OPEN_NODE;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
   }
 
   [BinarySchema]
@@ -139,7 +139,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.CLOSE_NODE;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
   }
 
   [BinarySchema]
@@ -185,7 +185,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.START_LAYOUT;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
   }
 
   [BinarySchema]
@@ -206,7 +206,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.SET_RENDER_RANGE;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
 
     public short MinimumDistance { get; set; }
     public short MaximumDistance { get; set; }
@@ -238,8 +238,6 @@ namespace sm64.scripts {
   public sealed partial class GeoTranslateAndRotateCommand
       : IGeoCommandWithDisplayList, IBinaryDeserializable {
     public GeoCommandId Id => GeoCommandId.TRANSLATE_AND_ROTATE;
-
-    private readonly byte padding_ = 0;
 
     /// <summary>
     ///   Determines whether display list is enabled.
@@ -365,7 +363,13 @@ namespace sm64.scripts {
 
     public Vector3s Translation { get; } = new();
 
-    public uint? DisplayListSegmentedAddress { get; set; }
+    public uint DisplayListSegmentedAddress { get; set; }
+
+    [Ignore]
+    uint? IGeoCommandWithDisplayList.DisplayListSegmentedAddress
+      => this.DisplayListSegmentedAddress == 0
+          ? null
+          : this.DisplayListSegmentedAddress;
   }
 
   [BinarySchema]
@@ -399,7 +403,13 @@ namespace sm64.scripts {
     public GeoDrawingLayer DrawingLayer { get; set; }
     private readonly ushort padding_ = 0;
 
-    public uint? DisplayListSegmentedAddress { get; set; }
+    public uint DisplayListSegmentedAddress { get; set; }
+
+    [Ignore]
+    uint? IGeoCommandWithDisplayList.DisplayListSegmentedAddress
+      => this.DisplayListSegmentedAddress == 0
+          ? null
+          : this.DisplayListSegmentedAddress;
   }
 
   [BinarySchema]
@@ -418,7 +428,7 @@ namespace sm64.scripts {
     public GeoCommandId Id => GeoCommandId.OBJECT_LIST;
 
     [IntegerFormat(IntegerType.UInt24)]
-    private readonly uint padding_ = 0;
+    private uint padding_;
   }
 
   [BinarySchema]

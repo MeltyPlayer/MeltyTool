@@ -51,6 +51,8 @@ namespace sm64 {
 
     public ROM_Type Type { get; private set; } = ROM_Type.VANILLA;
 
+    public MemoryConstants LocalMemoryConstants { get; private set; }
+
     public byte[] Bytes { get; private set; }
 
     private void checkROM() {
@@ -79,11 +81,12 @@ namespace sm64 {
         this.Region = ROM_Region.CHINESE_IQUE;
       }
 
-      Globals.MemoryConstants = this.GetMemoryConstantsForRegion_(this.Region);
+      this.LocalMemoryConstants = this.GetMemoryConstantsForRegion_(this.Region);
+      Globals.MemoryConstants = this.LocalMemoryConstants;
 
       this.findAndSetSegment02();
 
-      if (this.Bytes[Globals.MemoryConstants.Segment15.OffsetInRom] == 0x17)
+      if (this.Bytes[this.LocalMemoryConstants.Segment15.OffsetInRom] == 0x17)
         this.Type = ROM_Type.EXTENDED;
       else
         this.Type = ROM_Type.VANILLA;
@@ -153,7 +156,11 @@ namespace sm64 {
 
     public void readFile(string filename) {
       this.Filepath = filename;
-      this.Bytes = File.ReadAllBytes(filename);
+      this.readFromBytes(File.ReadAllBytes(filename));
+    }
+
+    public void readFromBytes(byte[] bytes) {
+      this.Bytes = bytes;
       this.writeMask = new byte[this.Bytes.Length];
       this.checkROM();
     }
@@ -344,15 +351,16 @@ namespace sm64 {
           break;
       }
 
-      func_calls = ar.findJALsInFunction(seg02_init, RAMtoROM);
+      func_calls = ar.findJALsInFunction(seg02_init, RAMtoROM, this.Bytes);
       for (int i = 0; i < func_calls.Count; i++) {
         if (func_calls[i].a0 == 0x2) {
-          Globals.MemoryConstants = Globals.MemoryConstants with {
+          this.LocalMemoryConstants = this.LocalMemoryConstants with {
               Segment2 = new SliceSegmentChunk {
                   OffsetInRom = func_calls[i].a1,
                   Length = func_calls[i].a2 - func_calls[i].a1,
               }
           };
+          Globals.MemoryConstants = this.LocalMemoryConstants;
           if (this.readWordUnsigned(func_calls[i].a1) == 0x4D494F30) {
             seg.IsMIO0 = true;
             this.Seg02_isFakeMIO0 = this.testIfMIO0IsFake(
@@ -402,6 +410,60 @@ namespace sm64 {
         {"[SC3] End Cake Picture", 0x19},
         {"[SlC] Peach's Secret Slide", 0x1B}
     };
+  }
+
+  public sealed class RomSm64SegmentSource(ROM rom) : ISm64SegmentSource {
+    public bool TryLoadSegment(
+        byte segment,
+        uint romStart,
+        uint romEnd,
+        bool isCompressed,
+        out Sm64SegmentData segmentData) {
+      if (romStart >= romEnd || romStart >= rom.Bytes.Length) {
+        segmentData = new Sm64SegmentData([]);
+        return false;
+      }
+
+      var clampedEnd = (uint) Math.Min(romEnd, (uint) rom.Bytes.Length);
+      if (!isCompressed) {
+        var size = clampedEnd - romStart;
+        var raw = new byte[size];
+        Array.Copy(rom.Bytes, romStart, raw, 0, size);
+        segmentData = new Sm64SegmentData(raw, romStart, false);
+        return true;
+      }
+
+      var compressedSlice = rom.getSubArray_safe(
+          rom.Bytes,
+          romStart,
+          clampedEnd - romStart);
+      if (compressedSlice.Length >= 0x10 &&
+          compressedSlice[0] == 0x4D &&
+          compressedSlice[1] == 0x49 &&
+          compressedSlice[2] == 0x4F &&
+          compressedSlice[3] == 0x30) {
+        var compOff = (int) ((compressedSlice[8] << 24) |
+                             (compressedSlice[9] << 16) |
+                             (compressedSlice[10] << 8) |
+                             compressedSlice[11]);
+        var uncompOff = (int) ((compressedSlice[12] << 24) |
+                               (compressedSlice[13] << 16) |
+                               (compressedSlice[14] << 8) |
+                               compressedSlice[15]);
+        var isFake = rom.testIfMIO0IsFake(romStart, compOff, uncompOff);
+        var decoded = MIO0.mio0_decode(compressedSlice);
+        if (decoded != null) {
+          segmentData = new Sm64SegmentData(
+              decoded,
+              isFake ? romStart + (uint) uncompOff : 0,
+              !isFake);
+          return true;
+        }
+      }
+
+      segmentData = new Sm64SegmentData([]);
+      return false;
+    }
   }
 
   class SegBank {

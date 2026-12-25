@@ -1,4 +1,6 @@
-﻿namespace sm64.Scripts {
+﻿using sm64.memory;
+
+namespace sm64.Scripts {
   public enum BehaviorCommand : byte {
     BEGIN = 0x00,
     DELAY,
@@ -72,21 +74,28 @@
       }
     }
 
-    public static void parse(ref List<ScriptDumpCommandInfo> dump,
-                             uint segOffset) {
-      parse(ref dump, (byte) (segOffset >> 24), segOffset & 0x00FFFFFF);
+    public static void parse(
+        IReadOnlySm64Memory memory,
+        ref List<ScriptDumpCommandInfo> dump,
+        uint segOffset) {
+      parse(memory, ref dump, (byte) (segOffset >> 24), segOffset & 0x00FFFFFF);
     }
 
-    public static void parse(ref List<ScriptDumpCommandInfo> dump,
-                             byte seg,
-                             uint off) {
+    public static void parse(
+        IReadOnlySm64Memory memory,
+        ref List<ScriptDumpCommandInfo> dump,
+        byte seg,
+        uint off) {
       if (seg == 0) return;
-      ROM rom = ROM.Instance;
-      byte[] data = rom.getSegment(seg, null);
+      byte[]? data = memory.TryGetSegmentData(seg, null);
+      if (data == null || off >= data.Length) {
+        return;
+      }
+
       bool end = false;
-      while (!end) {
+      while (!end && off < data.Length) {
         byte cmdLen = getCmdLength(data[off]);
-        byte[] cmd = rom.getSubArray_safe(data, off, cmdLen);
+        byte[] cmd = getSubArraySafe(data, off, cmdLen);
         //rom.printArray(cmd, cmdLen);
         string desc = "Unknown command";
         bool alreadyAdded = false;
@@ -98,8 +107,8 @@
             desc = "Jump & link to address 0x" +
                    bytesToInt(cmd, 4, 4).ToString("X8");
             alreadyAdded = true;
-            addBehCommandToDump(ref dump, cmd, seg, off, desc);
-            parse(ref dump, cmd[4], bytesToInt(cmd, 5, 3));
+            addBehCommandToDump(memory, ref dump, cmd, seg, off, desc);
+            parse(memory, ref dump, cmd[4], bytesToInt(cmd, 5, 3));
             break;
           case 0x03:
             desc = "Return back from jump & link";
@@ -108,8 +117,8 @@
           case 0x04:
             desc = "Jump to address 0x" + bytesToInt(cmd, 4, 4).ToString("X8");
             alreadyAdded = true;
-            addBehCommandToDump(ref dump, cmd, seg, off, desc);
-            parse(ref dump, cmd[4], bytesToInt(cmd, 5, 3));
+            addBehCommandToDump(memory, ref dump, cmd, seg, off, desc);
+            parse(memory, ref dump, cmd[4], bytesToInt(cmd, 5, 3));
             end = true;
             break;
           case 0x05:
@@ -334,12 +343,22 @@
             break;
         }
         if (!alreadyAdded)
-          addBehCommandToDump(ref dump, cmd, seg, off, desc);
+          addBehCommandToDump(memory, ref dump, cmd, seg, off, desc);
         off += cmdLen;
       }
     }
 
+    private static byte[] getSubArraySafe(byte[] arr, uint offset, int size) {
+      var len = Math.Min(size, Math.Max(0, arr.Length - (int) offset));
+      var newArr = new byte[size];
+      if (len > 0) {
+        Array.Copy(arr, offset, newArr, 0, len);
+      }
+      return newArr;
+    }
+
     private static void addBehCommandToDump(
+        IReadOnlySm64Memory memory,
         ref List<ScriptDumpCommandInfo> dump,
         byte[] cmd,
         byte seg,
@@ -349,8 +368,7 @@
       info.data = cmd;
       info.description = description;
       info.segAddress = (uint) (seg << 24) | offset;
-      info.romAddress =
-          ROM.Instance.decodeSegmentAddress_safe(seg, offset, null);
+      info.romAddress = memory.DecodeSegmentAddressSafe(seg, offset, null);
       dump.Add(info);
     }
 

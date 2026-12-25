@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel;
 
+using sm64.memory;
+
 namespace sm64.LevelInfo {
   public sealed class Warp {
     public Warp(bool isPaintingWarp) {
@@ -63,8 +65,7 @@ namespace sm64.LevelInfo {
     }
 
     private string getLevelName() {
-      ROM rom = ROM.Instance;
-      foreach (KeyValuePair<string, ushort> entry in rom.levelIDs) {
+      foreach (KeyValuePair<string, ushort> entry in Sm64LevelIds.BY_NAME) {
         if (entry.Value == this.WarpTo_LevelID)
           return entry.Key + " (" + this.warpTo_AreaID + ")";
       }

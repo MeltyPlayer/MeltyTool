@@ -16,6 +16,15 @@ public abstract class BN64FileBundleGatherer : INamedFileBundleGatherer {
        .TryToGetExistingFileWithFileType(this.Name, out _, ".z64") ||
        ExtractorUtil.HasBeenExtracted(this.Name);
 
+  protected virtual bool NeedsExtraction(
+      ISystemDirectory extractedDir,
+      ISystemDirectory cacheDir)
+    => extractedDir.IsEmpty;
+
+  protected virtual void PrepareForExtraction(
+      ISystemDirectory extractedDir,
+      ISystemDirectory cacheDir) {}
+
   protected abstract void ExtractFilesFromRom(
       IReadOnlyTreeFile romFile,
       ISystemDirectory extractedDir,
@@ -29,25 +38,33 @@ public abstract class BN64FileBundleGatherer : INamedFileBundleGatherer {
   public void GatherFileBundles(
       IFileBundleOrganizer organizer,
       IMutablePercentageProgress mutablePercentageProgress) {
-    if (!DirectoryConstants
-         .ROMS_DIRECTORY
-         .TryToGetExistingFileWithFileType(
-             this.Name,
-             out var romFile,
-             ".z64")) {
-      return;
-    }
-
-    ExtractorUtil.GetOrCreateRomDirectoriesWithPrereqs(
+    ExtractorUtil.GetOrCreateRomDirectoriesWithPrereqsAndCache(
         this.Name,
         out var prereqsDir,
+        out var cacheDir,
         out var extractedDir);
-    if (extractedDir.IsEmpty) {
+
+    var didExtract = false;
+    if (this.NeedsExtraction(extractedDir, cacheDir)) {
+      if (!DirectoryConstants
+           .ROMS_DIRECTORY
+           .TryToGetExistingFileWithFileType(
+               this.Name,
+               out var romFile,
+               ".z64")) {
+        return;
+      }
+
+      this.PrepareForExtraction(extractedDir, cacheDir);
       this.ExtractFilesFromRom(romFile, extractedDir, prereqsDir);
+      didExtract = true;
     }
 
     var fileHierarchy
         = ExtractorUtil.GetFileHierarchy(this.Name, extractedDir);
+    if (didExtract) {
+      fileHierarchy.RefreshRootAndUpdateCache();
+    }
 
     this.GatherFileBundlesFromHierarchy(
         organizer,

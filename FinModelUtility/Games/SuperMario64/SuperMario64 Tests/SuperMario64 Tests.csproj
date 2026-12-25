@@ -19,4 +19,8 @@
     <PackageReference Update="NUnit3TestAdapter" Version="6.3.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="goldens\" />
+  </ItemGroup>
+
 </Project>

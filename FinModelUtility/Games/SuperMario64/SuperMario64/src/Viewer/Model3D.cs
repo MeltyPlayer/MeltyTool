@@ -3,6 +3,8 @@
 using f3dzex2.image;
 using f3dzex2.model;
 
+using fin.io;
+using fin.io.bundles;
 using fin.model;
 
 using sm64.LevelInfo;
@@ -13,10 +15,17 @@ using sm64.Scripts;
 namespace sm64 {
   public sealed class Model3DLods {
     private readonly IN64Hardware<ISm64Memory> sm64Hardware_;
+    private readonly IFileBundle? fileBundle_;
+    private readonly IReadOnlySet<IReadOnlyStandaloneFile>? files_;
     private List<DlModelBuilder> lods2_ = [];
 
-    public Model3DLods(IN64Hardware<ISm64Memory> sm64Hardware) {
+    public Model3DLods(
+        IN64Hardware<ISm64Memory> sm64Hardware,
+        IFileBundle? fileBundle = null,
+        IReadOnlySet<IReadOnlyStandaloneFile>? files = null) {
       this.sm64Hardware_ = sm64Hardware;
+      this.fileBundle_ = fileBundle;
+      this.files_ = files;
       this.AddLod(null);
     }
 
@@ -24,6 +33,8 @@ namespace sm64 {
     public uint GeoOffset { get; set; }
     public byte? GeoAreaId { get; set; }
     public bool IsAreaModel { get; init; }
+    public bool BuildSkeletonForAnimatedParts { get; init; }
+    public Dictionary<int, IBone> AnimatedBones { get; } = new();
     public int AnimatedPartCount { get; set; }
     public (uint AnimTableSegmentedAddress, int AnimIndex)? DefaultAnimSource {
       get;
@@ -43,7 +54,7 @@ namespace sm64 {
 
 
     public void AddLod(GeoScriptNode? node) {
-      this.lods2_.Add(new(this.sm64Hardware_));
+      this.lods2_.Add(new(this.sm64Hardware_, this.fileBundle_, this.files_));
     }
 
     public Model3DLods RebuildWithIdlePose(Level lvl, Sm64IdlePose idlePose) {
@@ -51,8 +62,13 @@ namespace sm64 {
         return this;
       }
 
+      var posedMemory = this.sm64Hardware_.Memory is Sm64Memory existingSm64Memory
+          ? existingSm64Memory.WithAreaId(this.GeoAreaId)
+          : this.sm64Hardware_.Memory;
+
       var hardware = new N64Hardware<ISm64Memory> {
-          Memory = new Sm64Memory { AreaId = this.GeoAreaId },
+          Memory = (posedMemory as ISm64Memory) ??
+                   new Sm64Memory { AreaId = this.GeoAreaId },
           Rsp = new Rsp(),
       };
       hardware.Rdp = new Rdp { Tmem = new NoclipTmem(hardware) };

@@ -4,6 +4,7 @@ using System.Reflection;
 
 using sm64.JSON;
 using sm64.LevelInfo;
+using sm64.memory;
 using sm64.Scripts;
 
 namespace sm64 {
@@ -182,9 +183,10 @@ namespace sm64 {
     [Browsable(true)]
     [DisplayName("Beh. Name")]
     [ReadOnly(true)]
-    public string Behavior_Name => Globals
-                                   .getBehaviorNameEntryFromSegAddress(this.m_data.Behaviour)
-                                   .Name;
+    public string Behavior_Name
+      => (this.level?.Metadata ?? Sm64Metadata.NorthAmerica)
+         .GetBehaviorNameEntry(this.m_data.Behaviour)
+         .Name;
 
     public new string ToString() => this.Behavior_Name;
 
@@ -334,9 +336,16 @@ namespace sm64 {
 
     public uint getBehaviorAddress() => this.m_data.Behaviour;
 
-    public List<ScriptDumpCommandInfo> ParseBehavior() {
+    public List<ScriptDumpCommandInfo> ParseBehavior()
+      => this.ParseBehavior(this.level?.Memory);
+
+    public List<ScriptDumpCommandInfo> ParseBehavior(
+        sm64.memory.IReadOnlySm64Memory? memory) {
       var script = new List<ScriptDumpCommandInfo>();
-      BehaviorScripts.parse(ref script, this.getBehaviorAddress());
+      BehaviorScripts.parse(
+          memory ?? new sm64.memory.Sm64Memory(),
+          ref script,
+          this.getBehaviorAddress());
       return script;
     }
 
@@ -641,8 +650,10 @@ namespace sm64 {
     public string getObjectComboName() {
       uint behaviorAddr = this.getBehaviorAddress();
       uint modelSegmentAddress = 0;
-      for (int i = 0; i < Globals.objectComboEntries.Count; i++) {
-        ObjectComboEntry entry = Globals.objectComboEntries[i];
+      var combos = (this.level?.Metadata ?? Sm64Metadata.NorthAmerica)
+          .ObjectCombos;
+      for (int i = 0; i < combos.Count; i++) {
+        ObjectComboEntry entry = combos[i];
         modelSegmentAddress = 0;
         if (entry.ModelID == this.ModelID && entry.Behavior == behaviorAddr
                                           && entry.ModelSegmentAddress ==

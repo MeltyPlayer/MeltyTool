@@ -1,44 +1,54 @@
 ﻿using f3dzex2.image;
 
-using sm64.JSON;
+using fin.io;
+
+using Newtonsoft.Json;
+
 using sm64.LevelInfo;
 using sm64.memory;
+using sm64.schema;
 using sm64.Scripts;
 
 namespace sm64.api;
 
 public static class Sm64LevelImporter {
   public static Level LoadLevel(Sm64LevelSceneFileBundle levelFileBundle) {
-    ROM rom = ROM.Instance;
+    var manifest = JsonConvert.DeserializeObject<Sm64LevelManifest>(
+        levelFileBundle.MainFile.ReadAllText())!;
+    var extractedRoot = levelFileBundle.ExtractedRoot;
 
-    rom.clearSegments();
-    rom.readFile(levelFileBundle.Sm64Rom.FullPath);
+    var commonDir = extractedRoot.AssertGetExistingSubdir("common");
+    var macroBytes = commonDir.AssertGetExistingFile("macro_presets.bin").ReadAllBytes();
+    var specialBytes = commonDir.AssertGetExistingFile("special_presets.bin").ReadAllBytes();
+    var presetTables = Sm64PresetTables.FromBinaryBytes(macroBytes, specialBytes);
 
-    Globals.objectComboEntries.Clear();
-    Globals.behaviorNameEntries.Clear();
-    BehaviorNameFile.parseBehaviorNames(
-        Globals.getDefaultBehaviorNamesPath());
-    ModelComboFile.parseObjectCombos(Globals.getDefaultObjectComboPath());
-    var memoryConstants = Globals.MemoryConstants;
-    rom.setSegment(0x15,
-                   memoryConstants.Segment15.OffsetInRom,
-                   memoryConstants.Segment15.OffsetInRom + memoryConstants.Segment15.Length,
-                   false,
-                   null);
-    rom.setSegment(0x02,
-                   memoryConstants.Segment2.OffsetInRom,
-                   memoryConstants.Segment2.OffsetInRom + memoryConstants.Segment2.Length,
-                   rom.isSegmentMIO0(0x02, null),
-                   rom.Seg02_isFakeMIO0,
-                   rom.Seg02_uncompressedOffset,
-                   null);
+    var segmentSource = new ExtractedSm64SegmentSource(
+        extractedRoot,
+        manifest.SegmentChunks);
 
     var sm64Hardware = new N64Hardware<ISm64Memory>();
-    sm64Hardware.Memory = new Sm64Memory();
+    var sm64Memory = new Sm64Memory(segmentSource);
+    sm64Hardware.Memory = sm64Memory;
     sm64Hardware.Rdp = new Rdp { Tmem = new NoclipTmem(sm64Hardware) };
     sm64Hardware.Rsp = new Rsp();
 
-    var level = new Level((ushort) levelFileBundle.LevelId, 1);
+    foreach (var chunk in manifest.SegmentChunks) {
+      if (chunk.Segment is 0x15 or 0x02) {
+        sm64Memory.TryLoadSegmentFromSource(
+            chunk.Segment,
+            chunk.RomStart,
+            chunk.RomEnd,
+            chunk.IsCompressed,
+            null);
+      }
+    }
+
+    var level = new Level(
+        (ushort) levelFileBundle.LevelId,
+        1,
+        sm64Memory,
+        presetTables,
+        Sm64Metadata.LoadForRegion(manifest.Region));
     LevelScripts.parse(sm64Hardware, ref level, 0x15, 0);
     level.sortAndAddNoModelEntries();
     ApplyIdleAnimationsToAnimatedModels_(level);
@@ -69,6 +79,7 @@ public static class Sm64LevelImporter {
         }
 
         if (!Sm64IdleAnimationReader.TryReadIdlePose(
+                level.Memory,
                 animTable,
                 animIndex,
                 areaId ?? model.GeoAreaId,

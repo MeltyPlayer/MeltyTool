@@ -2,8 +2,6 @@
 
 using f3dzex2.image;
 
-using schema.binary;
-
 using sm64.JSON;
 using sm64.memory;
 using sm64.schema;
@@ -74,6 +72,10 @@ namespace sm64.LevelInfo {
       set { this.currentAreaID = value; }
     }
 
+    public IReadOnlySm64Memory Memory { get; }
+    public Sm64PresetTables PresetTables { get; }
+    public Sm64Metadata Metadata { get; }
+
     public List<Area> Areas = [];
     public AreaBackgroundInfo temp_bgInfo = new AreaBackgroundInfo();
 
@@ -118,17 +120,7 @@ namespace sm64.LevelInfo {
 
     private void AddMacroObjectEntries() {
       this.MacroObjectPresets.Clear();
-      ROM rom = ROM.Instance;
-
-      using var br = new SchemaBinaryReader(rom.Bytes);
-      br.Position = Globals.MemoryConstants.MacroPresetTable;
-
-      ushort pID = 0x1F;
-      for (int i = 0; i < 366; i++) {
-        var presetMacroEntry = br.ReadNew<PresetMacroEntry>();
-        presetMacroEntry.PresetId = pID++;
-        this.MacroObjectPresets.Add(presetMacroEntry);
-      }
+      this.MacroObjectPresets.AddRange(this.PresetTables.MacroPresets);
     }
 
     public void AddSpecialObjectPreset_8(ushort presetID,
@@ -155,8 +147,9 @@ namespace sm64.LevelInfo {
     }
 
     public void AddObjectCombos(byte modelId, uint modelSegAddress) {
-      for (int i = 0; i < Globals.objectComboEntries.Count; i++) {
-        ObjectComboEntry oce = Globals.objectComboEntries[i];
+      var combos = this.Metadata.ObjectCombos;
+      for (int i = 0; i < combos.Count; i++) {
+        ObjectComboEntry oce = combos[i];
         if (oce.ModelID == modelId &&
             oce.ModelSegmentAddress == modelSegAddress)
           this.LevelObjectCombos.Add(oce);
@@ -164,8 +157,9 @@ namespace sm64.LevelInfo {
     }
 
     public void sortAndAddNoModelEntries() {
-      for (int i = 0; i < Globals.objectComboEntries.Count; i++) {
-        ObjectComboEntry oce = Globals.objectComboEntries[i];
+      var combos = this.Metadata.ObjectCombos;
+      for (int i = 0; i < combos.Count; i++) {
+        ObjectComboEntry oce = combos[i];
         if (oce.ModelID == 0x00)
           this.LevelObjectCombos.Add(oce);
       }
@@ -190,8 +184,15 @@ namespace sm64.LevelInfo {
       area.bgInfo.fogColor_romLocation = this.temp_bgInfo.fogColor_romLocation;
     }
 
-    public Level(ushort levelID, ushort startArea) {
-      ROM.Instance.clearSegments();
+    public Level(
+        ushort levelID,
+        ushort startArea,
+        IReadOnlySm64Memory memory,
+        Sm64PresetTables presetTables,
+        Sm64Metadata? metadata = null) {
+      this.Memory = memory;
+      this.PresetTables = presetTables;
+      this.Metadata = metadata ?? Sm64Metadata.NorthAmerica;
       this.levelID = levelID;
       this.currentAreaID = startArea;
       this.LevelObjectCombos.Clear();

@@ -1,5 +1,9 @@
 ﻿using System.Numerics;
 
+using f3dzex2.io;
+
+using sm64.memory;
+
 namespace sm64.Scripts {
   public static class CollisionMapReader {
     public enum CollisionSubCommand : ushort {
@@ -13,18 +17,21 @@ namespace sm64.Scripts {
       TERRAIN_LOAD_ENVIRONMENT = 0x0044, // Loads water/HMC gas
     }
 
-    public static CollisionMap Load(uint address) {
+    public static CollisionMap Load(IReadOnlySm64Memory memory, uint address) {
       var cmap = new CollisionMap();
-      LoadInto(cmap, address);
+      LoadInto(memory, cmap, address);
       return cmap;
     }
 
-    public static void LoadInto(CollisionMap cmap, uint address) {
-      var rom = ROM.Instance;
-
-      var segment = (ushort) (address >> 24);
-      uint off = address & 0xFFFFFF;
-      byte[] data = rom.getSegment(segment, null)!;
+    public static void LoadInto(
+        IReadOnlySm64Memory memory,
+        CollisionMap cmap,
+        uint address) {
+      IoUtils.SplitSegmentedAddress(address, out var segment, out var off);
+      byte[]? data = memory.TryGetSegmentData(segment, memory.AreaId);
+      if (data == null || off + 2 > data.Length) {
+        return;
+      }
       var sub_cmd =
           (CollisionSubCommand) BitLogic.BytesToInt(data, (int) off, 2);
 
