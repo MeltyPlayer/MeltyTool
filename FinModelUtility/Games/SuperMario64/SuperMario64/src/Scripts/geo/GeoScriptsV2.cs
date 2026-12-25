@@ -252,7 +252,7 @@ namespace sm64.Scripts {
                 mdlLods.AnimatedBones[boneIdx] = partBone;
               }
               nextBone = partBone;
-              nextBoneWorldMatrix = parent.matrix.Impl * mulMatrix.Impl;
+              nextBoneWorldMatrix = mulMatrix.Impl * parent.matrix.Impl;
             }
           } else {
             mulMatrix = command switch {
@@ -277,7 +277,7 @@ namespace sm64.Scripts {
                 scaleBone.Name = $"scale_{id}";
                 scaleBone.Transform.LocalScale = new Vector3(s, s, s);
                 nextBone = scaleBone;
-                nextBoneWorldMatrix = parent.matrix.Impl * mulMatrix.Impl;
+                nextBoneWorldMatrix = mulMatrix.Impl * parent.matrix.Impl;
               } else if (command is GeoTranslationCommand or GeoRotationCommand or GeoTranslateAndRotateCommand) {
                 var rot = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(mulMatrix.Impl));
                 var trans = mulMatrix.Impl.Translation;
@@ -285,7 +285,7 @@ namespace sm64.Scripts {
                 staticBone.Name = $"node_{id}";
                 staticBone.Transform.LocalRotation = rot;
                 nextBone = staticBone;
-                nextBoneWorldMatrix = parent.matrix.Impl * mulMatrix.Impl;
+                nextBoneWorldMatrix = mulMatrix.Impl * parent.matrix.Impl;
               }
             }
           }
@@ -427,11 +427,13 @@ namespace sm64.Scripts {
                isBillboard,
                geometryBone))) {
         IBoneWeights? boneWeights = null;
+        var vertexMatrix = matrix;
         if (node?.BillboardPivot is { } pivot) {
           boneWeights = GetOrCreateBillboardBoneWeights_(
               mdlLods.Current2.Model,
               pivot,
               poseState);
+          vertexMatrix = matrix * Matrix4x4.CreateTranslation(-pivot);
         } else if (poseState?.BuildSkeleton == true &&
                    geometryBone is { } currentBone &&
                    !ReferenceEquals(currentBone,
@@ -439,11 +441,13 @@ namespace sm64.Scripts {
           boneWeights = mdlLods.Current2.Model.Skin.GetOrCreateBoneWeights(
               VertexSpace.RELATIVE_TO_BONE,
               currentBone);
+          vertexMatrix = Matrix4x4.Identity;
         }
 
         mdlLods.AddDl(displayListAddress!.Value,
                       drawingLayer,
-                      boneWeights);
+                      boneWeights,
+                      vertexMatrix);
       }
     }
 
@@ -465,7 +469,9 @@ namespace sm64.Scripts {
       var localPivot = pivot;
       if (poseState?.BuildSkeleton == true &&
           !ReferenceEquals(parentBone, model.Skeleton.Root) &&
-          Matrix4x4.Invert(poseState.CurrentBoneWorldMatrix, out var invParent)) {
+          Matrix4x4.Invert(
+              poseState.CurrentBoneWorldMatrix.FilterTrs(true, true, false),
+              out var invParent)) {
         localPivot = Vector3.Transform(pivot, invParent);
       }
 
@@ -473,6 +479,7 @@ namespace sm64.Scripts {
           localPivot.X,
           localPivot.Y,
           localPivot.Z);
+      billboardBone.IgnoreParentScale = true;
       billboardBone.AlwaysFaceTowardsCamera(FaceTowardsCameraType.YAW_AND_PITCH);
       var boneWeights = model.Skin.GetOrCreateBoneWeights(
           VertexSpace.RELATIVE_TO_BONE,

@@ -90,18 +90,24 @@ namespace sm64 {
 
     public void AddDl(uint address,
                       GeoDrawingLayer drawingLayer = GeoDrawingLayer.OPAQUE_WITH_AA,
-                      IBoneWeights? activeBoneWeights = null) {
+                      IBoneWeights? activeBoneWeights = null,
+                      Matrix4x4? vertexMatrix = null) {
       var rdp = this.sm64Hardware_.Rdp;
       var rsp = this.sm64Hardware_.Rsp;
       var previousOtherModeL = rdp.OtherModeL;
       var previousBoneWeights = rsp.ActiveBoneWeights;
+      var previousMatrix = this.Current2.Matrix;
       rdp.OtherModeL = GetDefaultOtherModeL_(drawingLayer);
       rsp.ActiveBoneWeights = activeBoneWeights;
       try {
         var displayList = new F3dParser().Parse(this.sm64Hardware_.Memory, address);
-        this.Current2.Matrix = this.Node?.matrix.Impl ?? Matrix4x4.Identity;
+        this.Current2.Matrix = vertexMatrix ??
+                               (activeBoneWeights != null
+                                   ? Matrix4x4.Identity
+                                   : (this.Node?.matrix.Impl ?? Matrix4x4.Identity));
         this.Current2.AddDl(displayList);
       } finally {
+        this.Current2.Matrix = previousMatrix;
         rsp.ActiveBoneWeights = previousBoneWeights;
         rdp.OtherModeL = previousOtherModeL;
       }

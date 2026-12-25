@@ -6,6 +6,7 @@ using f3dzex2.io;
 using fin.math.rotations;
 using fin.model;
 using fin.model.impl;
+using fin.model.skeleton;
 using fin.model.util;
 using fin.schema.vector;
 using fin.ui;
@@ -514,17 +515,92 @@ public sealed class Sm64TransformTests {
     Assert.That(spikeVert0.LocalPosition, Is.EqualTo(new Vector3(300, 0, 0)));
     Assert.That(spikeVert0.BoneWeights, Is.Null);
 
-    // Billboard body strips ancestor 3.0 scale -> 1.0, offset from worldPos (45,0,0).
+    // Billboard vertices stay relative to billboardBone so the bone transform
+    // does not apply the worldPos (45,0,0) offset twice.
     var bodyVert0 = primitives[1].Vertices[0];
-    Assert.That(bodyVert0.LocalPosition, Is.EqualTo(new Vector3(145, 0, 0)));
+    Assert.That(bodyVert0.LocalPosition, Is.EqualTo(new Vector3(100, 0, 0)));
     Assert.That(bodyVert0.BoneWeights?.Weights[0].Bone, Is.SameAs(billboardBone));
     Assert.That(bodyVert0.BoneWeights?.VertexSpace,
                 Is.EqualTo(VertexSpace.RELATIVE_TO_BONE));
 
-    // Child scale 0.5 inside GeoBillboardCommand still applies -> 45 + 50 = 95.
+    // Child scale 0.5 inside GeoBillboardCommand still applies -> (50, 0, 0) local.
     var childScaledVert0 = primitives[2].Vertices[0];
-    Assert.That(childScaledVert0.LocalPosition, Is.EqualTo(new Vector3(95, 0, 0)));
+    Assert.That(childScaledVert0.LocalPosition, Is.EqualTo(new Vector3(50, 0, 0)));
     Assert.That(childScaledVert0.BoneWeights?.Weights[0].Bone,
                 Is.SameAs(billboardBone));
+
+    var boneTransformManager = new BoneTransformManager();
+    boneTransformManager.CalculateStaticMatricesForManualProjection(model, true);
+    boneTransformManager.ProjectVertexPosition(spikeVert0, out var spikeWorld);
+    boneTransformManager.ProjectVertexPosition(bodyVert0, out var bodyWorld);
+    boneTransformManager.ProjectVertexPosition(childScaledVert0, out var childWorld);
+
+    Assert.That(spikeWorld, Is.EqualTo(new Vector3(300, 0, 0)));
+    Assert.That(bodyWorld, Is.EqualTo(new Vector3(145, 0, 0)));
+    Assert.That(childWorld, Is.EqualTo(new Vector3(95, 0, 0)));
+  }
+
+  [Test]
+  public void TestAnimatedPartVerticesAreNotDoubleTransformed() {
+    const uint vtxAddr0 = 0x07000000u;
+    const uint vtxAddr1 = 0x07000100u;
+    const uint dl0 = 0x07001000u;
+    const uint dl1 = 0x07002000u;
+    var memory = new StubSm64Memory(new Dictionary<uint, byte[]> {
+        [vtxAddr0] = CreateVerticesBytes((20, 0, 0)),
+        [vtxAddr1] = CreateVerticesBytes((12, 8, 0)),
+        [dl0] = CreateMinimalTriangleDisplayList(vtxAddr0),
+        [dl1] = CreateMinimalTriangleDisplayList(vtxAddr1),
+    });
+
+    var part0 = new GeoAnimatedPartCommand {
+        DisplayListSegmentedAddress = dl0,
+    };
+    part0.Translation.Y = 100;
+    var part1 = new GeoAnimatedPartCommand {
+        DisplayListSegmentedAddress = dl1,
+    };
+    part1.Translation.X = 40;
+
+    var script = new TestGeoCommandList([
+        new GeoScaleCommand { Scale = 16384u }, // 0.25x
+        new GeoOpenNodeCommand(),
+        part0,
+        new GeoOpenNodeCommand(),
+        part1,
+        new GeoCloseNodeCommand(),
+        new GeoCloseNodeCommand(),
+    ]);
+
+    var hardware = new N64Hardware<ISm64Memory> {
+        Memory = memory,
+        Rsp = new Rsp(),
+    };
+    hardware.Rdp = new Rdp { Tmem = new NoclipTmem(hardware) };
+    var mdlLods = new Model3DLods(hardware) {
+        BuildSkeletonForAnimatedParts = true,
+    };
+    new GeoScriptsV2().Add(
+        mdlLods,
+        null!,
+        script,
+        new GeoScriptNode(null, fin.math.matrix.four.FinMatrix4x4.IDENTITY));
+
+    var model = mdlLods.HighestLod2.Model;
+    var primitives = model.Skin.Meshes.SelectMany(m => m.Primitives).ToArray();
+    Assert.That(primitives.Length, Is.EqualTo(2));
+
+    var vert0 = primitives[0].Vertices[0];
+    var vert1 = primitives[1].Vertices[0];
+    Assert.That(vert0.LocalPosition, Is.EqualTo(new Vector3(20, 0, 0)));
+    Assert.That(vert1.LocalPosition, Is.EqualTo(new Vector3(12, 8, 0)));
+
+    var boneTransformManager = new BoneTransformManager();
+    boneTransformManager.CalculateStaticMatricesForManualProjection(model, true);
+    boneTransformManager.ProjectVertexPosition(vert0, out var world0);
+    boneTransformManager.ProjectVertexPosition(vert1, out var world1);
+
+    Assert.That(world0, Is.EqualTo(new Vector3(5, 25, 0)));
+    Assert.That(world1, Is.EqualTo(new Vector3(13, 27, 0)));
   }
 }

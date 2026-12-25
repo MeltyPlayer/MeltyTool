@@ -5,11 +5,14 @@ using f3dzex2.image;
 using f3dzex2.io;
 
 using fin.animation.interpolation;
+using fin.animation;
 using fin.archives;
 using fin.common;
 using fin.io;
 using fin.math.matrix.four;
 using fin.model;
+using fin.model.skeleton;
+using fin.model.skeleton.boneTransformViews;
 
 using Newtonsoft.Json;
 
@@ -308,6 +311,44 @@ public sealed class Sm64ArchiveExtractorTests {
         new Sm64ModelFileBundle(marioJsonFile, tempExtracted, marioAnims, marioDeps));
     Assert.That(marioModel.Skin.Meshes.Sum(m => m.Primitives.Count), Is.GreaterThan(0));
     Assert.That(marioModel.AnimationManager.Animations.Count, Is.EqualTo(209));
+
+    // Verify Mario's single 0.25x GeoScale produces full-size projected mesh bounds (~160 units in bind pose, not ~40 from double-transform).
+    var btm = new BoneTransformManager();
+    btm.CalculateStaticMatricesForManualProjection(marioModel, true);
+    var minX = float.MaxValue;
+    var maxX = float.MinValue;
+    foreach (var v in marioModel.Skin.Vertices) {
+      btm.ProjectVertexPosition(v, out var p);
+      minX = Math.Min(minX, p.X);
+      maxX = Math.Max(maxX, p.X);
+    }
+    Assert.That(maxX - minX, Is.GreaterThan(100f));
+
+    // Also evaluate Mario's standing idle pose and check Y height (~150-165 units) and joint spacing.
+    var uprightAnim = marioModel.AnimationManager.Animations.First(
+        a => a.Name == "197_Idle head center");
+    var playback = new FrameAdvancer { FrameRate = (int) uprightAnim.FrameRate, TotalFrames = uprightAnim.FrameCount, Frame = 0 };
+    var animView = new SimpleBoneTransformView(marioModel.Skeleton.Bones);
+    animView.AnimatedBoneTransformView.PlaybackManager = playback;
+    animView.AnimatedBoneTransformView.Animation = uprightAnim;
+    btm.CalculateMatrices(
+        marioModel.Skeleton.Root,
+        marioModel.Skin.BoneWeights,
+        animView,
+        BoneWeightTransformType.FOR_EXPORT_OR_CPU_PROJECTION,
+        Matrix4x4.Identity);
+    var minY = float.MaxValue;
+    var maxY = float.MinValue;
+    foreach (var v in marioModel.Skin.Vertices) {
+      var p = v.LocalPosition;
+      if (v.BoneWeights != null) {
+        ProjectionUtil.ProjectPosition(btm.GetWorldMatrix(v.BoneWeights).Impl, ref p);
+      }
+      minY = Math.Min(minY, p.Y);
+      maxY = Math.Max(maxY, p.Y);
+    }
+    Assert.That(maxY - minY, Is.InRange(130f, 190f));
+    Assert.That(minY, Is.InRange(-20f, 20f));
 
     // Also import a couple real levels completely from extracted files.
     foreach (var levelId in new[] {
