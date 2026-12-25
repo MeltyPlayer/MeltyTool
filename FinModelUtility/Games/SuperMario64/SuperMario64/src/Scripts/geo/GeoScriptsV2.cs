@@ -30,7 +30,7 @@ namespace sm64.Scripts {
       public Matrix4x4 CurrentBoneWorldMatrix { get; set; } = Matrix4x4.Identity;
       public Matrix4x4 LastBoneWorldMatrix { get; set; } = Matrix4x4.Identity;
 
-      public HashSet<(DlModelBuilder lod, uint dlAddress, GeoDrawingLayer layer, Matrix4x4 matrix, bool isBillboard)>
+      public HashSet<(DlModelBuilder lod, uint dlAddress, GeoDrawingLayer layer, Matrix4x4 matrix, bool isBillboard, IBone? bone)>
           AddedDisplayLists { get; } = [];
 
       public Dictionary<(ModelImpl model, Vector3 pivot, IBone? parentBone), IBoneWeights>
@@ -335,7 +335,8 @@ namespace sm64.Scripts {
               mdlLods,
               commandWithDisplayList.DisplayListSegmentedAddress,
               commandWithDisplayList.DrawingLayer,
-              poseState);
+              poseState,
+              nextBone);
         }
 
         if (!pendingSwitch &&
@@ -402,13 +403,14 @@ namespace sm64.Scripts {
         Level lvl,
         uint? displayListAddress,
         GeoDrawingLayer drawingLayer = GeoDrawingLayer.OPAQUE_WITH_AA)
-      => AddDisplayList_(mdlLods, displayListAddress, drawingLayer, null);
+      => AddDisplayList_(mdlLods, displayListAddress, drawingLayer, null, null);
 
     private static void AddDisplayList_(
         Model3DLods mdlLods,
         uint? displayListAddress,
         GeoDrawingLayer drawingLayer,
-        PoseTraversalState? poseState) {
+        PoseTraversalState? poseState,
+        IBone? geometryBone) {
       if ((displayListAddress ?? 0) == 0) {
         return;
       }
@@ -422,7 +424,8 @@ namespace sm64.Scripts {
                displayListAddress!.Value,
                drawingLayer,
                matrix,
-               isBillboard))) {
+               isBillboard,
+               geometryBone))) {
         IBoneWeights? boneWeights = null;
         if (node?.BillboardPivot is { } pivot) {
           boneWeights = GetOrCreateBillboardBoneWeights_(
@@ -430,7 +433,7 @@ namespace sm64.Scripts {
               pivot,
               poseState);
         } else if (poseState?.BuildSkeleton == true &&
-                   poseState.CurrentBone is { } currentBone &&
+                   geometryBone is { } currentBone &&
                    !ReferenceEquals(currentBone,
                                     mdlLods.Current2.Model.Skeleton.Root)) {
           boneWeights = mdlLods.Current2.Model.Skin.GetOrCreateBoneWeights(

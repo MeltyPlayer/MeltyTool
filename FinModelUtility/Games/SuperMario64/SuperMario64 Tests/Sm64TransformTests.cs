@@ -275,6 +275,44 @@ public sealed class Sm64TransformTests {
   private static byte[] CreateDummyVerticesBytes() => new byte[64];
 
   [Test]
+  public void TestAnimatedPartDisplayListBindsToItsOwnBone() {
+    const uint vtxAddr = 0x07000000u;
+    const uint dlAddr = 0x07001000u;
+    var hardware = new N64Hardware<ISm64Memory> {
+        Memory = new StubSm64Memory(new Dictionary<uint, byte[]> {
+            [vtxAddr] = CreateDummyVerticesBytes(),
+            [dlAddr] = CreateMinimalTriangleDisplayList(vtxAddr),
+        }),
+        Rsp = new Rsp(),
+    };
+    hardware.Rdp = new Rdp { Tmem = new NoclipTmem(hardware) };
+
+    var mdlLods = new Model3DLods(hardware) {
+        BuildSkeletonForAnimatedParts = true,
+    };
+    var part = new GeoAnimatedPartCommand {
+        DisplayListSegmentedAddress = dlAddr,
+    };
+    part.Translation.X = 10;
+    var script = new TestGeoCommandList([part]);
+    new GeoScriptsV2().Add(
+        mdlLods,
+        null!,
+        script,
+        new GeoScriptNode(null, fin.math.matrix.four.FinMatrix4x4.IDENTITY));
+
+    var animatedBone = mdlLods.AnimatedBones[0];
+    var vertices = mdlLods.HighestLod2.Model.Skin.Meshes
+                       .SelectMany(mesh => mesh.Primitives)
+                       .SelectMany(primitive => primitive.Vertices);
+    Assert.That(vertices, Is.Not.Empty);
+    Assert.That(vertices.All(vertex =>
+                    ReferenceEquals(vertex.BoneWeights?.Weights.Single().Bone,
+                                    animatedBone)),
+                Is.True);
+  }
+
+  [Test]
   public void TestAddDlPreservesZModeDecForBlending2() {
     var hardware = new N64Hardware<ISm64Memory> {
         Memory = new StubSm64Memory(new Dictionary<uint, byte[]> {
